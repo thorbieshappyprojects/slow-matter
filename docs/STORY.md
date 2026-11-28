@@ -51,6 +51,7 @@ The name comes from the engineers. For slow matter, going fast is free. The whol
 - Arriving ships shed a brief blue glow as they surface.
 - A thawing hull dies in a white flash, not a fireball.
 - Cold palette. Frost, vapour, and coolant lines are the visual vocabulary of high technology.
+- Noir in story and in style. The visuals follow the dark mood board in `visuals/`: quiet and vast, never bright or cheerful.
 
 ## History
 

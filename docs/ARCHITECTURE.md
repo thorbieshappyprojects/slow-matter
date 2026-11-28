@@ -29,7 +29,8 @@ Do not reopen these without asking.
 | Resources | Metal, crystal, fuel, plus energy as a capacity. No moons. A further resource layer comes after version 1. |
 | Rivals | Abstract in version 1: growth curves and generated fleets, not a full simulation. |
 | Ending | A winnable story arc, then endless play or a new sector with modifiers. |
-| Pause | No vacation mode. The player can pause the game. While paused, game time stops: no resources are mined and nothing else progresses. Unpausing resumes from where it stopped. |
+| Pause | No vacation mode. Pause is a freeze that halts everything: no production, no timers, no fleet movement, no raids. It is allowed at any time, including while a hostile fleet is inbound. On unpausing, everything continues as if no time had passed, with every countdown where it stopped. See section 6. |
+| Visual style | Noir, matching the story. Dark palette from the mood board in `visuals/`. Not hopeful or bright. |
 | Licence | MIT. Permissive, so it is compatible with App Store distribution. |
 | Language | English only. Text still lives in locale files. |
 | Out of scope | Multiplayer, alliances, moons, monetisation. |
@@ -61,6 +62,9 @@ slow-matter/
     STORY.md
     ARCHITECTURE.md
     GAME_DESIGN.md
+  visuals/
+    mood_board.png
+    slow_matter_design_proposal.md
     ASSET_PROMPTS.md
 ```
 
@@ -88,6 +92,8 @@ The game does not tick. It jumps.
 This mapping lives in `app`, not in `core`.
 
 - On resume, `delta = max(0, wallNow - lastWall)`. Game time advances by `delta`, unless the game is paused.
+- **Pause is a freeze.** While paused, game time does not advance, so nothing happens in `core` at all. On unpausing, `lastWall` is reset to the current wall clock, so the paused period adds nothing to game time. A hostile fleet that was inbound is still inbound with the same countdown, and its warning floor is unaffected.
+- While paused, the only command is unpause. Screens stay readable, but nothing can be built, queued, cancelled, sent, or traded. `applyCommand` rejects every other command with a typed error.
 - A clock that moves backwards therefore adds nothing. A clock moved forwards is accepted. Clock cheating is not defended against beyond this.
 
 ## 7. Core API
@@ -120,7 +126,7 @@ function forecast(state: GameState, horizon: number, content: Content): Forecast
 - `applyCommand` assumes the state is already advanced to now. It validates, then returns either a new state or a typed error. It never throws for a rule violation.
 - Reading values for display uses pure view functions such as `resourcesAt(planet, t)`. Views never change state.
 
-Commands include: start or cancel construction, start or cancel research, build ships or defences, send a fleet on a mission, recall a fleet, trade, accept a contract, pay tribute, hire mercenaries, pause or resume.
+Commands include: start or cancel construction, start or cancel research, build ships or defences, send a fleet on a mission, recall a fleet, trade, accept a contract, pay tribute, hire mercenaries, pause or unpause.
 
 ## 8. Determinism rules
 
@@ -227,8 +233,7 @@ Enforce these in one place in `core` and cover each with property tests.
 
 Ask before deciding any of these.
 
-- Pause rules: whether the game can be paused while a hostile fleet is inbound, and whether commands can be given while paused.
 - What is behind the Seam (see `STORY.md`). This blocks the late-game threat and the endings, not version 1.
 - Names of houses and trading houses.
-- Visual style and whether any art beyond icons is needed for version 1. A first direction and asset list are in `ASSET_PROMPTS.md`.
+- Whether any art beyond icons is needed for version 1. The asset list is in `visuals/ASSET_PROMPTS.md`.
 - The open points listed at the end of `GAME_DESIGN.md`.
