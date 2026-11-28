@@ -1,0 +1,592 @@
+# Slow Matter: Game Design
+
+Status: draft 1, 2026-11-28, for iteration. Written for Claude Code. It sits beside `STORY.md` (lore, naming, tone) and `ARCHITECTURE.md` (code structure, rules already decided).
+
+Every number in this file comes from one balance model, so the tables agree with each other. The numbers are starting values. They have been checked against a simulated player and against equal-cost battles, not against real play. Final tuning belongs to the balance bot described in `ARCHITECTURE.md`.
+
+## 1. Conventions
+
+- `L` is a level. The cost of level `L` is `base x growth^(L-1)`, rounded down, for each resource.
+- All quantities are integers. Where a formula produces a fraction, round down unless stated.
+- Costs are written metal / crystal / fuel.
+- **Value** means metal-equivalent value: 1 metal = 1, 1 crystal = 1.5, 1 fuel = 3. It is used to compare fleets, defences, stock, and production. It is never shown to the player as a currency.
+- **A day of production** is 24 times the hourly production of a planet or of the whole empire, expressed as value.
+- Tables are content data. Formulas are code. See sections 13 and 9 of `ARCHITECTURE.md`.
+
+## 2. Pace
+
+Target: the story arc takes about four weeks at Standard difficulty for someone who opens the game a few times a day.
+
+| Days | Phase | What the player is doing |
+|---|---|---|
+| 0 to 3 | Founding | Mines, first research, shipyard. No hostile fleets. |
+| 3 to 7 | First colonies | First colony around day 4 or 5. First small pirate raids. |
+| 7 to 14 | Expansion | Four to six planets. Cruisers and battleships. Raiding pirate bases. |
+| 14 to 21 | The houses | Conquest raids begin. Defence has to keep up with growth. |
+| 21 to 28 | Endgame | Seven to nine planets, heavy ships, the strongest pirate bases and house colonies. |
+
+### Model player
+
+A simulated player with four sessions a day (07:00, 12:00, 17:30, 22:00), a five-slot build queue, sensible priorities, and resources shared freely between planets. It is more efficient than a real person. Expect real players to reach roughly 60 to 70 percent of these figures.
+
+| Day | Planets | Home metal mine | Metal / h | Crystal / h | Fuel / h | Production per day (value) | Spent on military (value) |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1 | 8 | 1,068 | 423 | 138 | 51k | 0 |
+| 2 | 1 | 10 | 1,596 | 538 | 243 | 75k | 0 |
+| 3 | 1 | 12 | 2,299 | 1,005 | 387 | 119k | 8,102 |
+| 5 | 2 | 14 | 3,414 | 1,786 | 590 | 189k | 65k |
+| 7 | 4 | 17 | 8,497 | 3,752 | 1,445 | 443k | 167k |
+| 10 | 5 | 20 | 22,621 | 9,199 | 4,152 | 1.2M | 360k |
+| 14 | 6 | 23 | 47,766 | 19,494 | 9,463 | 2.5M | 813k |
+| 21 | 7 | 26 | 101,283 | 43,928 | 21,143 | 5.5M | 2.4M |
+| 28 | 8 | 30 | 168,097 | 58,614 | 33,983 | 8.6M | 6.2M |
+
+First colony for the model player: day 4.6.
+
+## 3. Resources
+
+| Resource | Used for | Base income per planet | Start stock | Value weight |
+|---|---|---:|---:|---:|
+| Metal | Structures, hulls | 40 / h | 2,500 | 1 |
+| Crystal | Electronics, research, anchors | 20 / h | 1,500 | 1.5 |
+| Fuel | Coolant and braking energy for fleets, advanced builds | 10 / h | 500 | 3 |
+| Energy | Runs mines and refineries | 0 | 0 | not stored |
+
+The start stock is the founder's loan from `STORY.md`.
+
+### Energy
+
+Energy is a capacity, not a stockpile. If a planet's mines and refinery need more energy than its plants supply, all three produce at `supply / demand` of their normal rate. Base income is never reduced.
+
+### Storage and protection
+
+- Capacity per resource per planet: `10,000 x 1.65^L` for the matching depot or tank.
+- Production stops at capacity. Deliveries and loot can exceed it.
+- Protected from raids, per resource: Cold Vault amount plus a share of depot capacity set by difficulty (10% at Standard).
+
+| Level | 0 | 2 | 4 | 6 | 8 | 10 | 12 | 14 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Depot capacity | 10k | 27k | 74k | 202k | 549k | 1.5M | 4.1M | 11.1M |
+| Cold Vault protects | 0 | 10k | 26k | 67k | 172k | 440k | 1.1M | 2.9M |
+
+## 4. The Seam: map and planets
+
+- The Seam is a line of 40 star systems, numbered 1 to 40. Each has 9 orbital slots. About half the slots hold a planet.
+- The line is divided into 5 regions of 8 systems. The player starts in region 3. House colonies sit in regions 1 and 5. Pirate bases are found in every region.
+- The map starts hidden beyond the home system. Probes reveal systems.
+
+### Slots
+
+Slot 1 is closest to the star. Hot planets favour solar power, cold planets favour fuel.
+
+| Slot | Sun factor (Solar Array) | Cold factor (Fuel Refinery) | Building fields |
+|---:|---:|---:|---|
+| 1 | 1.40 | 0.60 | 130 to 170 |
+| 2 | 1.30 | 0.70 | 150 to 190 |
+| 3 | 1.20 | 0.80 | 170 to 220 |
+| 4 | 1.10 | 0.90 | 200 to 250 |
+| 5 | 1.00 | 1.00 | 210 to 260 |
+| 6 | 0.90 | 1.10 | 200 to 250 |
+| 7 | 0.80 | 1.20 | 170 to 220 |
+| 8 | 0.70 | 1.30 | 150 to 190 |
+| 9 | 0.60 | 1.40 | 130 to 170 |
+
+The homeworld is always slot 5 with 230 fields and both factors at 1.00. Every building level uses one field.
+
+### Traits
+
+A colony planet has at most one trait. Half of all planets have none.
+
+| Trait | Effect |
+|---|---|
+| Ore-rich | +15% metal |
+| Crystalline | +15% crystal |
+| Cryogenic | +15% fuel |
+| Dense | +30 fields |
+| Barren | -30 fields, +20% metal |
+| Ruins | A one-time find of resources when colonised. Reserved for the later relic layer. |
+
+### Distance and travel time
+
+- Same system: `distance = 20 + 5 x slots apart`.
+- Different systems: `distance = 200 + 95 x systems apart`.
+- `travel seconds = 900 + floor(3600 x sqrt(distance / speed))`. Implement with an integer square root.
+- A fleet moves at the speed of its slowest ship. Speed includes drive research (section 6).
+- A fleet can be throttled to between 50% and 100% of its speed. Fuel use scales with the square of the throttle.
+- `fuel = ceil(fuel use x ships x (1 + distance / 400))` per ship type, one way, reduced by Cryogenics.
+
+| Ship (no drive research) | Speed | Same system, 4 slots apart | Next system | 10 systems | End to end, 39 systems |
+|---|---:|---:|---:|---:|---:|
+| Probe | 2,500 | 23 min | 36 min | 56 min | 90 min |
+| Interceptor | 420 | 34 min | 65 min | 1.9 h | 3.3 h |
+| Battleship | 280 | 38 min | 77 min | 2.3 h | 4.0 h |
+| Freighter | 160 | 45 min | 1.6 h | 2.9 h | 5.2 h |
+| Dreadnought | 180 | 43 min | 1.5 h | 2.8 h | 4.9 h |
+| Flagship | 120 | 50 min | 1.8 h | 3.3 h | 6.0 h |
+
+Any two points in the Seam are within about six hours of each other, so reinforcement inside a 10-hour warning is always possible.
+
+## 5. Buildings
+
+### Rules
+
+- `build seconds = 3600 x (metal + crystal) / (5,000 x (1 + Assembly Works level) x 2^Nanoforge level)`, minimum 5 seconds, times the difficulty factor.
+- Each planet builds one thing at a time and has a queue of `4 + Anchor Station level` slots.
+- Resources are taken when an item is queued. Cancelling refunds 100% if work has not started and 50% if it has.
+- Buildings cannot be demolished in version 1.
+- A new game starts with Anchor Station 1 on the homeworld, the start stock, and nothing else.
+
+### Economy
+
+| Building | Base cost | Growth | Max level | Requires | Effect |
+|---|---:|---:|---:|---|---|
+| Metal Mine | 80 / 20 / 0 | 1.35 | - | - | Metal per hour = 60 x L x 1.1^L. Uses energy 12 x L x 1.1^L. |
+| Crystal Mine | 60 / 35 / 0 | 1.4 | - | - | Crystal per hour = 38 x L x 1.1^L. Uses energy 12 x L x 1.1^L. |
+| Fuel Refinery | 250 / 90 / 0 | 1.35 | - | - | Fuel per hour = 22 x L x 1.1^L x cold factor. Uses energy 24 x L x 1.1^L. |
+| Solar Array | 90 / 40 / 0 | 1.35 | - | - | Energy = 28 x L x 1.1^L x sun factor. |
+| Fusion Plant | 1,000 / 450 / 200 | 1.6 | - | Fuel Refinery 5, Energy Systems 3 | Energy = 45 x L x 1.1^L x (1 + 3% x Energy Systems). Burns fuel 6 x L x 1.1^L per hour. |
+| Metal Depot | 800 / 0 / 0 | 2.0 | - | - | Metal capacity = 10,000 x 1.65^L. |
+| Crystal Depot | 800 / 400 / 0 | 2.0 | - | - | Crystal capacity = 10,000 x 1.65^L. |
+| Fuel Tank | 800 / 800 / 0 | 2.0 | - | - | Fuel capacity = 10,000 x 1.65^L. |
+| Cold Vault | 1,500 / 1,000 / 0 | 1.9 | - | Metal Depot 2 | Protects 4,000 x 1.6^L of each resource from raids. |
+
+### Industry
+
+| Building | Base cost | Growth | Max level | Requires | Effect |
+|---|---:|---:|---:|---|---|
+| Assembly Works | 350 / 100 / 50 | 2.0 | - | - | Building speed x (1 + L). |
+| Shipyard | 400 / 200 / 50 | 2.0 | - | Assembly Works 2 | Builds ships and defences. Speed x (1 + L). |
+| Research Lab | 200 / 400 / 100 | 2.0 | - | - | Enables research. Speed x (1 + L). |
+| Nanoforge | 600,000 / 300,000 / 60,000 | 2.0 | - | Assembly Works 10, Energy Systems 8 | Halves building, ship and defence build times per level. |
+
+### Colony
+
+| Building | Base cost | Growth | Max level | Requires | Effect |
+|---|---:|---:|---:|---|---|
+| Anchor Station | 4,000 / 8,000 / 2,000 | 2.5 | 5 | - | Level 1 comes with every planet. Build queue slots = 4 + L. |
+| Sensor Array | 15,000 / 30,000 / 5,000 | 2.0 | 6 | Sensors 3 | +1 hour of raid warning per level. Reveals incoming fleets: size (1), ship types (3), exact numbers (5). |
+| Trade Port | 10,000 / 5,000 / 0 | 1.8 | 10 | - | Trader fee -1 point per level. Extra convoy offer at levels 3, 6, 9. |
+| Salvage Yard | 20,000 / 10,000 / 5,000 | 1.9 | 10 | Shipyard 4 | Defence rebuild +3 points per level. Recovers 3% per level of own ships lost in orbit. |
+| Terraformer | 30,000 / 60,000 / 30,000 | 1.9 | - | Energy Systems 6 | +6 building fields per level (uses 1). |
+
+### Reference curve: mines
+
+| Level | Metal Mine cost (M / C) | Metal / h | Crystal Mine cost | Crystal / h | Refinery cost | Fuel / h | Solar output | Typical Assembly Works | Metal Mine build time |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 80 / 20 | 66 | 60 / 35 | 41 | 250 / 90 | 24 | 30 | 0 | 72 s |
+| 5 | 265 / 66 | 483 | 230 / 134 | 305 | 830 / 298 | 177 | 225 | 0 | 4 min |
+| 10 | 1,191 / 297 | 1,556 | 1,239 / 723 | 985 | 3,723 / 1,340 | 570 | 726 | 3 | 4 min |
+| 15 | 5,342 / 1,335 | 3,759 | 6,667 / 3,889 | 2,381 | 17k / 6,010 | 1,378 | 1,754 | 5 | 13 min |
+| 20 | 24k / 5,989 | 8,072 | 36k / 21k | 5,112 | 75k / 27k | 2,960 | 3,767 | 8 | 40 min |
+| 25 | 107k / 27k | 16,252 | 193k / 112k | 10,292 | 336k / 121k | 5,959 | 7,584 | 10 | 2.4 h |
+| 30 | 482k / 120k | 31,408 | 1M / 605k | 19,892 | 1.5M / 542k | 11,516 | 14,657 | 10 | 10.9 h |
+
+Production figures are before planet factors, traits, Extraction research, and difficulty.
+
+## 6. Research
+
+### Rules
+
+- `research seconds = 3600 x (metal + crystal) / (5,000 x (1 + lab levels))`, times the difficulty factor. Lab levels are the lab on the planet where the research is started, plus the next-highest labs on other planets, one per Research Network level.
+- One research runs at a time for the whole empire, with a queue of 3.
+- Research applies everywhere at once.
+
+| Research | Base cost | Growth | Requires | Effect |
+|---|---:|---:|---|---|
+| Energy Systems | 0 / 800 / 200 | 2.0 | Lab 1 | +3% Fusion Plant output per level. Gate for other research. |
+| Shallow Drive | 400 / 0 / 300 | 2.0 | Lab 1, Energy Systems 1 | +10% speed per level for shallow-drive ships. |
+| Deep Drive | 2,000 / 4,000 / 500 | 2.0 | Lab 2, Energy Systems 1 | +20% speed per level for deep-drive ships. |
+| Abyssal Drive | 10,000 / 20,000 / 6,000 | 2.0 | Lab 7, Energy Systems 5, Cooling Systems 5 | +30% speed per level for abyssal-drive ships. |
+| Heat Projection | 800 / 200 / 0 | 2.0 | Lab 4 | +10% heat output per level, ships and defences. |
+| Cooling Systems | 200 / 600 / 0 | 2.0 | Lab 6, Energy Systems 3 | +10% cooling per level, ships and defences. |
+| Hull Capacity | 1,000 / 0 / 0 | 2.0 | Lab 2 | +10% heat capacity per level, ships and defences. |
+| Sensors | 200 / 1,000 / 100 | 2.0 | Lab 3 | Better probe reports. Compared against the target's Sensors level. |
+| Logistics | 0 / 400 / 300 | 2.0 | Lab 1 | Fleet slots = 1 + L. |
+| Anchor Theory | 2,000 / 4,000 / 1,000 | 2.5 | Lab 3, Sensors 2, Deep Drive 2 | Colonies allowed = L. Maximum level 8 in version 1. |
+| Cargo Engineering | 2,000 / 2,000 / 0 | 2.0 | Lab 3 | +5% cargo capacity per level. |
+| Salvage Techniques | 3,000 / 1,500 / 500 | 2.0 | Lab 4 | +5% debris left by battles in your favour per level. Unlocks the Salvager. |
+| Extraction | 3,000 / 6,000 / 1,500 | 2.0 | Lab 5, Energy Systems 4 | +2% metal, crystal and fuel production per level. |
+| Cryogenics | 2,000 / 4,000 / 2,000 | 2.0 | Lab 5, Energy Systems 3 | -3% fleet fuel use per level, to a floor of -45%. |
+| Research Network | 240,000 / 400,000 / 160,000 | 2.0 | Lab 10, Sensors 6 | Each level adds one more planet's lab to research speed. |
+| Fortification | 1,500 / 1,000 / 0 | 2.0 | Lab 4, Hull Capacity 2 | +5% heat capacity for defences and +2 points defence rebuild per level. |
+
+## 7. Ships
+
+### Rules
+
+- `build seconds = 3600 x (metal + crystal) / (20,000 x (1 + Shipyard level) x 2^Nanoforge level)` per unit, times the difficulty factor. The same formula applies to defences.
+- A shipyard works through its orders in sequence. Orders can be for any number of units.
+- Fleets in flight are limited by fleet slots: `1 + Logistics level`.
+- Unarmed ships can be destroyed in battle but cannot hold the field (section 9).
+
+### Cost and movement
+
+| Ship | Class | Metal | Crystal | Fuel | Drive | Speed | Cargo | Fuel use |
+|---|---|---:|---:|---:|---|---:|---:|---:|
+| Probe | Light, unarmed | 0 | 1,000 | 0 | Shallow | 2,500 | 5 | 1 |
+| Courier | Light, unarmed | 2,000 | 2,000 | 0 | Shallow | 300 | 6,000 | 8 |
+| Freighter | Medium, unarmed | 6,000 | 6,000 | 0 | Shallow | 160 | 30,000 | 30 |
+| Colony Ship | Medium, unarmed | 8,000 | 12,000 | 3,000 | Deep | 110 | 8,000 | 60 |
+| Salvager | Medium, unarmed | 10,000 | 6,000 | 2,000 | Shallow | 100 | 20,000 | 25 |
+| Garrison Ship | Heavy | 25,000 | 15,000 | 10,000 | Deep | 120 | 2,000 | 50 |
+| Interceptor | Light | 2,400 | 800 | 0 | Shallow | 420 | 50 | 2 |
+| Striker | Medium | 6,500 | 3,500 | 0 | Deep | 380 | 100 | 6 |
+| Cruiser | Medium | 18,000 | 8,000 | 1,500 | Deep | 360 | 800 | 25 |
+| Battleship | Heavy | 42,000 | 16,000 | 0 | Abyssal | 280 | 1,500 | 45 |
+| Lancer | Medium | 32,000 | 36,000 | 12,000 | Abyssal | 400 | 750 | 30 |
+| Siege Ship | Heavy | 48,000 | 26,000 | 14,000 | Deep | 150 | 500 | 70 |
+| Dreadnought | Heavy | 70,000 | 55,000 | 18,000 | Abyssal | 180 | 2,000 | 100 |
+| Flagship | Capital | 1,200,000 | 900,000 | 300,000 | Abyssal | 120 | 50,000 | 800 |
+
+### Combat values and requirements
+
+| Ship | Heat output | Heat capacity | Cooling | Bonus | Requires | Role |
+|---|---:|---:|---:|---|---|---|
+| Probe | 0 | 15 | 0 | - | Shipyard 2, Shallow Drive 2, Sensors 2 | Gathers reports. Does not fight. |
+| Courier | 0 | 400 | 20 | - | Shipyard 2, Shallow Drive 2 | Small, fast cargo. |
+| Freighter | 0 | 1,200 | 60 | - | Shipyard 3, Shallow Drive 3 | Bulk cargo. |
+| Colony Ship | 0 | 2,100 | 100 | - | Shipyard 4, Deep Drive 2, Anchor Theory 1 | Carries an anchor. Consumed on arrival. |
+| Salvager | 0 | 2,000 | 100 | - | Shipyard 4, Shallow Drive 4, Salvage Techniques 1 | Harvests debris fields. |
+| Garrison Ship | 190 | 7,800 | 390 | - | Shipyard 6, Deep Drive 4, Hull Capacity 4 | Occupies or retakes a planet after a won battle. |
+| Interceptor | 90 | 360 | 18 | - | Shipyard 1, Shallow Drive 1 | Cheap swarm ship. |
+| Striker | 340 | 1,100 | 53 | x1.6 vs Medium | Shipyard 3, Deep Drive 2, Hull Capacity 2 | Hunts cruisers and lancers. |
+| Cruiser | 730 | 3,400 | 170 | x2.5 vs Light | Shipyard 5, Deep Drive 4, Heat Projection 2 | Clears light ships. |
+| Battleship | 1,600 | 7,600 | 460 | - | Shipyard 7, Abyssal Drive 2 | Line ship. No weakness to light ships. |
+| Lancer | 2,900 | 11,000 | 550 | x2 vs Heavy, x2 vs Capital | Shipyard 8, Abyssal Drive 4, Heat Projection 6 | Fast hunter of heavy ships. |
+| Siege Ship | 1,900 | 13,000 | 970 | x3.5 vs Structure | Shipyard 8, Deep Drive 6, Heat Projection 5 | Breaks planetary defences. |
+| Dreadnought | 5,400 | 25,000 | 1,600 | x1.5 vs Light | Shipyard 9, Abyssal Drive 5, Hull Capacity 6 | Heaviest line ship. Shrugs off swarms. |
+| Flagship | 86,000 | 520,000 | 39,000 | - | Shipyard 12, Abyssal Drive 7, Nanoforge 1 | One per empire. Anchor of a main fleet. |
+
+Drive research raises speed: +10% per level of Shallow Drive, +20% per level of Deep Drive, +30% per level of Abyssal Drive, each for ships using that drive.
+
+Lore check: heavier is slower. Interceptors and Lancers are the fast hulls. Siege Ships, Dreadnoughts, and the Flagship are the slow ones.
+
+## 8. Defences
+
+- Built in the shipyard, fixed to the planet, never move.
+- After a battle, a share of destroyed defences is rebuilt for free: 50% at Standard, plus Salvage Yard and Fortification bonuses, to a ceiling of 85%.
+- Screens have no weapons. They absorb heat for the whole defence line.
+
+| Defence | Cost | Heat output | Heat capacity | Cooling | Bonus | Limit | Requires | Role |
+|---|---:|---:|---:|---:|---|---|---|---|
+| Flak Battery | 1,500 / 0 / 0 | 40 | 190 | 7 | x2 vs Light | - | Shipyard 1 | Cheap screen against light ships. |
+| Lance Turret | 1,200 / 400 / 0 | 54 | 220 | 11 | - | - | Shipyard 2, Energy Systems 2 | General-purpose light defence. |
+| Heavy Lance | 5,000 / 2,000 / 0 | 260 | 1,000 | 48 | - | - | Shipyard 4, Heat Projection 3 | General-purpose medium defence. |
+| Thermal Sink | 4,000 / 5,000 / 0 | 120 | 1,900 | 220 | - | - | Shipyard 4, Cooling Systems 2 | Soaks heat. Little firepower. |
+| Rail Battery | 16,000 / 12,000 / 1,500 | 1,200 | 4,800 | 230 | x1.8 vs Medium | - | Shipyard 6, Heat Projection 4, Hull Capacity 3 | Answers cruisers and lancers. |
+| Plasma Battery | 40,000 / 40,000 / 20,000 | 4,800 | 20,000 | 960 | x2 vs Heavy, x2 vs Capital | - | Shipyard 8, Heat Projection 8 | Answers heavy ships. |
+| Cold Screen | 8,000 / 16,000 / 0 | 0 | 4,800 | 1,800 | - | 1 per planet | Shipyard 2, Cooling Systems 2 | Planet-wide cooling field. One per planet. |
+| Deep Screen | 40,000 / 80,000 / 0 | 0 | 24,000 | 9,200 | - | 1 per planet | Shipyard 6, Cooling Systems 6 | Stronger field. One per planet. |
+
+Per unit of value, defences have about 20% more heat output and 25% more heat capacity than ships. An attacker needs roughly 1.2 times the defender's value to break even against pure defences, before Siege Ships are counted.
+
+## 9. Combat
+
+Weapons are heat (`STORY.md`). Every unit has three values:
+
+- **Heat output**: what it deals each round.
+- **Cooling**: heat it sheds each round at no cost.
+- **Heat capacity**: heat it can absorb before it thaws and is destroyed.
+
+### Resolution
+
+A battle lasts at most 6 rounds. Units of the same type on one side form a stack. In each round, both sides fire at the same time, using the counts from the start of the round:
+
+1. Each side draws one spread factor between 90% and 110% from the `combat` random stream.
+2. A side's fire is divided among enemy stacks in proportion to each stack's total heat capacity (count times capacity).
+3. Heat from an attacking stack onto a target stack is `count x heat output x spread x target share x class bonus`.
+4. The target stack sheds `count x cooling`. The remainder is added to the stack's accumulated heat.
+5. Units lost so far are `floor(accumulated heat / heat capacity)`.
+6. The battle ends early when one side has no armed units left.
+
+Research adds 10% per level to heat output (Heat Projection), cooling (Cooling Systems), and heat capacity (Hull Capacity).
+
+### Outcome
+
+- **Attacker wins** if the defender has no armed units left. The attacker loots and, with a Garrison Ship, can occupy.
+- **Defender wins** if the attacker has no armed units left.
+- **Draw** otherwise. The attacker withdraws with no loot.
+- Loot is a share of each resource above the protected amount, limited by the attacker's free cargo space. The player's raids take 50%. Raids on the player take the share set by difficulty (50% at Standard).
+- 30% of the metal and crystal cost of destroyed ships becomes a debris field at the planet (Standard). Defences leave no debris.
+- Destroyed defences are partly rebuilt (section 8).
+
+### Battle forecast
+
+Before sending a fleet, the player can run the same resolution with the spread fixed at 100% against the latest probe report. This is the "mostly predictable" promise: the forecast is the expected result, and the real one varies by about a tenth.
+
+### Classes and bonuses
+
+Every unit has a class: Light, Medium, Heavy, Capital, or Structure. A bonus multiplies heat dealt to that class.
+
+### Equal-value matchups
+
+Row attacks column, with fleets of equal value and no research. Checked with the balance model.
+
+| Attacker | Interceptor | Striker | Cruiser | Battleship | Lancer | Siege Ship | Dreadnought |
+|---|---|---|---|---|---|---|---|
+| Interceptor | Even | Behind | Lose | Lose | Win | Win | Lose |
+| Striker | Edge | Even | Win | Behind | Win | Win | Lose |
+| Cruiser | Win | Lose | Even | Lose | Even | Win | Lose |
+| Battleship | Win | Edge | Win | Even | Lose | Win | Lose |
+| Lancer | Lose | Lose | Even | Win | Even | Win | Win |
+| Siege Ship | Lose | Lose | Lose | Lose | Lose | Even | Lose |
+| Dreadnought | Win | Win | Win | Win | Lose | Win | Even |
+
+What this gives:
+
+- Interceptors beat Lancers and lose to Cruisers and Dreadnoughts.
+- Strikers beat Cruisers and Lancers and lose to the heavy line.
+- Cruisers clear Interceptors and lose to Strikers and heavy ships.
+- Battleships beat everything lighter and lose to Lancers.
+- Lancers are the answer to Battleships and Dreadnoughts and die to swarms.
+- Dreadnoughts are the strongest ship per value and have one hard counter.
+- Siege Ships lose every fleet battle and exist to break defences.
+
+Ships attacking a single defence type of equal value:
+
+| Attacker | Flak Battery | Lance Turret | Heavy Lance | Thermal Sink | Rail Battery | Plasma Battery |
+|---|---|---|---|---|---|---|
+| Interceptor | Lose | Lose | Lose | Behind | Lose | Lose |
+| Striker | Lose | Lose | Lose | Even | Lose | Lose |
+| Cruiser | Lose | Lose | Lose | Lose | Lose | Lose |
+| Battleship | Behind | Lose | Lose | Even | Lose | Lose |
+| Lancer | Lose | Lose | Lose | Lose | Lose | Lose |
+| Siege Ship | Win | Win | Win | Win | Win | Lose |
+| Dreadnought | Even | Behind | Lose | Edge | Lose | Lose |
+
+## 10. Missions
+
+| Mission | Needs | Result |
+|---|---|---|
+| Transport | Any cargo ship | Delivers resources to one of your planets and returns. |
+| Station | Any ship | Moves ships to one of your planets. They stay and count toward its defence. |
+| Probe | Probe | Reveals a system, or reports on a target. Detail depends on Sensors against the target's Sensors. |
+| Colonise | Colony Ship | Founds a colony on a free planet if the colony limit allows. The ship is consumed. |
+| Raid | Armed ships | Battle at the target. On a win, loot is carried home. |
+| Occupy | Armed ships and a Garrison Ship | Battle, then the planet is taken or retaken. The Garrison Ship is consumed. |
+| Salvage | Salvager | Collects a debris field. |
+| Deliver | Any cargo ship | Fulfils a trader contract. |
+
+Probe report detail: `own Sensors - target Sensors`, plus 1 for every 2 probes sent. At 0 or more the report shows resources, at 1 fleets, at 2 defences, at 3 buildings, at 4 research.
+
+## 11. Opponents
+
+All opponents use the ships and defences from sections 7 and 8 and the combat rules from section 9. Their fleets are generated from a value budget and a composition, as described in section 12 of `ARCHITECTURE.md`.
+
+### 11.1 Breakers (pirates)
+
+**Strength.** `pirate strength = strength factor x empire production per day x ramp`. The ramp rises from 0 at the end of the raid-free days to 1 at the full-strength day. At Standard the factor is 0.35, so a full-strength raid fleet is worth about a third of a day of the whole empire's production. Each pirate base the player has destroyed in a region in the last 5 days lowers strength in that region by 25%, to a floor of 25%.
+
+**When they raid.** Every 6 hours, per region, if no raid is under way there and the pause since the last one has passed (24 hours at Standard):
+
+1. A planet is a candidate if its unprotected stock is worth at least the greed threshold (half a day of that planet's production at Standard) and at least 20,000.
+2. Its defence value is the value of its defences plus armed ships stationed there.
+3. Pirates only come if their strength is at least 1.5 times the defence value. A planet with defence above `pirate strength / 1.5` is never raided. This is the deterrence line and it is shown to the player.
+4. They pick the candidate with the most unprotected stock.
+5. The raid fleet is worth `min(pirate strength, max(2 x defence value, 10,000))`, plus enough Freighters to carry the loot. Freighters do not count toward the fleet's value.
+6. The warning is issued at launch. Arrival follows after the warning period (12 hours at Standard, never less than 10).
+
+**Calling it off.** One hour before arrival the pirates look again. They turn back if the unprotected stock has fallen below a quarter of what it was at launch, or if the defence value now exceeds their fleet's value. Spending the stock, moving it, or reinforcing in time all work.
+
+**Fleet composition** by game day, as shares of fleet value:
+
+| Tier | Game days | Composition |
+|---:|---|---|
+| 1 | 0 to 6 | Interceptor 70%, Striker 30% |
+| 2 | 7 to 11 | Interceptor 40%, Striker 30%, Cruiser 30% |
+| 3 | 12 to 17 | Striker 25%, Cruiser 40%, Battleship 35% |
+| 4 | 18 to 23 | Cruiser 30%, Battleship 40%, Lancer 30% |
+| 5 | 24 onward | Battleship 40%, Lancer 25%, Dreadnought 25%, Siege Ship 10% |
+
+**Pirate bases** are targets for the player. Two thirds of a base's value is defences, one third is ships.
+
+| Tier | Total value of defences and ships | Stock to loot (value) |
+|---:|---:|---:|
+| 1 | 20k | 12k |
+| 2 | 50k | 30k |
+| 3 | 120k | 72k |
+| 4 | 310k | 186k |
+| 5 | 780k | 468k |
+| 6 | 2M | 1.2M |
+| 7 | 4.9M | 2.9M |
+| 8 | 12M | 7.2M |
+
+Destroying a base lowers pirate strength in its region as described above. A destroyed base returns after 5 days, one tier higher, up to tier 8. Bases near the homeworld start at tier 1. Tier rises by one for every region further away.
+
+### 11.2 The Tenured (houses)
+
+Two houses in version 1, one at each end of the Seam. Names are open (`STORY.md`).
+
+**Strength.** `house strength = house factor x empire production per day` (0.6 at Standard). It is the ceiling on any single conquest fleet.
+
+**Exposure.** A colony is exposed when its defence value has been below the conquest threshold (half a day of that colony's own production at Standard) for 72 hours without a break. The homeworld is never exposed. The threshold and the current defence value are shown as the colony's exposure rating.
+
+**Conquest.** From the conquest start day, each house checks every 12 hours. If it has no conquest under way and none in the last 4 days, it picks the most exposed colony and begins, with a total warning period `W` (48 hours at Standard, never less than 24):
+
+| Time | Stage | What the player can do |
+|---|---|---|
+| 0 | Scouts sighted | Build defences, station ships. If the colony is no longer exposed at the next stage, the house stands down. |
+| 0.25 W | Ultimatum | Pay tribute (one day of the colony's production at Standard) to end it. The colony is then safe from that house for 5 days. |
+| 0.5 W | Fleet launched | Tribute now costs double. Standing down is no longer automatic. |
+| W | Arrival | Battle. |
+
+The conquest fleet is worth `min(house strength, max(2.5 x defence value, one day of the colony's production))` and includes Garrison Ships. Composition: Cruiser 20%, Battleship 35%, Lancer 15%, Siege Ship 15%, Dreadnought 15%.
+
+**Occupation.** If the house wins, the colony is occupied. The surviving fleet becomes its garrison and grows by 5% of its original value per day, up to double. Buildings keep their levels. Defences are lost. The colony still counts against the player's colony limit.
+
+**Retaking.** Win a battle against the garrison with an Occupy mission. The colony returns with its buildings and an empty stock.
+
+**House colonies** are targets for the player. Conquering one with an Occupy mission adds a developed planet, if the colony limit allows. Its mines start at level `10 + 2 x colony level`.
+
+| Colony level | Defence value |
+|---:|---:|
+| 1 | 150k |
+| 2 | 270k |
+| 3 | 490k |
+| 4 | 870k |
+| 5 | 1.6M |
+| 6 | 2.8M |
+| 7 | 5.1M |
+| 8 | 9.2M |
+| 9 | 17M |
+| 10 | 30M |
+
+Raiding or taking a house colony makes that house hostile for 5 days: its conquest checks ignore the 4-day pause.
+
+### 11.3 Traders
+
+- **Exchange.** Base rates are 3 metal = 2 crystal = 1 fuel. The trader keeps a fee (15% at Standard), reduced by 1 point per Trade Port level on the planet, to a floor of 5%.
+- **Moving rates.** Selling a resource makes it cheaper and the one bought dearer. The shift is `value traded / (2 days of empire production)`, capped at 30%, and it decays by 5 points per hour.
+- **Convoys.** About every 18 hours a convoy visits one of the player's planets for 6 hours with 3 offers (more with a Trade Port): a resource swap without the fee, a batch of ships at 80% of cost, or mercenary ships that stay for 48 hours.
+- **Contracts.** Deliver a stated amount of one resource to a stated planet within 24 hours. The reward is 130% to 160% of its value in another resource.
+- **Raiding a convoy** is possible. It doubles the fee for 5 days and stops convoys for 3.
+
+### 11.4 Events
+
+About one event every 18 hours at Standard. Hazards scale with difficulty.
+
+| Event | Type | Effect |
+|---|---|---|
+| Derelict hull | Opportunity | A debris field worth a tenth of a day of planet production appears near one planet. |
+| Rock shower | Opportunity | A metal-only debris field in the home system. |
+| Broker's discount | Opportunity | One exchange at no fee for 6 hours. |
+| Solar flare | Hazard | One planet's Solar Arrays at half output for 6 hours. Fleets in that system arrive an hour late. |
+| Coolant leak | Hazard | One planet's Fuel Refinery at half output for 8 hours, or pay a tenth of a day of its production to fix it now. |
+| Distress call | Dilemma | Send a fleet: 60% chance of a reward, 40% chance of an ambush by a fleet worth 30% of pirate strength. |
+| Refugee convoy | Dilemma | Accept: +5% production on one planet for 3 days, and its greed threshold is halved for those 3 days. |
+| House audit | Dilemma | After conquest raids begin. Pay a fifth of a day of empire production, or all conquest thresholds rise by half for 3 days. |
+
+### 11.5 Scaling check
+
+Opponent strength against the model player. Values, per preset.
+
+**Standard** (model player's first colony: day 4.6)
+
+| Day | Planets | Empire production / day | Pirate strength | Defence that deters pirates | Conquest threshold per colony | House strength |
+|---:|---:|---:|---:|---:|---:|---:|
+| 5 | 2 | 189k | 12k | 8,006 | - | - |
+| 7 | 4 | 443k | 56k | 38k | - | - |
+| 10 | 5 | 1.2M | 261k | 174k | - | - |
+| 14 | 6 | 2.5M | 885k | 590k | 211k | 1.5M |
+| 21 | 7 | 5.5M | 1.9M | 1.3M | 395k | 3.3M |
+| 28 | 8 | 8.6M | 3M | 2M | 537k | 5.2M |
+
+**Calm** (model player's first colony: day 4.1)
+
+| Day | Planets | Empire production / day | Pirate strength | Defence that deters pirates | Conquest threshold per colony | House strength |
+|---:|---:|---:|---:|---:|---:|---:|
+| 5 | 3 | 264k | - | - | - | - |
+| 7 | 5 | 646k | - | - | - | - |
+| 10 | 6 | 1.7M | 74k | 49k | - | - |
+| 14 | 7 | 3.7M | 370k | 247k | - | - |
+| 21 | 7 | 8.5M | 1.7M | 1.1M | 302k | 3.4M |
+| 28 | 8 | 14M | 2.8M | 1.9M | 438k | 5.6M |
+
+**Hard** (model player's first colony: day 4.8)
+
+| Day | Planets | Empire production / day | Pirate strength | Defence that deters pirates | Conquest threshold per colony | House strength |
+|---:|---:|---:|---:|---:|---:|---:|
+| 5 | 2 | 166k | 31k | 21k | - | - |
+| 7 | 4 | 325k | 102k | 68k | - | - |
+| 10 | 5 | 790k | 395k | 263k | 119k | 711k |
+| 14 | 6 | 2M | 992k | 661k | 248k | 1.8M |
+| 21 | 7 | 4.3M | 2.1M | 1.4M | 460k | 3.9M |
+| 28 | 8 | 6.9M | 3.4M | 2.3M | 645k | 6.2M |
+
+**Brutal** (model player's first colony: day 5.3)
+
+| Day | Planets | Empire production / day | Pirate strength | Defence that deters pirates | Conquest threshold per colony | House strength |
+|---:|---:|---:|---:|---:|---:|---:|
+| 5 | 1 | 146k | 73k | 49k | - | - |
+| 7 | 3 | 238k | 179k | 119k | 79k | 310k |
+| 10 | 5 | 573k | 430k | 287k | 115k | 745k |
+| 14 | 6 | 1.2M | 929k | 619k | 206k | 1.6M |
+| 21 | 7 | 3.2M | 2.4M | 1.6M | 458k | 4.2M |
+| 28 | 7 | 5.5M | 4.1M | 2.8M | 786k | 7.2M |
+
+Reading the Standard table: around day 14 one planet can be made pirate-proof for about a quarter of a day of empire production, but not all planets at once. The intended play is to keep stock low, defend the planets that hold stock, and move the fleet inside the warning period. A pirate fleet at twice a planet's defence value wins in five or six rounds and keeps 80% to 95% of its own value, so a half-defended planet loses its defences as well as its stock.
+
+## 12. Difficulty
+
+Difficulty is chosen when a game is created and cannot be changed afterwards. There are four presets. Every line below is also a slider the player can set individually, which makes the game Custom.
+
+| Setting | Unit | Calm | Standard | Hard | Brutal | Notes |
+|---|---|---:|---:|---:|---:|---|
+| Player production |  | x1.25 | x1 | x0.9 | x0.8 | Mines and refineries. |
+| Build and research time |  | x0.8 | x1 | x1 | x1.15 | Buildings, research, ships, defences. |
+| Raid-free days at start | days | 7 | 3 | 2 | 1 | No hostile fleets before this. |
+| Pirate strength | days of empire production | 0.2 | 0.35 | 0.5 | 0.75 | Value of the strongest raid fleet. |
+| Pirates at full strength from | day | 21 | 14 | 10 | 7 | Strength rises linearly from the end of the raid-free days. |
+| Stock that attracts pirates | days of planet production | 1 | 0.5 | 0.35 | 0.25 | Unprotected stock above this makes a planet a target. |
+| Pause between raids per region | hours | 48 | 24 | 16 | 10 |  |
+| Loot share of unprotected stock |  | 30% | 50% | 60% | 75% | For raids on the player. The player's own raids always take 50%. |
+| Depot share that is always protected |  | 20% | 10% | 10% | 5% | Added to Cold Vault protection. |
+| Pirate raid warning | hours | 16 | 12 | 10 | 10 | Never below 10. |
+| Conquest raids start | day | 21 | 14 | 10 | 7 |  |
+| Defence a colony needs to stay safe | days of planet production | 0.25 | 0.5 | 0.75 | 1 | Below this for 72 hours, the colony is exposed. |
+| House strength | days of empire production | 0.4 | 0.6 | 0.9 | 1.3 | Cap on a conquest fleet's value. |
+| Conquest warning | hours | 72 | 48 | 36 | 24 | Never below 24. |
+| Tribute to call off a conquest | days of planet production | 0.5 | 1 | 1.5 | 2 | Doubles after the fleet has launched. |
+| Defences rebuilt after a battle |  | 70% | 50% | 40% | 30% | Before Salvage Yard and Fortification bonuses. |
+| Destroyed ship value left as debris |  | 40% | 30% | 30% | 20% | Metal and crystal only. |
+| Trader fee |  | 10% | 15% | 20% | 25% | Before Trade Port reduction. Floor 5. |
+| Hazard event frequency |  | x0.5 | x1 | x1.5 | x2 |  |
+| Enemy combat research | levels vs player | -2 | -1 | 0 | 1 | Relative to the player's average of the three combat fields. |
+| Homeworld can be conquered |  | no | no | no | optional | Off by default even on Brutal. |
+
+Fixed for every preset and every custom game:
+
+- Pirate warning is never below 10 hours. Conquest warning is never below 24 hours.
+- Combat spread is 90% to 110%.
+- Raids never destroy buildings.
+
+### Game speed
+
+Separate from difficulty: x0.5, x1, x2, or x4, chosen at game creation. It multiplies production and divides build, research, and travel times. Warning periods are real hours and do not shrink.
+
+## 13. Later tier
+
+Not in version 1. Listed so that names and data structures leave room.
+
+| Item | Kind | Purpose |
+|---|---|---|
+| Slow-Metal Foundry, Slow-Crystal Foundry, Slow-Fuel Foundry | Buildings | Flip resources into slow forms. Replaces moons as the late-game layer. |
+| Slow metal, slow crystal, slow fuel | Resources | Needed for capital ships, advanced anchors, and deep drives. |
+| Officer Academy | Building | Trains admirals and governors, who can be recovered from wrecks. |
+| Cast Operations Centre | Building | Covert operatives cast into enemy anchors: espionage and sabotage with no travel time. |
+| Relics | Resource | Found only in ruins and wrecks. Tied to the open question about the Seam. |
+| Campaign threat and endings | Content | Blocked on the open question in `STORY.md`. |
+| New sectors | Mode | A fresh Seam with modifiers and a few legacy perks. |
+
+## 14. Open points
+
+Ask before deciding these.
+
+- Whether Standard pirate strength (0.35 days of empire production) is the right pressure. It is the single most sensitive number in this file.
+- Whether the Dreadnought should stay the most efficient ship per value, or be brought level with the Battleship.
+- Names for the two houses and for trader groups.
+- Whether the first colony should come earlier than day 4 or 5 for an efficient player.
+- Whether the homeworld should start with an Assembly Works and a Research Lab at level 1 to shorten the first session.
+- Mercenary ships and discounted ship batches from convoys: exact sizes.
+- How the "Ruins" trait pays out before the relic layer exists.
+

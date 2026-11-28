@@ -1,0 +1,17 @@
+{
+  "name": "@slow-matter/tools",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "content:check": "tsx src/content-check.ts"
+  },
+  "dependencies": {
+    "@slow-matter/content": "workspace:*",
+    "@slow-matter/core": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}

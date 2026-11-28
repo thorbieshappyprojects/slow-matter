@@ -1,0 +1,29 @@
+# Slow Matter
+
+A single-player, real-time space strategy game for phones and the browser. Free and open source, with no server, accounts, ads, or purchases.
+
+- Lore and tone: [docs/STORY.md](docs/STORY.md)
+- Architecture and rules: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Game design and numbers: [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)
+
+## Development
+
+Requires Node 22.12 or later and pnpm (version pinned in `package.json`, `corepack enable` picks it up).
+
+```sh
+pnpm install
+pnpm dev            # web app at http://localhost:5173
+pnpm test           # unit and property tests
+pnpm run check      # everything CI runs: typecheck, lint, format, tests, content check, build
+```
+
+| Package            | Purpose                                                                 |
+| ------------------ | ----------------------------------------------------------------------- |
+| `packages/core`    | Pure game logic. No I/O, DOM, clock, or `Math.random`.                  |
+| `packages/content` | Game data as JSON, locale files, typed loader.                          |
+| `packages/app`     | React UI. Capacitor for iOS and Android comes later.                    |
+| `packages/tools`   | Command-line tools: content check, later the balance bot and simulator. |
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
