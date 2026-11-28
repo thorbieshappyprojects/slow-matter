@@ -1,49 +1,32 @@
 /**
- * Validates everything under packages/content.
- * For now: every JSON file parses, and every locale value is a non-empty string.
- * Schema validation is added once the first content types exist (milestone 2).
+ * Validates everything under packages/content: every file against its schema, references between
+ * files, and a locale entry for every building and every command error the core can return.
  */
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { COMMAND_ERROR_CODES } from '@slow-matter/core';
+import { ContentError, RESOURCES, bundledContent, validateContent } from '@slow-matter/content';
 
-const contentRoot = fileURLToPath(new URL('../../content', import.meta.url));
-
-function jsonFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) return jsonFiles(path);
-    return entry.name.endsWith('.json') ? [path] : [];
-  });
+const problems: string[] = [];
+try {
+  const content = validateContent(bundledContent);
+  const required = [
+    ...COMMAND_ERROR_CODES.map((code) => `error.${code}`),
+    ...RESOURCES.map((r) => `resource.${r}`),
+    'report.buildComplete',
+  ];
+  for (const key of required) {
+    if (!(key in content.locale)) problems.push(`locales/en.json: missing "${key}"`);
+  }
+  if (problems.length === 0) {
+    console.log(
+      `Content check passed: ${String(content.buildings.length)} buildings, ${String(Object.keys(content.locale).length)} messages.`,
+    );
+  }
+} catch (err) {
+  if (!(err instanceof ContentError)) throw err;
+  problems.push(...err.problems);
 }
 
-const errors: string[] = [];
-const files = ['locales', 'data'].flatMap((dir) => jsonFiles(join(contentRoot, dir))).sort();
-
-for (const file of files) {
-  const name = relative(contentRoot, file);
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(readFileSync(file, 'utf8'));
-  } catch (err) {
-    errors.push(`${name}: invalid JSON (${err instanceof Error ? err.message : String(err)})`);
-    continue;
-  }
-  if (name.startsWith('locales')) {
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-      errors.push(`${name}: a locale must be a flat object of strings`);
-      continue;
-    }
-    for (const [key, value] of Object.entries(parsed)) {
-      if (typeof value !== 'string' || value.trim() === '') {
-        errors.push(`${name}: "${key}" must be a non-empty string`);
-      }
-    }
-  }
-}
-
-if (errors.length > 0) {
-  console.error(errors.join('\n'));
+if (problems.length > 0) {
+  console.error(problems.join('\n'));
   process.exit(1);
 }
-console.log(`Content check passed: ${String(files.length)} file(s).`);

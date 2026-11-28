@@ -1,0 +1,170 @@
+[
+  {
+    "id": "metalMine",
+    "category": "economy",
+    "cost": { "metal": 80, "crystal": 20, "fuel": 0 },
+    "growth": "1.35",
+    "effects": [
+      {
+        "type": "produces",
+        "resource": "metal",
+        "coefficient": 60,
+        "growth": "1.1",
+        "planetFactor": "none"
+      },
+      { "type": "usesEnergy", "coefficient": 12, "growth": "1.1" }
+    ]
+  },
+  {
+    "id": "crystalMine",
+    "category": "economy",
+    "cost": { "metal": 60, "crystal": 35, "fuel": 0 },
+    "growth": "1.4",
+    "effects": [
+      {
+        "type": "produces",
+        "resource": "crystal",
+        "coefficient": 38,
+        "growth": "1.1",
+        "planetFactor": "none"
+      },
+      { "type": "usesEnergy", "coefficient": 12, "growth": "1.1" }
+    ]
+  },
+  {
+    "id": "fuelRefinery",
+    "category": "economy",
+    "cost": { "metal": 250, "crystal": 90, "fuel": 0 },
+    "growth": "1.35",
+    "effects": [
+      {
+        "type": "produces",
+        "resource": "fuel",
+        "coefficient": 22,
+        "growth": "1.1",
+        "planetFactor": "cold"
+      },
+      { "type": "usesEnergy", "coefficient": 24, "growth": "1.1" }
+    ]
+  },
+  {
+    "id": "solarArray",
+    "category": "economy",
+    "cost": { "metal": 90, "crystal": 40, "fuel": 0 },
+    "growth": "1.35",
+    "effects": [
+      { "type": "suppliesEnergy", "coefficient": 28, "growth": "1.1", "planetFactor": "sun" }
+    ]
+  },
+  {
+    "id": "fusionPlant",
+    "category": "economy",
+    "cost": { "metal": 1000, "crystal": 450, "fuel": 200 },
+    "growth": "1.6",
+    "requires": { "buildings": { "fuelRefinery": 5 }, "research": { "energySystems": 3 } },
+    "effects": []
+  },
+  {
+    "id": "metalDepot",
+    "category": "economy",
+    "cost": { "metal": 800, "crystal": 0, "fuel": 0 },
+    "growth": "2.0",
+    "effects": [{ "type": "storage", "resource": "metal", "coefficient": 10000, "growth": "1.65" }]
+  },
+  {
+    "id": "crystalDepot",
+    "category": "economy",
+    "cost": { "metal": 800, "crystal": 400, "fuel": 0 },
+    "growth": "2.0",
+    "effects": [
+      { "type": "storage", "resource": "crystal", "coefficient": 10000, "growth": "1.65" }
+    ]
+  },
+  {
+    "id": "fuelTank",
+    "category": "economy",
+    "cost": { "metal": 800, "crystal": 800, "fuel": 0 },
+    "growth": "2.0",
+    "effects": [{ "type": "storage", "resource": "fuel", "coefficient": 10000, "growth": "1.65" }]
+  },
+  {
+    "id": "coldVault",
+    "category": "economy",
+    "cost": { "metal": 1500, "crystal": 1000, "fuel": 0 },
+    "growth": "1.9",
+    "requires": { "buildings": { "metalDepot": 2 } },
+    "effects": [{ "type": "protects", "coefficient": 4000, "growth": "1.6" }]
+  },
+  {
+    "id": "assemblyWorks",
+    "category": "industry",
+    "cost": { "metal": 350, "crystal": 100, "fuel": 50 },
+    "growth": "2.0",
+    "effects": [{ "type": "buildSpeed" }]
+  },
+  {
+    "id": "shipyard",
+    "category": "industry",
+    "cost": { "metal": 400, "crystal": 200, "fuel": 50 },
+    "growth": "2.0",
+    "requires": { "buildings": { "assemblyWorks": 2 } },
+    "effects": []
+  },
+  {
+    "id": "researchLab",
+    "category": "industry",
+    "cost": { "metal": 200, "crystal": 400, "fuel": 100 },
+    "growth": "2.0",
+    "effects": []
+  },
+  {
+    "id": "nanoforge",
+    "category": "industry",
+    "cost": { "metal": 600000, "crystal": 300000, "fuel": 60000 },
+    "growth": "2.0",
+    "requires": { "buildings": { "assemblyWorks": 10 }, "research": { "energySystems": 8 } },
+    "effects": [{ "type": "buildSpeedDoubling" }]
+  },
+  {
+    "id": "anchorStation",
+    "category": "colony",
+    "cost": { "metal": 4000, "crystal": 8000, "fuel": 2000 },
+    "growth": "2.5",
+    "maxLevel": 5,
+    "effects": [{ "type": "queueSlots", "perLevel": 1 }]
+  },
+  {
+    "id": "sensorArray",
+    "category": "colony",
+    "cost": { "metal": 15000, "crystal": 30000, "fuel": 5000 },
+    "growth": "2.0",
+    "maxLevel": 6,
+    "requires": { "research": { "sensors": 3 } },
+    "effects": []
+  },
+  {
+    "id": "tradePort",
+    "category": "colony",
+    "cost": { "metal": 10000, "crystal": 5000, "fuel": 0 },
+    "growth": "1.8",
+    "maxLevel": 10,
+    "effects": []
+  },
+  {
+    "id": "salvageYard",
+    "category": "colony",
+    "cost": { "metal": 20000, "crystal": 10000, "fuel": 5000 },
+    "growth": "1.9",
+    "maxLevel": 10,
+    "requires": { "buildings": { "shipyard": 4 } },
+    "effects": []
+  },
+  {
+    "id": "terraformer",
+    "category": "colony",
+    "cost": { "metal": 30000, "crystal": 60000, "fuel": 30000 },
+    "growth": "1.9",
+    "requires": { "research": { "energySystems": 6 } },
+    "effects": [{ "type": "fields", "perLevel": 6 }]
+  }
+]

@@ -1,0 +1,21 @@
+{
+  "difficulties": [
+    { "id": "calm", "playerProduction": "1.25", "buildTime": "0.8", "protectedDepotShare": "0.2" },
+    { "id": "standard", "playerProduction": "1", "buildTime": "1", "protectedDepotShare": "0.1" },
+    { "id": "hard", "playerProduction": "0.9", "buildTime": "1", "protectedDepotShare": "0.1" },
+    {
+      "id": "brutal",
+      "playerProduction": "0.8",
+      "buildTime": "1.15",
+      "protectedDepotShare": "0.05"
+    }
+  ],
+  "defaultDifficulty": "standard",
+  "gameSpeeds": [
+    { "id": "x0.5", "multiplier": "0.5" },
+    { "id": "x1", "multiplier": "1" },
+    { "id": "x2", "multiplier": "2" },
+    { "id": "x4", "multiplier": "4" }
+  ],
+  "defaultGameSpeed": "x1"
+}

@@ -135,6 +135,11 @@ Any two points in the Seam are within about six hours of each other, so reinforc
 - Resources are taken when an item is queued. Cancelling refunds 100% if work has not started and 50% if it has.
 - Buildings cannot be demolished in version 1.
 - A new game starts with Anchor Station 1 on the homeworld, the start stock, and nothing else.
+- The queue limit counts the item under construction.
+- An item's build time is fixed when construction starts, not when it is queued. A higher Assembly Works level speeds up items still waiting.
+- Requirements are checked against levels already built, not levels in the queue.
+- A queued item takes its building field at once.
+- Only the highest queued level of a building can be cancelled, so the cost of later levels stays correct.
 
 ### Economy
 
@@ -562,7 +567,7 @@ Fixed for every preset and every custom game:
 
 ### Game speed
 
-Separate from difficulty: x0.5, x1, x2, or x4, chosen at game creation. It multiplies production and divides build, research, and travel times. Warning periods are real hours and do not shrink.
+Separate from difficulty: x0.5, x1, x2, or x4, chosen at game creation. It multiplies production, including base income, and divides build, research, and travel times. Warning periods are real hours and do not shrink.
 
 ## 13. Later tier
 

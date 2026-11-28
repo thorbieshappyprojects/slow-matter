@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p .",
-    "content:check": "tsx src/content-check.ts"
+    "content:check": "tsx src/content-check.ts",
+    "play": "tsx src/play.ts"
   },
   "dependencies": {
     "@slow-matter/content": "workspace:*",

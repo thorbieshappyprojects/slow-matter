@@ -14,15 +14,16 @@ Requires Node 22.12 or later and pnpm (version pinned in `package.json`, `corepa
 pnpm install
 pnpm dev            # web app at http://localhost:5173
 pnpm test           # unit and property tests
+pnpm play           # play the economy in the terminal (save file: slow-matter-save.json)
 pnpm run check      # everything CI runs: typecheck, lint, format, tests, content check, build
 ```
 
-| Package            | Purpose                                                                 |
-| ------------------ | ----------------------------------------------------------------------- |
-| `packages/core`    | Pure game logic. No I/O, DOM, clock, or `Math.random`.                  |
-| `packages/content` | Game data as JSON, locale files, typed loader.                          |
-| `packages/app`     | React UI. Capacitor for iOS and Android comes later.                    |
-| `packages/tools`   | Command-line tools: content check, later the balance bot and simulator. |
+| Package            | Purpose                                                                         |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `packages/core`    | Pure game logic. No I/O, DOM, clock, or `Math.random`.                          |
+| `packages/content` | Game data as JSON, locale files, typed loader.                                  |
+| `packages/app`     | React UI. Capacitor for iOS and Android comes later.                            |
+| `packages/tools`   | Command-line tools: `play`, content check, later the balance bot and simulator. |
 
 ## Licence
 

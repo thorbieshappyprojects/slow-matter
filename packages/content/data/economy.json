@@ -1,0 +1,9 @@
+{
+  "startStock": { "metal": 2500, "crystal": 1500, "fuel": 500 },
+  "baseIncomePerHour": { "metal": 40, "crystal": 20, "fuel": 10 },
+  "startBuildings": { "anchorStation": 1 },
+  "buildQueueBaseSlots": 4,
+  "buildRatePerHour": 5000,
+  "minBuildSeconds": 5,
+  "cancelRefundStarted": "0.5"
+}
