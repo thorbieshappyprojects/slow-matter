@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { advance } from './advance';
 import { applyCommand } from './commands';
 import { newGame } from './newGame';
-import { planetEconomy, resourcesAt } from './economy';
-import { buildOptions } from './views';
+import { levelCost, planetEconomy, resourcesAt } from './economy';
+import { affordableAt, buildOptions } from './views';
 import { content, home, must, queue, withBuildings } from './testing';
 import type { Content } from '@slow-matter/content';
 
@@ -268,5 +268,33 @@ describe('advance', () => {
     s = advance(s, 7 * 24 * 3600, content);
     expect(home(s).queue).toEqual([]);
     expect(s.inbox).toHaveLength(5);
+  });
+});
+
+describe('affordableAt', () => {
+  it('is the first second a cost can be queued', () => {
+    // Anchor Station 2 costs 10,000 / 20,000 / 5,000: more crystal than capacity.
+    const s = start();
+    const p = home(s);
+    expect(affordableAt(p, { metal: 3000, crystal: 0, fuel: 0 }, 0)).toBe(
+      Math.ceil((500 * 3600) / 40),
+    );
+    expect(affordableAt(p, { metal: 100, crystal: 100, fuel: 100 }, 0)).toBe(0);
+    expect(affordableAt(p, { metal: 0, crystal: 20_000, fuel: 0 }, 0)).toBeNull();
+  });
+
+  it('matches what queueBuilding accepts', () => {
+    // Empty stock, base income only: 80 metal at 40/h takes 7,200 s, 20 crystal at 20/h takes 3,600 s.
+    const s = withBuildings({}, 0);
+    const at = affordableAt(home(s), levelCost(content, 'metalMine', 1), 0);
+    expect(at).toBe(7200);
+    const tryAt = (time: number) =>
+      applyCommand(
+        advance(s, time, content),
+        { type: 'queueBuilding', planetId: 'p1', building: 'metalMine' },
+        content,
+      ).ok;
+    expect(tryAt(7199)).toBe(false);
+    expect(tryAt(7200)).toBe(true);
   });
 });

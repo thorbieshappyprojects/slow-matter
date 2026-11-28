@@ -1,0 +1,141 @@
+import { useRef, useState } from 'react';
+import { Icon } from '../components/Icon';
+import { useGame, useSnapshot } from '../game/hooks';
+import { formatDuration } from '../format';
+import { t } from '../i18n';
+
+export function Settings({ onNewGame }: { onNewGame: () => void }) {
+  const { state, store } = useGame();
+  const { saveFailed } = useSnapshot();
+  const [message, setMessage] = useState<string | null>(null);
+  const [confirmNew, setConfirmNew] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const paused = state.settings.paused;
+
+  const exportSave = () => {
+    const blob = new Blob([store.exportSave()], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `slow-matter-day-${String(Math.floor(state.time / 86_400))}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const importSave = async (file: File) => {
+    try {
+      store.importSave(await file.text());
+      setMessage(t('settings.saves.imported'));
+    } catch (err) {
+      setMessage(
+        t('settings.saves.importFailed', {
+          reason: err instanceof Error ? err.message : String(err),
+        }),
+      );
+    }
+  };
+
+  return (
+    <div className="screen">
+      <header className="screen-header">
+        <h2>{t('settings.title')}</h2>
+      </header>
+
+      <section className="panel">
+        <h3>{t('settings.pause.title')}</h3>
+        <p>{t('settings.pause.body')}</p>
+        <button
+          type="button"
+          className={paused ? 'primary' : undefined}
+          onClick={() => {
+            store.dispatch({ type: paused ? 'unpause' : 'pause' });
+          }}
+        >
+          <Icon name="ui/vacation" />
+          {t(paused ? 'settings.resume.action' : 'settings.pause.action')}
+        </button>
+      </section>
+
+      <section className="panel">
+        <h3>{t('settings.game.title')}</h3>
+        <dl className="facts">
+          <dt>{t('settings.game.difficulty')}</dt>
+          <dd>
+            <Icon name={`difficulty/${state.settings.difficulty}`} />
+            {t(`difficulty.${state.settings.difficulty}.name`)}
+          </dd>
+          <dt>{t('settings.game.speed')}</dt>
+          <dd>{state.settings.gameSpeed}</dd>
+          <dt>{t('settings.game.time')}</dt>
+          <dd>{formatDuration(state.time)}</dd>
+          <dt>{t('settings.game.seed')}</dt>
+          <dd>{state.seed}</dd>
+        </dl>
+      </section>
+
+      <section className="panel">
+        <h3>{t('settings.saves.title')}</h3>
+        <p>{t('settings.saves.body')}</p>
+        {saveFailed && (
+          <p className="notice" role="alert">
+            {t('settings.saves.failed')}
+          </p>
+        )}
+        <div className="actions">
+          <button type="button" onClick={exportSave}>
+            <Icon name="ui/save_export" />
+            {t('settings.saves.export')}
+          </button>
+          <button type="button" onClick={() => fileInput.current?.click()}>
+            <Icon name="ui/save_import" />
+            {t('settings.saves.import')}
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file) void importSave(file);
+            }}
+          />
+        </div>
+        {message && <p className="hint">{message}</p>}
+      </section>
+
+      <section className="panel">
+        <h3>{t('settings.newGame.title')}</h3>
+        <p>{t('settings.newGame.body')}</p>
+        <div className="actions">
+          {confirmNew ? (
+            <>
+              <button type="button" className="danger" onClick={onNewGame}>
+                {t('settings.newGame.confirm')}
+              </button>
+              <button
+                type="button"
+                className="quiet"
+                onClick={() => {
+                  setConfirmNew(false);
+                }}
+              >
+                {t('settings.newGame.keep')}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmNew(true);
+              }}
+            >
+              {t('settings.newGame.action')}
+            </button>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

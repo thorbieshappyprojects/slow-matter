@@ -13,6 +13,7 @@ export {
   type CommandResult,
 } from './commands';
 export {
+  affordableAt,
   buildOptions,
   nextEventTime,
   planetEconomy,
@@ -24,3 +25,4 @@ export {
 export { levelCost } from './economy';
 export { randomUint32 } from './rng';
 export type { Content } from '@slow-matter/content';
+export { decodeSave, encodeSave, SaveError, type SaveFile } from './save';

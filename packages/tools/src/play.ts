@@ -11,10 +11,11 @@ import { parseArgs } from 'node:util';
 import { RESOURCES, loadContent, translate } from '@slow-matter/content';
 import {
   HOMEWORLD_ID,
-  SCHEMA_VERSION,
   advance,
   applyCommand,
   buildOptions,
+  decodeSave,
+  encodeSave,
   nextEventTime,
   newGame,
   planetEconomy,
@@ -43,26 +44,13 @@ const savePath = resolve(
   positionals[0] ?? 'slow-matter-save.json',
 );
 
-interface SaveFile {
-  format: 'slow-matter-save';
-  state: GameState;
-}
-
 function load(path: string): GameState {
-  const file = JSON.parse(readFileSync(path, 'utf8')) as { format?: unknown; state: GameState };
-  if (file.format !== 'slow-matter-save') throw new Error(`${path} is not a Slow Matter save`);
-  if (file.state.schemaVersion !== SCHEMA_VERSION) {
-    throw new Error(
-      `save schema ${String(file.state.schemaVersion)} is not supported (expected ${String(SCHEMA_VERSION)})`,
-    );
-  }
-  return file.state;
+  return decodeSave(readFileSync(path, 'utf8')).state;
 }
 
 /** Write to a temporary file and rename, keeping the previous save as a backup (ARCHITECTURE.md section 14). */
 function save(path: string, state: GameState): void {
-  const file: SaveFile = { format: 'slow-matter-save', state };
-  writeFileSync(`${path}.tmp`, JSON.stringify(file));
+  writeFileSync(`${path}.tmp`, encodeSave({ format: 'slow-matter-save', state }));
   if (existsSync(path)) renameSync(path, `${path}.bak`);
   renameSync(`${path}.tmp`, path);
 }

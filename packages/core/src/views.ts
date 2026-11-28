@@ -1,6 +1,7 @@
-import type { Content } from '@slow-matter/content';
+import { RESOURCES, type Content } from '@slow-matter/content';
 import { nextLevel, queueBlocker, type CommandErrorCode } from './commands';
 import {
+  amountAt,
   buildSeconds,
   levelCost,
   levelOf,
@@ -48,4 +49,22 @@ export function planetList(state: GameState): Planet[] {
 
 export function nextEventTime(state: GameState): GameTime | null {
   return state.events[0]?.time ?? null;
+}
+
+/**
+ * The earliest game time at which the planet's stock covers `cost` at current rates, or null if it
+ * never will: the cost exceeds capacity, or a missing resource is not being produced.
+ */
+export function affordableAt(planet: Planet, cost: ResourceAmounts, t: GameTime): GameTime | null {
+  let latest = t;
+  for (const r of RESOURCES) {
+    const stock = planet.stocks[r];
+    const need = cost[r];
+    if (amountAt(stock, t) >= need) continue;
+    if (need > stock.capacity || stock.ratePerHour <= 0) return null;
+    // amount + floor(rate * (T - since) / 3600) >= need
+    const at = stock.since + Math.ceil(((need - stock.amount) * 3600) / stock.ratePerHour);
+    latest = Math.max(latest, at);
+  }
+  return latest;
 }

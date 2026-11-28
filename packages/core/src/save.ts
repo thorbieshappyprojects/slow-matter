@@ -1,0 +1,66 @@
+import { SCHEMA_VERSION, type GameState } from './state';
+
+/**
+ * One save is one JSON document: the game state plus the client's wall-clock bookkeeping
+ * (ARCHITECTURE.md section 14). Clients without a wall clock, such as the CLI, omit `wall`.
+ */
+export interface SaveFile {
+  format: 'slow-matter-save';
+  state: GameState;
+  wall?: { anchor: number };
+}
+
+export class SaveError extends Error {
+  override name = 'SaveError';
+}
+
+/**
+ * Migrations run in sequence: entry i upgrades a schema i + 1 state to schema i + 2.
+ * An old save must always load, so entries are only ever appended.
+ */
+const MIGRATIONS: readonly ((state: Record<string, unknown>) => Record<string, unknown>)[] = [];
+
+export function encodeSave(file: SaveFile): string {
+  return JSON.stringify(file);
+}
+
+/** Parses a save and migrates it to the current schema. Throws SaveError for anything that is not a save. */
+export function decodeSave(text: string): SaveFile {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new SaveError('not valid JSON');
+  }
+  if (
+    typeof raw !== 'object' ||
+    raw === null ||
+    (raw as { format?: unknown }).format !== 'slow-matter-save'
+  ) {
+    throw new SaveError('not a Slow Matter save');
+  }
+  const file = raw as { state?: unknown; wall?: unknown };
+  if (typeof file.state !== 'object' || file.state === null)
+    throw new SaveError('save has no state');
+  let state = file.state as Record<string, unknown>;
+  const version = state.schemaVersion;
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
+    throw new SaveError('save has no schema version');
+  }
+  if (version > SCHEMA_VERSION) {
+    throw new SaveError(
+      `save is from a newer version (schema ${String(version)}, this build reads ${String(SCHEMA_VERSION)})`,
+    );
+  }
+  for (let v = version; v < SCHEMA_VERSION; v++) {
+    const migrate = MIGRATIONS[v - 1];
+    if (!migrate) throw new SaveError(`no migration from schema ${String(v)}`);
+    state = { ...migrate(state), schemaVersion: v + 1 };
+  }
+  const anchor = (file.wall as { anchor?: unknown } | undefined)?.anchor;
+  return {
+    format: 'slow-matter-save',
+    state: state as unknown as GameState,
+    ...(typeof anchor === 'number' && Number.isFinite(anchor) ? { wall: { anchor } } : {}),
+  };
+}
