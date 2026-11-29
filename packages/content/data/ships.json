@@ -1,0 +1,388 @@
+[
+  {
+    "id": "probe",
+    "class": "light",
+    "armed": false,
+    "cost": {
+      "metal": 0,
+      "crystal": 1000,
+      "fuel": 0
+    },
+    "drive": "shallow",
+    "speed": 2500,
+    "cargo": 5,
+    "fuelUse": 1,
+    "heatOutput": 0,
+    "heatCapacity": 15,
+    "cooling": 0,
+    "bonus": {},
+    "requires": {
+      "buildings": {
+        "shipyard": 2
+      },
+      "research": {
+        "shallowDrive": 2,
+        "sensors": 2
+      }
+    }
+  },
+  {
+    "id": "courier",
+    "class": "light",
+    "armed": false,
+    "cost": {
+      "metal": 2000,
+      "crystal": 2000,
+      "fuel": 0
+    },
+    "drive": "shallow",
+    "speed": 300,
+    "cargo": 6000,
+    "fuelUse": 8,
+    "heatOutput": 0,
+    "heatCapacity": 400,
+    "cooling": 20,
+    "bonus": {},
+    "requires": {
+      "buildings": {
+        "shipyard": 2
+      },
+      "research": {
+        "shallowDrive": 2
+      }
+    }
+  },
+  {
+    "id": "freighter",
+    "class": "medium",
+    "armed": false,
+    "cost": {
+      "metal": 6000,
+      "crystal": 6000,
+      "fuel": 0
+    },
+    "drive": "shallow",
+    "speed": 160,
+    "cargo": 30000,
+    "fuelUse": 30,
+    "heatOutput": 0,
+    "heatCapacity": 1200,
+    "cooling": 60,
+    "bonus": {},
+    "requires": {
+      "buildings": {
+        "shipyard": 3
+      },
+      "research": {
+        "shallowDrive": 3
+      }
+    }
+  },
+  {
+    "id": "colonyShip",
+    "class": "medium",
+    "armed": false,
+    "cost": {
+      "metal": 8000,
+      "crystal": 12000,
+      "fuel": 3000
+    },
+    "drive": "deep",
+    "speed": 110,
+    "cargo": 8000,
+    "fuelUse": 60,
+    "heatOutput": 0,
+    "heatCapacity": 2100,
+    "cooling": 100,
+    "bonus": {},
+    "requires": {
+      "buildings": {
+        "shipyard": 4
+      },
+      "research": {
+        "deepDrive": 2,
+        "anchorTheory": 1
+      }
+    }
+  },
+  {
+    "id": "salvager",
+    "class": "medium",
+    "armed": false,
+    "cost": {
+      "metal": 10000,
+      "crystal": 6000,
+      "fuel": 2000
+    },
+    "drive": "shallow",
+    "speed": 100,
+    "cargo": 20000,
+    "fuelUse": 25,
+    "heatOutput": 0,
+    "heatCapacity": 2000,
+    "cooling": 100,
+    "bonus": {},
+    "requires": {
+      "buildings": {
+        "shipyard": 4
+      },
+      "research": {
+        "shallowDrive": 4,
+        "salvageTechniques": 1
+      }
+    }
+  },
+  {
+    "id": "garrisonShip",
+    "class": "heavy",
+    "armed": true,
+    "cost": {
+      "metal": 25000,
+      "crystal": 15000,
+      "fuel": 10000
+    },
+    "drive": "deep",
+    "speed": 120,
+    "cargo": 2000,
+    "fuelUse": 50,
+    "heatOutput": 190,
+    "heatCapacity": 7800,
+    "cooling": 390,
+    "bonus": {},
+    "requires": {
+      "buildings": {
+        "shipyard": 6
+      },
+      "research": {
+        "deepDrive": 4,
+        "hullCapacity": 4
+      }
+    }
+  },
+  {
+    "id": "interceptor",
+    "class": "light",
+    "armed": true,
+    "cost": {
+      "metal": 2400,
+      "crystal": 800,
+      "fuel": 0
+    },
+    "drive": "shallow",
+    "speed": 420,
+    "cargo": 50,
+    "fuelUse": 2,
+    "heatOutput": 90,
+    "heatCapacity": 360,
+    "cooling": 18,
+    "bonus": {},
+    "requires": {
+      "buildings": {
+        "shipyard": 1
+      },
+      "research": {
+        "shallowDrive": 1
+      }
+    }
+  },
+  {
+    "id": "striker",
+    "class": "medium",
+    "armed": true,
+    "cost": {
+      "metal": 6500,
+      "crystal": 3500,
+      "fuel": 0
+    },
+    "drive": "deep",
+    "speed": 380,
+    "cargo": 100,
+    "fuelUse": 6,
+    "heatOutput": 340,
+    "heatCapacity": 1100,
+    "cooling": 53,
+    "bonus": {
+      "medium": "1.6"
+    },
+    "requires": {
+      "buildings": {
+        "shipyard": 3
+      },
+      "research": {
+        "deepDrive": 2,
+        "hullCapacity": 2
+      }
+    }
+  },
+  {
+    "id": "cruiser",
+    "class": "medium",
+    "armed": true,
+    "cost": {
+      "metal": 18000,
+      "crystal": 8000,
+      "fuel": 1500
+    },
+    "drive": "deep",
+    "speed": 360,
+    "cargo": 800,
+    "fuelUse": 25,
+    "heatOutput": 730,
+    "heatCapacity": 3400,
+    "cooling": 170,
+    "bonus": {
+      "light": "2.5"
+    },
+    "requires": {
+      "buildings": {
+        "shipyard": 5
+      },
+      "research": {
+        "deepDrive": 4,
+        "heatProjection": 2
+      }
+    }
+  },
+  {
+    "id": "battleship",
+    "class": "heavy",
+    "armed": true,
+    "cost": {
+      "metal": 42000,
+      "crystal": 16000,
+      "fuel": 0
+    },
+    "drive": "abyssal",
+    "speed": 280,
+    "cargo": 1500,
+    "fuelUse": 45,
+    "heatOutput": 1600,
+    "heatCapacity": 7600,
+    "cooling": 460,
+    "bonus": {},
+    "requires": {
+      "buildings": {
+        "shipyard": 7
+      },
+      "research": {
+        "abyssalDrive": 2
+      }
+    }
+  },
+  {
+    "id": "lancer",
+    "class": "medium",
+    "armed": true,
+    "cost": {
+      "metal": 32000,
+      "crystal": 36000,
+      "fuel": 12000
+    },
+    "drive": "abyssal",
+    "speed": 400,
+    "cargo": 750,
+    "fuelUse": 30,
+    "heatOutput": 2900,
+    "heatCapacity": 11000,
+    "cooling": 550,
+    "bonus": {
+      "heavy": "2",
+      "capital": "2"
+    },
+    "requires": {
+      "buildings": {
+        "shipyard": 8
+      },
+      "research": {
+        "abyssalDrive": 4,
+        "heatProjection": 6
+      }
+    }
+  },
+  {
+    "id": "siegeShip",
+    "class": "heavy",
+    "armed": true,
+    "cost": {
+      "metal": 48000,
+      "crystal": 26000,
+      "fuel": 14000
+    },
+    "drive": "deep",
+    "speed": 150,
+    "cargo": 500,
+    "fuelUse": 70,
+    "heatOutput": 1900,
+    "heatCapacity": 13000,
+    "cooling": 970,
+    "bonus": {
+      "structure": "3.5"
+    },
+    "requires": {
+      "buildings": {
+        "shipyard": 8
+      },
+      "research": {
+        "deepDrive": 6,
+        "heatProjection": 5
+      }
+    }
+  },
+  {
+    "id": "dreadnought",
+    "class": "heavy",
+    "armed": true,
+    "cost": {
+      "metal": 70000,
+      "crystal": 55000,
+      "fuel": 18000
+    },
+    "drive": "abyssal",
+    "speed": 180,
+    "cargo": 2000,
+    "fuelUse": 100,
+    "heatOutput": 5400,
+    "heatCapacity": 25000,
+    "cooling": 1600,
+    "bonus": {
+      "light": "1.5"
+    },
+    "requires": {
+      "buildings": {
+        "shipyard": 9
+      },
+      "research": {
+        "abyssalDrive": 5,
+        "hullCapacity": 6
+      }
+    }
+  },
+  {
+    "id": "flagship",
+    "class": "capital",
+    "armed": true,
+    "cost": {
+      "metal": 1200000,
+      "crystal": 900000,
+      "fuel": 300000
+    },
+    "drive": "abyssal",
+    "speed": 120,
+    "cargo": 50000,
+    "fuelUse": 800,
+    "heatOutput": 86000,
+    "heatCapacity": 520000,
+    "cooling": 39000,
+    "bonus": {},
+    "requires": {
+      "buildings": {
+        "shipyard": 12,
+        "nanoforge": 1
+      },
+      "research": {
+        "abyssalDrive": 7
+      }
+    },
+    "perEmpire": 1
+  }
+]

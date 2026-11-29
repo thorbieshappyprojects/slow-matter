@@ -1,6 +1,7 @@
 import type { GameState, ScheduledEvent } from './state';
 
-type Unsequenced = ScheduledEvent extends unknown ? Omit<ScheduledEvent, 'seq'> : never;
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+type Unsequenced = DistributiveOmit<ScheduledEvent, 'seq'>;
 
 /** Adds an event in (time, seq) order. Events can never be scheduled in the past. Mutates the draft. */
 export function schedule(draft: GameState, event: Unsequenced): void {
@@ -10,7 +11,7 @@ export function schedule(draft: GameState, event: Unsequenced): void {
     );
   }
   const seq = draft.nextEventSeq++;
-  const full = { ...event, seq } as ScheduledEvent;
+  const full = { ...event, seq };
   // seq is the largest so far, so the event goes after every event at the same time.
   let i = draft.events.length;
   while (i > 0 && (draft.events[i - 1]?.time ?? 0) > full.time) i--;

@@ -7,7 +7,7 @@ set -eu
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 src="$root/visuals"
 app="$root/packages/app"
-mkdir -p "$app/public" "$app/src/assets/buildings"
+mkdir -p "$app/public" "$app/src/assets/buildings" "$app/src/assets/units" "$app/src/assets/planets"
 
 jpeg() { # source, target, max size, quality
   sips -Z "$3" -s format jpeg -s formatOptions "$4" "$1" --out "$2" >/dev/null
@@ -22,10 +22,17 @@ png "$src/brand/app_icon.png" "$app/public/apple-touch-icon.png" 180
 jpeg "$src/brand/hero_tall.png" "$app/src/assets/hero_tall.jpg" 1200 72
 jpeg "$src/brand/hero_wide.png" "$app/src/assets/hero_wide.jpg" 1600 72
 
+# metal_mine -> metalMine, matching the ids in content.
+camel() {
+  printf '%s' "$1" | awk -F_ '{ out = $1; for (i = 2; i <= NF; i++) out = out toupper(substr($i, 1, 1)) substr($i, 2); print out }'
+}
 for file in "$src"/buildings/*.png; do
-  name="$(basename "$file" .png)"
-  # metal_mine -> metalMine, matching the building ids in content.
-  id="$(printf '%s' "$name" | awk -F_ '{ out = $1; for (i = 2; i <= NF; i++) out = out toupper(substr($i, 1, 1)) substr($i, 2); print out }')"
-  jpeg "$file" "$app/src/assets/buildings/$id.jpg" 384 70
+  jpeg "$file" "$app/src/assets/buildings/$(camel "$(basename "$file" .png)").jpg" 384 70
+done
+for file in "$src"/ships/*.png "$src"/defences/*.png; do
+  jpeg "$file" "$app/src/assets/units/$(camel "$(basename "$file" .png)").jpg" 480 70
+done
+for file in "$src"/planets/*.png; do
+  jpeg "$file" "$app/src/assets/planets/$(camel "$(basename "$file" .png)").jpg" 160 75
 done
 echo "App assets written to $app"

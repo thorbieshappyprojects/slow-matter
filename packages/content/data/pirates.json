@@ -1,0 +1,159 @@
+{
+  "checkHours": 6,
+  "minUnprotectedValue": 20000,
+  "deterrenceFactor": "1.5",
+  "fleetDefenceMultiplier": 2,
+  "minFleetValue": 10000,
+  "callOffHoursBefore": 1,
+  "callOffStockShare": "0.25",
+  "destroyedBaseReduction": "0.25",
+  "destroyedBaseFloor": "0.25",
+  "destroyedBaseWindowDays": 5,
+  "baseRespawnDays": 5,
+  "basesPerRegion": 2,
+  "raidTiers": [
+    {
+      "fromDay": 0,
+      "composition": {
+        "interceptor": "0.7",
+        "striker": "0.3"
+      }
+    },
+    {
+      "fromDay": 7,
+      "composition": {
+        "interceptor": "0.4",
+        "striker": "0.3",
+        "cruiser": "0.3"
+      }
+    },
+    {
+      "fromDay": 12,
+      "composition": {
+        "striker": "0.25",
+        "cruiser": "0.4",
+        "battleship": "0.35"
+      }
+    },
+    {
+      "fromDay": 18,
+      "composition": {
+        "cruiser": "0.3",
+        "battleship": "0.4",
+        "lancer": "0.3"
+      }
+    },
+    {
+      "fromDay": 24,
+      "composition": {
+        "battleship": "0.4",
+        "lancer": "0.25",
+        "dreadnought": "0.25",
+        "siegeShip": "0.1"
+      }
+    }
+  ],
+  "baseTiers": [
+    {
+      "tier": 1,
+      "value": 20000,
+      "stock": 12000,
+      "sensors": 0,
+      "defences": {
+        "flakBattery": "0.5",
+        "lanceTurret": "0.5"
+      },
+      "shipComposition": 1
+    },
+    {
+      "tier": 2,
+      "value": 50000,
+      "stock": 30000,
+      "sensors": 1,
+      "defences": {
+        "flakBattery": "0.3",
+        "lanceTurret": "0.4",
+        "heavyLance": "0.3"
+      },
+      "shipComposition": 2
+    },
+    {
+      "tier": 3,
+      "value": 120000,
+      "stock": 72000,
+      "sensors": 2,
+      "defences": {
+        "lanceTurret": "0.3",
+        "heavyLance": "0.4",
+        "thermalSink": "0.3"
+      },
+      "shipComposition": 3
+    },
+    {
+      "tier": 4,
+      "value": 310000,
+      "stock": 186000,
+      "sensors": 3,
+      "defences": {
+        "heavyLance": "0.4",
+        "thermalSink": "0.2",
+        "railBattery": "0.4"
+      },
+      "shipComposition": 4
+    },
+    {
+      "tier": 5,
+      "value": 780000,
+      "stock": 468000,
+      "sensors": 4,
+      "defences": {
+        "heavyLance": "0.3",
+        "thermalSink": "0.2",
+        "railBattery": "0.5"
+      },
+      "shipComposition": 5
+    },
+    {
+      "tier": 6,
+      "value": 2000000,
+      "stock": 1200000,
+      "sensors": 5,
+      "defences": {
+        "railBattery": "0.5",
+        "plasmaBattery": "0.3",
+        "thermalSink": "0.2"
+      },
+      "shipComposition": 5
+    },
+    {
+      "tier": 7,
+      "value": 4900000,
+      "stock": 2900000,
+      "sensors": 6,
+      "defences": {
+        "railBattery": "0.4",
+        "plasmaBattery": "0.4",
+        "heavyLance": "0.2"
+      },
+      "shipComposition": 5
+    },
+    {
+      "tier": 8,
+      "value": 12000000,
+      "stock": 7200000,
+      "sensors": 7,
+      "defences": {
+        "railBattery": "0.3",
+        "plasmaBattery": "0.5",
+        "thermalSink": "0.2"
+      },
+      "shipComposition": 5
+    }
+  ],
+  "baseDefenceShare": "2/3",
+  "baseStockSplit": {
+    "metal": "0.5",
+    "crystal": "0.3",
+    "fuel": "0.2"
+  }
+}

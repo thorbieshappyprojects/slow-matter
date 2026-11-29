@@ -11,6 +11,11 @@ function gcd(a: number, b: number): number {
 }
 
 export function parseDecimal(text: string): Ratio {
+  if (text.includes('/')) {
+    const [n = '0', d = '1'] = text.split('/');
+    const g = gcd(Number(n), Number(d)) || 1;
+    return { num: Number(n) / g, den: Number(d) / g };
+  }
   const [whole = '0', frac = ''] = text.split('.');
   const den = 10 ** frac.length;
   const num = Number(whole) * den + (frac === '' ? 0 : Number(frac));
@@ -20,7 +25,10 @@ export function parseDecimal(text: string): Ratio {
 
 const decimal = z
   .string()
-  .regex(/^\d{1,6}(\.\d{1,4})?$/, 'expected a decimal string such as "1.35"')
+  .regex(
+    /^(\d{1,6}(\.\d{1,4})?|\d{1,6}\/[1-9]\d{0,5})$/,
+    'expected a decimal string such as "1.35" or a fraction such as "2/3"',
+  )
   .transform(parseDecimal);
 
 const id = z.string().regex(/^[a-z][a-zA-Z0-9]*$/, 'expected a camelCase id');
@@ -58,6 +66,16 @@ const effect = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('buildSpeedDoubling') }),
   z.strictObject({ type: z.literal('queueSlots'), perLevel: count }),
   z.strictObject({ type: z.literal('fields'), perLevel: count }),
+  z.strictObject({
+    type: z.literal('fusion'),
+    coefficient: count,
+    growth: decimal,
+    fuelCoefficient: count,
+  }),
+  z.strictObject({ type: z.literal('shipyardSpeed') }),
+  z.strictObject({ type: z.literal('researchSpeed') }),
+  z.strictObject({ type: z.literal('warningHours'), perLevel: count }),
+  z.strictObject({ type: z.literal('salvageYard') }),
 ]);
 export type BuildingEffect = z.infer<typeof effect>;
 
@@ -85,6 +103,10 @@ export const economySchema = z.strictObject({
   buildRatePerHour: count,
   minBuildSeconds: count,
   cancelRefundStarted: decimal,
+  valueWeights: z.strictObject({ metal: decimal, crystal: decimal, fuel: decimal }),
+  researchQueueSlots: count,
+  shipBuildRatePerHour: count,
+  minUnitSeconds: count,
 });
 export type Economy = z.infer<typeof economySchema>;
 
@@ -125,8 +147,19 @@ export const settingsSchema = z.strictObject({
       playerProduction: decimal,
       buildTime: decimal,
       protectedDepotShare: decimal,
+      raidFreeDays: count,
+      pirateStrength: decimal,
+      pirateFullStrengthDay: count,
+      pirateGreed: decimal,
+      raidPauseHours: count,
+      lootShare: decimal,
+      pirateWarningHours: count,
+      defencesRebuilt: decimal,
+      debrisShare: decimal,
+      enemyCombatResearch: z.number().int(),
     }),
   ),
+  pirateWarningFloorHours: count,
   defaultDifficulty: id,
   gameSpeeds: z.array(z.strictObject({ id: z.string().regex(/^x[0-9.]+$/), multiplier: decimal })),
   defaultGameSpeed: z.string(),
@@ -134,5 +167,131 @@ export const settingsSchema = z.strictObject({
 export type Settings = z.infer<typeof settingsSchema>;
 export type Difficulty = Settings['difficulties'][number];
 export type GameSpeed = Settings['gameSpeeds'][number];
+
+export const UNIT_CLASSES = ['light', 'medium', 'heavy', 'capital', 'structure'] as const;
+export const unitClass = z.enum(UNIT_CLASSES);
+export type UnitClass = z.infer<typeof unitClass>;
+export const DRIVES = ['shallow', 'deep', 'abyssal'] as const;
+export type Drive = (typeof DRIVES)[number];
+
+const combatValues = {
+  cost: resourceAmounts,
+  armed: z.boolean(),
+  heatOutput: count,
+  heatCapacity: count.min(1),
+  cooling: count,
+  bonus: z.partialRecord(unitClass, decimal),
+  requires: requirements.default({ buildings: {}, research: {} }),
+};
+
+export const shipSchema = z.strictObject({
+  id,
+  class: z.enum(['light', 'medium', 'heavy', 'capital']),
+  ...combatValues,
+  drive: z.enum(DRIVES),
+  speed: count.min(1),
+  cargo: count,
+  fuelUse: count,
+  perEmpire: count.optional(),
+});
+export type Ship = z.infer<typeof shipSchema>;
+
+export const defenceSchema = z.strictObject({
+  id,
+  ...combatValues,
+  perPlanet: count.optional(),
+});
+export type Defence = z.infer<typeof defenceSchema>;
+
+const researchEffect = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('fusionOutput'), percentPerLevel: count }),
+  z.strictObject({ type: z.literal('driveSpeed'), drive: z.enum(DRIVES), percentPerLevel: count }),
+  z.strictObject({
+    type: z.literal('combatStat'),
+    stat: z.enum(['heatOutput', 'cooling', 'heatCapacity']),
+    percentPerLevel: count,
+  }),
+  z.strictObject({ type: z.literal('sensors') }),
+  z.strictObject({ type: z.literal('fleetSlots'), perLevel: count }),
+  z.strictObject({ type: z.literal('colonies'), perLevel: count }),
+  z.strictObject({ type: z.literal('cargo'), percentPerLevel: count }),
+  z.strictObject({ type: z.literal('debris'), percentPerLevel: count }),
+  z.strictObject({ type: z.literal('production'), percentPerLevel: count }),
+  z.strictObject({ type: z.literal('fleetFuel'), percentPerLevel: count, maxPercent: count }),
+  z.strictObject({ type: z.literal('researchNetwork'), perLevel: count }),
+  z.strictObject({
+    type: z.literal('fortification'),
+    heatCapacityPercentPerLevel: count,
+    rebuildPointsPerLevel: count,
+  }),
+]);
+export type ResearchEffect = z.infer<typeof researchEffect>;
+
+export const researchSchema = z.strictObject({
+  id,
+  cost: resourceAmounts,
+  growth: decimal,
+  maxLevel: count.optional(),
+  requires: z.strictObject({ labLevel: count, research: z.record(id, count) }),
+  effects: z.array(researchEffect),
+});
+export type Research = z.infer<typeof researchSchema>;
+
+export const travelSchema = z.strictObject({
+  distance: z.strictObject({
+    sameSystemBase: count,
+    perSlot: count,
+    otherSystemBase: count,
+    perSystem: count,
+  }),
+  baseSeconds: count,
+  fuelDistanceDivisor: count.min(1),
+  minThrottlePercent: count,
+});
+export type Travel = z.infer<typeof travelSchema>;
+
+export const combatSchema = z.strictObject({
+  rounds: count.min(1),
+  spreadMin: decimal,
+  spreadMax: decimal,
+  playerRaidLootShare: decimal,
+  defenceRebuildCeiling: decimal,
+  salvageYardRebuildPointsPerLevel: count,
+  salvageYardRecoveryPercentPerLevel: count,
+});
+export type Combat = z.infer<typeof combatSchema>;
+
+const composition = z.record(id, decimal);
+
+export const piratesSchema = z.strictObject({
+  checkHours: count.min(1),
+  minUnprotectedValue: count,
+  deterrenceFactor: decimal,
+  fleetDefenceMultiplier: count,
+  minFleetValue: count,
+  callOffHoursBefore: count,
+  callOffStockShare: decimal,
+  destroyedBaseReduction: decimal,
+  destroyedBaseFloor: decimal,
+  destroyedBaseWindowDays: count,
+  baseRespawnDays: count,
+  basesPerRegion: count,
+  raidTiers: z.array(z.strictObject({ fromDay: count, composition })).min(1),
+  baseTiers: z
+    .array(
+      z.strictObject({
+        tier: count.min(1),
+        value: count,
+        stock: count,
+        sensors: count,
+        shipComposition: count.min(1),
+        defences: composition,
+      }),
+    )
+    .min(1),
+  baseDefenceShare: decimal,
+  baseStockSplit: z.strictObject({ metal: decimal, crystal: decimal, fuel: decimal }),
+});
+export type Pirates = z.infer<typeof piratesSchema>;
 
 export const localeSchema = z.record(z.string(), z.string().trim().min(1));

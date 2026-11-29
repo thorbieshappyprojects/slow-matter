@@ -1,4 +1,6 @@
-import { SCHEMA_VERSION, type GameState } from './state';
+import type { Content } from '@slow-matter/content';
+import { setUpSeam } from './newGame';
+import { SCHEMA_VERSION, type GameState, type Planet } from './state';
 
 /**
  * One save is one JSON document: the game state plus the client's wall-clock bookkeeping
@@ -18,14 +20,37 @@ export class SaveError extends Error {
  * Migrations run in sequence: entry i upgrades a schema i + 1 state to schema i + 2.
  * An old save must always load, so entries are only ever appended.
  */
-const MIGRATIONS: readonly ((state: Record<string, unknown>) => Record<string, unknown>)[] = [];
+type Migration = (state: Record<string, unknown>, content: Content) => Record<string, unknown>;
+
+const MIGRATIONS: readonly Migration[] = [
+  // 1 -> 2: research queue, shipyard, fleets, the map, and pirates (milestones 4 and 5).
+  (raw, content) => {
+    const state = raw as unknown as GameState;
+    for (const planet of Object.values(state.planets) as Partial<Planet>[]) {
+      planet.ships ??= {};
+      planet.defences ??= {};
+      planet.shipyard ??= [];
+      planet.fusionThrottle ??= null;
+    }
+    state.research.queue = [];
+    state.fleets = {};
+    state.hostiles = {};
+    state.discovered = [];
+    state.pirates = { bases: {}, lastRaid: {}, destroyed: [] };
+    state.debris = {};
+    state.intel = {};
+    const home = Object.values(state.planets).find((p) => p.homeworld);
+    if (home) setUpSeam(state, content, home.system);
+    return state as unknown as Record<string, unknown>;
+  },
+];
 
 export function encodeSave(file: SaveFile): string {
   return JSON.stringify(file);
 }
 
 /** Parses a save and migrates it to the current schema. Throws SaveError for anything that is not a save. */
-export function decodeSave(text: string): SaveFile {
+export function decodeSave(text: string, content: Content): SaveFile {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -55,7 +80,7 @@ export function decodeSave(text: string): SaveFile {
   for (let v = version; v < SCHEMA_VERSION; v++) {
     const migrate = MIGRATIONS[v - 1];
     if (!migrate) throw new SaveError(`no migration from schema ${String(v)}`);
-    state = { ...migrate(state), schemaVersion: v + 1 };
+    state = { ...migrate(state, content), schemaVersion: v + 1 };
   }
   const anchor = (file.wall as { anchor?: unknown } | undefined)?.anchor;
   return {

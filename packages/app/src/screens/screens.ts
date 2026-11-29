@@ -1,7 +1,30 @@
-export const SCREENS = ['overview', 'planet', 'inbox', 'settings'] as const;
+export const SCREENS = [
+  'overview',
+  'planet',
+  'research',
+  'shipyard',
+  'fleet',
+  'galaxy',
+  'inbox',
+  'settings',
+] as const;
 export type ScreenId = (typeof SCREENS)[number];
 
-export function screenFromHash(hash: string): ScreenId {
-  const id = hash.replace(/^#/, '');
-  return (SCREENS as readonly string[]).includes(id) ? (id as ScreenId) : 'overview';
+export interface Route {
+  screen: ScreenId;
+  params: URLSearchParams;
+}
+
+/** "#fleet?mission=raid&system=12&slot=4" */
+export function routeFromHash(hash: string): Route {
+  const [path = '', query = ''] = hash.replace(/^#/, '').split('?');
+  const screen = (SCREENS as readonly string[]).includes(path) ? (path as ScreenId) : 'overview';
+  return { screen, params: new URLSearchParams(query) };
+}
+
+export function hashFor(screen: ScreenId, params: Record<string, string | number> = {}): string {
+  const query = new URLSearchParams(
+    Object.entries(params).map(([k, v]) => [k, String(v)]),
+  ).toString();
+  return `#${screen}${query ? `?${query}` : ''}`;
 }

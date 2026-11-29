@@ -1,0 +1,153 @@
+import { useEffect, useRef, useState } from 'react';
+import { systemView, type SlotView } from '@slow-matter/core';
+import { Icon } from '../components/Icon';
+import { PlanetGlobe } from '../components/UnitImage';
+import { useGame } from '../game/hooks';
+import { formatAmounts, formatClock, formatNumber } from '../format';
+import { content, t } from '../i18n';
+import { hashFor } from './screens';
+
+function slotLabel(slot: SlotView): string {
+  if (slot.planetId) return t('galaxy.yours');
+  if (slot.base)
+    return slot.base.destroyed
+      ? t('galaxy.baseDestroyed')
+      : t('galaxy.base', { tier: slot.base.tier });
+  if (slot.content.kind === 'planet') {
+    const trait = slot.content.trait ? ` · ${t(`trait.${slot.content.trait}.name`)}` : '';
+    return `${t('galaxy.planet', { fields: formatNumber(slot.content.fields) })}${trait}`;
+  }
+  return t('galaxy.empty');
+}
+
+function SystemDetail({ system }: { system: number }) {
+  const { state, homeworld } = useGame();
+  const view = systemView(state, system, content);
+  const link = (mission: string, slot: number) => hashFor('fleet', { mission, system, slot });
+
+  return (
+    <ol className="slots">
+      {view.slots.map((s) => {
+        const known = view.discovered || s.planetId !== null;
+        return (
+          <li
+            key={s.slot}
+            className={s.base && !s.base.destroyed ? 'pirate' : s.planetId ? 'own' : undefined}
+          >
+            <span className="slot-number">{s.slot}</span>
+            {s.content.kind === 'planet' || s.planetId ? (
+              <PlanetGlobe slot={s.slot} homeworld={s.planetId === homeworld.id} />
+            ) : (
+              <span className="globe empty-slot" />
+            )}
+            <div className="slot-body">
+              <span>{known ? slotLabel(s) : t('galaxy.unsurveyed')}</span>
+              {s.debris && (
+                <span className="hint">
+                  {t('galaxy.debris', { debris: formatAmounts(s.debris) })}
+                </span>
+              )}
+              {s.intel && (
+                <span className="hint">
+                  {t('galaxy.intel', { time: formatClock(s.intel.time) })}
+                </span>
+              )}
+            </div>
+            <div className="slot-actions">
+              {s.planetId === null && (
+                <a className="button quiet" href={link('probe', s.slot)}>
+                  {t('galaxy.probe')}
+                </a>
+              )}
+              {s.base && !s.base.destroyed && (
+                <a className="button quiet" href={link('raid', s.slot)}>
+                  {t('galaxy.raid')}
+                </a>
+              )}
+              {s.debris && (
+                <a className="button quiet" href={link('salvage', s.slot)}>
+                  {t('galaxy.salvage')}
+                </a>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export function Galaxy({ params }: { params: URLSearchParams }) {
+  const { state, homeworld } = useGame();
+  const { planets } = content;
+  const requested = Number(params.get('system'));
+  const [selected, setSelected] = useState(
+    Number.isInteger(requested) && requested >= 1 && requested <= planets.systems
+      ? requested
+      : homeworld.system,
+  );
+  const openRef = useRef<HTMLLIElement>(null);
+  // Bring the selected system into view when the screen opens.
+  useEffect(() => {
+    openRef.current?.scrollIntoView({ block: 'start' });
+    window.scrollBy(0, -(document.querySelector('.top')?.clientHeight ?? 0) - 12);
+  }, []);
+  const regions = Array.from(
+    { length: planets.systems / planets.systemsPerRegion },
+    (_, i) => i + 1,
+  );
+
+  return (
+    <div className="screen">
+      <header className="screen-header">
+        <h2>{t('galaxy.title')}</h2>
+      </header>
+      {regions.map((region) => (
+        <section key={region}>
+          <h2 className="section-title">{t('galaxy.region', { region })}</h2>
+          <ul className="systems">
+            {Array.from(
+              { length: planets.systemsPerRegion },
+              (_, i) => (region - 1) * planets.systemsPerRegion + i + 1,
+            ).map((system) => {
+              const view = systemView(state, system, content);
+              const planetCount = view.slots.filter((s) => s.content.kind === 'planet').length;
+              const bases = view.slots.filter((s) => s.base && !s.base.destroyed).length;
+              const home = system === homeworld.system;
+              const open = system === selected;
+              return (
+                <li
+                  key={system}
+                  className={open ? 'open' : undefined}
+                  ref={open ? openRef : undefined}
+                >
+                  <button
+                    type="button"
+                    className="system-row"
+                    aria-expanded={open}
+                    onClick={() => {
+                      setSelected(open ? 0 : system);
+                    }}
+                  >
+                    <span className="system-name">{t('galaxy.system', { system })}</span>
+                    {home && <span className="tag">{t('galaxy.home')}</span>}
+                    <span className="hint">
+                      {view.discovered
+                        ? t(bases > 0 ? 'galaxy.summaryBases' : 'galaxy.summary', {
+                            planets: planetCount,
+                            bases,
+                          })
+                        : t('galaxy.unsurveyed')}
+                    </span>
+                    {bases > 0 && <Icon name="ui/hostile_incoming" />}
+                  </button>
+                  {open && <SystemDetail system={system} />}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}

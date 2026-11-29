@@ -120,7 +120,7 @@ function checkInvariants(before: GameState, state: GameState): void {
 
     // Exactly the head of a non-empty queue is under construction, with one matching event.
     const [head, ...rest] = planet.queue;
-    const own = state.events.filter((e) => e.planetId === planet.id);
+    const own = state.events.filter((e) => e.kind === 'buildComplete' && e.planetId === planet.id);
     if (head) {
       expect(head.startedAt).not.toBeNull();
       expect(own).toEqual([expect.objectContaining({ itemId: head.id, time: head.endsAt })]);

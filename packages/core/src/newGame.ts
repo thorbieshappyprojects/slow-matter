@@ -1,5 +1,7 @@
 import type { Content } from '@slow-matter/content';
 import { recompute } from './economy';
+import { discover, placePirateBases } from './map';
+import { schedulePirateChecks } from './pirates';
 import { drawInt } from './rng';
 import { SCHEMA_VERSION, type GameState, type Planet, type Stock } from './state';
 
@@ -29,9 +31,15 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
     events: [],
     rngCounters: {},
     planets: {},
-    research: { levels: {} },
+    research: { levels: {}, queue: [] },
     inbox: [],
     settings: { difficulty, gameSpeed, paused: false },
+    fleets: {},
+    hostiles: {},
+    discovered: [],
+    pirates: { bases: {}, lastRaid: {}, destroyed: [] },
+    debris: {},
+    intel: {},
   };
 
   const { planets, economy } = content;
@@ -51,8 +59,20 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
       fuel: stock(economy.startStock.fuel),
     },
     queue: [],
+    ships: {},
+    defences: {},
+    shipyard: [],
+    fusionThrottle: null,
   };
   state.planets[homeworld.id] = homeworld;
   recompute(state, homeworld, content);
+  setUpSeam(state, content, homeworld.system);
   return state;
+}
+
+/** Map knowledge, pirate bases, and threat checks. Also used to migrate schema 1 saves. */
+export function setUpSeam(draft: GameState, content: Content, homeSystem: number): void {
+  discover(draft, homeSystem);
+  placePirateBases(draft, content, homeSystem);
+  schedulePirateChecks(draft, content);
 }

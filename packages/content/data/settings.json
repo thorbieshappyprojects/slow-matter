@@ -1,21 +1,89 @@
 {
   "difficulties": [
-    { "id": "calm", "playerProduction": "1.25", "buildTime": "0.8", "protectedDepotShare": "0.2" },
-    { "id": "standard", "playerProduction": "1", "buildTime": "1", "protectedDepotShare": "0.1" },
-    { "id": "hard", "playerProduction": "0.9", "buildTime": "1", "protectedDepotShare": "0.1" },
+    {
+      "id": "calm",
+      "playerProduction": "1.25",
+      "buildTime": "0.8",
+      "protectedDepotShare": "0.2",
+      "raidFreeDays": 7,
+      "pirateStrength": "0.2",
+      "pirateFullStrengthDay": 21,
+      "pirateGreed": "1",
+      "raidPauseHours": 48,
+      "lootShare": "0.3",
+      "pirateWarningHours": 16,
+      "defencesRebuilt": "0.7",
+      "debrisShare": "0.4",
+      "enemyCombatResearch": -2
+    },
+    {
+      "id": "standard",
+      "playerProduction": "1",
+      "buildTime": "1",
+      "protectedDepotShare": "0.1",
+      "raidFreeDays": 3,
+      "pirateStrength": "0.35",
+      "pirateFullStrengthDay": 14,
+      "pirateGreed": "0.5",
+      "raidPauseHours": 24,
+      "lootShare": "0.5",
+      "pirateWarningHours": 12,
+      "defencesRebuilt": "0.5",
+      "debrisShare": "0.3",
+      "enemyCombatResearch": -1
+    },
+    {
+      "id": "hard",
+      "playerProduction": "0.9",
+      "buildTime": "1",
+      "protectedDepotShare": "0.1",
+      "raidFreeDays": 2,
+      "pirateStrength": "0.5",
+      "pirateFullStrengthDay": 10,
+      "pirateGreed": "0.35",
+      "raidPauseHours": 16,
+      "lootShare": "0.6",
+      "pirateWarningHours": 10,
+      "defencesRebuilt": "0.4",
+      "debrisShare": "0.3",
+      "enemyCombatResearch": 0
+    },
     {
       "id": "brutal",
       "playerProduction": "0.8",
       "buildTime": "1.15",
-      "protectedDepotShare": "0.05"
+      "protectedDepotShare": "0.05",
+      "raidFreeDays": 1,
+      "pirateStrength": "0.75",
+      "pirateFullStrengthDay": 7,
+      "pirateGreed": "0.25",
+      "raidPauseHours": 10,
+      "lootShare": "0.75",
+      "pirateWarningHours": 10,
+      "defencesRebuilt": "0.3",
+      "debrisShare": "0.2",
+      "enemyCombatResearch": 1
     }
   ],
   "defaultDifficulty": "standard",
   "gameSpeeds": [
-    { "id": "x0.5", "multiplier": "0.5" },
-    { "id": "x1", "multiplier": "1" },
-    { "id": "x2", "multiplier": "2" },
-    { "id": "x4", "multiplier": "4" }
+    {
+      "id": "x0.5",
+      "multiplier": "0.5"
+    },
+    {
+      "id": "x1",
+      "multiplier": "1"
+    },
+    {
+      "id": "x2",
+      "multiplier": "2"
+    },
+    {
+      "id": "x4",
+      "multiplier": "4"
+    }
   ],
-  "defaultGameSpeed": "x1"
+  "defaultGameSpeed": "x1",
+  "pirateWarningFloorHours": 10
 }

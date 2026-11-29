@@ -5,7 +5,10 @@ import {
   type GameSpeed,
   type Ratio,
 } from '@slow-matter/content';
+import { schedule, unschedule } from './events';
 import { ONE, floorToNumber, invert, power, product, type Fraction } from './fraction';
+import { fusionBonusPercent, productionBonusPercent } from './modifiers';
+import { valueOf } from './units';
 import type { GameState, GameTime, Planet, ResourceAmounts, Stock } from './state';
 
 export function zeroAmounts(): ResourceAmounts {
@@ -48,6 +51,7 @@ function perLevel(coefficient: number, growth: Ratio, level: number): Fraction {
 export interface PlanetEconomy {
   energySupply: number;
   energyDemand: number;
+  /** Fuel per hour may be negative while a Fusion Plant burns more than the planet makes. */
   ratePerHour: ResourceAmounts;
   capacity: ResourceAmounts;
   /** Stock that raids can never take. */
@@ -57,6 +61,12 @@ export interface PlanetEconomy {
   queueSlots: number;
   assemblyLevel: number;
   nanoforgeLevel: number;
+  shipyardLevel: number;
+  labLevel: number;
+  warningHours: number;
+  salvageYardLevel: number;
+  /** Fusion output in per mille: 1000 unless the fuel stock is empty. */
+  fusionThrottle: number;
 }
 
 /**
@@ -64,7 +74,12 @@ export interface PlanetEconomy {
  * If mines and refineries need more energy than is supplied, they all run at supply / demand.
  * Base income is never reduced.
  */
-export function planetEconomy(state: GameState, planet: Planet, content: Content): PlanetEconomy {
+export function planetEconomy(
+  state: GameState,
+  planet: Planet,
+  content: Content,
+  throttle: number | null = planet.fusionThrottle,
+): PlanetEconomy {
   const difficulty = difficultyOf(state, content);
   const speed = gameSpeedOf(state, content).multiplier;
   const site = planet.homeworld
@@ -75,14 +90,22 @@ export function planetEconomy(state: GameState, planet: Planet, content: Content
     planet.trait === null ? undefined : content.planets.traits.find((t) => t.id === planet.trait);
   const siteFactor = (f: 'none' | 'sun' | 'cold'): Ratio =>
     f === 'sun' ? site.sunFactor : f === 'cold' ? site.coldFactor : ONE;
+  const extraction: Ratio = { num: 100 + productionBonusPercent(state, content), den: 100 };
+  const fusionBonus: Ratio = { num: 100 + fusionBonusPercent(state, content), den: 100 };
+  const fusionShare: Ratio = { num: throttle ?? 1000, den: 1000 };
 
   let energySupply = 0;
   let energyDemand = 0;
+  let fuelBurn = 0;
   let vault = 0;
   let fieldsBonus = 0;
   let queueSlots = content.economy.buildQueueBaseSlots;
   let assemblyLevel = 0;
   let nanoforgeLevel = 0;
+  let shipyardLevel = 0;
+  let labLevel = 0;
+  let warningHours = 0;
+  let salvageYardLevel = 0;
   const capacity = zeroAmounts();
   const nominal: { resource: keyof ResourceAmounts; amount: number }[] = [];
 
@@ -98,6 +121,7 @@ export function planetEconomy(state: GameState, planet: Planet, content: Content
                 perLevel(effect.coefficient, effect.growth, level),
                 siteFactor(effect.planetFactor),
                 trait?.production[effect.resource] ?? ONE,
+                extraction,
                 difficulty.playerProduction,
                 speed,
               ),
@@ -113,6 +137,14 @@ export function planetEconomy(state: GameState, planet: Planet, content: Content
               perLevel(effect.coefficient, effect.growth, level),
               siteFactor(effect.planetFactor),
             ),
+          );
+          break;
+        case 'fusion':
+          energySupply += floorToNumber(
+            product(perLevel(effect.coefficient, effect.growth, level), fusionBonus, fusionShare),
+          );
+          fuelBurn += floorToNumber(
+            product(perLevel(effect.fuelCoefficient, effect.growth, level), fusionShare, speed),
           );
           break;
         case 'storage':
@@ -136,6 +168,18 @@ export function planetEconomy(state: GameState, planet: Planet, content: Content
         case 'buildSpeedDoubling':
           nanoforgeLevel += level;
           break;
+        case 'shipyardSpeed':
+          shipyardLevel += level;
+          break;
+        case 'researchSpeed':
+          labLevel += level;
+          break;
+        case 'warningHours':
+          warningHours += level * effect.perLevel;
+          break;
+        case 'salvageYard':
+          salvageYardLevel += level;
+          break;
       }
     }
   }
@@ -150,6 +194,7 @@ export function planetEconomy(state: GameState, planet: Planet, content: Content
         ? floorToNumber(product(amount, { num: energySupply, den: energyDemand }))
         : amount;
   }
+  ratePerHour.fuel -= fuelBurn;
 
   const protectedAmounts = zeroAmounts();
   for (const r of RESOURCES) {
@@ -171,7 +216,33 @@ export function planetEconomy(state: GameState, planet: Planet, content: Content
     queueSlots,
     assemblyLevel,
     nanoforgeLevel,
+    shipyardLevel,
+    labLevel,
+    warningHours,
+    salvageYardLevel,
+    fusionThrottle: throttle ?? 1000,
   };
+}
+
+/** 3600 x (metal + crystal) / (rate x speed levels), times difficulty, divided by game speed, with a floor. */
+function scaledSeconds(
+  state: GameState,
+  content: Content,
+  cost: ResourceAmounts,
+  ratePerHour: number,
+  speedFactor: bigint,
+  minimum: number,
+): number {
+  const raw = floorToNumber(
+    product(
+      3600,
+      cost.metal + cost.crystal,
+      difficultyOf(state, content).buildTime,
+      invert(gameSpeedOf(state, content).multiplier),
+      { n: 1n, d: BigInt(ratePerHour) * speedFactor },
+    ),
+  );
+  return Math.max(minimum, raw);
 }
 
 export function buildSeconds(
@@ -181,29 +252,60 @@ export function buildSeconds(
   content: Content,
 ): number {
   const econ = planetEconomy(state, planet, content);
-  const { economy } = content;
-  const raw = floorToNumber(
-    product(
-      3600,
-      cost.metal + cost.crystal,
-      difficultyOf(state, content).buildTime,
-      invert(gameSpeedOf(state, content).multiplier),
-      {
-        n: 1n,
-        d:
-          BigInt(economy.buildRatePerHour) *
-          BigInt(1 + econ.assemblyLevel) *
-          2n ** BigInt(econ.nanoforgeLevel),
-      },
-    ),
+  const factor = BigInt(1 + econ.assemblyLevel) * 2n ** BigInt(econ.nanoforgeLevel);
+  return scaledSeconds(
+    state,
+    content,
+    cost,
+    content.economy.buildRatePerHour,
+    factor,
+    content.economy.minBuildSeconds,
   );
-  return Math.max(economy.minBuildSeconds, raw);
+}
+
+/** Per unit, for ships and defences. */
+export function unitSeconds(
+  state: GameState,
+  planet: Planet,
+  unitCost: ResourceAmounts,
+  content: Content,
+): number {
+  const econ = planetEconomy(state, planet, content);
+  const factor = BigInt(1 + econ.shipyardLevel) * 2n ** BigInt(econ.nanoforgeLevel);
+  return scaledSeconds(
+    state,
+    content,
+    unitCost,
+    content.economy.shipBuildRatePerHour,
+    factor,
+    content.economy.minUnitSeconds,
+  );
+}
+
+/** Research time with a given sum of lab levels. */
+export function researchSeconds(
+  state: GameState,
+  labLevels: number,
+  cost: ResourceAmounts,
+  content: Content,
+): number {
+  return scaledSeconds(
+    state,
+    content,
+    cost,
+    content.economy.buildRatePerHour,
+    BigInt(1 + labLevels),
+    content.economy.minBuildSeconds,
+  );
 }
 
 export function amountAt(stock: Stock, t: GameTime): number {
+  const elapsed = Math.max(0, t - stock.since);
+  if (stock.ratePerHour <= 0) {
+    return Math.max(0, stock.amount + Math.floor((stock.ratePerHour * elapsed) / 3600));
+  }
   if (stock.amount >= stock.capacity) return stock.amount;
-  const produced = Math.floor((stock.ratePerHour * Math.max(0, t - stock.since)) / 3600);
-  return Math.min(stock.capacity, stock.amount + produced);
+  return Math.min(stock.capacity, stock.amount + Math.floor((stock.ratePerHour * elapsed) / 3600));
 }
 
 export function resourcesAt(planet: Planet, t: GameTime): ResourceAmounts {
@@ -223,11 +325,72 @@ export function settle(planet: Planet, t: GameTime): void {
   }
 }
 
-/** Rewrites rates and capacity from the planet's buildings. Settle first. Mutates. */
-export function recompute(state: GameState, planet: Planet, content: Content): void {
-  const econ = planetEconomy(state, planet, content);
+/**
+ * Rewrites rates and capacity from the planet's buildings and the empire's research. Settle first.
+ * While fuel lasts, a Fusion Plant runs at full output and a fuelDepleted event is scheduled for the
+ * moment the stock runs out. With the stock empty it runs at the highest output fuel income can
+ * sustain. Mutates the draft.
+ */
+export function recompute(draft: GameState, planet: Planet, content: Content): void {
+  const full = planetEconomy(draft, planet, content, null);
+  let throttle: number | null = null;
+  if (planet.stocks.fuel.amount <= 0 && full.ratePerHour.fuel < 0) {
+    let lo = 0;
+    let hi = 1000;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (planetEconomy(draft, planet, content, mid).ratePerHour.fuel >= 0) lo = mid;
+      else hi = mid - 1;
+    }
+    throttle = lo;
+  }
+  planet.fusionThrottle = throttle;
+  const econ = throttle === null ? full : planetEconomy(draft, planet, content, throttle);
   for (const r of RESOURCES) {
     planet.stocks[r].ratePerHour = econ.ratePerHour[r];
     planet.stocks[r].capacity = econ.capacity[r];
   }
+  unschedule(draft, (e) => e.kind === 'fuelDepleted' && e.planetId === planet.id);
+  const fuel = planet.stocks.fuel;
+  if (fuel.ratePerHour < 0 && fuel.amount > 0) {
+    const at = fuel.since + Math.ceil((fuel.amount * 3600) / -fuel.ratePerHour);
+    schedule(draft, { kind: 'fuelDepleted', time: Math.max(at, draft.time), planetId: planet.id });
+  }
+}
+
+export function recomputeAll(draft: GameState, content: Content): void {
+  for (const id of Object.keys(draft.planets).sort()) {
+    const planet = draft.planets[id];
+    if (!planet) continue;
+    settle(planet, draft.time);
+    recompute(draft, planet, content);
+  }
+}
+
+/** Value of a day of production. Negative fuel rates count as zero. */
+export function dayValue(rates: ResourceAmounts, content: Content): number {
+  return valueOf(
+    {
+      metal: Math.max(0, rates.metal) * 24,
+      crystal: Math.max(0, rates.crystal) * 24,
+      fuel: Math.max(0, rates.fuel) * 24,
+    },
+    content,
+  );
+}
+
+/** Stock above the protected amount, per resource. */
+export function unprotectedAt(
+  state: GameState,
+  planet: Planet,
+  content: Content,
+  t: GameTime,
+): ResourceAmounts {
+  const have = resourcesAt(planet, t);
+  const safe = planetEconomy(state, planet, content).protected;
+  return {
+    metal: Math.max(0, have.metal - safe.metal),
+    crystal: Math.max(0, have.crystal - safe.crystal),
+    fuel: Math.max(0, have.fuel - safe.fuel),
+  };
 }

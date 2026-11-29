@@ -30,3 +30,27 @@ export function formatClock(time: number): string {
   const mm = String(Math.floor((rest % 3600) / 60)).padStart(2, '0');
   return `${t('time.day', { day: Math.floor(time / 86_400) })}, ${hh}:${mm}`;
 }
+
+const RESOURCE_ORDER = ['metal', 'crystal', 'fuel'] as const;
+
+/** "12,000 metal, 4,000 crystal", or "nothing". */
+export function formatAmounts(
+  amounts: Partial<Record<(typeof RESOURCE_ORDER)[number], number>>,
+): string {
+  const parts = RESOURCE_ORDER.filter((r) => (amounts[r] ?? 0) > 0).map(
+    (r) => `${formatNumber(amounts[r] ?? 0)} ${t(`resource.${r}`).toLowerCase()}`,
+  );
+  return parts.length > 0 ? parts.join(', ') : t('list.none');
+}
+
+/** "12 Interceptor, 2 Freighter", or "nothing". */
+export function formatUnits(counts: Readonly<Record<string, number>>): string {
+  const parts = Object.entries(counts)
+    .filter(([, n]) => n > 0)
+    .map(([id, n]) => `${formatNumber(n)} ${t(`unit.${id}.name`)}`);
+  return parts.length > 0 ? parts.join(', ') : t('list.none');
+}
+
+export function formatCoords(c: { system: number; slot: number }): string {
+  return t('coords', { system: c.system, slot: c.slot });
+}

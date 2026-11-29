@@ -1,0 +1,11 @@
+{
+  "distance": {
+    "sameSystemBase": 20,
+    "perSlot": 5,
+    "otherSystemBase": 200,
+    "perSystem": 95
+  },
+  "baseSeconds": 900,
+  "fuelDistanceDivisor": 400,
+  "minThrottlePercent": 50
+}

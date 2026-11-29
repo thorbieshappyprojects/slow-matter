@@ -1,10 +1,12 @@
 import { RESOURCES } from '@slow-matter/content';
-import { planetEconomy, resourcesAt } from '@slow-matter/core';
+import { planetEconomy, planetThreat, resourcesAt } from '@slow-matter/core';
 import { Icon } from '../components/Icon';
 import { Queue } from '../components/Queue';
+import { ResearchQueue } from '../components/ResearchQueue';
+import { ShipyardQueue } from '../components/ShipyardQueue';
 import { ReportList } from '../components/ReportList';
 import { useGame } from '../game/hooks';
-import { formatNumber } from '../format';
+import { formatCoords, formatDuration, formatNumber } from '../format';
 import { content, t } from '../i18n';
 import heroWide from '../assets/hero_wide.jpg';
 import type { ScreenId } from './screens';
@@ -15,6 +17,8 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
   const have = resourcesAt(homeworld, state.time);
   const shortage = econ.energyDemand > econ.energySupply;
   const latest = state.inbox.slice(-3).reverse();
+  const threat = planetThreat(state, homeworld, content);
+  const fleets = Object.values(state.fleets);
 
   return (
     <div className="screen">
@@ -74,6 +78,67 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
       </section>
 
       <section>
+        <h2 className="section-title">{t('overview.threat')}</h2>
+        {threat.pirateStrength === 0 ? (
+          <p className="empty">{t('overview.quiet')}</p>
+        ) : (
+          <>
+            <dl className="threat">
+              <div>
+                <dt>{t('overview.defenceValue')}</dt>
+                <dd>{formatNumber(threat.defenceValue)}</dd>
+              </div>
+              <div>
+                <dt>{t('overview.deterrence')}</dt>
+                <dd>{formatNumber(threat.deterrenceLine)}</dd>
+              </div>
+              <div>
+                <dt>{t('overview.unprotected')}</dt>
+                <dd>{formatNumber(threat.unprotectedValue)}</dd>
+              </div>
+            </dl>
+            <div className="meter" aria-hidden>
+              <div
+                style={{
+                  width: `${String(Math.min(100, (threat.defenceValue * 100) / Math.max(1, threat.deterrenceLine)))}%`,
+                }}
+              />
+            </div>
+            <p className={threat.defenceValue > threat.deterrenceLine ? 'hint' : 'energy warning'}>
+              <Icon
+                name={threat.defenceValue > threat.deterrenceLine ? 'ui/deterrence' : 'ui/exposure'}
+              />
+              {t(
+                threat.defenceValue > threat.deterrenceLine
+                  ? 'overview.deterred'
+                  : 'overview.exposed',
+              )}
+            </p>
+          </>
+        )}
+      </section>
+
+      {fleets.length > 0 && (
+        <section>
+          <h2 className="section-title">{t('overview.fleets')}</h2>
+          <ul className="compact">
+            {fleets.map((f) => (
+              <li key={f.id}>
+                <span>
+                  {t(`mission.${f.mission}.name`)} · {formatCoords(f.target)}
+                </span>
+                <span className="queue-time">
+                  {formatDuration(
+                    (f.phase === 'outbound' ? f.arriveAt : (f.returnAt ?? f.arriveAt)) - state.time,
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section>
         <h2 className="section-title">{t('overview.construction')}</h2>
         <Queue />
         <button
@@ -86,6 +151,20 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
           {t('overview.toPlanet')}
         </button>
       </section>
+
+      {state.research.queue.length > 0 && (
+        <section>
+          <h2 className="section-title">{t('overview.research')}</h2>
+          <ResearchQueue />
+        </section>
+      )}
+
+      {homeworld.shipyard.length > 0 && (
+        <section>
+          <h2 className="section-title">{t('overview.shipyard')}</h2>
+          <ShipyardQueue />
+        </section>
+      )}
 
       <section>
         <h2 className="section-title">{t('overview.reports')}</h2>

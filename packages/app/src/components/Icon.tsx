@@ -1,5 +1,5 @@
 const sources = import.meta.glob<string>(
-  '../../../../visuals/icons/{nav,resource,ui,difficulty}/*.svg',
+  '../../../../visuals/icons/{nav,resource,ui,difficulty,research,mission}/*.svg',
   {
     query: '?raw',
     import: 'default',
@@ -27,7 +27,8 @@ export function Icon({
   className?: string;
 }) {
   const svg = icons[name];
-  if (svg === undefined) throw new Error(`unknown icon "${name}"`);
+  // A missing icon must never take the screen down. tools/src/app-assets.test.ts checks the names.
+  if (svg === undefined) return null;
   return (
     <span
       className={`icon ${className}`}

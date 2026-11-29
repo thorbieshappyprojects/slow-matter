@@ -1,0 +1,145 @@
+import type { Content } from '@slow-matter/content';
+import { floorToNumber, product } from './fraction';
+import { drawInt, randomUint32 } from './rng';
+import type { Coordinates, GameState, PirateBase, UnitCounts } from './state';
+import { unitValue } from './units';
+
+/**
+ * The Seam: a line of systems with numbered slots. The static layout (which slots hold a planet,
+ * its fields and trait) is a pure function of the seed, so it never needs saving. Dynamic things,
+ * such as pirate bases and player planets, live in state.
+ */
+
+export type SlotContent =
+  { kind: 'empty' } | { kind: 'planet'; fields: number; trait: string | null };
+
+export function regionOf(system: number, content: Content): number {
+  return Math.ceil(system / content.planets.systemsPerRegion);
+}
+
+export function isValidCoordinates(c: Coordinates, content: Content): boolean {
+  return (
+    Number.isInteger(c.system) &&
+    Number.isInteger(c.slot) &&
+    c.system >= 1 &&
+    c.system <= content.planets.systems &&
+    c.slot >= 1 &&
+    c.slot <= content.planets.slotsPerSystem
+  );
+}
+
+/** About half of all slots hold a planet. Half of all planets have no trait. */
+export function mapSlot(seed: number, content: Content, c: Coordinates): SlotContent {
+  const stream = `map:${String(c.system)}:${String(c.slot)}`;
+  const roll = (k: number) => randomUint32(seed, stream, k);
+  if (roll(0) % 2 === 1) return { kind: 'empty' };
+  const slot = content.planets.slots[c.slot - 1];
+  if (!slot) return { kind: 'empty' };
+  const range = slot.fieldsMax - slot.fieldsMin + 1;
+  const traits = content.planets.traits;
+  const trait =
+    roll(2) % 2 === 0 || traits.length === 0 ? null : (traits[roll(3) % traits.length]?.id ?? null);
+  const traitFields = traits.find((t) => t.id === trait)?.fields ?? 0;
+  return { kind: 'planet', fields: slot.fieldsMin + (roll(1) % range) + traitFields, trait };
+}
+
+/** Value-share composition to unit counts: floor(share x value / unit value) per unit, in data order. */
+export function compose(
+  composition: Record<string, { num: number; den: number }>,
+  value: number,
+  content: Content,
+): UnitCounts {
+  const counts: UnitCounts = {};
+  for (const [unit, share] of Object.entries(composition)) {
+    const n = floorToNumber(product(value, share, { num: 1, den: unitValue(content, unit) }));
+    if (n > 0) counts[unit] = n;
+  }
+  return counts;
+}
+
+function baseTier(content: Content, tier: number) {
+  const tiers = content.pirates.baseTiers;
+  const found = tiers[Math.min(tier, tiers.length) - 1];
+  if (!found) throw new Error(`no pirate base tier ${String(tier)}`);
+  return found;
+}
+
+/** Fills a base's forces and stock from its tier. Deterministic, so a base is the same until it changes. */
+export function equipBase(base: PirateBase, content: Content): void {
+  const t = baseTier(content, base.tier);
+  const { pirates } = content;
+  const defenceValue = floorToNumber(product(t.value, pirates.baseDefenceShare));
+  const composition = pirates.raidTiers[t.shipComposition - 1]?.composition ?? {};
+  base.defences = compose(t.defences, defenceValue, content);
+  base.ships = compose(composition, t.value - defenceValue, content);
+  const w = content.economy.valueWeights;
+  base.stock = {
+    metal: floorToNumber(
+      product(t.stock, pirates.baseStockSplit.metal, { num: w.metal.den, den: w.metal.num }),
+    ),
+    crystal: floorToNumber(
+      product(t.stock, pirates.baseStockSplit.crystal, { num: w.crystal.den, den: w.crystal.num }),
+    ),
+    fuel: floorToNumber(
+      product(t.stock, pirates.baseStockSplit.fuel, { num: w.fuel.den, den: w.fuel.num }),
+    ),
+  };
+  base.destroyedAt = null;
+}
+
+/**
+ * Places pirate bases on empty slots, a fixed number per region, never in the home system.
+ * Bases near the homeworld start at tier 1; tier rises by one per region further away. Mutates.
+ */
+export function placePirateBases(draft: GameState, content: Content, homeSystem: number): void {
+  const { planets, pirates } = content;
+  const homeRegion = regionOf(homeSystem, content);
+  const regions = planets.systems / planets.systemsPerRegion;
+  const taken = new Set<string>();
+  let next = 1;
+  for (let region = 1; region <= regions; region++) {
+    const first = (region - 1) * planets.systemsPerRegion + 1;
+    for (let i = 0; i < pirates.basesPerRegion; i++) {
+      let c: Coordinates;
+      do {
+        c = {
+          system: drawInt(draft, 'pirates', first, first + planets.systemsPerRegion - 1),
+          slot: drawInt(draft, 'pirates', 1, planets.slotsPerSystem),
+        };
+      } while (
+        c.system === homeSystem ||
+        taken.has(`${String(c.system)}:${String(c.slot)}`) ||
+        mapSlot(draft.seed, content, c).kind !== 'empty'
+      );
+      taken.add(`${String(c.system)}:${String(c.slot)}`);
+      const base: PirateBase = {
+        id: `b${String(next++)}`,
+        region,
+        system: c.system,
+        slot: c.slot,
+        tier: 1 + Math.abs(region - homeRegion),
+        generation: 1,
+        ships: {},
+        defences: {},
+        stock: { metal: 0, crystal: 0, fuel: 0 },
+        destroyedAt: null,
+      };
+      equipBase(base, content);
+      draft.pirates.bases[base.id] = base;
+    }
+  }
+}
+
+export function baseAt(state: GameState, c: Coordinates): PirateBase | undefined {
+  return Object.values(state.pirates.bases).find((b) => b.system === c.system && b.slot === c.slot);
+}
+
+export function planetAt(state: GameState, c: Coordinates) {
+  return Object.values(state.planets).find((p) => p.system === c.system && p.slot === c.slot);
+}
+
+export function discover(draft: GameState, system: number): boolean {
+  if (draft.discovered.includes(system)) return false;
+  draft.discovered = [...draft.discovered, system].sort((a, b) => a - b);
+  return true;
+}

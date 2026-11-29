@@ -1,0 +1,334 @@
+[
+  {
+    "id": "energySystems",
+    "cost": {
+      "metal": 0,
+      "crystal": 800,
+      "fuel": 200
+    },
+    "growth": "2.0",
+    "requires": {
+      "labLevel": 1,
+      "research": {}
+    },
+    "effects": [
+      {
+        "type": "fusionOutput",
+        "percentPerLevel": 3
+      }
+    ]
+  },
+  {
+    "id": "shallowDrive",
+    "cost": {
+      "metal": 400,
+      "crystal": 0,
+      "fuel": 300
+    },
+    "growth": "2.0",
+    "requires": {
+      "labLevel": 1,
+      "research": {
+        "energySystems": 1
+      }
+    },
+    "effects": [
+      {
+        "type": "driveSpeed",
+        "drive": "shallow",
+        "percentPerLevel": 10
+      }
+    ]
+  },
+  {
+    "id": "deepDrive",
+    "cost": {
+      "metal": 2000,
+      "crystal": 4000,
+      "fuel": 500
+    },
+    "growth": "2.0",
+    "requires": {
+      "labLevel": 2,
+      "research": {
+        "energySystems": 1
+      }
+    },
+    "effects": [
+      {
+        "type": "driveSpeed",
+        "drive": "deep",
+        "percentPerLevel": 20
+      }
+    ]
+  },
+  {
+    "id": "abyssalDrive",
+    "cost": {
+      "metal": 10000,
+      "crystal": 20000,
+      "fuel": 6000
+    },
+    "growth": "2.0",
+    "requires": {
+      "labLevel": 7,
+      "research": {
+        "energySystems": 5,
+        "coolingSystems": 5
+      }
+    },
+    "effects": [
+      {
+        "type": "driveSpeed",
+        "drive": "abyssal",
+        "percentPerLevel": 30
+      }
+    ]
+  },
+  {
+    "id": "heatProjection",
+    "cost": {
+      "metal": 800,
+      "crystal": 200,
+      "fuel": 0
+    },
+    "growth": "2.0",
+    "requires": {
+      "labLevel": 4,
+      "research": {}
+    },
+    "effects": [
+      {
+        "type": "combatStat",
+        "stat": "heatOutput",
+        "percentPerLevel": 10
+      }
+    ]
+  },
+  {
+    "id": "coolingSystems",
+    "cost": {
+      "metal": 200,
+      "crystal": 600,
+      "fuel": 0
+    },
+    "growth": "2.0",
+    "requires": {
+      "labLevel": 6,
+      "research": {
+        "energySystems": 3
+      }
+    },
+    "effects": [
+      {
+        "type": "combatStat",
+        "stat": "cooling",
+        "percentPerLevel": 10
+      }
+    ]
+  },
+  {
+    "id": "hullCapacity",
+    "cost": {
+      "metal": 1000,
+      "crystal": 0,
+      "fuel": 0
+    },
+    "growth": "2.0",
+    "requires": {
+      "labLevel": 2,
+      "research": {}
+    },
+    "effects": [
+      {
+        "type": "combatStat",
+        "stat": "heatCapacity",
+        "percentPerLevel": 10
+      }
+    ]
+  },
+  {
+    "id": "sensors",
+    "cost": {
+      "metal": 200,
+      "crystal": 1000,
+      "fuel": 100
+    },
+    "growth": "2.0",
+    "requires": {
+      "labLevel": 3,
+      "research": {}
+    },
+    "effects": [
+      {
+        "type": "sensors"
+      }
+    ]
+  },
+  {
+    "id": "logistics",
+    "cost": {
+      "metal": 0,
+      "crystal": 400,
+      "fuel": 300
+    },
+    "growth": "2.0",
+    "requires": {
+      "labLevel": 1,
+      "research": {}
+    },
+    "effects": [
+      {
+        "type": "fleetSlots",
+        "perLevel": 1
+      }
+    ]
+  },
+  {
+    "id": "anchorTheory",
+    "cost": {
+      "metal": 2000,
+      "crystal": 4000,
+      "fuel": 1000
+    },
+    "growth": "2.5",
+    "requires": {
+      "labLevel": 3,
+      "research": {
+        "sensors": 2,
+        "deepDrive": 2
+      }
+    },
+    "maxLevel": 8,
+    "effects": [
+      {
+        "type": "colonies",
+        "perLevel": 1
+      }
+    ]
+  },
+  {
+    "id": "cargoEngineering",
+    "cost": {
+      "metal": 2000,
+      "crystal": 2000,
+      "fuel": 0
+    },
+    "growth": "2.0",
+    "requires": {
+      "labLevel": 3,
+      "research": {}
+    },
+    "effects": [
+      {
+        "type": "cargo",
+        "percentPerLevel": 5
+      }
+    ]
+  },
+  {
+    "id": "salvageTechniques",
+    "cost": {
+      "metal": 3000,
+      "crystal": 1500,
+      "fuel": 500
+    },
+    "growth": "2.0",
+    "requires": {
+      "labLevel": 4,
+      "research": {}
+    },
+    "effects": [
+      {
+        "type": "debris",
+        "percentPerLevel": 5
+      }
+    ]
+  },
+  {
+    "id": "extraction",
+    "cost": {
+      "metal": 3000,
+      "crystal": 6000,
+      "fuel": 1500
+    },
+    "growth": "2.0",
+    "requires": {
+      "labLevel": 5,
+      "research": {
+        "energySystems": 4
+      }
+    },
+    "effects": [
+      {
+        "type": "production",
+        "percentPerLevel": 2
+      }
+    ]
+  },
+  {
+    "id": "cryogenics",
+    "cost": {
+      "metal": 2000,
+      "crystal": 4000,
+      "fuel": 2000
+    },
+    "growth": "2.0",
+    "requires": {
+      "labLevel": 5,
+      "research": {
+        "energySystems": 3
+      }
+    },
+    "effects": [
+      {
+        "type": "fleetFuel",
+        "percentPerLevel": 3,
+        "maxPercent": 45
+      }
+    ]
+  },
+  {
+    "id": "researchNetwork",
+    "cost": {
+      "metal": 240000,
+      "crystal": 400000,
+      "fuel": 160000
+    },
+    "growth": "2.0",
+    "requires": {
+      "labLevel": 10,
+      "research": {
+        "sensors": 6
+      }
+    },
+    "effects": [
+      {
+        "type": "researchNetwork",
+        "perLevel": 1
+      }
+    ]
+  },
+  {
+    "id": "fortification",
+    "cost": {
+      "metal": 1500,
+      "crystal": 1000,
+      "fuel": 0
+    },
+    "growth": "2.0",
+    "requires": {
+      "labLevel": 4,
+      "research": {
+        "hullCapacity": 2
+      }
+    },
+    "effects": [
+      {
+        "type": "fortification",
+        "heatCapacityPercentPerLevel": 5,
+        "rebuildPointsPerLevel": 2
+      }
+    ]
+  }
+]

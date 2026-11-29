@@ -45,7 +45,7 @@ const savePath = resolve(
 );
 
 function load(path: string): GameState {
-  return decodeSave(readFileSync(path, 'utf8')).state;
+  return decodeSave(readFileSync(path, 'utf8'), content).state;
 }
 
 /** Write to a temporary file and rename, keeping the previous save as a backup (ARCHITECTURE.md section 14). */
@@ -169,10 +169,23 @@ function inbox(state: GameState, count: number): string {
   const reports = state.inbox.slice(-count);
   if (reports.length === 0) return 'No reports.';
   return reports
-    .map(
-      (r) =>
-        `${clock(r.time)}  ${t('report.buildComplete', { building: buildingName(r.building), level: r.level, planet: t('planet.homeworld') })}`,
-    )
+    .map((r) => {
+      // The CLI covers the economy; the app formats every report kind.
+      const text =
+        r.kind === 'buildComplete'
+          ? t('report.buildComplete', {
+              building: buildingName(r.building),
+              level: r.level,
+              planet: t('planet.homeworld'),
+            })
+          : r.kind === 'raidWarning'
+            ? t('report.raidWarning', {
+                planet: t('planet.homeworld'),
+                time: formatDuration(r.arriveAt - r.time),
+              })
+            : `[${r.kind}]`;
+      return `${clock(r.time)}  ${text}`;
+    })
     .join('\n');
 }
 

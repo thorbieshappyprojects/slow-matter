@@ -1,0 +1,94 @@
+import { useState } from 'react';
+import { useGame } from '../game/hooks';
+import { formatDuration } from '../format';
+import { t } from '../i18n';
+import { ONE_HUNDRED_PERCENT, refundPercent } from '../refund';
+import { Icon } from './Icon';
+import { researchIcon } from './researchIcon';
+
+export function ResearchQueue() {
+  const { state, store } = useGame();
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const queue = state.research.queue;
+  if (queue.length === 0) return <p className="empty">{t('research.empty')}</p>;
+  return (
+    <ol className="queue">
+      {queue.map((item, index) => {
+        const active = item.startedAt !== null && item.endsAt !== null;
+        const total = active ? (item.endsAt ?? 0) - (item.startedAt ?? 0) : 0;
+        const left = active ? (item.endsAt ?? 0) - state.time : 0;
+        const progress = total > 0 ? Math.min(1, (total - left) / total) : 0;
+        const cancellable = !queue.slice(index + 1).some((q) => q.research === item.research);
+        return (
+          <li key={item.id} className={active ? 'active' : undefined}>
+            <span className="thumb icon-thumb">
+              <Icon name={researchIcon(item.research)} />
+            </span>
+            <div className="queue-body">
+              <div className="queue-title">
+                <span>
+                  {t(`research.${item.research}.name`)} <span className="level">{item.level}</span>
+                </span>
+                <span className="queue-time">
+                  {active ? (
+                    <>
+                      <Icon name="ui/timer" />
+                      {formatDuration(left)}
+                    </>
+                  ) : (
+                    t('queue.waiting')
+                  )}
+                </span>
+              </div>
+              {active && (
+                <div className="progress">
+                  <div style={{ width: `${String(progress * 100)}%` }} />
+                </div>
+              )}
+              {cancellable && (
+                <div className="queue-actions">
+                  {confirming === item.id ? (
+                    <>
+                      <button
+                        type="button"
+                        className="danger"
+                        onClick={() => {
+                          store.dispatch({ type: 'cancelResearch', itemId: item.id });
+                          setConfirming(null);
+                        }}
+                      >
+                        {t('queue.confirmCancel', {
+                          percent: active ? refundPercent() : ONE_HUNDRED_PERCENT,
+                        })}
+                      </button>
+                      <button
+                        type="button"
+                        className="quiet"
+                        onClick={() => {
+                          setConfirming(null);
+                        }}
+                      >
+                        {t('queue.keep')}
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="quiet"
+                      onClick={() => {
+                        setConfirming(item.id);
+                      }}
+                    >
+                      <Icon name="ui/cancel" />
+                      {t('queue.cancel')}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

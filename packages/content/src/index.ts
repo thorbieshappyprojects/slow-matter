@@ -4,14 +4,32 @@ import buildingsJson from '../data/buildings.json';
 import economyJson from '../data/economy.json';
 import planetsJson from '../data/planets.json';
 import settingsJson from '../data/settings.json';
+import researchJson from '../data/research.json';
+import shipsJson from '../data/ships.json';
+import defencesJson from '../data/defences.json';
+import travelJson from '../data/travel.json';
+import combatJson from '../data/combat.json';
+import piratesJson from '../data/pirates.json';
 import {
   buildingSchema,
+  combatSchema,
+  defenceSchema,
   economySchema,
+  piratesSchema,
+  researchSchema,
+  shipSchema,
+  travelSchema,
   localeSchema,
   planetsSchema,
   settingsSchema,
   type Building,
+  type Combat,
+  type Defence,
   type Economy,
+  type Pirates,
+  type Research,
+  type Ship,
+  type Travel,
   type Planets,
   type Settings,
 } from './schemas';
@@ -29,6 +47,15 @@ export interface Content {
   readonly economy: Economy;
   readonly planets: Planets;
   readonly settings: Settings;
+  readonly research: readonly Research[];
+  readonly researchById: Readonly<Record<string, Research>>;
+  readonly ships: readonly Ship[];
+  readonly shipsById: Readonly<Record<string, Ship>>;
+  readonly defences: readonly Defence[];
+  readonly defencesById: Readonly<Record<string, Defence>>;
+  readonly travel: Travel;
+  readonly combat: Combat;
+  readonly pirates: Pirates;
 }
 
 export interface RawContent {
@@ -37,6 +64,12 @@ export interface RawContent {
   economy: unknown;
   planets: unknown;
   settings: unknown;
+  research: unknown;
+  ships: unknown;
+  defences: unknown;
+  travel: unknown;
+  combat: unknown;
+  pirates: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -45,6 +78,12 @@ export const bundledContent: RawContent = {
   economy: economyJson,
   planets: planetsJson,
   settings: settingsJson,
+  research: researchJson,
+  ships: shipsJson,
+  defences: defencesJson,
+  travel: travelJson,
+  combat: combatJson,
+  pirates: piratesJson,
 };
 
 export class ContentError extends Error {
@@ -76,18 +115,91 @@ export function validateContent(raw: RawContent): Content {
   const economy = parse(problems, 'data/economy.json', economySchema, raw.economy);
   const planets = parse(problems, 'data/planets.json', planetsSchema, raw.planets);
   const settings = parse(problems, 'data/settings.json', settingsSchema, raw.settings);
-  if (!locale || !buildings || !economy || !planets || !settings) throw new ContentError(problems);
-
-  const buildingsById: Record<string, Building> = {};
-  for (const b of buildings) {
-    if (b.id in buildingsById) problems.push(`data/buildings.json: duplicate id "${b.id}"`);
-    buildingsById[b.id] = b;
+  const research = parse(problems, 'data/research.json', z.array(researchSchema), raw.research);
+  const ships = parse(problems, 'data/ships.json', z.array(shipSchema), raw.ships);
+  const defences = parse(problems, 'data/defences.json', z.array(defenceSchema), raw.defences);
+  const travel = parse(problems, 'data/travel.json', travelSchema, raw.travel);
+  const combat = parse(problems, 'data/combat.json', combatSchema, raw.combat);
+  const pirates = parse(problems, 'data/pirates.json', piratesSchema, raw.pirates);
+  if (
+    !locale ||
+    !buildings ||
+    !economy ||
+    !planets ||
+    !settings ||
+    !research ||
+    !ships ||
+    !defences ||
+    !travel ||
+    !combat ||
+    !pirates
+  ) {
+    throw new ContentError(problems);
   }
-  for (const b of buildings) {
-    for (const req of Object.keys(b.requires.buildings)) {
-      if (!(req in buildingsById))
-        problems.push(`data/buildings.json: ${b.id} requires unknown building "${req}"`);
+
+  function index<T extends { id: string }>(file: string, items: readonly T[]): Record<string, T> {
+    const byId: Record<string, T> = {};
+    for (const item of items) {
+      if (item.id in byId) problems.push(`${file}: duplicate id "${item.id}"`);
+      byId[item.id] = item;
     }
+    return byId;
+  }
+  const buildingsById = index('data/buildings.json', buildings);
+  const researchById = index('data/research.json', research);
+  const shipsById = index('data/ships.json', ships);
+  const defencesById = index('data/defences.json', defences);
+  for (const id of Object.keys(shipsById)) {
+    if (id in defencesById) problems.push(`data/ships.json: "${id}" is also a defence id`);
+  }
+
+  const checkRequirements = (
+    file: string,
+    ownerId: string,
+    req: { buildings?: Record<string, number>; research: Record<string, number> },
+  ) => {
+    for (const b of Object.keys(req.buildings ?? {})) {
+      if (!(b in buildingsById))
+        problems.push(`${file}: ${ownerId} requires unknown building "${b}"`);
+    }
+    for (const r of Object.keys(req.research)) {
+      if (!(r in researchById))
+        problems.push(`${file}: ${ownerId} requires unknown research "${r}"`);
+    }
+  };
+  for (const b of buildings) checkRequirements('data/buildings.json', b.id, b.requires);
+  for (const r of research) {
+    checkRequirements('data/research.json', r.id, r.requires);
+    if (!(`research.${r.id}.name` in locale))
+      problems.push(`locales/en.json: missing "research.${r.id}.name"`);
+    if (!(`research.${r.id}.description` in locale))
+      problems.push(`locales/en.json: missing "research.${r.id}.description"`);
+  }
+  for (const [file, units] of [
+    ['data/ships.json', ships],
+    ['data/defences.json', defences],
+  ] as const) {
+    for (const u of units) {
+      checkRequirements(file, u.id, u.requires);
+      for (const key of [`unit.${u.id}.name`, `unit.${u.id}.description`]) {
+        if (!(key in locale)) problems.push(`locales/en.json: missing "${key}"`);
+      }
+    }
+  }
+  const unitIds = (c: Record<string, unknown>) => Object.keys(c);
+  for (const t of pirates.raidTiers) {
+    for (const u of unitIds(t.composition))
+      if (!(u in shipsById)) problems.push(`data/pirates.json: unknown ship "${u}"`);
+  }
+  for (const t of pirates.baseTiers) {
+    for (const u of unitIds(t.defences))
+      if (!(u in defencesById)) problems.push(`data/pirates.json: unknown defence "${u}"`);
+    if (t.shipComposition > pirates.raidTiers.length)
+      problems.push(`data/pirates.json: tier ${String(t.tier)} ship composition out of range`);
+  }
+  if (pirates.baseTiers.some((t, i) => t.tier !== i + 1))
+    problems.push('data/pirates.json: base tiers must be listed 1, 2, 3, ...');
+  for (const b of buildings) {
     for (const key of [`building.${b.id}.name`, `building.${b.id}.description`]) {
       if (!(key in locale)) problems.push(`locales/en.json: missing "${key}"`);
     }
@@ -111,7 +223,23 @@ export function validateContent(raw: RawContent): Content {
   }
 
   if (problems.length > 0) throw new ContentError(problems);
-  return { locale, buildings, buildingsById, economy, planets, settings };
+  return {
+    locale,
+    buildings,
+    buildingsById,
+    economy,
+    planets,
+    settings,
+    research,
+    researchById,
+    ships,
+    shipsById,
+    defences,
+    defencesById,
+    travel,
+    combat,
+    pirates,
+  };
 }
 
 let cached: Content | undefined;

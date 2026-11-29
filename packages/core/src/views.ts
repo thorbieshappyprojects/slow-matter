@@ -6,10 +6,28 @@ import {
   levelCost,
   levelOf,
   planetEconomy,
+  researchSeconds,
   resourcesAt,
+  unitSeconds,
   type PlanetEconomy,
 } from './economy';
-import type { GameState, GameTime, Planet, ResourceAmounts } from './state';
+import { resolveBattle, type BattleResult } from './combat';
+import { baseAt, mapSlot, planetAt, regionOf, type SlotContent } from './map';
+import { playerCombatResearch, researchLevel, uniformCombatResearch } from './modifiers';
+import { defenceValue, deterrenceLine, pirateStrength, unprotectedValue } from './pirates';
+import { labLevels, nextResearchLevel, researchBlocker, researchCost } from './research';
+import { maxAffordable, orderBlocker } from './shipyard';
+import {
+  coordKey,
+  type Coordinates,
+  type Debris,
+  type GameState,
+  type GameTime,
+  type Planet,
+  type ProbeIntel,
+  type ResourceAmounts,
+  type UnitCounts,
+} from './state';
 
 /** Pure read-only views for display. They never change state. */
 
@@ -67,4 +85,176 @@ export function affordableAt(planet: Planet, cost: ResourceAmounts, t: GameTime)
     latest = Math.max(latest, at);
   }
   return latest;
+}
+
+// --- Milestones 4 and 5 -------------------------------------------------------------------------
+
+export interface ResearchOption {
+  research: string;
+  level: number;
+  nextLevel: number;
+  cost: ResourceAmounts;
+  seconds: number;
+  blocker: CommandErrorCode | null;
+}
+
+export function researchOptions(
+  state: GameState,
+  planet: Planet,
+  content: Content,
+): ResearchOption[] {
+  const labs = labLevels(state, planet, content);
+  return content.research.map((r) => {
+    const next = nextResearchLevel(state, r.id);
+    const cost = researchCost(content, r.id, next);
+    return {
+      research: r.id,
+      level: researchLevel(state, r.id),
+      nextLevel: next,
+      cost,
+      seconds: researchSeconds(state, labs, cost, content),
+      blocker: researchBlocker(state, planet, r.id, content),
+    };
+  });
+}
+
+export interface UnitOption {
+  unit: string;
+  kind: 'ship' | 'defence';
+  /** Stationed here (ships) or built here (defences). */
+  have: number;
+  onOrder: number;
+  cost: ResourceAmounts;
+  seconds: number;
+  /** Most that can be ordered now, by resources and limits. */
+  max: number;
+  /** Why one cannot be ordered, or null. */
+  blocker: CommandErrorCode | null;
+}
+
+export function unitOptions(
+  state: GameState,
+  planet: Planet,
+  content: Content,
+  kind: 'ship' | 'defence',
+): UnitOption[] {
+  const list = kind === 'ship' ? content.ships : content.defences;
+  return list.map((u) => ({
+    unit: u.id,
+    kind,
+    have: (kind === 'ship' ? planet.ships : planet.defences)[u.id] ?? 0,
+    onOrder: planet.shipyard
+      .filter((o) => o.unit === u.id)
+      .reduce((n, o) => n + o.total - o.built, 0),
+    cost: { ...u.cost },
+    seconds: unitSeconds(state, planet, u.cost, content),
+    max: maxAffordable(state, planet, u.id, content),
+    blocker: orderBlocker(state, planet, u.id, 1, content),
+  }));
+}
+
+export interface SlotView {
+  slot: number;
+  content: SlotContent;
+  planetId: string | null;
+  base: { id: string; tier: number; destroyed: boolean } | null;
+  debris: Debris | null;
+  intel: ProbeIntel | null;
+}
+
+/** One system as the player knows it. Undiscovered systems show nothing but the player's own planets. */
+export function systemView(
+  state: GameState,
+  system: number,
+  content: Content,
+): { discovered: boolean; slots: SlotView[] } {
+  const discovered = state.discovered.includes(system);
+  const slots: SlotView[] = [];
+  for (let slot = 1; slot <= content.planets.slotsPerSystem; slot++) {
+    const c = { system, slot };
+    const planet = planetAt(state, c);
+    const base = baseAt(state, c);
+    slots.push({
+      slot,
+      content: discovered || planet ? mapSlot(state.seed, content, c) : { kind: 'empty' },
+      planetId: planet?.id ?? null,
+      base:
+        discovered && base
+          ? { id: base.id, tier: base.tier, destroyed: base.destroyedAt !== null }
+          : null,
+      debris: state.debris[coordKey(c)] ?? null,
+      intel: state.intel[coordKey(c)] ?? null,
+    });
+  }
+  return { discovered, slots };
+}
+
+export interface HostileView {
+  id: string;
+  target: string;
+  warnedAt: GameTime;
+  arriveAt: GameTime;
+  /** What the target's Sensor Array reveals: total ship count at level 1, types at 3, exact numbers at 5. */
+  size: number | null;
+  types: string[] | null;
+  ships: UnitCounts | null;
+}
+
+export function hostileViews(state: GameState): HostileView[] {
+  return Object.values(state.hostiles)
+    .sort((a, b) => a.arriveAt - b.arriveAt || a.id.localeCompare(b.id))
+    .map((h) => {
+      const planet = state.planets[h.target];
+      const level = planet ? levelOf(planet, 'sensorArray') : 0;
+      const armed = Object.fromEntries(
+        Object.entries(h.ships).filter(([id]) => id !== 'freighter'),
+      );
+      return {
+        id: h.id,
+        target: h.target,
+        warnedAt: h.warnedAt,
+        arriveAt: h.arriveAt,
+        size: level >= 1 ? Object.values(h.ships).reduce((a, b) => a + b, 0) : null,
+        types: level >= 3 ? Object.keys(armed).sort() : null,
+        ships: level >= 5 ? { ...h.ships } : null,
+      };
+    });
+}
+
+/** Expected result against the latest probe report, spread fixed at 100%. Null without one. */
+export function battleForecast(
+  state: GameState,
+  ships: UnitCounts,
+  target: Coordinates,
+  content: Content,
+): BattleResult | null {
+  const intel = state.intel[coordKey(target)];
+  if (!intel?.ships || !intel.defences) return null;
+  return resolveBattle(
+    { units: ships, research: playerCombatResearch(state, content) },
+    {
+      units: { ...intel.ships, ...intel.defences },
+      research: uniformCombatResearch(intel.research ?? 0, content),
+    },
+    content,
+    () => 1000,
+  );
+}
+
+export interface PlanetThreat {
+  defenceValue: number;
+  /** Pirates never raid a planet defended above this. */
+  deterrenceLine: number;
+  unprotectedValue: number;
+  pirateStrength: number;
+}
+
+export function planetThreat(state: GameState, planet: Planet, content: Content): PlanetThreat {
+  const region = regionOf(planet.system, content);
+  return {
+    defenceValue: defenceValue(planet, content),
+    deterrenceLine: deterrenceLine(state, region, content, state.time),
+    unprotectedValue: unprotectedValue(state, planet, content, state.time),
+    pirateStrength: pirateStrength(state, region, content, state.time),
+  };
 }

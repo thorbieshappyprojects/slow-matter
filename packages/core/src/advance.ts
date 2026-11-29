@@ -1,7 +1,51 @@
 import type { Content } from '@slow-matter/content';
 import { cloneState } from './clone';
 import { completeBuild } from './commands';
-import type { GameState, GameTime } from './state';
+import { recompute, settle } from './economy';
+import { fleetArrives, fleetReturns } from './fleets';
+import { hostileArrives, hostileReview, pirateCheck, respawnBase } from './pirates';
+import { completeResearch } from './research';
+import { completeUnit } from './shipyard';
+import type { GameState, GameTime, ScheduledEvent } from './state';
+
+function handle(draft: GameState, event: ScheduledEvent, content: Content): void {
+  switch (event.kind) {
+    case 'buildComplete':
+      completeBuild(draft, event, content);
+      return;
+    case 'researchComplete':
+      completeResearch(draft, event, content);
+      return;
+    case 'unitBuilt':
+      completeUnit(draft, event, content);
+      return;
+    case 'fleetArrive':
+      fleetArrives(draft, event, content);
+      return;
+    case 'fleetReturn':
+      fleetReturns(draft, event, content);
+      return;
+    case 'fuelDepleted': {
+      const planet = draft.planets[event.planetId];
+      if (!planet) return;
+      settle(planet, draft.time);
+      recompute(draft, planet, content);
+      return;
+    }
+    case 'pirateCheck':
+      pirateCheck(draft, event, content);
+      return;
+    case 'hostileReview':
+      hostileReview(draft, event, content);
+      return;
+    case 'hostileArrive':
+      hostileArrives(draft, event, content);
+      return;
+    case 'baseRespawn':
+      respawnBase(draft, event, content);
+      return;
+  }
+}
 
 /**
  * Processes every event at or before t in (time, seq) order and returns the new state at time t.
@@ -22,12 +66,7 @@ export function advance(state: GameState, t: GameTime, content: Content): GameSt
   ) {
     draft.events.shift();
     draft.time = event.time;
-    switch (event.kind) {
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- more event kinds arrive in later milestones
-      case 'buildComplete':
-        completeBuild(draft, event, content);
-        break;
-    }
+    handle(draft, event, content);
   }
   draft.time = t;
   return draft;

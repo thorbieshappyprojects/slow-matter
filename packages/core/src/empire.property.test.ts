@@ -1,0 +1,289 @@
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { RESOURCES } from '@slow-matter/content';
+import { advance } from './advance';
+import { cloneState } from './clone';
+import { applyCommand, type Command } from './commands';
+import { planetEconomy, recompute, resourcesAt, settle } from './economy';
+import { forecast } from './forecast';
+import { fleetSlots } from './modifiers';
+import { newGame } from './newGame';
+import { content, deepFreeze } from './testing';
+import { MISSIONS, type GameState } from './state';
+
+/**
+ * Property tests across research, shipyard, fleets, combat, and pirates, starting mid-game.
+ * Checks determinism, composition, the hostile-action invariants (ARCHITECTURE.md section 11),
+ * and that no quantity ever goes negative.
+ */
+
+const HOUR = 3600;
+const WARNING_FLOOR = content.settings.pirateWarningFloorHours * HOUR;
+
+function midGame(seed: number, difficulty: string): GameState {
+  const s = cloneState(newGame(seed, content, { difficulty }));
+  const p = s.planets.p1;
+  if (!p) throw new Error('no homeworld');
+  p.buildings = {
+    ...p.buildings,
+    solarArray: 18,
+    metalMine: 14,
+    crystalMine: 12,
+    fuelRefinery: 10,
+    shipyard: 5,
+    researchLab: 5,
+    metalDepot: 4,
+    crystalDepot: 4,
+    fuelTank: 4,
+  };
+  p.fields = 400;
+  s.research.levels = {
+    energySystems: 4,
+    shallowDrive: 4,
+    deepDrive: 4,
+    hullCapacity: 2,
+    heatProjection: 2,
+    sensors: 3,
+    logistics: 2,
+    salvageTechniques: 1,
+  };
+  // Lightly defended, so pirates raid within the scripts' time span.
+  p.ships = { interceptor: 4, probe: 4, freighter: 2, salvager: 1 };
+  p.defences = { flakBattery: 2 };
+  for (const stock of Object.values(p.stocks)) stock.amount = 60_000;
+  settle(p, 0);
+  recompute(s, p, content);
+  return s;
+}
+
+type Step =
+  | { kind: 'wait'; seconds: number }
+  | { kind: 'research'; index: number }
+  | { kind: 'order'; index: number; count: number }
+  | {
+      kind: 'send';
+      mission: number;
+      ships: number;
+      target: number;
+      base: boolean;
+      throttle: number;
+    }
+  | { kind: 'recall'; index: number }
+  | { kind: 'cancelOrder' }
+  | { kind: 'pause' }
+  | { kind: 'unpause' };
+
+const step: fc.Arbitrary<Step> = fc.oneof(
+  {
+    weight: 5,
+    arbitrary: fc.record({
+      kind: fc.constant('wait' as const),
+      seconds: fc.integer({ min: 0, max: 3 * 86_400 }),
+    }),
+  },
+  { weight: 2, arbitrary: fc.record({ kind: fc.constant('research' as const), index: fc.nat() }) },
+  {
+    weight: 2,
+    arbitrary: fc.record({
+      kind: fc.constant('order' as const),
+      index: fc.nat(),
+      count: fc.integer({ min: 1, max: 6 }),
+    }),
+  },
+  {
+    weight: 3,
+    arbitrary: fc.record({
+      kind: fc.constant('send' as const),
+      mission: fc.nat(),
+      ships: fc.nat(),
+      target: fc.nat(),
+      base: fc.boolean(),
+      throttle: fc.integer({ min: 50, max: 100 }),
+    }),
+  },
+  { weight: 1, arbitrary: fc.record({ kind: fc.constant('recall' as const), index: fc.nat() }) },
+  { weight: 1, arbitrary: fc.constant({ kind: 'cancelOrder' as const }) },
+  { weight: 1, arbitrary: fc.constant({ kind: 'pause' as const }) },
+  { weight: 1, arbitrary: fc.constant({ kind: 'unpause' as const }) },
+);
+
+const script = fc.record({
+  seed: fc.integer({ min: 0, max: 2 ** 31 }),
+  difficulty: fc.constantFrom('calm', 'standard', 'hard', 'brutal'),
+  steps: fc.array(step, { maxLength: 40 }),
+});
+
+const pick = <T>(items: readonly T[], i: number): T | undefined =>
+  items[i % Math.max(1, items.length)];
+
+function toCommand(state: GameState, s: Step): Command | null {
+  const p = state.planets.p1;
+  if (!p) return null;
+  switch (s.kind) {
+    case 'research': {
+      const r = pick(content.research, s.index);
+      return r ? { type: 'queueResearch', planetId: 'p1', research: r.id } : null;
+    }
+    case 'order': {
+      const units = [...content.ships, ...content.defences];
+      const u = pick(units, s.index);
+      return u ? { type: 'orderUnits', planetId: 'p1', unit: u.id, count: s.count } : null;
+    }
+    case 'cancelOrder': {
+      const o = p.shipyard.at(-1);
+      return o ? { type: 'cancelOrder', planetId: 'p1', orderId: o.id } : null;
+    }
+    case 'send': {
+      const mission = pick(MISSIONS, s.mission) ?? 'probe';
+      // Mostly ships that suit the mission, so most sends are valid; sometimes anything.
+      const suits: Record<string, (id: string) => boolean> = {
+        probe: (id) => id === 'probe',
+        raid: (id) => content.shipsById[id]?.armed === true,
+        salvage: (id) => id === 'salvager',
+        transport: (id) => (content.shipsById[id]?.cargo ?? 0) > 0,
+        station: () => true,
+      };
+      const owned = Object.entries(p.ships).filter(
+        ([id, n]) => n > 0 && (s.ships % 4 === 0 || suits[mission]?.(id) === true),
+      );
+      const choice = pick(owned, s.ships);
+      if (!choice) return null;
+      const bases = Object.values(state.pirates.bases);
+      const base = pick(bases, s.target);
+      const target =
+        (s.base || mission === 'raid') && base
+          ? { system: base.system, slot: base.slot }
+          : {
+              system: 1 + (s.target % content.planets.systems),
+              slot: 1 + (s.target % content.planets.slotsPerSystem),
+            };
+      const field = Object.keys(state.debris)[0];
+      if (mission === 'salvage' && field) {
+        const [system = '1', slot = '1'] = field.split(':');
+        target.system = Number(system);
+        target.slot = Number(slot);
+      }
+      return {
+        type: 'sendFleet',
+        origin: 'p1',
+        mission,
+        target,
+        ships: { [choice[0]]: choice[1] },
+        cargo: { metal: 0, crystal: 0, fuel: 0 },
+        throttle: s.throttle,
+      };
+    }
+    case 'recall': {
+      const f = pick(Object.values(state.fleets), s.index);
+      return f ? { type: 'recallFleet', fleetId: f.id } : null;
+    }
+    case 'pause':
+    case 'unpause':
+      return { type: s.kind };
+    case 'wait':
+      return null;
+  }
+}
+
+function checkInvariants(before: GameState, state: GameState): void {
+  expect(state.time).toBeGreaterThanOrEqual(before.time);
+  for (const [i, e] of state.events.entries()) {
+    expect(e.time).toBeGreaterThanOrEqual(state.time);
+    const next = state.events[i + 1];
+    if (next) expect(next.time > e.time || (next.time === e.time && next.seq > e.seq)).toBe(true);
+  }
+  // Every hostile arrival was warned at least the floor in advance, with its arrival event scheduled.
+  for (const h of Object.values(state.hostiles)) {
+    expect(h.arriveAt - h.warnedAt).toBeGreaterThanOrEqual(WARNING_FLOOR);
+    expect(
+      state.events.some(
+        (e) => e.kind === 'hostileArrive' && e.hostileId === h.id && e.time === h.arriveAt,
+      ),
+    ).toBe(true);
+  }
+  for (const r of state.inbox.slice(before.inbox.length)) {
+    if (r.kind === 'raidWarning') expect(r.arriveAt - r.time).toBeGreaterThanOrEqual(WARNING_FLOOR);
+    if (r.kind === 'battle')
+      for (const res of RESOURCES) expect(r.loot[res]).toBeGreaterThanOrEqual(0);
+  }
+  expect(Object.keys(state.fleets).length).toBeLessThanOrEqual(fleetSlots(state, content));
+  for (const planet of Object.values(state.planets)) {
+    const have = resourcesAt(planet, state.time);
+    for (const res of RESOURCES) {
+      expect(have[res]).toBeGreaterThanOrEqual(0);
+      expect(Number.isInteger(have[res])).toBe(true);
+    }
+    for (const n of [...Object.values(planet.ships), ...Object.values(planet.defences)]) {
+      expect(Number.isInteger(n) && n > 0).toBe(true);
+    }
+    const old = before.planets[planet.id];
+    for (const [b, level] of Object.entries(old?.buildings ?? {}))
+      expect(planet.buildings[b]).toBeGreaterThanOrEqual(level);
+    const econ = planetEconomy(state, planet, content);
+    expect(econ.fieldsUsed).toBeLessThanOrEqual(econ.fieldsTotal);
+  }
+  for (const f of Object.values(state.fleets)) {
+    for (const n of Object.values(f.ships)) expect(Number.isInteger(n) && n > 0).toBe(true);
+  }
+  for (const [id, level] of Object.entries(before.research.levels)) {
+    expect(state.research.levels[id]).toBeGreaterThanOrEqual(level);
+  }
+}
+
+function run(input: { seed: number; difficulty: string; steps: Step[] }): GameState {
+  let state = deepFreeze(midGame(input.seed, input.difficulty));
+  for (const s of input.steps) {
+    const before = state;
+    if (s.kind === 'wait') {
+      state = advance(state, state.time + s.seconds, content);
+    } else {
+      const command = toCommand(state, s);
+      if (command) {
+        const result = applyCommand(state, command, content);
+        if (result.ok) state = result.state;
+      }
+    }
+    deepFreeze(state);
+    checkInvariants(before, state);
+  }
+  return state;
+}
+
+describe('empire properties', () => {
+  it('the same seed and commands give the same state, with every invariant holding', () => {
+    fc.assert(
+      fc.property(script, (input) => {
+        expect(run(input)).toStrictEqual(run(input));
+      }),
+      { numRuns: 60 },
+    );
+  });
+
+  it('advance(advance(s, t1), t2) equals advance(s, t2), across battles and raids', () => {
+    fc.assert(
+      fc.property(script, fc.nat(6 * 86_400), fc.nat(6 * 86_400), (input, a, b) => {
+        const s = run(input);
+        const t1 = s.time + a;
+        const t2 = t1 + b;
+        const direct = advance(s, t2, content);
+        expect(advance(advance(s, t1, content), t2, content)).toStrictEqual(direct);
+        checkInvariants(s, direct);
+      }),
+      { numRuns: 60 },
+    );
+  });
+
+  it('the forecast is exactly what happens, and a save round-trips', () => {
+    fc.assert(
+      fc.property(script, (input) => {
+        const s = run(input);
+        const later = advance(s, s.time + 4 * 86_400, content);
+        expect(forecast(s, 4 * 86_400, content).map((i) => i.report)).toStrictEqual(
+          later.inbox.slice(s.inbox.length),
+        );
+        expect(JSON.parse(JSON.stringify(later))).toStrictEqual(later);
+      }),
+      { numRuns: 40 },
+    );
+  });
+});

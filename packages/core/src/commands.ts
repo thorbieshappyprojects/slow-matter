@@ -11,34 +11,25 @@ import {
   resourcesAt,
   settle,
 } from './economy';
-import type { BuildCompleteEvent, GameState, Planet } from './state';
+import { COMMAND_ERROR_CODES, fail, type CommandErrorCode, type CommandResult } from './errors';
+import { recallFleet, sendFleet, type SendFleet } from './fleets';
+import { cancelResearch, queueResearch } from './research';
+import { cancelOrder, orderUnits } from './shipyard';
+import type { EventOf, GameState, Planet } from './state';
 
 export type Command =
   | { type: 'queueBuilding'; planetId: string; building: string }
   | { type: 'cancelBuilding'; planetId: string; itemId: string }
+  | { type: 'queueResearch'; planetId: string; research: string }
+  | { type: 'cancelResearch'; itemId: string }
+  | { type: 'orderUnits'; planetId: string; unit: string; count: number }
+  | { type: 'cancelOrder'; planetId: string; orderId: string }
+  | SendFleet
+  | { type: 'recallFleet'; fleetId: string }
   | { type: 'pause' }
   | { type: 'unpause' };
 
-/** Each code has a locale entry `error.<code>`. */
-export const COMMAND_ERROR_CODES = [
-  'paused',
-  'notPaused',
-  'alreadyPaused',
-  'unknownPlanet',
-  'unknownBuilding',
-  'unknownQueueItem',
-  'maxLevel',
-  'requirementsNotMet',
-  'queueFull',
-  'noFreeFields',
-  'insufficientResources',
-  'cancelHigherLevelFirst',
-] as const;
-export type CommandErrorCode = (typeof COMMAND_ERROR_CODES)[number];
-
-export type CommandResult = { ok: true; state: GameState } | { ok: false; error: CommandErrorCode };
-
-const fail = (error: CommandErrorCode): CommandResult => ({ ok: false, error });
+export { COMMAND_ERROR_CODES, type CommandErrorCode, type CommandResult };
 
 /** The level the next queued item of this building would reach. */
 export function nextLevel(planet: Planet, building: string): number {
@@ -86,7 +77,11 @@ export function startNextIfIdle(draft: GameState, planet: Planet, content: Conte
 }
 
 /** Event handler. Mutates the draft. */
-export function completeBuild(draft: GameState, event: BuildCompleteEvent, content: Content): void {
+export function completeBuild(
+  draft: GameState,
+  event: EventOf<'buildComplete'>,
+  content: Content,
+): void {
   const planet = draft.planets[event.planetId];
   const head = planet?.queue[0];
   if (!planet || head?.id !== event.itemId) {
@@ -124,6 +119,7 @@ function queueBuilding(
   const cost = levelCost(content, building, level);
   settle(p, draft.time);
   for (const r of RESOURCES) p.stocks[r].amount -= cost[r];
+  recompute(draft, p, content);
   p.queue.push({
     id: `q${String(draft.nextId++)}`,
     building,
@@ -159,9 +155,9 @@ function cancelBuilding(
   const share = item.startedAt === null ? ONE : content.economy.cancelRefundStarted;
   settle(p, draft.time);
   for (const r of RESOURCES) p.stocks[r].amount += floorToNumber(product(item.cost[r], share));
+  recompute(draft, p, content);
   p.queue.splice(index, 1);
   if (item.startedAt !== null) {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- more event kinds arrive in later milestones
     unschedule(draft, (e) => e.kind === 'buildComplete' && e.itemId === itemId);
   }
   startNextIfIdle(draft, p, content);
@@ -181,6 +177,18 @@ export function applyCommand(state: GameState, command: Command, content: Conten
       return queueBuilding(state, command.planetId, command.building, content);
     case 'cancelBuilding':
       return cancelBuilding(state, command.planetId, command.itemId, content);
+    case 'queueResearch':
+      return queueResearch(state, command.planetId, command.research, content);
+    case 'cancelResearch':
+      return cancelResearch(state, command.itemId, content);
+    case 'orderUnits':
+      return orderUnits(state, command.planetId, command.unit, command.count, content);
+    case 'cancelOrder':
+      return cancelOrder(state, command.planetId, command.orderId, content);
+    case 'sendFleet':
+      return sendFleet(state, command, content);
+    case 'recallFleet':
+      return recallFleet(state, command.fleetId);
     case 'pause':
     case 'unpause': {
       if (command.type === 'unpause' && !state.settings.paused) return fail('notPaused');

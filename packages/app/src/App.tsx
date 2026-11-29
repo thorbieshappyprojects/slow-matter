@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from './components/Icon';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { HostileBanner } from './components/HostileBanner';
 import { ResourceBar } from './components/ResourceBar';
 import { useGame, useSnapshot, useStore } from './game/hooks';
 import { formatClock } from './format';
@@ -8,14 +10,18 @@ import { Inbox } from './screens/Inbox';
 import { NewGame } from './screens/NewGame';
 import { Overview } from './screens/Overview';
 import { Planet } from './screens/Planet';
-import { SCREENS, screenFromHash, type ScreenId } from './screens/screens';
+import { Fleet } from './screens/Fleet';
+import { Galaxy } from './screens/Galaxy';
+import { Research } from './screens/Research';
+import { SCREENS, routeFromHash, type Route, type ScreenId } from './screens/screens';
+import { Shipyard } from './screens/Shipyard';
 import { Settings } from './screens/Settings';
 
-function useScreen(): [ScreenId, (screen: ScreenId) => void] {
-  const [screen, setScreen] = useState(() => screenFromHash(window.location.hash));
+function useRoute(): [Route, (screen: ScreenId) => void] {
+  const [route, setRoute] = useState(() => routeFromHash(window.location.hash));
   useEffect(() => {
     const onHash = () => {
-      setScreen(screenFromHash(window.location.hash));
+      setRoute(routeFromHash(window.location.hash));
       window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', onHash);
@@ -24,24 +30,44 @@ function useScreen(): [ScreenId, (screen: ScreenId) => void] {
     };
   }, []);
   return [
-    screen,
+    route,
     (next) => {
       window.location.hash = next;
     },
   ];
 }
 
+/** Keeps --top-height in step with the sticky header, which grows with warnings. */
+function useHeaderHeight() {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--top-height', `${String(el.offsetHeight)}px`);
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+  return ref;
+}
+
 function Shell({ onNewGame }: { onNewGame: () => void }) {
   const { state, store } = useGame();
-  const [screen, go] = useScreen();
+  const header = useHeaderHeight();
+  const [route, go] = useRoute();
+  const { screen, params } = route;
   return (
     <div className="shell">
-      <header className="top">
+      <header className="top" ref={header}>
         <div className="top-line">
           <span className="brand">{t('game.title')}</span>
           <span className="clock">{formatClock(state.time)}</span>
         </div>
         <ResourceBar />
+        <HostileBanner />
         {state.settings.paused && (
           <div className="paused-banner" role="status">
             <Icon name="ui/vacation" />
@@ -54,10 +80,16 @@ function Shell({ onNewGame }: { onNewGame: () => void }) {
       </header>
 
       <main>
-        {screen === 'overview' && <Overview go={go} />}
-        {screen === 'planet' && <Planet />}
-        {screen === 'inbox' && <Inbox />}
-        {screen === 'settings' && <Settings onNewGame={onNewGame} />}
+        <ErrorBoundary key={screen}>
+          {screen === 'overview' && <Overview go={go} />}
+          {screen === 'planet' && <Planet />}
+          {screen === 'research' && <Research />}
+          {screen === 'shipyard' && <Shipyard />}
+          {screen === 'fleet' && <Fleet key={window.location.hash} params={params} />}
+          {screen === 'galaxy' && <Galaxy key={window.location.hash} params={params} />}
+          {screen === 'inbox' && <Inbox />}
+          {screen === 'settings' && <Settings onNewGame={onNewGame} />}
+        </ErrorBoundary>
       </main>
 
       <nav className="tabs" aria-label="Main">

@@ -51,7 +51,7 @@ export class GameStore {
     for (const text of [this.saves.load(), this.saves.loadBackup()]) {
       if (text === null) continue;
       try {
-        const file = decodeSave(text);
+        const file = decodeSave(text, this.content);
         this.clocked = catchUp(
           { state: file.state, anchor: file.wall?.anchor ?? this.wallNow() },
           this.wallNow(),
@@ -122,7 +122,7 @@ export class GameStore {
 
   /** Replaces the game with an imported save. Throws SaveError if the text is not a save. */
   importSave(text: string): void {
-    const file = decodeSave(text);
+    const file = decodeSave(text, this.content);
     this.clocked = catchUp(
       { state: file.state, anchor: file.wall?.anchor ?? this.wallNow() },
       this.wallNow(),

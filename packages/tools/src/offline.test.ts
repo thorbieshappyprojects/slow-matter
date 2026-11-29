@@ -19,5 +19,6 @@ it('a week offline advances in well under a second', () => {
   const began = performance.now();
   state = advance(state, 7 * 24 * 3600, content);
   expect(performance.now() - began).toBeLessThan(250);
-  expect(state.inbox).toHaveLength(5);
+  // A week with pirates active, so raids are processed too.
+  expect(state.inbox.filter((r) => r.kind === 'buildComplete')).toHaveLength(5);
 });

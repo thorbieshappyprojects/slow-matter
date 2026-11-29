@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { advance } from './advance';
 import { newGame } from './newGame';
 import { SaveError, decodeSave, encodeSave } from './save';
 import { SCHEMA_VERSION } from './state';
@@ -12,12 +13,14 @@ describe('save files', () => {
       state,
       wall: { anchor: 1_700_000_000_000 },
     };
-    expect(decodeSave(encodeSave(file))).toStrictEqual(file);
+    expect(decodeSave(encodeSave(file), content)).toStrictEqual(file);
   });
 
   it('accept saves without wall bookkeeping', () => {
     const state = newGame(5, content);
-    expect(decodeSave(JSON.stringify({ format: 'slow-matter-save', state }))).toStrictEqual({
+    expect(
+      decodeSave(JSON.stringify({ format: 'slow-matter-save', state }), content),
+    ).toStrictEqual({
       format: 'slow-matter-save',
       state,
     });
@@ -33,7 +36,61 @@ describe('save files', () => {
       'save is from a newer version',
     ],
   ])('reject %s', (text, message) => {
-    expect(() => decodeSave(text)).toThrow(SaveError);
-    expect(() => decodeSave(text)).toThrow(message);
+    expect(() => decodeSave(text, content)).toThrow(SaveError);
+    expect(() => decodeSave(text, content)).toThrow(message);
+  });
+});
+
+describe('migrations', () => {
+  it('load a schema 1 save from milestone 2 or 3 and add the Seam', () => {
+    const v1 = {
+      schemaVersion: 1,
+      seed: 9,
+      time: 500,
+      nextEventSeq: 1,
+      nextId: 2,
+      events: [{ kind: 'buildComplete', time: 572, seq: 0, planetId: 'p1', itemId: 'q1' }],
+      rngCounters: { map: 1 },
+      planets: {
+        p1: {
+          id: 'p1',
+          homeworld: true,
+          system: 20,
+          slot: 5,
+          fields: 230,
+          trait: null,
+          buildings: { anchorStation: 1 },
+          stocks: {
+            metal: { amount: 2420, since: 500, ratePerHour: 40, capacity: 10000 },
+            crystal: { amount: 1480, since: 500, ratePerHour: 20, capacity: 10000 },
+            fuel: { amount: 500, since: 500, ratePerHour: 10, capacity: 10000 },
+          },
+          queue: [
+            {
+              id: 'q1',
+              building: 'metalMine',
+              level: 1,
+              cost: { metal: 80, crystal: 20, fuel: 0 },
+              startedAt: 500,
+              endsAt: 572,
+            },
+          ],
+        },
+      },
+      research: { levels: {} },
+      inbox: [],
+      settings: { difficulty: 'standard', gameSpeed: 'x1', paused: false },
+    };
+    const { state } = decodeSave(
+      JSON.stringify({ format: 'slow-matter-save', state: v1 }),
+      content,
+    );
+    expect(state.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(state.discovered).toEqual([20]);
+    expect(Object.keys(state.pirates.bases)).toHaveLength(10);
+    expect(state.planets.p1?.ships).toEqual({});
+    // The pending build still completes.
+    const later = advance(state, 600, content);
+    expect(later.planets.p1?.buildings.metalMine).toBe(1);
   });
 });

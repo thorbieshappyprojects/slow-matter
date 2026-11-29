@@ -4,10 +4,10 @@ import { applyCommand } from './commands';
 import { newGame } from './newGame';
 import { levelCost, planetEconomy, resourcesAt } from './economy';
 import { affordableAt, buildOptions } from './views';
-import { content, home, must, queue, withBuildings } from './testing';
+import { content, home, must, peaceful, queue, withBuildings } from './testing';
 import type { Content } from '@slow-matter/content';
 
-const start = () => newGame(42, content);
+const start = () => peaceful(newGame(42, content));
 
 describe('new game', () => {
   it('starts with the founder loan, Anchor Station 1, and base income', () => {

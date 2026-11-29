@@ -1,0 +1,177 @@
+[
+  {
+    "id": "flakBattery",
+    "cost": {
+      "metal": 1500,
+      "crystal": 0,
+      "fuel": 0
+    },
+    "armed": true,
+    "heatOutput": 40,
+    "heatCapacity": 190,
+    "cooling": 7,
+    "bonus": {
+      "light": "2"
+    },
+    "requires": {
+      "buildings": {
+        "shipyard": 1
+      }
+    }
+  },
+  {
+    "id": "lanceTurret",
+    "cost": {
+      "metal": 1200,
+      "crystal": 400,
+      "fuel": 0
+    },
+    "armed": true,
+    "heatOutput": 54,
+    "heatCapacity": 220,
+    "cooling": 11,
+    "bonus": {},
+    "requires": {
+      "buildings": {
+        "shipyard": 2
+      },
+      "research": {
+        "energySystems": 2
+      }
+    }
+  },
+  {
+    "id": "heavyLance",
+    "cost": {
+      "metal": 5000,
+      "crystal": 2000,
+      "fuel": 0
+    },
+    "armed": true,
+    "heatOutput": 260,
+    "heatCapacity": 1000,
+    "cooling": 48,
+    "bonus": {},
+    "requires": {
+      "buildings": {
+        "shipyard": 4
+      },
+      "research": {
+        "heatProjection": 3
+      }
+    }
+  },
+  {
+    "id": "thermalSink",
+    "cost": {
+      "metal": 4000,
+      "crystal": 5000,
+      "fuel": 0
+    },
+    "armed": true,
+    "heatOutput": 120,
+    "heatCapacity": 1900,
+    "cooling": 220,
+    "bonus": {},
+    "requires": {
+      "buildings": {
+        "shipyard": 4
+      },
+      "research": {
+        "coolingSystems": 2
+      }
+    }
+  },
+  {
+    "id": "railBattery",
+    "cost": {
+      "metal": 16000,
+      "crystal": 12000,
+      "fuel": 1500
+    },
+    "armed": true,
+    "heatOutput": 1200,
+    "heatCapacity": 4800,
+    "cooling": 230,
+    "bonus": {
+      "medium": "1.8"
+    },
+    "requires": {
+      "buildings": {
+        "shipyard": 6
+      },
+      "research": {
+        "heatProjection": 4,
+        "hullCapacity": 3
+      }
+    }
+  },
+  {
+    "id": "plasmaBattery",
+    "cost": {
+      "metal": 40000,
+      "crystal": 40000,
+      "fuel": 20000
+    },
+    "armed": true,
+    "heatOutput": 4800,
+    "heatCapacity": 20000,
+    "cooling": 960,
+    "bonus": {
+      "heavy": "2",
+      "capital": "2"
+    },
+    "requires": {
+      "buildings": {
+        "shipyard": 8
+      },
+      "research": {
+        "heatProjection": 8
+      }
+    }
+  },
+  {
+    "id": "coldScreen",
+    "cost": {
+      "metal": 8000,
+      "crystal": 16000,
+      "fuel": 0
+    },
+    "armed": false,
+    "heatOutput": 0,
+    "heatCapacity": 4800,
+    "cooling": 1800,
+    "bonus": {},
+    "requires": {
+      "buildings": {
+        "shipyard": 2
+      },
+      "research": {
+        "coolingSystems": 2
+      }
+    },
+    "perPlanet": 1
+  },
+  {
+    "id": "deepScreen",
+    "cost": {
+      "metal": 40000,
+      "crystal": 80000,
+      "fuel": 0
+    },
+    "armed": false,
+    "heatOutput": 0,
+    "heatCapacity": 24000,
+    "cooling": 9200,
+    "bonus": {},
+    "requires": {
+      "buildings": {
+        "shipyard": 6
+      },
+      "research": {
+        "coolingSystems": 6
+      }
+    },
+    "perPlanet": 1
+  }
+]

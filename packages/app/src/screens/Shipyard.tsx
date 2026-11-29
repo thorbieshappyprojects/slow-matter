@@ -1,0 +1,220 @@
+import { useState } from 'react';
+import type { Defence, Ship } from '@slow-matter/content';
+import {
+  resourcesAt,
+  unitOptions,
+  type CommandErrorCode,
+  type UnitOption,
+} from '@slow-matter/core';
+import { Cost } from '../components/Cost';
+import { Icon } from '../components/Icon';
+import { ShipyardQueue } from '../components/ShipyardQueue';
+import { UnitImage } from '../components/UnitImage';
+import { useGame } from '../game/hooks';
+import { formatDuration, formatNumber } from '../format';
+import { buildingName, content, t } from '../i18n';
+
+function Stats({ unit }: { unit: Ship | Defence }) {
+  const ship = 'speed' in unit ? unit : null;
+  return (
+    <ul className="unit-stats">
+      <li title={t('stat.heatOutput')}>
+        <Icon name="ui/heat_output" />
+        {formatNumber(unit.heatOutput)}
+      </li>
+      <li title={t('stat.heatCapacity')}>
+        <Icon name="ui/heat_capacity" />
+        {formatNumber(unit.heatCapacity)}
+      </li>
+      <li title={t('stat.cooling')}>
+        <Icon name="ui/cooling" />
+        {formatNumber(unit.cooling)}
+      </li>
+      {ship && (
+        <>
+          <li title={t('stat.speed')}>
+            <Icon name="ui/speed" />
+            {formatNumber(ship.speed)}
+          </li>
+          {ship.cargo > 0 && (
+            <li title={t('stat.cargo')}>
+              <Icon name="ui/cargo" />
+              {formatNumber(ship.cargo)}
+            </li>
+          )}
+        </>
+      )}
+      {Object.entries(unit.bonus).map(([cls, factor]) => (
+        <li key={cls} className="bonus">
+          {t('stat.bonus', { factor: String(factor.num / factor.den), class: t(`class.${cls}`) })}
+        </li>
+      ))}
+      {!unit.armed && <li className="bonus">{t('shipyard.unarmed')}</li>}
+    </ul>
+  );
+}
+
+function requirementText(
+  option: UnitOption,
+  unit: Ship | Defence,
+  planetBuildings: Record<string, number>,
+  research: Record<string, number>,
+) {
+  if (option.blocker !== 'requirementsNotMet')
+    return t(`error.${option.blocker ?? 'invalidCount'}`);
+  const unmet = [
+    ...Object.entries(unit.requires.buildings)
+      .filter(([id, l]) => (planetBuildings[id] ?? 0) < l)
+      .map(([id, l]) => `${buildingName(id)} ${String(l)}`),
+    ...Object.entries(unit.requires.research)
+      .filter(([id, l]) => (research[id] ?? 0) < l)
+      .map(([id, l]) => `${t(`research.${id}.name`)} ${String(l)}`),
+  ];
+  return t('planet.requires', { list: unmet.join(', ') });
+}
+
+function UnitCard({
+  option,
+  onOrder,
+}: {
+  option: UnitOption;
+  onOrder: (unit: string, count: number) => void;
+}) {
+  const { state, homeworld } = useGame();
+  const [count, setCount] = useState(1);
+  const unit =
+    option.kind === 'ship' ? content.shipsById[option.unit] : content.defencesById[option.unit];
+  if (!unit) return null;
+  const locked = option.blocker === 'requirementsNotMet' || option.blocker === 'limitReached';
+  const limit =
+    'perPlanet' in unit && unit.perPlanet !== undefined
+      ? t('shipyard.perPlanet', { count: unit.perPlanet })
+      : 'perEmpire' in unit && unit.perEmpire !== undefined
+        ? t('shipyard.perEmpire', { count: unit.perEmpire })
+        : null;
+  const cost = {
+    metal: unit.cost.metal * count,
+    crystal: unit.cost.crystal * count,
+    fuel: unit.cost.fuel * count,
+  };
+  return (
+    <li className={`building unit ${locked ? 'locked' : ''}`}>
+      <UnitImage id={option.unit} className="thumb wide" />
+      <div className="building-body">
+        <div className="building-title">
+          <h3>{t(`unit.${option.unit}.name`)}</h3>
+          <span className="level">
+            {t('shipyard.here', { count: formatNumber(option.have) })}
+            {option.onOrder > 0 && (
+              <span className="queued">
+                {' '}
+                {t('shipyard.onOrder', { count: formatNumber(option.onOrder) })}
+              </span>
+            )}
+          </span>
+        </div>
+        <p className="description">{t(`unit.${option.unit}.description`)}</p>
+        <Stats unit={unit} />
+        <div className="building-meta">
+          <Cost cost={cost} have={resourcesAt(homeworld, state.time)} />
+          <span className="duration">
+            <Icon name="ui/timer" />
+            {t('shipyard.perUnit', { time: formatDuration(option.seconds) })}
+          </span>
+          {limit && <span className="duration">{limit}</span>}
+        </div>
+        {option.blocker === null || option.blocker === 'insufficientResources' ? (
+          <div className="order-row">
+            <label className="quantity">
+              <span className="visually-hidden">{t('shipyard.quantity')}</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                value={count}
+                onChange={(e) => {
+                  setCount(Math.max(1, Math.floor(Number(e.target.value) || 1)));
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className="quiet"
+              disabled={option.max < 1}
+              onClick={() => {
+                setCount(Math.max(1, option.max));
+              }}
+            >
+              {t('shipyard.max')}
+            </button>
+            <button
+              type="button"
+              className="primary"
+              disabled={count > option.max}
+              onClick={() => {
+                onOrder(option.unit, count);
+              }}
+            >
+              {t('shipyard.order', { count: formatNumber(count) })}
+            </button>
+          </div>
+        ) : (
+          <p className="blocked">
+            <Icon name="ui/locked" />
+            {requirementText(option, unit, homeworld.buildings, state.research.levels)}
+          </p>
+        )}
+      </div>
+    </li>
+  );
+}
+
+export function Shipyard() {
+  const { state, homeworld, store } = useGame();
+  const [tab, setTab] = useState<'ship' | 'defence'>('ship');
+  const [error, setError] = useState<CommandErrorCode | null>(null);
+  const options = unitOptions(state, homeworld, content, tab);
+  return (
+    <div className="screen">
+      <header className="screen-header">
+        <h2>{t('shipyard.title')}</h2>
+        <div className="segmented tabs-inline" role="tablist">
+          {(['ship', 'defence'] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={tab === k}
+              className={tab === k ? 'selected' : undefined}
+              onClick={() => {
+                setTab(k);
+              }}
+            >
+              {t(k === 'ship' ? 'shipyard.ships' : 'shipyard.defences')}
+            </button>
+          ))}
+        </div>
+      </header>
+      <section>
+        <h2 className="section-title">{t('shipyard.orders')}</h2>
+        <ShipyardQueue />
+      </section>
+      {error && (
+        <p className="notice" role="alert">
+          {t(`error.${error}`)}
+        </p>
+      )}
+      <ul className="buildings">
+        {options.map((o) => (
+          <UnitCard
+            key={o.unit}
+            option={o}
+            onOrder={(unit, count) => {
+              setError(store.dispatch({ type: 'orderUnits', planetId: homeworld.id, unit, count }));
+            }}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}

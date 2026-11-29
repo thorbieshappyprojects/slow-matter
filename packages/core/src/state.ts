@@ -1,11 +1,18 @@
 import type { ResourceId } from '@slow-matter/content';
 
+export type UnitCounts = Record<string, number>;
+
 /** Integer seconds since the save was created. */
 export type GameTime = number;
 export type PlanetId = string;
 export type ResourceAmounts = Record<ResourceId, number>;
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
+
+export interface Coordinates {
+  system: number;
+  slot: number;
+}
 
 /**
  * A stockpile as a segment (ARCHITECTURE.md section 9):
@@ -42,28 +49,184 @@ export interface Planet {
   stocks: Record<ResourceId, Stock>;
   /** The head is the item under construction. One item at a time per planet. */
   queue: QueueItem[];
+  /** Ships stationed here. They defend the planet. */
+  ships: UnitCounts;
+  defences: UnitCounts;
+  /** Ship and defence orders, worked in sequence. */
+  shipyard: ShipyardOrder[];
+  /** Fusion output in per mille while the fuel stock is empty, or null for full output. */
+  fusionThrottle: number | null;
 }
 
-export interface BuildCompleteEvent {
-  kind: 'buildComplete';
+export interface ShipyardOrder {
+  id: string;
+  unit: string;
+  kind: 'ship' | 'defence';
+  total: number;
+  built: number;
+  unitCost: ResourceAmounts;
+  /** Fixed when the order starts. */
+  unitSeconds: number | null;
+  nextAt: GameTime | null;
+}
+
+export interface ResearchItem {
+  id: string;
+  research: string;
+  level: number;
+  cost: ResourceAmounts;
+  /** Where it was started: its lab sets the speed and it paid the cost. */
+  planetId: PlanetId;
+  startedAt: GameTime | null;
+  endsAt: GameTime | null;
+}
+
+export const MISSIONS = ['transport', 'station', 'probe', 'raid', 'salvage'] as const;
+export type Mission = (typeof MISSIONS)[number];
+
+export interface Fleet {
+  id: string;
+  mission: Mission;
+  origin: PlanetId;
+  target: Coordinates;
+  ships: UnitCounts;
+  cargo: ResourceAmounts;
+  throttle: number;
+  departAt: GameTime;
+  arriveAt: GameTime;
+  returnAt: GameTime | null;
+  phase: 'outbound' | 'returning';
+}
+
+export interface HostileFleet {
+  id: string;
+  kind: 'pirateRaid';
+  region: number;
+  target: PlanetId;
+  ships: UnitCounts;
+  value: number;
+  combatResearch: number;
+  /** The warning time. Arrival is never sooner than the notice floor after it. */
+  warnedAt: GameTime;
+  arriveAt: GameTime;
+  launchStockValue: number;
+}
+
+export interface PirateBase {
+  id: string;
+  region: number;
+  system: number;
+  slot: number;
+  tier: number;
+  generation: number;
+  ships: UnitCounts;
+  defences: UnitCounts;
+  stock: ResourceAmounts;
+  destroyedAt: GameTime | null;
+}
+
+export interface PirateState {
+  bases: Record<string, PirateBase>;
+  /** Region number to the time its last raid ended. */
+  lastRaid: Record<string, GameTime>;
+  destroyed: { region: number; at: GameTime }[];
+}
+
+export interface Debris {
+  metal: number;
+  crystal: number;
+}
+
+export interface ProbeIntel {
+  time: GameTime;
+  target: Coordinates;
+  detail: number;
+  stock: ResourceAmounts | null;
+  ships: UnitCounts | null;
+  defences: UnitCounts | null;
+  research: number | null;
+}
+
+interface EventBase {
   time: GameTime;
   seq: number;
-  planetId: PlanetId;
-  itemId: string;
 }
 
-export type ScheduledEvent = BuildCompleteEvent;
+export type ScheduledEvent = EventBase &
+  (
+    | { kind: 'buildComplete'; planetId: PlanetId; itemId: string }
+    | { kind: 'researchComplete'; itemId: string }
+    | { kind: 'unitBuilt'; planetId: PlanetId; orderId: string }
+    | { kind: 'fleetArrive'; fleetId: string }
+    | { kind: 'fleetReturn'; fleetId: string }
+    | { kind: 'fuelDepleted'; planetId: PlanetId }
+    | { kind: 'pirateCheck'; region: number }
+    | { kind: 'hostileReview'; hostileId: string }
+    | { kind: 'hostileArrive'; hostileId: string }
+    | { kind: 'baseRespawn'; baseId: string }
+  );
 
-export interface BuildCompleteReport {
-  kind: 'buildComplete';
+export type EventKind = ScheduledEvent['kind'];
+export type EventOf<K extends EventKind> = Extract<ScheduledEvent, { kind: K }>;
+
+export interface BattleSide {
+  owner: 'player' | 'pirates';
+  start: UnitCounts;
+  lost: UnitCounts;
+  research: number;
+}
+
+interface ReportBase {
   id: string;
   time: GameTime;
-  planetId: PlanetId;
-  building: string;
-  level: number;
 }
 
-export type Report = BuildCompleteReport;
+export type Report = ReportBase &
+  (
+    | { kind: 'buildComplete'; planetId: PlanetId; building: string; level: number }
+    | { kind: 'researchComplete'; research: string; level: number }
+    | { kind: 'unitsBuilt'; planetId: PlanetId; unit: string; count: number }
+    | {
+        kind: 'fleetArrived';
+        mission: Mission;
+        target: Coordinates;
+        ships: UnitCounts;
+        cargo: ResourceAmounts;
+      }
+    | {
+        kind: 'fleetReturned';
+        mission: Mission;
+        planetId: PlanetId;
+        ships: UnitCounts;
+        cargo: ResourceAmounts;
+      }
+    | { kind: 'systemSurveyed'; system: number }
+    | { kind: 'probeReport'; intel: ProbeIntel }
+    | {
+        kind: 'battle';
+        location: Coordinates;
+        planetId: PlanetId | null;
+        attacker: BattleSide;
+        defender: BattleSide;
+        outcome: 'attacker' | 'defender' | 'draw';
+        rounds: number;
+        loot: ResourceAmounts;
+        debris: Debris;
+        rebuilt: UnitCounts;
+        baseDestroyed: boolean;
+      }
+    | {
+        kind: 'raidWarning';
+        hostileId: string;
+        planetId: PlanetId;
+        arriveAt: GameTime;
+        ships: UnitCounts | null;
+      }
+    | { kind: 'raidCalledOff'; planetId: PlanetId }
+    | { kind: 'salvaged'; target: Coordinates; collected: Debris }
+  );
+
+export type ReportKind = Report['kind'];
 
 export interface GameSettings {
   difficulty: string;
@@ -74,6 +237,8 @@ export interface GameSettings {
 
 export interface ResearchState {
   levels: Record<string, number>;
+  /** One research at a time for the whole empire. The head is under way. */
+  queue: ResearchItem[];
 }
 
 /** Plain JSON data only: no undefined, Map, Date, or class instances. A save is this object. */
@@ -91,4 +256,16 @@ export interface GameState {
   research: ResearchState;
   inbox: Report[];
   settings: GameSettings;
+  fleets: Record<string, Fleet>;
+  hostiles: Record<string, HostileFleet>;
+  /** Surveyed systems, ascending. */
+  discovered: number[];
+  pirates: PirateState;
+  /** Keyed by coordinates, "system:slot". */
+  debris: Record<string, Debris>;
+  intel: Record<string, ProbeIntel>;
+}
+
+export function coordKey(c: Coordinates): string {
+  return `${String(c.system)}:${String(c.slot)}`;
 }

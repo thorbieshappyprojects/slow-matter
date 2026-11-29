@@ -374,6 +374,13 @@ Ships attacking a single defence type of equal value:
 
 Probe report detail: `own Sensors - target Sensors`, plus 1 for every 2 probes sent. At 0 or more the report shows resources, at 1 fleets, at 2 defences, at 3 buildings, at 4 research.
 
+### Rules
+
+- Fuel for the whole round trip is paid at departure. Recalling a fleet refunds nothing, and it takes as long to come back as it has flown.
+- Probe missions take probes only.
+- Salvage counts only the Salvagers' cargo. When it is short, metal and crystal are taken in proportion.
+- Unarmed ships that survive a lost raid come home.
+
 ## 11. Opponents
 
 All opponents use the ships and defences from sections 7 and 8 and the combat rules from section 9. Their fleets are generated from a value budget and a composition, as described in section 12 of `ARCHITECTURE.md`.
@@ -417,6 +424,11 @@ All opponents use the ships and defences from sections 7 and 8 and the combat ru
 | 8 | 12M | 7.2M |
 
 Destroying a base lowers pirate strength in its region as described above. A destroyed base returns after 5 days, one tier higher, up to tier 8. Bases near the homeworld start at tier 1. Tier rises by one for every region further away.
+
+- Two bases per region, on empty slots, never in the homeworld's system.
+- Each tier has a fixed defence mix and ship mix (`data/pirates.json`). A base's Sensors level is its tier minus 1. Its stock value is split 50% metal, 30% crystal, 20% fuel.
+- A won raid on a base destroys it. The player's old probe report on it is cleared when it returns.
+- The pause between raids in a region counts from the end of the last raid.
 
 ### 11.2 The Tenured (houses)
 
@@ -567,7 +579,7 @@ Fixed for every preset and every custom game:
 
 ### Game speed
 
-Separate from difficulty: x0.5, x1, x2, or x4, chosen at game creation. It multiplies production, including base income, and divides build, research, and travel times. Warning periods are real hours and do not shrink.
+Separate from difficulty: x0.5, x1, x2, or x4, chosen at game creation. It multiplies production, including base income, and divides build, research, and travel times. Warning periods are real hours and do not shrink. Fusion Plant fuel burn scales with game speed, like production. Pirate threat checks run on real hours, like warnings.
 
 ## 13. Later tier
 

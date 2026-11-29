@@ -1,0 +1,9 @@
+{
+  "rounds": 6,
+  "spreadMin": "0.9",
+  "spreadMax": "1.1",
+  "playerRaidLootShare": "0.5",
+  "defenceRebuildCeiling": "0.85",
+  "salvageYardRebuildPointsPerLevel": 3,
+  "salvageYardRecoveryPercentPerLevel": 3
+}

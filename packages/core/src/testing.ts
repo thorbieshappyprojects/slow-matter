@@ -29,9 +29,10 @@ export function queue(state: GameState, building: string): GameState {
 export function withBuildings(
   levels: Record<string, number>,
   stock = 1_000_000,
-  options: { difficulty?: string; gameSpeed?: string } = {},
+  options: { difficulty?: string; gameSpeed?: string; research?: Record<string, number> } = {},
 ): GameState {
   const state = cloneState(newGame(1, content, options));
+  state.research.levels = { ...options.research };
   const p = home(state);
   p.buildings = { ...p.buildings, ...levels };
   p.fields = 10_000;
@@ -46,4 +47,11 @@ export function deepFreeze<T>(value: T): T {
     for (const v of Object.values(value)) deepFreeze(v);
   }
   return value;
+}
+
+/** A game without pirate threat checks, for tests of the economy alone. */
+export function peaceful(state: GameState): GameState {
+  const copy = cloneState(state);
+  copy.events = copy.events.filter((e) => e.kind !== 'pirateCheck');
+  return copy;
 }
