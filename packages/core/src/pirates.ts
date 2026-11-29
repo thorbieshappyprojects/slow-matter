@@ -14,7 +14,14 @@ import type {
   Planet,
   UnitCounts,
 } from './state';
-import { cleanCounts, countsValue, subtractCounts, valueOf } from './units';
+import {
+  applyShipLosses,
+  cleanCounts,
+  countsValue,
+  defendingShips,
+  subtractCounts,
+  valueOf,
+} from './units';
 
 /** Breakers, GAME_DESIGN.md section 11.1. */
 
@@ -63,7 +70,7 @@ export function respawnBase(
 
 export function playerPlanets(state: GameState): Planet[] {
   return Object.keys(state.planets)
-    .sort()
+    .sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))
     .map((id) => state.planets[id] as Planet);
 }
 
@@ -76,7 +83,7 @@ export function empireDayValue(state: GameState, content: Content): number {
 
 /** Defences plus armed ships stationed at the planet, as value. */
 export function defenceValue(planet: Planet, content: Content): number {
-  return countsValue(planet.defences, content) + countsValue(planet.ships, content, true);
+  return countsValue(planet.defences, content) + countsValue(defendingShips(planet), content, true);
 }
 
 export function unprotectedValue(
@@ -298,7 +305,7 @@ export function hostileArrives(
 
   const econ = planetEconomy(draft, planet, content);
   const research = playerCombatResearch(draft, content);
-  const shipsBefore = { ...planet.ships };
+  const shipsBefore = defendingShips(planet);
   const defencesBefore = { ...planet.defences };
   const outcome = fight(
     draft,
@@ -311,7 +318,7 @@ export function hostileArrives(
       },
       defender: {
         owner: 'player',
-        ships: planet.ships,
+        ships: shipsBefore,
         defences: planet.defences,
         research,
         rebuildPoints:
@@ -322,7 +329,7 @@ export function hostileArrives(
     },
     content,
   );
-  subtractCounts(planet.ships, outcome.defenderShipsLost);
+  applyShipLosses(planet, outcome.defenderShipsLost);
   subtractCounts(planet.defences, outcome.defenderDefencesLost);
   addDebris(draft, { system: planet.system, slot: planet.slot }, outcome.debris);
 

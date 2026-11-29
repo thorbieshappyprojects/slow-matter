@@ -14,11 +14,19 @@ export function useSnapshot(): Snapshot {
   return useSyncExternalStore(store.subscribe, store.getSnapshot);
 }
 
-/** For screens that only render with a game loaded. */
-export function useGame(): { state: GameState; homeworld: Planet; store: GameStore } {
+/**
+ * For screens that only render with a game loaded. `planet` is the selected planet, which the
+ * screens show and command; it falls back to the homeworld.
+ */
+export function useGame(): {
+  state: GameState;
+  planet: Planet;
+  homeworld: Planet;
+  store: GameStore;
+} {
   const store = useStore();
-  const { state } = useSnapshot();
+  const { state, planetId } = useSnapshot();
   const homeworld = state?.planets[HOMEWORLD_ID];
   if (!state || !homeworld) throw new Error('useGame without a loaded game');
-  return { state, homeworld, store };
+  return { state, planet: state.planets[planetId] ?? homeworld, homeworld, store };
 }

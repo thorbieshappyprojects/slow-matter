@@ -14,7 +14,8 @@
       "pirateWarningHours": 16,
       "defencesRebuilt": "0.7",
       "debrisShare": "0.4",
-      "enemyCombatResearch": -2
+      "enemyCombatResearch": -2,
+      "traderFeePercent": 10
     },
     {
       "id": "standard",
@@ -30,7 +31,8 @@
       "pirateWarningHours": 12,
       "defencesRebuilt": "0.5",
       "debrisShare": "0.3",
-      "enemyCombatResearch": -1
+      "enemyCombatResearch": -1,
+      "traderFeePercent": 15
     },
     {
       "id": "hard",
@@ -46,7 +48,8 @@
       "pirateWarningHours": 10,
       "defencesRebuilt": "0.4",
       "debrisShare": "0.3",
-      "enemyCombatResearch": 0
+      "enemyCombatResearch": 0,
+      "traderFeePercent": 20
     },
     {
       "id": "brutal",
@@ -62,7 +65,8 @@
       "pirateWarningHours": 10,
       "defencesRebuilt": "0.3",
       "debrisShare": "0.2",
-      "enemyCombatResearch": 1
+      "enemyCombatResearch": 1,
+      "traderFeePercent": 25
     }
   ],
   "defaultDifficulty": "standard",

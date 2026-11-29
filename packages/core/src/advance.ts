@@ -6,6 +6,13 @@ import { fleetArrives, fleetReturns } from './fleets';
 import { hostileArrives, hostileReview, pirateCheck, respawnBase } from './pirates';
 import { completeResearch } from './research';
 import { completeUnit } from './shipyard';
+import {
+  contractExpires,
+  contractOffer,
+  convoyArrives,
+  convoyLeaves,
+  mercenariesLeave,
+} from './traders';
 import type { GameState, GameTime, ScheduledEvent } from './state';
 
 function handle(draft: GameState, event: ScheduledEvent, content: Content): void {
@@ -43,6 +50,21 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
       return;
     case 'baseRespawn':
       respawnBase(draft, event, content);
+      return;
+    case 'convoyArrive':
+      convoyArrives(draft, event, content);
+      return;
+    case 'convoyLeave':
+      convoyLeaves(draft, event);
+      return;
+    case 'contractOffer':
+      contractOffer(draft, event, content);
+      return;
+    case 'contractExpire':
+      contractExpires(draft, event);
+      return;
+    case 'mercenariesLeave':
+      mercenariesLeave(draft, event);
       return;
   }
 }

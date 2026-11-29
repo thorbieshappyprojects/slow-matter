@@ -104,7 +104,7 @@ A colony planet has at most one trait. Half of all planets have none.
 | Cryogenic | +15% fuel |
 | Dense | +30 fields |
 | Barren | -30 fields, +20% metal |
-| Ruins | A one-time find of resources when colonised. Reserved for the later relic layer. |
+| Ruins | A one-time find of resources when colonised: half a day of empire production, split 50% metal, 30% crystal, 20% fuel by value. Reserved for the later relic layer. |
 
 ### Distance and travel time
 
@@ -380,6 +380,8 @@ Probe report detail: `own Sensors - target Sensors`, plus 1 for every 2 probes s
 - Probe missions take probes only.
 - Salvage counts only the Salvagers' cargo. When it is short, metal and crystal are taken in proportion.
 - Unarmed ships that survive a lost raid come home.
+- Colonise pays fuel one way. A fleet that cannot found its colony turns back at no extra cost and keeps its Colony Ship.
+- A new colony starts with Anchor Station 1 and the stock its fleet carried. Colonies are numbered in founding order.
 
 ## 11. Opponents
 
@@ -474,9 +476,19 @@ Raiding or taking a house colony makes that house hostile for 5 days: its conque
 
 - **Exchange.** Base rates are 3 metal = 2 crystal = 1 fuel. The trader keeps a fee (15% at Standard), reduced by 1 point per Trade Port level on the planet, to a floor of 5%.
 - **Moving rates.** Selling a resource makes it cheaper and the one bought dearer. The shift is `value traded / (2 days of empire production)`, capped at 30%, and it decays by 5 points per hour.
-- **Convoys.** About every 18 hours a convoy visits one of the player's planets for 6 hours with 3 offers (more with a Trade Port): a resource swap without the fee, a batch of ships at 80% of cost, or mercenary ships that stay for 48 hours.
+- **Convoys.** About every 18 hours a convoy visits one of the player's planets for 6 hours with 3 offers (more with a Trade Port): a resource swap without the fee, a batch of ships at 80% of cost, or mercenary ships that stay for 48 hours. A ship batch is one type the player can already build, worth a quarter of a day of empire production. Mercenaries are armed ships worth 0.15 days of empire production, hired for 30% of their cost. They guard that planet only and cannot be sent on missions.
 - **Contracts.** Deliver a stated amount of one resource to a stated planet within 24 hours. The reward is 130% to 160% of its value in another resource.
 - **Raiding a convoy** is possible. It doubles the fee for 5 days and stops convoys for 3.
+
+Rules:
+
+- A convoy arrives every 15 to 21 hours and picks one of the player's planets. Each offer is drawn at random from the three kinds, so duplicates are possible.
+- A convoy swap is worth up to a quarter of a day of empire production, at base rates, and does not move exchange rates.
+- A convoy's escort is worth 0.2 days of empire production, composed like the pirate fleet of the same game day. It carries goods worth half a day of empire production. A won raid takes 50% of them straight into the planet's stock.
+- Only armed ships stationed at the convoy's planet can raid it. The battle is immediate, not a fleet mission.
+- Mercenaries take battle losses before the player's own ships, and count toward defence value and deterrence.
+- A contract's trader waits at a free planet in a surveyed system. A contract is worth 0.2 days of empire production. One is posted every 12 hours, at most two at a time. An expired contract disappears without a report.
+- A contract's reward is loaded into the delivering fleet, beyond its cargo space, and comes home with it.
 
 ### 11.4 Events
 
@@ -604,6 +616,4 @@ Ask before deciding these.
 - Names for the two houses and for trader groups.
 - Whether the first colony should come earlier than day 4 or 5 for an efficient player.
 - Whether the homeworld should start with an Assembly Works and a Research Lab at level 1 to shorten the first session.
-- Mercenary ships and discounted ship batches from convoys: exact sizes.
-- How the "Ruins" trait pays out before the relic layer exists.
 

@@ -5,8 +5,8 @@ import { Icon } from './Icon';
 import { UnitImage } from './UnitImage';
 
 export function ShipyardQueue() {
-  const { state, homeworld, store } = useGame();
-  const orders = homeworld.shipyard;
+  const { state, planet, store } = useGame();
+  const orders = planet.shipyard;
   if (orders.length === 0) return <p className="empty">{t('shipyard.empty')}</p>;
   return (
     <ol className="queue">
@@ -47,7 +47,7 @@ export function ShipyardQueue() {
                   type="button"
                   className="quiet"
                   onClick={() =>
-                    store.dispatch({ type: 'cancelOrder', planetId: homeworld.id, orderId: o.id })
+                    store.dispatch({ type: 'cancelOrder', planetId: planet.id, orderId: o.id })
                   }
                 >
                   <Icon name="ui/cancel" />

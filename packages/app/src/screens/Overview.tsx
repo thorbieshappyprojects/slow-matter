@@ -1,10 +1,17 @@
 import { RESOURCES } from '@slow-matter/content';
-import { planetEconomy, planetThreat, resourcesAt } from '@slow-matter/core';
+import {
+  colonyLimit,
+  planetEconomy,
+  planetList,
+  planetThreat,
+  resourcesAt,
+} from '@slow-matter/core';
 import { Icon } from '../components/Icon';
 import { Queue } from '../components/Queue';
 import { ResearchQueue } from '../components/ResearchQueue';
 import { ShipyardQueue } from '../components/ShipyardQueue';
 import { ReportList } from '../components/ReportList';
+import { planetName } from '../components/reportText';
 import { useGame } from '../game/hooks';
 import { formatCoords, formatDuration, formatNumber } from '../format';
 import { content, t } from '../i18n';
@@ -12,26 +19,82 @@ import heroWide from '../assets/hero_wide.jpg';
 import type { ScreenId } from './screens';
 
 export function Overview({ go }: { go: (screen: ScreenId) => void }) {
-  const { state, homeworld } = useGame();
-  const econ = planetEconomy(state, homeworld, content);
-  const have = resourcesAt(homeworld, state.time);
+  const { state, planet, store } = useGame();
+  const planets = planetList(state);
+  const limit = colonyLimit(state, content);
+  const convoy = state.traders.convoy;
+  const econ = planetEconomy(state, planet, content);
+  const have = resourcesAt(planet, state.time);
   const shortage = econ.energyDemand > econ.energySupply;
   const latest = state.inbox.slice(-3).reverse();
-  const threat = planetThreat(state, homeworld, content);
+  const threat = planetThreat(state, planet, content);
   const fleets = Object.values(state.fleets);
 
   return (
     <div className="screen">
       <section className="planet-card" style={{ backgroundImage: `url(${heroWide})` }}>
         <div>
-          <h2>{t('planet.homeworld')}</h2>
-          <p>{t('overview.location', { system: homeworld.system, slot: homeworld.slot })}</p>
+          <h2>{planetName(state, planet.id)}</h2>
+          <p>{t('overview.location', { system: planet.system, slot: planet.slot })}</p>
         </div>
         <p className="fields">
           <Icon name="ui/fields" />
           {econ.fieldsUsed} / {econ.fieldsTotal}
         </p>
       </section>
+
+      {convoy && (
+        <p className="hint">
+          <Icon name="nav/trade" />
+          {t('overview.convoy', {
+            planet: planetName(state, convoy.planetId),
+            time: formatDuration(convoy.leaveAt - state.time),
+          })}{' '}
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              go('trade');
+            }}
+          >
+            {t('overview.toTrade')}
+          </button>
+        </p>
+      )}
+
+      {(planets.length > 1 || limit.allowed > 0) && (
+        <section>
+          <h2 className="section-title">{t('overview.empire')}</h2>
+          <p className="hint">
+            <Icon name="ui/colony_limit" />
+            {t('overview.colonies', { colonies: limit.colonies, allowed: limit.allowed })}
+            {limit.underway > 0 &&
+              ` · ${t('overview.coloniesUnderway', { count: limit.underway })}`}
+          </p>
+          <ul className="compact">
+            {planets.map((p) => {
+              const stock = resourcesAt(p, state.time);
+              return (
+                <li key={p.id} className={p.id === planet.id ? 'current' : undefined}>
+                  <button
+                    type="button"
+                    className="link"
+                    aria-current={p.id === planet.id}
+                    onClick={() => {
+                      store.selectPlanet(p.id);
+                    }}
+                  >
+                    {planetName(state, p.id)}
+                  </button>
+                  <span className="queue-time">
+                    {RESOURCES.map((r) => formatNumber(stock[r])).join(' / ')}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       <section>
         <h2 className="section-title">{t('overview.production')}</h2>
@@ -159,7 +222,7 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
         </section>
       )}
 
-      {homeworld.shipyard.length > 0 && (
+      {planet.shipyard.length > 0 && (
         <section>
           <h2 className="section-title">{t('overview.shipyard')}</h2>
           <ShipyardQueue />

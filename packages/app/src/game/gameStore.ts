@@ -18,6 +18,8 @@ export interface Snapshot {
   /** Set when a save exists but neither it nor its backup could be read. */
   loadError: string | null;
   saveFailed: boolean;
+  /** The planet the screens show and command. A view choice, not game state. */
+  planetId: string;
 }
 
 /**
@@ -27,7 +29,7 @@ export interface Snapshot {
  */
 export class GameStore {
   private clocked: Clocked | null = null;
-  private snapshot: Snapshot = { state: null, loadError: null, saveFailed: false };
+  private snapshot: Snapshot = { state: null, loadError: null, saveFailed: false, planetId: 'p1' };
   private readonly listeners = new Set<() => void>();
 
   constructor(
@@ -66,7 +68,12 @@ export class GameStore {
     this.emit({ loadError: error });
   }
 
+  selectPlanet(planetId: string): void {
+    if (this.clocked?.state.planets[planetId]) this.emit({ planetId });
+  }
+
   newGame(options: NewGameOptions): void {
+    this.snapshot = { ...this.snapshot, planetId: 'p1' };
     this.clocked = {
       state: newGame(this.randomSeed(), this.content, options),
       anchor: this.wallNow(),
@@ -123,6 +130,7 @@ export class GameStore {
   /** Replaces the game with an imported save. Throws SaveError if the text is not a save. */
   importSave(text: string): void {
     const file = decodeSave(text, this.content);
+    this.snapshot = { ...this.snapshot, planetId: 'p1' };
     this.clocked = catchUp(
       { state: file.state, anchor: file.wall?.anchor ?? this.wallNow() },
       this.wallNow(),

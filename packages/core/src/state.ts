@@ -7,7 +7,7 @@ export type GameTime = number;
 export type PlanetId = string;
 export type ResourceAmounts = Record<ResourceId, number>;
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export interface Coordinates {
   system: number;
@@ -56,6 +56,16 @@ export interface Planet {
   shipyard: ShipyardOrder[];
   /** Fusion output in per mille while the fuel stock is empty, or null for full output. */
   fusionThrottle: number | null;
+  /** Hired from convoys. They defend this planet only and leave at `leaveAt`. */
+  mercenaries: MercenaryGroup[];
+  /** When the anchor was set: 0 for the homeworld. */
+  foundedAt: GameTime;
+}
+
+export interface MercenaryGroup {
+  id: string;
+  ships: UnitCounts;
+  leaveAt: GameTime;
 }
 
 export interface ShipyardOrder {
@@ -81,7 +91,15 @@ export interface ResearchItem {
   endsAt: GameTime | null;
 }
 
-export const MISSIONS = ['transport', 'station', 'probe', 'raid', 'salvage'] as const;
+export const MISSIONS = [
+  'transport',
+  'station',
+  'colonise',
+  'probe',
+  'raid',
+  'salvage',
+  'deliver',
+] as const;
 export type Mission = (typeof MISSIONS)[number];
 
 export interface Fleet {
@@ -132,6 +150,49 @@ export interface PirateState {
   destroyed: { region: number; at: GameTime }[];
 }
 
+/** Exchange rate shift for one resource in per mille, decaying towards 0 from `since`. */
+export interface RateShift {
+  permille: number;
+  since: GameTime;
+}
+
+export type ConvoyOffer =
+  | { id: string; kind: 'swap'; sell: ResourceId; buy: ResourceId; max: number }
+  | { id: string; kind: 'batch'; unit: string; count: number; cost: ResourceAmounts }
+  | { id: string; kind: 'mercenaries'; ships: UnitCounts; cost: ResourceAmounts };
+
+export interface Convoy {
+  id: string;
+  planetId: PlanetId;
+  arrivedAt: GameTime;
+  leaveAt: GameTime;
+  offers: ConvoyOffer[];
+  escort: UnitCounts;
+  escortResearch: number;
+  goods: ResourceAmounts;
+}
+
+export interface Contract {
+  id: string;
+  resource: ResourceId;
+  amount: number;
+  reward: { resource: ResourceId; amount: number };
+  /** A free planet in the Seam where the trader waits. */
+  target: Coordinates;
+  offeredAt: GameTime;
+  deadline: GameTime;
+}
+
+export interface TraderState {
+  shifts: Record<ResourceId, RateShift>;
+  convoy: Convoy | null;
+  contracts: Contract[];
+  /** Raiding a convoy multiplies the fee until this time. */
+  feeRaisedUntil: GameTime;
+  /** and stops convoys until this time. */
+  convoysStoppedUntil: GameTime;
+}
+
 export interface Debris {
   metal: number;
   crystal: number;
@@ -164,13 +225,18 @@ export type ScheduledEvent = EventBase &
     | { kind: 'hostileReview'; hostileId: string }
     | { kind: 'hostileArrive'; hostileId: string }
     | { kind: 'baseRespawn'; baseId: string }
+    | { kind: 'convoyArrive' }
+    | { kind: 'convoyLeave'; convoyId: string }
+    | { kind: 'contractOffer' }
+    | { kind: 'contractExpire'; contractId: string }
+    | { kind: 'mercenariesLeave'; planetId: PlanetId; groupId: string }
   );
 
 export type EventKind = ScheduledEvent['kind'];
 export type EventOf<K extends EventKind> = Extract<ScheduledEvent, { kind: K }>;
 
 export interface BattleSide {
-  owner: 'player' | 'pirates';
+  owner: 'player' | 'pirates' | 'traders';
   start: UnitCounts;
   lost: UnitCounts;
   research: number;
@@ -224,6 +290,13 @@ export type Report = ReportBase &
       }
     | { kind: 'raidCalledOff'; planetId: PlanetId }
     | { kind: 'salvaged'; target: Coordinates; collected: Debris }
+    | { kind: 'colonyFounded'; planetId: PlanetId; find: ResourceAmounts }
+    | { kind: 'coloniseFailed'; target: Coordinates; reason: 'occupied' | 'colonyLimit' }
+    | { kind: 'convoyArrived'; planetId: PlanetId; leaveAt: GameTime; offers: number }
+    | { kind: 'contractOffered'; contract: Contract }
+    | { kind: 'contractFulfilled'; contract: Contract }
+    | { kind: 'contractMissed'; target: Coordinates }
+    | { kind: 'mercenariesLeft'; planetId: PlanetId; ships: UnitCounts }
   );
 
 export type ReportKind = Report['kind'];
@@ -264,6 +337,7 @@ export interface GameState {
   /** Keyed by coordinates, "system:slot". */
   debris: Record<string, Debris>;
   intel: Record<string, ProbeIntel>;
+  traders: TraderState;
 }
 
 export function coordKey(c: Coordinates): string {

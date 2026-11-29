@@ -3,7 +3,9 @@ import { recompute } from './economy';
 import { discover, placePirateBases } from './map';
 import { schedulePirateChecks } from './pirates';
 import { drawInt } from './rng';
-import { SCHEMA_VERSION, type GameState, type Planet, type Stock } from './state';
+import { makePlanet } from './colonies';
+import { SCHEMA_VERSION, type GameState } from './state';
+import { initialTraders, scheduleTraders } from './traders';
 
 export interface NewGameOptions {
   difficulty?: string;
@@ -40,33 +42,33 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
     pirates: { bases: {}, lastRaid: {}, destroyed: [] },
     debris: {},
     intel: {},
+    traders: initialTraders(),
   };
 
   const { planets, economy } = content;
   const firstHomeSystem = (planets.homeRegion - 1) * planets.systemsPerRegion + 1;
-  const stock = (amount: number): Stock => ({ amount, since: 0, ratePerHour: 0, capacity: 0 });
-  const homeworld: Planet = {
-    id: HOMEWORLD_ID,
-    homeworld: true,
-    system: drawInt(state, 'map', firstHomeSystem, firstHomeSystem + planets.systemsPerRegion - 1),
-    slot: planets.homeworld.slot,
-    fields: planets.homeworld.fields,
-    trait: null,
-    buildings: { ...economy.startBuildings },
-    stocks: {
-      metal: stock(economy.startStock.metal),
-      crystal: stock(economy.startStock.crystal),
-      fuel: stock(economy.startStock.fuel),
+  const homeworld = makePlanet(
+    HOMEWORLD_ID,
+    {
+      system: drawInt(
+        state,
+        'map',
+        firstHomeSystem,
+        firstHomeSystem + planets.systemsPerRegion - 1,
+      ),
+      slot: planets.homeworld.slot,
+      fields: planets.homeworld.fields,
+      trait: null,
     },
-    queue: [],
-    ships: {},
-    defences: {},
-    shipyard: [],
-    fusionThrottle: null,
-  };
+    true,
+    0,
+    content,
+    economy.startStock,
+  );
   state.planets[homeworld.id] = homeworld;
   recompute(state, homeworld, content);
   setUpSeam(state, content, homeworld.system);
+  scheduleTraders(state, content);
   return state;
 }
 

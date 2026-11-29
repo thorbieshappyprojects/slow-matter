@@ -13,6 +13,8 @@ export {
   affordableAt,
   battleForecast,
   buildOptions,
+  colonyLimit,
+  convoyRaidForecast,
   hostileViews,
   nextEventTime,
   planetEconomy,
@@ -23,6 +25,7 @@ export {
   systemView,
   unitOptions,
   type BuildOption,
+  type ColonyLimit,
   type HostileView,
   type PlanetEconomy,
   type PlanetThreat,
@@ -36,5 +39,7 @@ export { fleetSlots, sensorsLevel } from './modifiers';
 export { resolveBattle, type BattleResult } from './combat';
 export { countsValue, unitValue, valueOf } from './units';
 export { randomUint32 } from './rng';
+export { exchangeQuote, feePercent, shiftAt, offerCount, type ExchangeQuote } from './traders';
+export { defendingShips } from './units';
 export { decodeSave, encodeSave, SaveError, type SaveFile } from './save';
 export type { Content } from '@slow-matter/content';

@@ -5,6 +5,7 @@ export const SCREENS = [
   'shipyard',
   'fleet',
   'galaxy',
+  'trade',
   'inbox',
   'settings',
 ] as const;

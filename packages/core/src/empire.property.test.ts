@@ -6,7 +6,9 @@ import { cloneState } from './clone';
 import { applyCommand, type Command } from './commands';
 import { planetEconomy, recompute, resourcesAt, settle } from './economy';
 import { forecast } from './forecast';
-import { fleetSlots } from './modifiers';
+import { colonyCount } from './colonies';
+import { mapSlot } from './map';
+import { coloniesAllowed, fleetSlots } from './modifiers';
 import { newGame } from './newGame';
 import { content, deepFreeze } from './testing';
 import { MISSIONS, type GameState } from './state';
@@ -46,9 +48,10 @@ function midGame(seed: number, difficulty: string): GameState {
     sensors: 3,
     logistics: 2,
     salvageTechniques: 1,
+    anchorTheory: 2,
   };
   // Lightly defended, so pirates raid within the scripts' time span.
-  p.ships = { interceptor: 4, probe: 4, freighter: 2, salvager: 1 };
+  p.ships = { interceptor: 4, probe: 4, freighter: 2, salvager: 1, colonyShip: 2 };
   p.defences = { flakBattery: 2 };
   for (const stock of Object.values(p.stocks)) stock.amount = 60_000;
   settle(p, 0);
@@ -69,6 +72,9 @@ type Step =
       throttle: number;
     }
   | { kind: 'recall'; index: number }
+  | { kind: 'exchange'; sell: number; buy: number; amount: number }
+  | { kind: 'offer'; index: number; amount: number }
+  | { kind: 'raidConvoy' }
   | { kind: 'cancelOrder' }
   | { kind: 'pause' }
   | { kind: 'unpause' };
@@ -103,6 +109,24 @@ const step: fc.Arbitrary<Step> = fc.oneof(
   },
   { weight: 1, arbitrary: fc.record({ kind: fc.constant('recall' as const), index: fc.nat() }) },
   { weight: 1, arbitrary: fc.constant({ kind: 'cancelOrder' as const }) },
+  {
+    weight: 2,
+    arbitrary: fc.record({
+      kind: fc.constant('exchange' as const),
+      sell: fc.nat(),
+      buy: fc.nat(),
+      amount: fc.integer({ min: 1, max: 80_000 }),
+    }),
+  },
+  {
+    weight: 2,
+    arbitrary: fc.record({
+      kind: fc.constant('offer' as const),
+      index: fc.nat(),
+      amount: fc.integer({ min: 1, max: 20_000 }),
+    }),
+  },
+  { weight: 1, arbitrary: fc.constant({ kind: 'raidConvoy' as const }) },
   { weight: 1, arbitrary: fc.constant({ kind: 'pause' as const }) },
   { weight: 1, arbitrary: fc.constant({ kind: 'unpause' as const }) },
 );
@@ -112,6 +136,19 @@ const script = fc.record({
   difficulty: fc.constantFrom('calm', 'standard', 'hard', 'brutal'),
   steps: fc.array(step, { maxLength: 40 }),
 });
+
+function freePlanets(state: GameState) {
+  const out = [];
+  for (const system of state.discovered) {
+    for (let slot = 1; slot <= content.planets.slotsPerSystem; slot++) {
+      const c = { system, slot };
+      if (Object.values(state.planets).some((p) => p.system === system && p.slot === slot))
+        continue;
+      if (mapSlot(state.seed, content, c).kind === 'planet') out.push(c);
+    }
+  }
+  return out;
+}
 
 const pick = <T>(items: readonly T[], i: number): T | undefined =>
   items[i % Math.max(1, items.length)];
@@ -141,6 +178,8 @@ function toCommand(state: GameState, s: Step): Command | null {
         raid: (id) => content.shipsById[id]?.armed === true,
         salvage: (id) => id === 'salvager',
         transport: (id) => (content.shipsById[id]?.cargo ?? 0) > 0,
+        deliver: (id) => (content.shipsById[id]?.cargo ?? 0) > 0,
+        colonise: (id) => id === 'colonyShip',
         station: () => true,
       };
       const owned = Object.entries(p.ships).filter(
@@ -163,13 +202,24 @@ function toCommand(state: GameState, s: Step): Command | null {
         target.system = Number(system);
         target.slot = Number(slot);
       }
+      const cargo = { metal: 0, crystal: 0, fuel: 0 };
+      if (mission === 'colonise') {
+        const free = freePlanets(state);
+        const site = pick(free, s.target);
+        if (site) Object.assign(target, site);
+      }
+      const contract = pick(state.traders.contracts, s.target);
+      if (mission === 'deliver' && contract) {
+        Object.assign(target, contract.target);
+        cargo[contract.resource] = contract.amount;
+      }
       return {
         type: 'sendFleet',
         origin: 'p1',
         mission,
         target,
         ships: { [choice[0]]: choice[1] },
-        cargo: { metal: 0, crystal: 0, fuel: 0 },
+        cargo,
         throttle: s.throttle,
       };
     }
@@ -177,6 +227,16 @@ function toCommand(state: GameState, s: Step): Command | null {
       const f = pick(Object.values(state.fleets), s.index);
       return f ? { type: 'recallFleet', fleetId: f.id } : null;
     }
+    case 'exchange': {
+      const sell = pick(RESOURCES, s.sell) ?? 'metal';
+      const buy = pick(RESOURCES, s.buy) ?? 'crystal';
+      return { type: 'exchange', planetId: 'p1', sell, buy, amount: s.amount };
+    }
+    case 'offer': {
+      const offer = pick(state.traders.convoy?.offers ?? [], s.index);
+      return offer ? { type: 'acceptOffer', offerId: offer.id, amount: s.amount } : null;
+    }
+    case 'raidConvoy':
     case 'pause':
     case 'unpause':
       return { type: s.kind };
@@ -207,12 +267,20 @@ function checkInvariants(before: GameState, state: GameState): void {
       for (const res of RESOURCES) expect(r.loot[res]).toBeGreaterThanOrEqual(0);
   }
   expect(Object.keys(state.fleets).length).toBeLessThanOrEqual(fleetSlots(state, content));
+  expect(colonyCount(state)).toBeLessThanOrEqual(coloniesAllowed(state, content));
+  const cap = content.traders.rateShiftCapPermille;
+  for (const res of RESOURCES) {
+    expect(Math.abs(state.traders.shifts[res].permille)).toBeLessThanOrEqual(cap);
+  }
+  expect(state.traders.contracts.length).toBeLessThanOrEqual(content.traders.contractMaxOpen);
   for (const planet of Object.values(state.planets)) {
     const have = resourcesAt(planet, state.time);
     for (const res of RESOURCES) {
       expect(have[res]).toBeGreaterThanOrEqual(0);
       expect(Number.isInteger(have[res])).toBe(true);
     }
+    const hired = planet.mercenaries.flatMap((g) => Object.values(g.ships));
+    for (const n of hired) expect(Number.isInteger(n) && n >= 0).toBe(true);
     for (const n of [...Object.values(planet.ships), ...Object.values(planet.defences)]) {
       expect(Number.isInteger(n) && n > 0).toBe(true);
     }

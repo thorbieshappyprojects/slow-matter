@@ -7,9 +7,9 @@ import { BuildingImage } from './BuildingImage';
 import { Icon } from './Icon';
 
 export function Queue() {
-  const { state, homeworld, store } = useGame();
+  const { state, planet, store } = useGame();
   const [confirming, setConfirming] = useState<string | null>(null);
-  const queue = homeworld.queue;
+  const queue = planet.queue;
   if (queue.length === 0) return <p className="empty">{t('queue.empty')}</p>;
 
   return (
@@ -62,7 +62,7 @@ export function Queue() {
                         onClick={() => {
                           store.dispatch({
                             type: 'cancelBuilding',
-                            planetId: homeworld.id,
+                            planetId: planet.id,
                             itemId: item.id,
                           });
                           setConfirming(null);

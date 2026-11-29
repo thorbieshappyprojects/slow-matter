@@ -58,7 +58,12 @@ describe('game store', () => {
   it('starts with no game when there is no save', () => {
     const { store } = setup();
     store.start();
-    expect(store.getSnapshot()).toEqual({ state: null, loadError: null, saveFailed: false });
+    expect(store.getSnapshot()).toEqual({
+      state: null,
+      loadError: null,
+      planetId: 'p1',
+      saveFailed: false,
+    });
   });
 
   it('keeps playing while closed: a reopened game catches up on the time away', () => {
@@ -169,5 +174,23 @@ describe('game store', () => {
     store.newGame({});
     expect(store.getSnapshot()).toMatchObject({ saveFailed: true });
     expect(store.getSnapshot().state).not.toBeNull();
+  });
+
+  it('selects only planets that exist, and a new game goes back to the homeworld', () => {
+    const { store } = setup();
+    store.newGame({});
+    store.selectPlanet('p7');
+    expect(store.getSnapshot().planetId).toBe('p1');
+    const imported = JSON.parse(store.exportSave()) as {
+      state: { planets: Record<string, { id: string; homeworld: boolean }> };
+    };
+    const home = imported.state.planets.p1;
+    if (!home) throw new Error('no homeworld');
+    imported.state.planets.p2 = { ...home, id: 'p2', homeworld: false };
+    store.importSave(JSON.stringify(imported));
+    store.selectPlanet('p2');
+    expect(store.getSnapshot().planetId).toBe('p2');
+    store.newGame({});
+    expect(store.getSnapshot().planetId).toBe('p1');
   });
 });

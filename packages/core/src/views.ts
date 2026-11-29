@@ -12,8 +12,14 @@ import {
   type PlanetEconomy,
 } from './economy';
 import { resolveBattle, type BattleResult } from './combat';
+import { coloniesPlanned, colonyCount } from './colonies';
 import { baseAt, mapSlot, planetAt, regionOf, type SlotContent } from './map';
-import { playerCombatResearch, researchLevel, uniformCombatResearch } from './modifiers';
+import {
+  coloniesAllowed,
+  playerCombatResearch,
+  researchLevel,
+  uniformCombatResearch,
+} from './modifiers';
 import { defenceValue, deterrenceLine, pirateStrength, unprotectedValue } from './pirates';
 import { labLevels, nextResearchLevel, researchBlocker, researchCost } from './research';
 import { maxAffordable, orderBlocker } from './shipyard';
@@ -61,7 +67,7 @@ export function buildOptions(state: GameState, planet: Planet, content: Content)
 /** Planets in id order. Use this rather than Object.values where order matters. */
 export function planetList(state: GameState): Planet[] {
   return Object.keys(state.planets)
-    .sort()
+    .sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))
     .map((id) => state.planets[id] as Planet);
 }
 
@@ -257,4 +263,39 @@ export function planetThreat(state: GameState, planet: Planet, content: Content)
     unprotectedValue: unprotectedValue(state, planet, content, state.time),
     pirateStrength: pirateStrength(state, region, content, state.time),
   };
+}
+
+// --- Milestone 6 --------------------------------------------------------------------------------
+
+export interface ColonyLimit {
+  colonies: number;
+  /** Colony fleets on their way. */
+  underway: number;
+  allowed: number;
+}
+
+export function colonyLimit(state: GameState, content: Content): ColonyLimit {
+  const colonies = colonyCount(state);
+  return {
+    colonies,
+    underway: coloniesPlanned(state) - colonies,
+    allowed: coloniesAllowed(state, content),
+  };
+}
+
+/** Expected result of raiding the convoy with the planet's armed ships, spread fixed at 100%. */
+export function convoyRaidForecast(state: GameState, content: Content): BattleResult | null {
+  const convoy = state.traders.convoy;
+  const planet = convoy ? state.planets[convoy.planetId] : undefined;
+  if (!convoy || !planet) return null;
+  const armed = Object.fromEntries(
+    Object.entries(planet.ships).filter(([id]) => content.shipsById[id]?.armed),
+  );
+  if (Object.keys(armed).length === 0) return null;
+  return resolveBattle(
+    { units: armed, research: playerCombatResearch(state, content) },
+    { units: convoy.escort, research: uniformCombatResearch(convoy.escortResearch, content) },
+    content,
+    () => 1000,
+  );
 }

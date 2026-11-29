@@ -7,6 +7,8 @@ import {
   fleetBlocker,
   fleetSlots,
   planFleet,
+  planetList,
+  type GameState,
   type Mission,
   type ResourceAmounts,
   type SendFleet,
@@ -32,7 +34,15 @@ const MISSION_ICON: Record<Mission, string> = {
   probe: 'ui/probe_report',
   raid: 'ui/heat_output',
   salvage: 'ui/debris',
+  colonise: 'mission/colonise',
+  deliver: 'mission/deliver',
 };
+
+const CARGO_MISSIONS: readonly Mission[] = ['transport', 'station', 'colonise', 'deliver'];
+
+function contractAt(state: GameState, system: number, slot: number) {
+  return state.traders.contracts.find((c) => c.target.system === system && c.target.slot === slot);
+}
 
 function intParam(
   params: URLSearchParams,
@@ -105,33 +115,43 @@ function InFlight() {
 }
 
 export function Fleet({ params }: { params: URLSearchParams }) {
-  const { state, homeworld, store } = useGame();
+  const { state, planet, store } = useGame();
   const { planets } = content;
   const initialMission = (MISSIONS as readonly string[]).includes(params.get('mission') ?? '')
     ? (params.get('mission') as Mission)
     : 'probe';
   const [mission, setMission] = useState<Mission>(initialMission);
   const [system, setSystem] = useState(
-    intParam(params, 'system', homeworld.system, 1, planets.systems),
+    intParam(params, 'system', planet.system, 1, planets.systems),
   );
   const [slot, setSlot] = useState(
-    intParam(params, 'slot', homeworld.slot === 1 ? 2 : 1, 1, planets.slotsPerSystem),
+    intParam(params, 'slot', planet.slot === 1 ? 2 : 1, 1, planets.slotsPerSystem),
   );
   const [ships, setShips] = useState<UnitCounts>((): UnitCounts =>
-    initialMission === 'probe' && homeworld.ships.probe ? { probe: 1 } : {},
+    initialMission === 'probe' && planet.ships.probe
+      ? { probe: 1 }
+      : initialMission === 'colonise' && planet.ships.colonyShip
+        ? { colonyShip: 1 }
+        : {},
   );
-  const [cargo, setCargo] = useState<ResourceAmounts>({ metal: 0, crystal: 0, fuel: 0 });
+  const [cargo, setCargo] = useState<ResourceAmounts>(() => {
+    const c = contractAt(state, system, slot);
+    const empty = { metal: 0, crystal: 0, fuel: 0 };
+    return initialMission === 'deliver' && c ? { ...empty, [c.resource]: c.amount } : empty;
+  });
   const [throttle, setThrottle] = useState(100);
   const [message, setMessage] = useState<string | null>(null);
 
-  const stationed = Object.entries(homeworld.ships).filter(([, n]) => n > 0);
+  const stationed = Object.entries(planet.ships).filter(([, n]) => n > 0);
   const chosen = Object.fromEntries(
-    Object.entries(ships).filter(([id, n]) => n > 0 && (homeworld.ships[id] ?? 0) > 0),
+    Object.entries(ships).filter(([id, n]) => n > 0 && (planet.ships[id] ?? 0) > 0),
   );
-  const withCargo = mission === 'transport' || mission === 'station';
+  const withCargo = CARGO_MISSIONS.includes(mission);
+  const contract = mission === 'deliver' ? contractAt(state, system, slot) : undefined;
+  const ownTargets = planetList(state).filter((p) => p.id !== planet.id);
   const cmd: SendFleet = {
     type: 'sendFleet',
-    origin: homeworld.id,
+    origin: planet.id,
     mission,
     target: { system, slot },
     ships: chosen,
@@ -140,7 +160,7 @@ export function Fleet({ params }: { params: URLSearchParams }) {
   };
   const blocker = fleetBlocker(state, content, cmd);
   const hasShips = Object.keys(chosen).length > 0;
-  const plan = hasShips ? planFleet(state, content, homeworld, cmd) : null;
+  const plan = hasShips ? planFleet(state, content, planet, cmd) : null;
   const forecast =
     mission === 'raid' && hasShips ? battleForecast(state, chosen, cmd.target, content) : null;
 
@@ -165,7 +185,9 @@ export function Fleet({ params }: { params: URLSearchParams }) {
       </section>
 
       <section>
-        <h2 className="section-title">{t('fleet.stationed', { planet: t('planet.homeworld') })}</h2>
+        <h2 className="section-title">
+          {t('fleet.stationed', { planet: planetName(state, planet.id) })}
+        </h2>
         {stationed.length === 0 ? (
           <p className="empty">{t('fleet.none')}</p>
         ) : (
@@ -233,6 +255,34 @@ export function Fleet({ params }: { params: URLSearchParams }) {
               />
             </label>
           </div>
+          {ownTargets.length > 0 && (
+            <div className="chips">
+              {ownTargets.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="quiet"
+                  onClick={() => {
+                    setSystem(p.system);
+                    setSlot(p.slot);
+                  }}
+                >
+                  {planetName(state, p.id)}
+                </button>
+              ))}
+            </div>
+          )}
+          {contract && (
+            <p className="hint">
+              {t('fleet.contract', {
+                amount: formatNumber(contract.amount),
+                resource: t(`resource.${contract.resource}`).toLowerCase(),
+                reward: formatNumber(contract.reward.amount),
+                rewardResource: t(`resource.${contract.reward.resource}`).toLowerCase(),
+                time: formatDuration(contract.deadline - state.time),
+              })}
+            </p>
+          )}
         </fieldset>
 
         <fieldset>
@@ -357,7 +407,7 @@ export function Fleet({ params }: { params: URLSearchParams }) {
           {t('fleet.launch')}
         </button>
         <p className="hint">
-          {planetName(state, homeworld.id)} → {formatCoords({ system, slot })}
+          {planetName(state, planet.id)} → {formatCoords({ system, slot })}
         </p>
       </section>
     </div>

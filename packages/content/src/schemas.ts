@@ -76,6 +76,7 @@ const effect = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('researchSpeed') }),
   z.strictObject({ type: z.literal('warningHours'), perLevel: count }),
   z.strictObject({ type: z.literal('salvageYard') }),
+  z.strictObject({ type: z.literal('tradePort') }),
 ]);
 export type BuildingEffect = z.infer<typeof effect>;
 
@@ -157,6 +158,7 @@ export const settingsSchema = z.strictObject({
       defencesRebuilt: decimal,
       debrisShare: decimal,
       enemyCombatResearch: z.number().int(),
+      traderFeePercent: count,
     }),
   ),
   pirateWarningFloorHours: count,
@@ -293,5 +295,43 @@ export const piratesSchema = z.strictObject({
   baseStockSplit: z.strictObject({ metal: decimal, crystal: decimal, fuel: decimal }),
 });
 export type Pirates = z.infer<typeof piratesSchema>;
+
+const split = z.strictObject({ metal: decimal, crystal: decimal, fuel: decimal });
+
+export const tradersSchema = z.strictObject({
+  minFeePercent: count,
+  tradePortFeeCutPercentPerLevel: count,
+  rateShiftDays: count.min(1),
+  rateShiftCapPermille: count.max(999),
+  rateDecayPermillePerHour: count,
+  convoyFirstHours: count,
+  convoyIntervalHoursMin: count.min(1),
+  convoyIntervalHoursMax: count.min(1),
+  convoyStayHours: count.min(1),
+  convoyOffers: count,
+  extraOfferTradePortLevels: z.array(count),
+  swapDays: decimal,
+  batchDays: decimal,
+  batchPrice: decimal,
+  mercenaryDays: decimal,
+  mercenaryPrice: decimal,
+  mercenaryHours: count.min(1),
+  convoyEscortDays: decimal,
+  convoyGoodsDays: decimal,
+  convoyGoodsSplit: split,
+  convoyRaidFeeMultiplier: count.min(1),
+  convoyRaidFeeDays: count,
+  convoyRaidStopDays: count,
+  contractFirstHours: count,
+  contractIntervalHours: count.min(1),
+  contractMaxOpen: count,
+  contractHours: count.min(1),
+  contractDays: decimal,
+  contractRewardMinPercent: count,
+  contractRewardMaxPercent: count,
+  ruinsFindDays: decimal,
+  ruinsFindSplit: split,
+});
+export type Traders = z.infer<typeof tradersSchema>;
 
 export const localeSchema = z.record(z.string(), z.string().trim().min(1));

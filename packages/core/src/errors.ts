@@ -35,6 +35,18 @@ export const COMMAND_ERROR_CODES = [
   'insufficientFuel',
   'invalidThrottle',
   'noDebris',
+  'systemNotSurveyed',
+  'notAPlanet',
+  'slotOccupied',
+  'colonyLimitReached',
+  'missionNeedsColonyShip',
+  'noContract',
+  'contractCargoShort',
+  'unknownResource',
+  'sameResource',
+  'tradeTooSmall',
+  'noConvoy',
+  'unknownOffer',
 ] as const;
 export type CommandErrorCode = (typeof COMMAND_ERROR_CODES)[number];
 

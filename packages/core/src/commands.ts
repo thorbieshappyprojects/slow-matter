@@ -1,4 +1,4 @@
-import { RESOURCES, type Content } from '@slow-matter/content';
+import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
 import { cloneState } from './clone';
 import { schedule, unschedule } from './events';
 import { ONE, floorToNumber, product } from './fraction';
@@ -15,6 +15,7 @@ import { COMMAND_ERROR_CODES, fail, type CommandErrorCode, type CommandResult } 
 import { recallFleet, sendFleet, type SendFleet } from './fleets';
 import { cancelResearch, queueResearch } from './research';
 import { cancelOrder, orderUnits } from './shipyard';
+import { acceptOffer, exchange, raidConvoy } from './traders';
 import type { EventOf, GameState, Planet } from './state';
 
 export type Command =
@@ -26,6 +27,9 @@ export type Command =
   | { type: 'cancelOrder'; planetId: string; orderId: string }
   | SendFleet
   | { type: 'recallFleet'; fleetId: string }
+  | { type: 'exchange'; planetId: string; sell: ResourceId; buy: ResourceId; amount: number }
+  | { type: 'acceptOffer'; offerId: string; amount: number }
+  | { type: 'raidConvoy' }
   | { type: 'pause' }
   | { type: 'unpause' };
 
@@ -189,6 +193,12 @@ export function applyCommand(state: GameState, command: Command, content: Conten
       return sendFleet(state, command, content);
     case 'recallFleet':
       return recallFleet(state, command.fleetId);
+    case 'exchange':
+      return exchange(state, command.planetId, command.sell, command.buy, command.amount, content);
+    case 'acceptOffer':
+      return acceptOffer(state, command.offerId, command.amount, content);
+    case 'raidConvoy':
+      return raidConvoy(state, content);
     case 'pause':
     case 'unpause': {
       if (command.type === 'unpause' && !state.settings.paused) return fail('notPaused');

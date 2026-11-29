@@ -1,5 +1,6 @@
 import type { Content } from '@slow-matter/content';
 import { setUpSeam } from './newGame';
+import { initialTraders, scheduleTraders } from './traders';
 import { SCHEMA_VERSION, type GameState, type Planet } from './state';
 
 /**
@@ -41,6 +42,17 @@ const MIGRATIONS: readonly Migration[] = [
     state.intel = {};
     const home = Object.values(state.planets).find((p) => p.homeworld);
     if (home) setUpSeam(state, content, home.system);
+    return state as unknown as Record<string, unknown>;
+  },
+  // 2 -> 3: colonies, mercenaries, and traders (milestone 6).
+  (raw, content) => {
+    const state = raw as unknown as GameState;
+    for (const planet of Object.values(state.planets) as Partial<Planet>[]) {
+      planet.mercenaries ??= [];
+      planet.foundedAt ??= 0;
+    }
+    state.traders = initialTraders();
+    scheduleTraders(state, content);
     return state as unknown as Record<string, unknown>;
   },
 ];

@@ -53,10 +53,10 @@ function blockerText(
 }
 
 export function Research() {
-  const { state, homeworld, store } = useGame();
+  const { state, planet, store } = useGame();
   const [error, setError] = useState<CommandErrorCode | null>(null);
-  const options = researchOptions(state, homeworld, content);
-  const have = resourcesAt(homeworld, state.time);
+  const options = researchOptions(state, planet, content);
+  const have = resourcesAt(planet, state.time);
 
   return (
     <div className="screen">
@@ -65,7 +65,7 @@ export function Research() {
         <p className="stats">
           <span>
             <Icon name="nav/research" />
-            {t('research.labs', { level: planetEconomy(state, homeworld, content).labLevel })}
+            {t('research.labs', { level: planetEconomy(state, planet, content).labLevel })}
           </span>
         </p>
       </header>
@@ -82,7 +82,7 @@ export function Research() {
         {options.map((o) => {
           const research = content.researchById[o.research];
           if (!research) return null;
-          const blocked = blockerText(state, homeworld, o, research);
+          const blocked = blockerText(state, planet, o, research);
           const locked = o.blocker === 'requirementsNotMet';
           return (
             <li key={o.research} className={`building ${locked ? 'locked' : ''}`}>
@@ -118,7 +118,7 @@ export function Research() {
                       setError(
                         store.dispatch({
                           type: 'queueResearch',
-                          planetId: homeworld.id,
+                          planetId: planet.id,
                           research: o.research,
                         }),
                       );

@@ -8,7 +8,7 @@ import {
 } from '@slow-matter/content';
 import { floorToNumber, product } from './fraction';
 import type { CombatResearch } from './modifiers';
-import type { ResourceAmounts, UnitCounts } from './state';
+import type { Planet, ResourceAmounts, UnitCounts } from './state';
 
 export type Unit = (Ship & { kind: 'ship' }) | (Defence & { kind: 'defence'; class: 'structure' });
 
@@ -111,4 +111,24 @@ export function cleanCounts(counts: UnitCounts): UnitCounts {
     if (n > 0) out[id] = n;
   }
   return out;
+}
+
+/** Own and hired ships at a planet together, as they fight. */
+export function defendingShips(planet: Planet): UnitCounts {
+  const all = { ...planet.ships };
+  for (const g of planet.mercenaries) addCounts(all, g.ships);
+  return cleanCounts(all);
+}
+
+/** Mercenaries take losses before the player's own ships, oldest contract first. Mutates. */
+export function applyShipLosses(planet: Planet, lost: UnitCounts): void {
+  for (const [id, n] of Object.entries(lost)) {
+    let left = n;
+    for (const g of planet.mercenaries) {
+      const take = Math.min(left, g.ships[id] ?? 0);
+      if (take > 0) subtractCounts(g.ships, { [id]: take });
+      left -= take;
+    }
+    if (left > 0) subtractCounts(planet.ships, { [id]: left });
+  }
 }

@@ -6,9 +6,9 @@ import { content, t } from '../i18n';
 import { Icon } from './Icon';
 
 export function ResourceBar() {
-  const { state, homeworld } = useGame();
-  const econ = planetEconomy(state, homeworld, content);
-  const have = resourcesAt(homeworld, state.time);
+  const { state, planet } = useGame();
+  const econ = planetEconomy(state, planet, content);
+  const have = resourcesAt(planet, state.time);
   const shortage = econ.energyDemand > econ.energySupply;
   return (
     <dl className="resource-bar">

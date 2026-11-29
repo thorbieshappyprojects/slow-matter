@@ -313,7 +313,11 @@
     },
     "growth": "1.8",
     "maxLevel": 10,
-    "effects": []
+    "effects": [
+      {
+        "type": "tradePort"
+      }
+    ]
   },
   {
     "id": "salvageYard",

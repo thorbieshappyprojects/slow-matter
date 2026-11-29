@@ -1,10 +1,11 @@
 import type { GameState, Report } from '@slow-matter/core';
-import { formatAmounts, formatCoords, formatDuration, formatNumber } from '../format';
+import { formatAmounts, formatCoords, formatDuration, formatNumber, formatUnits } from '../format';
 import { buildingName, t } from '../i18n';
 
 const planetName = (state: GameState | null, id: string | null) => {
   const p = id ? state?.planets[id] : undefined;
-  return p?.homeworld ? t('planet.homeworld') : p ? formatCoords(p) : t('planet.homeworld');
+  if (!p) return id ? t('planet.lost') : t('planet.homeworld');
+  return p.homeworld ? t('planet.homeworld') : t('planet.colony', { coords: formatCoords(p) });
 };
 
 const total = (counts: Readonly<Record<string, number>>) =>
@@ -51,7 +52,8 @@ export function reportText(report: Report, state: GameState | null = null): stri
       const raid = report.attacker.owner === 'player';
       const ours = raid ? report.attacker : report.defender;
       const theirs = raid ? report.defender : report.attacker;
-      const head = t(`report.battle.${raid ? 'raid' : 'defence'}.${report.outcome}`, {
+      const kind = report.defender.owner === 'traders' ? 'convoy' : raid ? 'raid' : 'defence';
+      const head = t(`report.battle.${kind}.${report.outcome}`, {
         target: formatCoords(report.location),
         planet: planetName(state, report.planetId),
         loot: formatAmounts(report.loot),
@@ -75,6 +77,41 @@ export function reportText(report: Report, state: GameState | null = null): stri
       return t('report.salvaged', {
         target: formatCoords(report.target),
         debris: formatAmounts(report.collected),
+      });
+    case 'colonyFounded': {
+      const found = report.find.metal + report.find.crystal + report.find.fuel > 0;
+      return `${t('report.colonyFounded', { planet: planetName(state, report.planetId) })}${
+        found ? ` ${t('report.colonyFounded.ruins', { find: formatAmounts(report.find) })}` : ''
+      }`;
+    }
+    case 'coloniseFailed':
+      return t(`report.coloniseFailed.${report.reason}`, { target: formatCoords(report.target) });
+    case 'convoyArrived':
+      return t('report.convoyArrived', {
+        planet: planetName(state, report.planetId),
+        offers: report.offers,
+        time: formatDuration(report.leaveAt - report.time),
+      });
+    case 'contractOffered':
+      return t('report.contractOffered', {
+        amount: formatNumber(report.contract.amount),
+        resource: t(`resource.${report.contract.resource}`).toLowerCase(),
+        target: formatCoords(report.contract.target),
+        reward: formatNumber(report.contract.reward.amount),
+        rewardResource: t(`resource.${report.contract.reward.resource}`).toLowerCase(),
+      });
+    case 'contractFulfilled':
+      return t('report.contractFulfilled', {
+        target: formatCoords(report.contract.target),
+        reward: formatNumber(report.contract.reward.amount),
+        rewardResource: t(`resource.${report.contract.reward.resource}`).toLowerCase(),
+      });
+    case 'contractMissed':
+      return t('report.contractMissed', { target: formatCoords(report.target) });
+    case 'mercenariesLeft':
+      return t('report.mercenariesLeft', {
+        planet: planetName(state, report.planetId),
+        ships: formatUnits(report.ships),
       });
   }
 }

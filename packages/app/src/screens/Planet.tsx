@@ -14,6 +14,7 @@ import { BuildingImage } from '../components/BuildingImage';
 import { Cost } from '../components/Cost';
 import { Icon } from '../components/Icon';
 import { Queue } from '../components/Queue';
+import { planetName } from '../components/reportText';
 import { useGame } from '../game/hooks';
 import { formatDuration } from '../format';
 import { buildingName, content, t } from '../i18n';
@@ -52,11 +53,11 @@ function blockerText(
 }
 
 function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: string) => void }) {
-  const { state, homeworld } = useGame();
+  const { state, planet } = useGame();
   const building = content.buildingsById[option.building];
   if (!building) return null;
   const queued = option.nextLevel - option.level - 1;
-  const blocked = blockerText(state, homeworld, option, building);
+  const blocked = blockerText(state, planet, option, building);
   const locked = option.blocker === 'requirementsNotMet';
 
   return (
@@ -72,7 +73,7 @@ function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: 
         </div>
         <p className="description">{t(`building.${building.id}.description`)}</p>
         <div className="building-meta">
-          <Cost cost={option.cost} have={resourcesAt(homeworld, state.time)} />
+          <Cost cost={option.cost} have={resourcesAt(planet, state.time)} />
           <span className="duration">
             <Icon name="ui/timer" />
             {formatDuration(option.seconds)}
@@ -101,18 +102,18 @@ function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: 
 }
 
 export function Planet() {
-  const { state, homeworld, store } = useGame();
+  const { state, planet, store } = useGame();
   const [error, setError] = useState<CommandErrorCode | null>(null);
-  const econ = planetEconomy(state, homeworld, content);
-  const options = buildOptions(state, homeworld, content);
+  const econ = planetEconomy(state, planet, content);
+  const options = buildOptions(state, planet, content);
   const build = (id: string) => {
-    setError(store.dispatch({ type: 'queueBuilding', planetId: homeworld.id, building: id }));
+    setError(store.dispatch({ type: 'queueBuilding', planetId: planet.id, building: id }));
   };
 
   return (
     <div className="screen">
       <header className="screen-header">
-        <h2>{t('planet.homeworld')}</h2>
+        <h2>{planetName(state, planet.id)}</h2>
         <p className="stats">
           <span>
             <Icon name="ui/fields" />
@@ -120,7 +121,7 @@ export function Planet() {
           </span>
           <span>
             <Icon name="ui/queue" />
-            {t('planet.queue')} {homeworld.queue.length} / {econ.queueSlots}
+            {t('planet.queue')} {planet.queue.length} / {econ.queueSlots}
           </span>
         </p>
       </header>

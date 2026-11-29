@@ -18,7 +18,7 @@ export interface BattleInput {
   location: Coordinates;
   attacker: { owner: 'player' | 'pirates'; ships: UnitCounts; research: CombatResearch };
   defender: {
-    owner: 'player' | 'pirates';
+    owner: 'player' | 'pirates' | 'traders';
     ships: UnitCounts;
     defences: UnitCounts;
     research: CombatResearch;

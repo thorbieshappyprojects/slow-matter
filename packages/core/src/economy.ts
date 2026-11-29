@@ -65,6 +65,7 @@ export interface PlanetEconomy {
   labLevel: number;
   warningHours: number;
   salvageYardLevel: number;
+  tradePortLevel: number;
   /** Fusion output in per mille: 1000 unless the fuel stock is empty. */
   fusionThrottle: number;
 }
@@ -106,6 +107,7 @@ export function planetEconomy(
   let labLevel = 0;
   let warningHours = 0;
   let salvageYardLevel = 0;
+  let tradePortLevel = 0;
   const capacity = zeroAmounts();
   const nominal: { resource: keyof ResourceAmounts; amount: number }[] = [];
 
@@ -180,6 +182,9 @@ export function planetEconomy(
         case 'salvageYard':
           salvageYardLevel += level;
           break;
+        case 'tradePort':
+          tradePortLevel += level;
+          break;
       }
     }
   }
@@ -220,6 +225,7 @@ export function planetEconomy(
     labLevel,
     warningHours,
     salvageYardLevel,
+    tradePortLevel,
     fusionThrottle: throttle ?? 1000,
   };
 }

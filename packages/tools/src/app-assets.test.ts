@@ -34,6 +34,7 @@ it('the icons the app names exist', () => {
     'shipyard',
     'fleet',
     'galaxy',
+    'trade',
     'inbox',
     'settings',
   ].map((n) => `nav/${n}`);
@@ -62,6 +63,7 @@ it('the icons the app names exist', () => {
       'exposure',
     ].map((n) => `ui/${n}`),
   );
+  names.push('ui/colony_limit', 'mission/raid', 'mission/colonise', 'mission/deliver');
   expect(names.filter((n) => !existsSync(`${visuals}/${n}.svg`))).toEqual([]);
   expect(MISSIONS.length).toBeGreaterThan(0);
 });

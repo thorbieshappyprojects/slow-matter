@@ -4,15 +4,18 @@ import { cloneState } from './clone';
 import { fail, type CommandErrorCode, type CommandResult } from './errors';
 import { schedule, unschedule } from './events';
 import { difficultyOf, recompute, resourcesAt, settle } from './economy';
-import { baseAt, discover, isValidCoordinates, planetAt } from './map';
+import { coloniesPlanned, coloniseArrives } from './colonies';
+import { baseAt, discover, isValidCoordinates, mapSlot, planetAt } from './map';
 import {
   averageCombatLevel,
+  coloniesAllowed,
   fleetSlots,
   playerCombatResearch,
   sensorsLevel,
   uniformCombatResearch,
 } from './modifiers';
 import { respawnBaseLater } from './pirates';
+import { contractAt, deliverArrives } from './traders';
 import {
   coordKey,
   type Coordinates,
@@ -48,6 +51,19 @@ const ROUND_TRIP: Record<Mission, boolean> = {
   probe: true,
   raid: true,
   salvage: true,
+  colonise: false,
+  deliver: true,
+};
+
+/** Missions that may carry cargo out. */
+const CARRIES_CARGO: Record<Mission, boolean> = {
+  transport: true,
+  station: true,
+  probe: false,
+  raid: false,
+  salvage: false,
+  colonise: true,
+  deliver: true,
 };
 
 export interface FleetPlan {
@@ -125,14 +141,27 @@ export function fleetBlocker(
       if (!has((id) => id === 'salvager')) return 'missionNeedsSalvager';
       if (!state.debris[coordKey(cmd.target)]) return 'noDebris';
       break;
+    case 'colonise':
+      if (!has((id) => id === 'colonyShip')) return 'missionNeedsColonyShip';
+      if (!state.discovered.includes(cmd.target.system)) return 'systemNotSurveyed';
+      if (mapSlot(state.seed, content, cmd.target).kind !== 'planet') return 'notAPlanet';
+      if (target) return 'slotOccupied';
+      if (coloniesPlanned(state) >= coloniesAllowed(state, content)) return 'colonyLimitReached';
+      break;
+    case 'deliver': {
+      const contract = contractAt(state, cmd.target);
+      if (!contract) return 'noContract';
+      if (!has((id) => (content.shipsById[id]?.cargo ?? 0) > 0)) return 'missionNeedsCargoShips';
+      if (cmd.cargo[contract.resource] < contract.amount) return 'contractCargoShort';
+      break;
+    }
   }
 
   for (const r of RESOURCES) {
     if (!Number.isInteger(cmd.cargo[r]) || cmd.cargo[r] < 0) return 'invalidCount';
   }
   const carried = cmd.cargo.metal + cmd.cargo.crystal + cmd.cargo.fuel;
-  if (carried > 0 && cmd.mission !== 'transport' && cmd.mission !== 'station')
-    return 'cargoExceedsCapacity';
+  if (carried > 0 && !CARRIES_CARGO[cmd.mission]) return 'cargoExceedsCapacity';
   const plan = planFleet(state, content, origin, cmd);
   if (carried > plan.cargoCapacity) return 'cargoExceedsCapacity';
   const have = resourcesAt(origin, state.time);
@@ -345,6 +374,15 @@ export function fleetArrives(
       if (base && base.destroyedAt === null) raidBase(draft, fleet, base, content);
       break;
     }
+    case 'colonise':
+      if (coloniseArrives(draft, fleet, event, content)) {
+        Reflect.deleteProperty(draft.fleets, fleet.id);
+        return;
+      }
+      break;
+    case 'deliver':
+      deliverArrives(draft, fleet);
+      break;
     case 'salvage': {
       const key = coordKey(fleet.target);
       const field = draft.debris[key];

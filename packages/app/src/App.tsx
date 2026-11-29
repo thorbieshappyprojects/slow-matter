@@ -16,6 +16,9 @@ import { Research } from './screens/Research';
 import { SCREENS, routeFromHash, type Route, type ScreenId } from './screens/screens';
 import { Shipyard } from './screens/Shipyard';
 import { Settings } from './screens/Settings';
+import { Trade } from './screens/Trade';
+import { planetName } from './components/reportText';
+import { planetList } from '@slow-matter/core';
 
 function useRoute(): [Route, (screen: ScreenId) => void] {
   const [route, setRoute] = useState(() => routeFromHash(window.location.hash));
@@ -54,6 +57,30 @@ function useHeaderHeight() {
   return ref;
 }
 
+/** Switches the planet the screens show. Hidden until there is a colony. */
+function PlanetSwitcher() {
+  const { state, planet, store } = useGame();
+  const planets = planetList(state);
+  if (planets.length < 2) return null;
+  return (
+    <label className="planet-switcher">
+      <span className="visually-hidden">{t('app.planet')}</span>
+      <select
+        value={planet.id}
+        onChange={(e) => {
+          store.selectPlanet(e.target.value);
+        }}
+      >
+        {planets.map((p) => (
+          <option key={p.id} value={p.id}>
+            {planetName(state, p.id)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 function Shell({ onNewGame }: { onNewGame: () => void }) {
   const { state, store } = useGame();
   const header = useHeaderHeight();
@@ -64,6 +91,7 @@ function Shell({ onNewGame }: { onNewGame: () => void }) {
       <header className="top" ref={header}>
         <div className="top-line">
           <span className="brand">{t('game.title')}</span>
+          <PlanetSwitcher />
           <span className="clock">{formatClock(state.time)}</span>
         </div>
         <ResourceBar />
@@ -87,6 +115,7 @@ function Shell({ onNewGame }: { onNewGame: () => void }) {
           {screen === 'shipyard' && <Shipyard />}
           {screen === 'fleet' && <Fleet key={window.location.hash} params={params} />}
           {screen === 'galaxy' && <Galaxy key={window.location.hash} params={params} />}
+          {screen === 'trade' && <Trade />}
           {screen === 'inbox' && <Inbox />}
           {screen === 'settings' && <Settings onNewGame={onNewGame} />}
         </ErrorBoundary>

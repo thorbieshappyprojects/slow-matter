@@ -80,7 +80,7 @@ function UnitCard({
   option: UnitOption;
   onOrder: (unit: string, count: number) => void;
 }) {
-  const { state, homeworld } = useGame();
+  const { state, planet } = useGame();
   const [count, setCount] = useState(1);
   const unit =
     option.kind === 'ship' ? content.shipsById[option.unit] : content.defencesById[option.unit];
@@ -116,7 +116,7 @@ function UnitCard({
         <p className="description">{t(`unit.${option.unit}.description`)}</p>
         <Stats unit={unit} />
         <div className="building-meta">
-          <Cost cost={cost} have={resourcesAt(homeworld, state.time)} />
+          <Cost cost={cost} have={resourcesAt(planet, state.time)} />
           <span className="duration">
             <Icon name="ui/timer" />
             {t('shipyard.perUnit', { time: formatDuration(option.seconds) })}
@@ -161,7 +161,7 @@ function UnitCard({
         ) : (
           <p className="blocked">
             <Icon name="ui/locked" />
-            {requirementText(option, unit, homeworld.buildings, state.research.levels)}
+            {requirementText(option, unit, planet.buildings, state.research.levels)}
           </p>
         )}
       </div>
@@ -170,10 +170,10 @@ function UnitCard({
 }
 
 export function Shipyard() {
-  const { state, homeworld, store } = useGame();
+  const { state, planet, store } = useGame();
   const [tab, setTab] = useState<'ship' | 'defence'>('ship');
   const [error, setError] = useState<CommandErrorCode | null>(null);
-  const options = unitOptions(state, homeworld, content, tab);
+  const options = unitOptions(state, planet, content, tab);
   return (
     <div className="screen">
       <header className="screen-header">
@@ -210,7 +210,7 @@ export function Shipyard() {
             key={o.unit}
             option={o}
             onOrder={(unit, count) => {
-              setError(store.dispatch({ type: 'orderUnits', planetId: homeworld.id, unit, count }));
+              setError(store.dispatch({ type: 'orderUnits', planetId: planet.id, unit, count }));
             }}
           />
         ))}

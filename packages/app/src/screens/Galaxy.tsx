@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { systemView, type SlotView } from '@slow-matter/core';
+import { systemView, type GameState, type SlotView } from '@slow-matter/core';
+import { planetName } from '../components/reportText';
 import { Icon } from '../components/Icon';
 import { PlanetGlobe } from '../components/UnitImage';
 import { useGame } from '../game/hooks';
@@ -7,8 +8,8 @@ import { formatAmounts, formatClock, formatNumber } from '../format';
 import { content, t } from '../i18n';
 import { hashFor } from './screens';
 
-function slotLabel(slot: SlotView): string {
-  if (slot.planetId) return t('galaxy.yours');
+function slotLabel(slot: SlotView, state: GameState): string {
+  if (slot.planetId) return planetName(state, slot.planetId);
   if (slot.base)
     return slot.base.destroyed
       ? t('galaxy.baseDestroyed')
@@ -21,8 +22,9 @@ function slotLabel(slot: SlotView): string {
 }
 
 function SystemDetail({ system }: { system: number }) {
-  const { state, homeworld } = useGame();
+  const { state, homeworld, planet, store } = useGame();
   const view = systemView(state, system, content);
+  const contracts = state.traders.contracts.filter((c) => c.target.system === system);
   const link = (mission: string, slot: number) => hashFor('fleet', { mission, system, slot });
 
   return (
@@ -41,7 +43,7 @@ function SystemDetail({ system }: { system: number }) {
               <span className="globe empty-slot" />
             )}
             <div className="slot-body">
-              <span>{known ? slotLabel(s) : t('galaxy.unsurveyed')}</span>
+              <span>{known ? slotLabel(s, state) : t('galaxy.unsurveyed')}</span>
               {s.debris && (
                 <span className="hint">
                   {t('galaxy.debris', { debris: formatAmounts(s.debris) })}
@@ -52,8 +54,39 @@ function SystemDetail({ system }: { system: number }) {
                   {t('galaxy.intel', { time: formatClock(s.intel.time) })}
                 </span>
               )}
+              {contracts
+                .filter((c) => c.target.slot === s.slot)
+                .map((c) => (
+                  <span key={c.id} className="hint">
+                    {t('galaxy.contract', {
+                      amount: formatNumber(c.amount),
+                      resource: t(`resource.${c.resource}`).toLowerCase(),
+                    })}
+                  </span>
+                ))}
             </div>
             <div className="slot-actions">
+              {s.planetId && s.planetId !== planet.id && (
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => {
+                    if (s.planetId) store.selectPlanet(s.planetId);
+                  }}
+                >
+                  {t('galaxy.select')}
+                </button>
+              )}
+              {s.planetId === null && view.discovered && s.content.kind === 'planet' && !s.base && (
+                <a className="button quiet" href={link('colonise', s.slot)}>
+                  {t('galaxy.colonise')}
+                </a>
+              )}
+              {contracts.some((c) => c.target.slot === s.slot) && (
+                <a className="button quiet" href={link('deliver', s.slot)}>
+                  {t('galaxy.deliver')}
+                </a>
+              )}
               {s.planetId === null && (
                 <a className="button quiet" href={link('probe', s.slot)}>
                   {t('galaxy.probe')}
@@ -78,13 +111,13 @@ function SystemDetail({ system }: { system: number }) {
 }
 
 export function Galaxy({ params }: { params: URLSearchParams }) {
-  const { state, homeworld } = useGame();
+  const { state, homeworld, planet } = useGame();
   const { planets } = content;
   const requested = Number(params.get('system'));
   const [selected, setSelected] = useState(
     Number.isInteger(requested) && requested >= 1 && requested <= planets.systems
       ? requested
-      : homeworld.system,
+      : planet.system,
   );
   const openRef = useRef<HTMLLIElement>(null);
   // Bring the selected system into view when the screen opens.
@@ -113,6 +146,9 @@ export function Galaxy({ params }: { params: URLSearchParams }) {
               const view = systemView(state, system, content);
               const planetCount = view.slots.filter((s) => s.content.kind === 'planet').length;
               const bases = view.slots.filter((s) => s.base && !s.base.destroyed).length;
+              const own = view.slots.some(
+                (s) => s.planetId !== null && s.planetId !== homeworld.id,
+              );
               const home = system === homeworld.system;
               const open = system === selected;
               return (
@@ -131,6 +167,7 @@ export function Galaxy({ params }: { params: URLSearchParams }) {
                   >
                     <span className="system-name">{t('galaxy.system', { system })}</span>
                     {home && <span className="tag">{t('galaxy.home')}</span>}
+                    {own && <span className="tag">{t('galaxy.colonyTag')}</span>}
                     <span className="hint">
                       {view.discovered
                         ? t(bases > 0 ? 'galaxy.summaryBases' : 'galaxy.summary', {

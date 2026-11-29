@@ -10,12 +10,14 @@ import defencesJson from '../data/defences.json';
 import travelJson from '../data/travel.json';
 import combatJson from '../data/combat.json';
 import piratesJson from '../data/pirates.json';
+import tradersJson from '../data/traders.json';
 import {
   buildingSchema,
   combatSchema,
   defenceSchema,
   economySchema,
   piratesSchema,
+  tradersSchema,
   researchSchema,
   shipSchema,
   travelSchema,
@@ -27,6 +29,7 @@ import {
   type Defence,
   type Economy,
   type Pirates,
+  type Traders,
   type Research,
   type Ship,
   type Travel,
@@ -56,6 +59,7 @@ export interface Content {
   readonly travel: Travel;
   readonly combat: Combat;
   readonly pirates: Pirates;
+  readonly traders: Traders;
 }
 
 export interface RawContent {
@@ -70,6 +74,7 @@ export interface RawContent {
   travel: unknown;
   combat: unknown;
   pirates: unknown;
+  traders: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -84,6 +89,7 @@ export const bundledContent: RawContent = {
   travel: travelJson,
   combat: combatJson,
   pirates: piratesJson,
+  traders: tradersJson,
 };
 
 export class ContentError extends Error {
@@ -121,6 +127,7 @@ export function validateContent(raw: RawContent): Content {
   const travel = parse(problems, 'data/travel.json', travelSchema, raw.travel);
   const combat = parse(problems, 'data/combat.json', combatSchema, raw.combat);
   const pirates = parse(problems, 'data/pirates.json', piratesSchema, raw.pirates);
+  const traders = parse(problems, 'data/traders.json', tradersSchema, raw.traders);
   if (
     !locale ||
     !buildings ||
@@ -132,7 +139,8 @@ export function validateContent(raw: RawContent): Content {
     !defences ||
     !travel ||
     !combat ||
-    !pirates
+    !pirates ||
+    !traders
   ) {
     throw new ContentError(problems);
   }
@@ -197,6 +205,10 @@ export function validateContent(raw: RawContent): Content {
     if (t.shipComposition > pirates.raidTiers.length)
       problems.push(`data/pirates.json: tier ${String(t.tier)} ship composition out of range`);
   }
+  if (traders.convoyIntervalHoursMin > traders.convoyIntervalHoursMax)
+    problems.push('data/traders.json: convoy interval minimum above maximum');
+  if (traders.contractRewardMinPercent > traders.contractRewardMaxPercent)
+    problems.push('data/traders.json: contract reward minimum above maximum');
   if (pirates.baseTiers.some((t, i) => t.tier !== i + 1))
     problems.push('data/pirates.json: base tiers must be listed 1, 2, 3, ...');
   for (const b of buildings) {
@@ -239,6 +251,7 @@ export function validateContent(raw: RawContent): Content {
     travel,
     combat,
     pirates,
+    traders,
   };
 }
 

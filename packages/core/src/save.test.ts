@@ -89,6 +89,10 @@ describe('migrations', () => {
     expect(state.discovered).toEqual([20]);
     expect(Object.keys(state.pirates.bases)).toHaveLength(10);
     expect(state.planets.p1?.ships).toEqual({});
+    expect(state.planets.p1?.mercenaries).toEqual([]);
+    expect(state.traders.contracts).toEqual([]);
+    expect(state.events.some((e) => e.kind === 'convoyArrive')).toBe(true);
+    expect(state.events.some((e) => e.kind === 'contractOffer')).toBe(true);
     // The pending build still completes.
     const later = advance(state, 600, content);
     expect(later.planets.p1?.buildings.metalMine).toBe(1);
