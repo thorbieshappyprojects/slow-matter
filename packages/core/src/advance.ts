@@ -3,6 +3,7 @@ import { cloneState } from './clone';
 import { completeBuild } from './commands';
 import { recompute, settle } from './economy';
 import { fleetArrives, fleetReturns } from './fleets';
+import { colonyRefit, conquestArrives, conquestStage, houseCheck, updateExposure } from './houses';
 import { hostileArrives, hostileReview, pirateCheck, respawnBase } from './pirates';
 import { completeResearch } from './research';
 import { completeUnit } from './shipyard';
@@ -45,8 +46,20 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
     case 'hostileReview':
       hostileReview(draft, event, content);
       return;
-    case 'hostileArrive':
-      hostileArrives(draft, event, content);
+    case 'hostileArrive': {
+      const hostile = draft.hostiles[event.hostileId];
+      if (hostile?.kind === 'conquest') conquestArrives(draft, hostile, content);
+      else if (hostile) hostileArrives(draft, hostile, content);
+      return;
+    }
+    case 'houseCheck':
+      houseCheck(draft, event, content);
+      return;
+    case 'conquestStage':
+      conquestStage(draft, event, content);
+      return;
+    case 'colonyRefit':
+      colonyRefit(draft, event, content);
       return;
     case 'baseRespawn':
       respawnBase(draft, event, content);
@@ -89,6 +102,7 @@ export function advance(state: GameState, t: GameTime, content: Content): GameSt
     draft.events.shift();
     draft.time = event.time;
     handle(draft, event, content);
+    updateExposure(draft, content);
   }
   draft.time = t;
   return draft;

@@ -4,9 +4,10 @@ import { RESOURCES } from '@slow-matter/content';
 import { advance } from './advance';
 import { cloneState } from './clone';
 import { applyCommand, type Command } from './commands';
-import { planetEconomy, recompute, resourcesAt, settle } from './economy';
+import { difficultyOf, planetEconomy, recompute, resourcesAt, settle } from './economy';
 import { forecast } from './forecast';
-import { colonyCount } from './colonies';
+import { colonyCount, makePlanet } from './colonies';
+import { updateExposure } from './houses';
 import { mapSlot } from './map';
 import { coloniesAllowed, fleetSlots } from './modifiers';
 import { newGame } from './newGame';
@@ -21,6 +22,7 @@ import { MISSIONS, type GameState } from './state';
 
 const HOUR = 3600;
 const WARNING_FLOOR = content.settings.pirateWarningFloorHours * HOUR;
+const CONQUEST_FLOOR = content.settings.conquestWarningFloorHours * HOUR;
 
 function midGame(seed: number, difficulty: string): GameState {
   const s = cloneState(newGame(seed, content, { difficulty }));
@@ -51,11 +53,45 @@ function midGame(seed: number, difficulty: string): GameState {
     anchorTheory: 2,
   };
   // Lightly defended, so pirates raid within the scripts' time span.
-  p.ships = { interceptor: 4, probe: 4, freighter: 2, salvager: 1, colonyShip: 2 };
+  p.ships = {
+    interceptor: 4,
+    probe: 4,
+    freighter: 2,
+    salvager: 1,
+    colonyShip: 2,
+    garrisonShip: 1,
+    cruiser: 6,
+  };
   p.defences = { flakBattery: 2 };
   for (const stock of Object.values(p.stocks)) stock.amount = 60_000;
   settle(p, 0);
   recompute(s, p, content);
+  // An undefended colony, so houses act within the scripts' time span.
+  const site = freePlanets(s)[0];
+  if (site) {
+    const colony = makePlanet('p2', { ...site, fields: 300, trait: null }, false, 0, content, {
+      metal: 20_000,
+      crystal: 20_000,
+      fuel: 5_000,
+    });
+    colony.buildings = { ...colony.buildings, solarArray: 14, metalMine: 12, crystalMine: 10 };
+    s.planets.p2 = colony;
+    recompute(s, colony, content);
+  }
+  updateExposure(s, content);
+  // Start a few hours before conquest checks begin.
+  const start = difficultyOf(s, content).conquestStartDay * 86_400 - 6 * HOUR;
+  return advance(s, start, content);
+}
+
+const midGames = new Map<string, GameState>();
+function midGameCached(seed: number, difficulty: string): GameState {
+  const key = `${String(seed)}:${difficulty}`;
+  let s = midGames.get(key);
+  if (!s) {
+    s = deepFreeze(midGame(seed, difficulty));
+    midGames.set(key, s);
+  }
   return s;
 }
 
@@ -75,6 +111,7 @@ type Step =
   | { kind: 'exchange'; sell: number; buy: number; amount: number }
   | { kind: 'offer'; index: number; amount: number }
   | { kind: 'raidConvoy' }
+  | { kind: 'tribute' }
   | { kind: 'cancelOrder' }
   | { kind: 'pause' }
   | { kind: 'unpause' };
@@ -127,6 +164,7 @@ const step: fc.Arbitrary<Step> = fc.oneof(
     }),
   },
   { weight: 1, arbitrary: fc.constant({ kind: 'raidConvoy' as const }) },
+  { weight: 1, arbitrary: fc.constant({ kind: 'tribute' as const }) },
   { weight: 1, arbitrary: fc.constant({ kind: 'pause' as const }) },
   { weight: 1, arbitrary: fc.constant({ kind: 'unpause' as const }) },
 );
@@ -180,6 +218,7 @@ function toCommand(state: GameState, s: Step): Command | null {
         transport: (id) => (content.shipsById[id]?.cargo ?? 0) > 0,
         deliver: (id) => (content.shipsById[id]?.cargo ?? 0) > 0,
         colonise: (id) => id === 'colonyShip',
+        occupy: (id) => id === 'garrisonShip' || content.shipsById[id]?.armed === true,
         station: () => true,
       };
       const owned = Object.entries(p.ships).filter(
@@ -203,6 +242,18 @@ function toCommand(state: GameState, s: Step): Command | null {
         target.slot = Number(slot);
       }
       const cargo = { metal: 0, crystal: 0, fuel: 0 };
+      let shipsSent: Record<string, number> = { [choice[0]]: choice[1] };
+      if (mission === 'occupy') {
+        const held = Object.values(state.planets).find((x) => x.occupation);
+        const colony = pick(Object.values(state.houses.colonies), s.target);
+        const at = held ?? colony;
+        if (at) Object.assign(target, { system: at.system, slot: at.slot });
+        shipsSent = Object.fromEntries(
+          Object.entries(p.ships).filter(
+            ([id, n]) => n > 0 && (id === 'garrisonShip' || content.shipsById[id]?.armed),
+          ),
+        );
+      }
       if (mission === 'colonise') {
         const free = freePlanets(state);
         const site = pick(free, s.target);
@@ -218,7 +269,7 @@ function toCommand(state: GameState, s: Step): Command | null {
         origin: 'p1',
         mission,
         target,
-        ships: { [choice[0]]: choice[1] },
+        ships: shipsSent,
         cargo,
         throttle: s.throttle,
       };
@@ -235,6 +286,10 @@ function toCommand(state: GameState, s: Step): Command | null {
     case 'offer': {
       const offer = pick(state.traders.convoy?.offers ?? [], s.index);
       return offer ? { type: 'acceptOffer', offerId: offer.id, amount: s.amount } : null;
+    }
+    case 'tribute': {
+      const h = Object.values(state.hostiles).find((x) => x.kind === 'conquest');
+      return h ? { type: 'payTribute', hostileId: h.id } : null;
     }
     case 'raidConvoy':
     case 'pause':
@@ -254,7 +309,10 @@ function checkInvariants(before: GameState, state: GameState): void {
   }
   // Every hostile arrival was warned at least the floor in advance, with its arrival event scheduled.
   for (const h of Object.values(state.hostiles)) {
-    expect(h.arriveAt - h.warnedAt).toBeGreaterThanOrEqual(WARNING_FLOOR);
+    expect(h.arriveAt - h.warnedAt).toBeGreaterThanOrEqual(
+      h.kind === 'conquest' ? CONQUEST_FLOOR : WARNING_FLOOR,
+    );
+    if (h.kind === 'conquest') expect(state.planets[h.target]?.homeworld).toBe(false);
     expect(
       state.events.some(
         (e) => e.kind === 'hostileArrive' && e.hostileId === h.id && e.time === h.arriveAt,
@@ -263,6 +321,8 @@ function checkInvariants(before: GameState, state: GameState): void {
   }
   for (const r of state.inbox.slice(before.inbox.length)) {
     if (r.kind === 'raidWarning') expect(r.arriveAt - r.time).toBeGreaterThanOrEqual(WARNING_FLOOR);
+    if (r.kind === 'conquestScouts')
+      expect(r.arriveAt - r.time).toBeGreaterThanOrEqual(CONQUEST_FLOOR);
     if (r.kind === 'battle')
       for (const res of RESOURCES) expect(r.loot[res]).toBeGreaterThanOrEqual(0);
   }
@@ -290,6 +350,17 @@ function checkInvariants(before: GameState, state: GameState): void {
     const econ = planetEconomy(state, planet, content);
     expect(econ.fieldsUsed).toBeLessThanOrEqual(econ.fieldsTotal);
   }
+  for (const planet of Object.values(state.planets)) {
+    if (planet.homeworld) expect(planet.occupation).toBeNull();
+    if (planet.occupation) {
+      expect(planet.ships).toEqual({});
+      expect(planet.defences).toEqual({});
+      expect(planet.queue).toEqual([]);
+      const old = before.planets[planet.id];
+      for (const [b, level] of Object.entries(old?.buildings ?? {}))
+        expect(planet.buildings[b]).toBe(level);
+    }
+  }
   for (const f of Object.values(state.fleets)) {
     for (const n of Object.values(f.ships)) expect(Number.isInteger(n) && n > 0).toBe(true);
   }
@@ -299,7 +370,7 @@ function checkInvariants(before: GameState, state: GameState): void {
 }
 
 function run(input: { seed: number; difficulty: string; steps: Step[] }): GameState {
-  let state = deepFreeze(midGame(input.seed, input.difficulty));
+  let state = midGameCached(input.seed, input.difficulty);
   for (const s of input.steps) {
     const before = state;
     if (s.kind === 'wait') {

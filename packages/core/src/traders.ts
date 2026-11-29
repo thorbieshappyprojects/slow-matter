@@ -5,7 +5,7 @@ import { levelOf, planetEconomy, recompute, resourcesAt, settle } from './econom
 import { fail, type CommandResult } from './errors';
 import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
-import { compose, mapSlot, planetAt } from './map';
+import { compose, houseColonyAt, mapSlot, planetAt } from './map';
 import {
   averageCombatLevel,
   playerCombatResearch,
@@ -462,7 +462,7 @@ function contractSites(draft: GameState, content: Content) {
   for (const system of draft.discovered) {
     for (let slot = 1; slot <= content.planets.slotsPerSystem; slot++) {
       const c = { system, slot };
-      if (taken.has(coordKey(c)) || planetAt(draft, c)) continue;
+      if (taken.has(coordKey(c)) || planetAt(draft, c) || houseColonyAt(draft, c)) continue;
       if (mapSlot(draft.seed, content, c).kind === 'planet') sites.push(c);
     }
   }

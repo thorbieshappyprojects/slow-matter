@@ -7,6 +7,7 @@ import { compose, equipBase, regionOf } from './map';
 import { averageCombatLevel, playerCombatResearch, uniformCombatResearch } from './modifiers';
 import type {
   EventOf,
+  ResourceAmounts,
   GameState,
   GameTime,
   HostileFleet,
@@ -68,10 +69,12 @@ export function respawnBase(
   Reflect.deleteProperty(draft.intel, `${String(base.system)}:${String(base.slot)}`);
 }
 
+/** The player's planets in id order, without occupied ones: those produce nothing and hold nothing. */
 export function playerPlanets(state: GameState): Planet[] {
   return Object.keys(state.planets)
     .sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))
-    .map((id) => state.planets[id] as Planet);
+    .map((id) => state.planets[id] as Planet)
+    .filter((p) => p.occupation === null);
 }
 
 export function empireDayValue(state: GameState, content: Content): number {
@@ -154,6 +157,9 @@ export function deterrenceLine(
 }
 
 export interface HostileArrival {
+  kind: HostileFleet['kind'];
+  /** Conquest only. */
+  house: string | null;
   region: number;
   target: string;
   ships: UnitCounts;
@@ -162,9 +168,16 @@ export interface HostileArrival {
   launchStockValue: number;
 }
 
+/** The notice floor for a kind of hostile arrival, in seconds (ARCHITECTURE.md section 11). */
+export function noticeFloor(kind: HostileFleet['kind'], content: Content): number {
+  const s = content.settings;
+  return (kind === 'conquest' ? s.conquestWarningFloorHours : s.pirateWarningFloorHours) * HOUR;
+}
+
 /**
  * The only way a hostile fleet is created (ARCHITECTURE.md section 11). The warning is issued now
- * and arrival follows after `notice` seconds, which may never be below the floor. Mutates.
+ * and arrival follows after `notice` seconds, which may never be below the floor for its kind.
+ * A conquest also schedules its ultimatum and launch stages. Mutates.
  */
 export function createHostileArrival(
   draft: GameState,
@@ -172,31 +185,56 @@ export function createHostileArrival(
   arrival: HostileArrival,
   notice: number,
 ): HostileFleet {
-  const floor = content.settings.pirateWarningFloorHours * HOUR;
+  const floor = noticeFloor(arrival.kind, content);
   if (!Number.isInteger(notice) || notice < floor) {
     throw new Error(`hostile notice ${String(notice)} s is below the ${String(floor)} s floor`);
   }
+  const conquest = arrival.kind === 'conquest';
   const hostile: HostileFleet = {
     id: `h${String(draft.nextId++)}`,
-    kind: 'pirateRaid',
     ...arrival,
+    stage: conquest ? 'scouts' : null,
+    tribute: null,
     ships: cleanCounts(arrival.ships),
     warnedAt: draft.time,
     arriveAt: draft.time + notice,
   };
   draft.hostiles[hostile.id] = hostile;
-  const review = hostile.arriveAt - content.pirates.callOffHoursBefore * HOUR;
-  if (review > draft.time)
-    schedule(draft, { kind: 'hostileReview', time: review, hostileId: hostile.id });
+  if (conquest) {
+    const h = content.houses;
+    for (const [stage, share] of [
+      ['ultimatum', h.ultimatumAt],
+      ['launched', h.launchAt],
+    ] as const) {
+      schedule(draft, {
+        kind: 'conquestStage',
+        time: draft.time + floorToNumber(product(notice, share)),
+        hostileId: hostile.id,
+        stage,
+      });
+    }
+    draft.inbox.push({
+      ...report(draft),
+      kind: 'conquestScouts',
+      hostileId: hostile.id,
+      house: arrival.house ?? '',
+      planetId: hostile.target,
+      arriveAt: hostile.arriveAt,
+    });
+  } else {
+    const review = hostile.arriveAt - content.pirates.callOffHoursBefore * HOUR;
+    if (review > draft.time)
+      schedule(draft, { kind: 'hostileReview', time: review, hostileId: hostile.id });
+    draft.inbox.push({
+      ...report(draft),
+      kind: 'raidWarning',
+      hostileId: hostile.id,
+      planetId: hostile.target,
+      arriveAt: hostile.arriveAt,
+      ships: null,
+    });
+  }
   schedule(draft, { kind: 'hostileArrive', time: hostile.arriveAt, hostileId: hostile.id });
-  draft.inbox.push({
-    ...report(draft),
-    kind: 'raidWarning',
-    hostileId: hostile.id,
-    planetId: hostile.target,
-    arriveAt: hostile.arriveAt,
-    ships: null,
-  });
   return hostile;
 }
 
@@ -214,7 +252,8 @@ export function pirateCheck(
   });
   const region = event.region;
   const d = difficultyOf(draft, content);
-  if (Object.values(draft.hostiles).some((h) => h.region === region)) return;
+  if (Object.values(draft.hostiles).some((h) => h.kind === 'pirateRaid' && h.region === region))
+    return;
   const last = draft.pirates.lastRaid[String(region)];
   if (last !== undefined && draft.time < last + d.raidPauseHours * HOUR) return;
   const strength = pirateStrength(draft, region, content, draft.time);
@@ -254,6 +293,8 @@ export function pirateCheck(
     draft,
     content,
     {
+      kind: 'pirateRaid',
+      house: null,
       region,
       target: best.planet.id,
       ships,
@@ -291,18 +332,19 @@ export function hostileReview(
   draft.inbox.push({ ...report(draft), kind: 'raidCalledOff', planetId: hostile.target });
 }
 
-/** Battle at the planet. Raids take only stock above protection and never touch buildings. */
-export function hostileArrives(
-  draft: GameState,
-  event: EventOf<'hostileArrive'>,
-  content: Content,
-): void {
-  const hostile = draft.hostiles[event.hostileId];
-  if (!hostile) return;
-  const planet = draft.planets[hostile.target];
-  endRaid(draft, hostile);
-  if (!planet) return;
+export interface PlanetBattle {
+  outcome: ReturnType<typeof fight>;
+  shipsBefore: UnitCounts;
+  defencesBefore: UnitCounts;
+}
 
+/** A hostile fleet attacks one of the player's planets: ships (hired ones first) and defences fight. Mutates. */
+export function defendPlanet(
+  draft: GameState,
+  planet: Planet,
+  attacker: { owner: 'pirates' | 'house'; ships: UnitCounts; research: number },
+  content: Content,
+): PlanetBattle {
   const econ = planetEconomy(draft, planet, content);
   const research = playerCombatResearch(draft, content);
   const shipsBefore = defendingShips(planet);
@@ -312,9 +354,9 @@ export function hostileArrives(
     {
       location: { system: planet.system, slot: planet.slot },
       attacker: {
-        owner: 'pirates',
-        ships: hostile.ships,
-        research: uniformCombatResearch(hostile.combatResearch, content),
+        owner: attacker.owner,
+        ships: attacker.ships,
+        research: uniformCombatResearch(attacker.research, content),
       },
       defender: {
         owner: 'player',
@@ -332,7 +374,57 @@ export function hostileArrives(
   applyShipLosses(planet, outcome.defenderShipsLost);
   subtractCounts(planet.defences, outcome.defenderDefencesLost);
   addDebris(draft, { system: planet.system, slot: planet.slot }, outcome.debris);
+  return { outcome, shipsBefore, defencesBefore };
+}
 
+export function planetBattleReport(
+  draft: GameState,
+  planet: Planet,
+  battle: PlanetBattle,
+  attacker: { owner: 'pirates' | 'house'; ships: UnitCounts; research: number },
+  loot: ResourceAmounts,
+  content: Content,
+): void {
+  const { outcome } = battle;
+  draft.inbox.push({
+    ...report(draft),
+    kind: 'battle',
+    location: { system: planet.system, slot: planet.slot },
+    planetId: planet.id,
+    attacker: {
+      owner: attacker.owner,
+      start: { ...attacker.ships },
+      lost: outcome.attackerLost,
+      research: attacker.research,
+    },
+    defender: {
+      owner: 'player',
+      start: cleanCounts({ ...battle.shipsBefore, ...battle.defencesBefore }),
+      lost: cleanCounts({ ...outcome.defenderShipsLost, ...outcome.defenderDefencesLost }),
+      research: averageCombatLevel(draft, content),
+    },
+    outcome: outcome.outcome,
+    rounds: outcome.rounds,
+    loot,
+    debris: outcome.debris,
+    rebuilt: outcome.rebuilt,
+    baseDestroyed: false,
+  });
+}
+
+/** Battle at the planet. Raids take only stock above protection and never touch buildings. */
+export function hostileArrives(draft: GameState, hostile: HostileFleet, content: Content): void {
+  const planet = draft.planets[hostile.target];
+  endRaid(draft, hostile);
+  if (!planet || planet.occupation) return;
+
+  const attacker = {
+    owner: 'pirates' as const,
+    ships: hostile.ships,
+    research: hostile.combatResearch,
+  };
+  const battle = defendPlanet(draft, planet, attacker, content);
+  const { outcome } = battle;
   let loot = { metal: 0, crystal: 0, fuel: 0 };
   if (outcome.outcome === 'attacker') {
     const survivors = { ...hostile.ships };
@@ -349,28 +441,5 @@ export function hostileArrives(
     for (const r of RESOURCES) planet.stocks[r].amount -= loot[r];
     recompute(draft, planet, content);
   }
-  draft.inbox.push({
-    ...report(draft),
-    kind: 'battle',
-    location: { system: planet.system, slot: planet.slot },
-    planetId: planet.id,
-    attacker: {
-      owner: 'pirates',
-      start: { ...hostile.ships },
-      lost: outcome.attackerLost,
-      research: hostile.combatResearch,
-    },
-    defender: {
-      owner: 'player',
-      start: cleanCounts({ ...shipsBefore, ...defencesBefore }),
-      lost: cleanCounts({ ...outcome.defenderShipsLost, ...outcome.defenderDefencesLost }),
-      research: averageCombatLevel(draft, content),
-    },
-    outcome: outcome.outcome,
-    rounds: outcome.rounds,
-    loot,
-    debris: outcome.debris,
-    rebuilt: outcome.rebuilt,
-    baseDestroyed: false,
-  });
+  planetBattleReport(draft, planet, battle, attacker, loot, content);
 }

@@ -338,6 +338,13 @@ export function settle(planet: Planet, t: GameTime): void {
  * sustain. Mutates the draft.
  */
 export function recompute(draft: GameState, planet: Planet, content: Content): void {
+  if (planet.occupation) {
+    // The anchor is dark: nothing is produced until the planet is retaken.
+    planet.fusionThrottle = null;
+    for (const r of RESOURCES) planet.stocks[r].ratePerHour = 0;
+    unschedule(draft, (e) => e.kind === 'fuelDepleted' && e.planetId === planet.id);
+    return;
+  }
   const full = planetEconomy(draft, planet, content, null);
   let throttle: number | null = null;
   if (planet.stocks.fuel.amount <= 0 && full.ratePerHour.fuel < 0) {

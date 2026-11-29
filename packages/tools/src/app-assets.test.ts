@@ -63,7 +63,14 @@ it('the icons the app names exist', () => {
       'exposure',
     ].map((n) => `ui/${n}`),
   );
-  names.push('ui/colony_limit', 'mission/raid', 'mission/colonise', 'mission/deliver');
+  names.push(
+    'ui/colony_limit',
+    'ui/tribute',
+    'mission/raid',
+    'mission/colonise',
+    'mission/deliver',
+    'mission/occupy',
+  );
   expect(names.filter((n) => !existsSync(`${visuals}/${n}.svg`))).toEqual([]);
   expect(MISSIONS.length).toBeGreaterThan(0);
 });

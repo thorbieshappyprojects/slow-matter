@@ -1,7 +1,7 @@
 import type { Content } from '@slow-matter/content';
 import { floorToNumber, product } from './fraction';
 import { drawInt, randomUint32 } from './rng';
-import type { Coordinates, GameState, PirateBase, UnitCounts } from './state';
+import type { Coordinates, GameState, HouseColony, PirateBase, UnitCounts } from './state';
 import { unitValue } from './units';
 
 /**
@@ -132,6 +132,12 @@ export function placePirateBases(draft: GameState, content: Content, homeSystem:
 
 export function baseAt(state: GameState, c: Coordinates): PirateBase | undefined {
   return Object.values(state.pirates.bases).find((b) => b.system === c.system && b.slot === c.slot);
+}
+
+export function houseColonyAt(state: GameState, c: Coordinates): HouseColony | undefined {
+  return Object.values(state.houses.colonies).find(
+    (h) => h.system === c.system && h.slot === c.slot,
+  );
 }
 
 export function planetAt(state: GameState, c: Coordinates) {

@@ -1,7 +1,8 @@
 import type { Content } from '@slow-matter/content';
-import { setUpSeam } from './newGame';
+import { initialHouses, updateExposure } from './houses';
+import { setUpHouses, setUpSeam } from './newGame';
 import { initialTraders, scheduleTraders } from './traders';
-import { SCHEMA_VERSION, type GameState, type Planet } from './state';
+import { SCHEMA_VERSION, type GameState, type HostileFleet, type Planet } from './state';
 
 /**
  * One save is one JSON document: the game state plus the client's wall-clock bookkeeping
@@ -53,6 +54,24 @@ const MIGRATIONS: readonly Migration[] = [
     }
     state.traders = initialTraders();
     scheduleTraders(state, content);
+    return state as unknown as Record<string, unknown>;
+  },
+  // 3 -> 4: houses, exposure, and occupation (milestone 7).
+  (raw, content) => {
+    const state = raw as unknown as GameState;
+    for (const planet of Object.values(state.planets) as Partial<Planet>[]) {
+      planet.exposedSince ??= null;
+      planet.occupation ??= null;
+    }
+    for (const h of Object.values(state.hostiles) as Partial<HostileFleet>[]) {
+      h.house ??= null;
+      h.stage ??= null;
+      h.tribute ??= null;
+    }
+    state.houses = initialHouses(content);
+    const home = Object.values(state.planets).find((p) => p.homeworld);
+    if (home) setUpHouses(state, content, home.system);
+    updateExposure(state, content);
     return state as unknown as Record<string, unknown>;
   },
 ];

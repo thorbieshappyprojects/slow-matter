@@ -4,6 +4,7 @@ import { discover, placePirateBases } from './map';
 import { schedulePirateChecks } from './pirates';
 import { drawInt } from './rng';
 import { makePlanet } from './colonies';
+import { initialHouses, placeHouseColonies, scheduleHouseChecks } from './houses';
 import { SCHEMA_VERSION, type GameState } from './state';
 import { initialTraders, scheduleTraders } from './traders';
 
@@ -43,6 +44,7 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
     debris: {},
     intel: {},
     traders: initialTraders(),
+    houses: initialHouses(content),
   };
 
   const { planets, economy } = content;
@@ -69,6 +71,7 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
   recompute(state, homeworld, content);
   setUpSeam(state, content, homeworld.system);
   scheduleTraders(state, content);
+  setUpHouses(state, content, homeworld.system);
   return state;
 }
 
@@ -77,4 +80,10 @@ export function setUpSeam(draft: GameState, content: Content, homeSystem: number
   discover(draft, homeSystem);
   placePirateBases(draft, content, homeSystem);
   schedulePirateChecks(draft, content);
+}
+
+/** House colonies and conquest checks. Also used to migrate schema 3 saves. */
+export function setUpHouses(draft: GameState, content: Content, homeSystem: number): void {
+  placeHouseColonies(draft, content, homeSystem);
+  scheduleHouseChecks(draft, content);
 }

@@ -36,6 +36,7 @@ const MISSION_ICON: Record<Mission, string> = {
   salvage: 'ui/debris',
   colonise: 'mission/colonise',
   deliver: 'mission/deliver',
+  occupy: 'mission/occupy',
 };
 
 const CARGO_MISSIONS: readonly Mission[] = ['transport', 'station', 'colonise', 'deliver'];
@@ -162,7 +163,9 @@ export function Fleet({ params }: { params: URLSearchParams }) {
   const hasShips = Object.keys(chosen).length > 0;
   const plan = hasShips ? planFleet(state, content, planet, cmd) : null;
   const forecast =
-    mission === 'raid' && hasShips ? battleForecast(state, chosen, cmd.target, content) : null;
+    (mission === 'raid' || mission === 'occupy') && hasShips
+      ? battleForecast(state, chosen, cmd.target, content)
+      : null;
 
   return (
     <div className="screen">
@@ -373,7 +376,7 @@ export function Fleet({ params }: { params: URLSearchParams }) {
           </dl>
         )}
 
-        {mission === 'raid' && hasShips && (
+        {(mission === 'raid' || mission === 'occupy') && hasShips && (
           <p className="hint">
             <strong>{t('fleet.forecast')}: </strong>
             {forecast

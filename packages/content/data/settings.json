@@ -15,7 +15,12 @@
       "defencesRebuilt": "0.7",
       "debrisShare": "0.4",
       "enemyCombatResearch": -2,
-      "traderFeePercent": 10
+      "traderFeePercent": 10,
+      "conquestStartDay": 21,
+      "conquestDefenceDays": "0.25",
+      "houseStrength": "0.4",
+      "conquestWarningHours": 72,
+      "tributeDays": "0.5"
     },
     {
       "id": "standard",
@@ -32,7 +37,12 @@
       "defencesRebuilt": "0.5",
       "debrisShare": "0.3",
       "enemyCombatResearch": -1,
-      "traderFeePercent": 15
+      "traderFeePercent": 15,
+      "conquestStartDay": 14,
+      "conquestDefenceDays": "0.5",
+      "houseStrength": "0.6",
+      "conquestWarningHours": 48,
+      "tributeDays": "1"
     },
     {
       "id": "hard",
@@ -49,7 +59,12 @@
       "defencesRebuilt": "0.4",
       "debrisShare": "0.3",
       "enemyCombatResearch": 0,
-      "traderFeePercent": 20
+      "traderFeePercent": 20,
+      "conquestStartDay": 10,
+      "conquestDefenceDays": "0.75",
+      "houseStrength": "0.9",
+      "conquestWarningHours": 36,
+      "tributeDays": "1.5"
     },
     {
       "id": "brutal",
@@ -66,7 +81,12 @@
       "defencesRebuilt": "0.3",
       "debrisShare": "0.2",
       "enemyCombatResearch": 1,
-      "traderFeePercent": 25
+      "traderFeePercent": 25,
+      "conquestStartDay": 7,
+      "conquestDefenceDays": "1",
+      "houseStrength": "1.3",
+      "conquestWarningHours": 24,
+      "tributeDays": "2"
     }
   ],
   "defaultDifficulty": "standard",
@@ -89,5 +109,6 @@
     }
   ],
   "defaultGameSpeed": "x1",
-  "pirateWarningFloorHours": 10
+  "pirateWarningFloorHours": 10,
+  "conquestWarningFloorHours": 24
 }

@@ -1,6 +1,7 @@
 import { RESOURCES } from '@slow-matter/content';
 import {
   colonyLimit,
+  exposureView,
   planetEconomy,
   planetList,
   planetThreat,
@@ -11,18 +12,19 @@ import { Queue } from '../components/Queue';
 import { ResearchQueue } from '../components/ResearchQueue';
 import { ShipyardQueue } from '../components/ShipyardQueue';
 import { ReportList } from '../components/ReportList';
-import { planetName } from '../components/reportText';
+import { houseName, planetName } from '../components/reportText';
 import { useGame } from '../game/hooks';
 import { formatCoords, formatDuration, formatNumber } from '../format';
 import { content, t } from '../i18n';
 import heroWide from '../assets/hero_wide.jpg';
-import type { ScreenId } from './screens';
+import { hashFor, type ScreenId } from './screens';
 
 export function Overview({ go }: { go: (screen: ScreenId) => void }) {
   const { state, planet, store } = useGame();
   const planets = planetList(state);
   const limit = colonyLimit(state, content);
   const convoy = state.traders.convoy;
+  const exposure = exposureView(state, planet, content);
   const econ = planetEconomy(state, planet, content);
   const have = resourcesAt(planet, state.time);
   const shortage = econ.energyDemand > econ.energySupply;
@@ -74,6 +76,23 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
           <ul className="compact">
             {planets.map((p) => {
               const stock = resourcesAt(p, state.time);
+              if (p.occupation)
+                return (
+                  <li key={p.id} className="occupied">
+                    <span>
+                      {t('overview.occupied', {
+                        planet: planetName(state, p.id),
+                        house: houseName(p.occupation.house),
+                      })}
+                    </span>
+                    <a
+                      className="button quiet"
+                      href={hashFor('fleet', { mission: 'occupy', system: p.system, slot: p.slot })}
+                    >
+                      {t('galaxy.retake')}
+                    </a>
+                  </li>
+                );
               return (
                 <li key={p.id} className={p.id === planet.id ? 'current' : undefined}>
                   <button
@@ -139,6 +158,40 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
               })}
         </p>
       </section>
+
+      {exposure && (
+        <section>
+          <h2 className="section-title">{t('overview.exposure')}</h2>
+          <dl className="threat">
+            <div>
+              <dt>{t('overview.defenceValue')}</dt>
+              <dd>{formatNumber(exposure.defenceValue)}</dd>
+            </div>
+            <div>
+              <dt>{t('overview.conquestThreshold')}</dt>
+              <dd>{formatNumber(exposure.threshold)}</dd>
+            </div>
+          </dl>
+          <div className="meter" aria-hidden>
+            <div
+              style={{
+                width: `${String(Math.min(100, (exposure.defenceValue * 100) / Math.max(1, exposure.threshold)))}%`,
+              }}
+            />
+          </div>
+          <p className={exposure.exposedFor === null ? 'hint' : 'energy warning'}>
+            <Icon name={exposure.exposedFor === null ? 'ui/deterrence' : 'ui/exposure'} />
+            {exposure.exposedFor === null
+              ? t('overview.notExposed')
+              : exposure.exposed
+                ? t('overview.exposedNow')
+                : t('overview.exposedFor', {
+                    time: formatDuration(exposure.exposedFor),
+                    grace: exposure.graceHours,
+                  })}
+          </p>
+        </section>
+      )}
 
       <section>
         <h2 className="section-title">{t('overview.threat')}</h2>

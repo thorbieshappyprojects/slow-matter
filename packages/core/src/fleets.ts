@@ -5,7 +5,7 @@ import { fail, type CommandErrorCode, type CommandResult } from './errors';
 import { schedule, unschedule } from './events';
 import { difficultyOf, recompute, resourcesAt, settle } from './economy';
 import { coloniesPlanned, coloniseArrives } from './colonies';
-import { baseAt, discover, isValidCoordinates, mapSlot, planetAt } from './map';
+import { baseAt, discover, houseColonyAt, isValidCoordinates, mapSlot, planetAt } from './map';
 import {
   averageCombatLevel,
   coloniesAllowed,
@@ -14,6 +14,7 @@ import {
   sensorsLevel,
   uniformCombatResearch,
 } from './modifiers';
+import { colonySensors, garrisonAt, occupyArrives, raidHouseColony } from './houses';
 import { respawnBaseLater } from './pirates';
 import { contractAt, deliverArrives } from './traders';
 import {
@@ -53,6 +54,7 @@ const ROUND_TRIP: Record<Mission, boolean> = {
   salvage: true,
   colonise: false,
   deliver: true,
+  occupy: true,
 };
 
 /** Missions that may carry cargo out. */
@@ -64,6 +66,7 @@ const CARRIES_CARGO: Record<Mission, boolean> = {
   salvage: false,
   colonise: true,
   deliver: true,
+  occupy: false,
 };
 
 export interface FleetPlan {
@@ -100,6 +103,7 @@ export function fleetBlocker(
 ): CommandErrorCode | null {
   const origin = state.planets[cmd.origin];
   if (!origin) return 'unknownPlanet';
+  if (origin.occupation) return 'planetOccupied';
   if (!isValidCoordinates(cmd.target, content)) return 'invalidTarget';
   if (cmd.target.system === origin.system && cmd.target.slot === origin.slot)
     return 'targetIsOrigin';
@@ -125,6 +129,7 @@ export function fleetBlocker(
     case 'transport':
     case 'station':
       if (!target) return 'invalidTarget';
+      if (target.occupation) return 'planetOccupied';
       if (cmd.mission === 'transport' && !has((id) => (content.shipsById[id]?.cargo ?? 0) > 0))
         return 'missionNeedsCargoShips';
       break;
@@ -133,7 +138,8 @@ export function fleetBlocker(
       break;
     case 'raid': {
       const base = baseAt(state, cmd.target);
-      if (!base || base.destroyedAt !== null) return 'invalidTarget';
+      const colony = houseColonyAt(state, cmd.target);
+      if (!colony && (!base || base.destroyedAt !== null)) return 'invalidTarget';
       if (!has((id) => unitOf(content, id).armed)) return 'missionNeedsArmedShips';
       break;
     }
@@ -145,9 +151,19 @@ export function fleetBlocker(
       if (!has((id) => id === 'colonyShip')) return 'missionNeedsColonyShip';
       if (!state.discovered.includes(cmd.target.system)) return 'systemNotSurveyed';
       if (mapSlot(state.seed, content, cmd.target).kind !== 'planet') return 'notAPlanet';
-      if (target) return 'slotOccupied';
+      if (target || houseColonyAt(state, cmd.target)) return 'slotOccupied';
       if (coloniesPlanned(state) >= coloniesAllowed(state, content)) return 'colonyLimitReached';
       break;
+    case 'occupy': {
+      const colony = houseColonyAt(state, cmd.target);
+      if (!target?.occupation && !colony) return 'invalidTarget';
+      if (!has((id) => id === 'garrisonShip')) return 'missionNeedsGarrisonShip';
+      if (!has((id) => id !== 'garrisonShip' && unitOf(content, id).armed))
+        return 'missionNeedsArmedShips';
+      if (colony && coloniesPlanned(state) >= coloniesAllowed(state, content))
+        return 'colonyLimitReached';
+      break;
+    }
     case 'deliver': {
       const contract = contractAt(state, cmd.target);
       if (!contract) return 'noContract';
@@ -232,28 +248,62 @@ function unload(draft: GameState, planet: Planet, cargo: ResourceAmounts, conten
   recompute(draft, planet, content);
 }
 
+interface ProbeTarget {
+  sensors: number;
+  stock: ResourceAmounts;
+  ships: UnitCounts;
+  defences: UnitCounts;
+}
+
+/** What a probe can see at the target: a live pirate base, a house colony, or an occupied colony. */
+function probeTargetAt(
+  draft: GameState,
+  c: Coordinates,
+  content: Content,
+): ProbeTarget | undefined {
+  const base = baseAt(draft, c);
+  if (base && base.destroyedAt === null) {
+    return {
+      sensors: content.pirates.baseTiers[base.tier - 1]?.sensors ?? 0,
+      stock: base.stock,
+      ships: base.ships,
+      defences: base.defences,
+    };
+  }
+  const colony = houseColonyAt(draft, c);
+  if (colony) return { sensors: colonySensors(colony.level), ...colony };
+  const occupied = planetAt(draft, c)?.occupation;
+  if (occupied) {
+    return {
+      sensors: 0,
+      stock: { metal: 0, crystal: 0, fuel: 0 },
+      ships: garrisonAt(occupied, draft.time, content),
+      defences: {},
+    };
+  }
+  return undefined;
+}
+
 function probeIntel(
   draft: GameState,
   fleet: Fleet,
-  base: PirateBase | undefined,
+  target: ProbeTarget,
   content: Content,
 ): ProbeIntel {
   const probes = fleet.ships.probe ?? 0;
-  const targetSensors = base ? (content.pirates.baseTiers[base.tier - 1]?.sensors ?? 0) : 0;
-  const detail = sensorsLevel(draft, content) - targetSensors + Math.floor(probes / 2);
-  const pirateLevel = Math.max(
+  const detail = sensorsLevel(draft, content) - target.sensors + Math.floor(probes / 2);
+  const enemyLevel = Math.max(
     0,
     averageCombatLevel(draft, content) + difficultyOf(draft, content).enemyCombatResearch,
   );
-  const alive = base && base.destroyedAt === null ? base : undefined;
   return {
     time: draft.time,
     target: { ...fleet.target },
     detail,
-    stock: alive && detail >= 0 ? { ...alive.stock } : null,
-    ships: alive && detail >= 1 ? { ...alive.ships } : null,
-    defences: alive && detail >= 2 ? { ...alive.defences } : null,
-    research: alive && detail >= 4 ? pirateLevel : null,
+    stock: detail >= 0 ? { ...target.stock } : null,
+    ships: detail >= 1 ? { ...target.ships } : null,
+    defences: detail >= 2 ? { ...target.defences } : null,
+    research: detail >= 4 ? enemyLevel : null,
   };
 }
 
@@ -340,6 +390,8 @@ export function fleetArrives(
   switch (fleet.mission) {
     case 'transport':
     case 'station': {
+      // An occupied planet takes nothing: the fleet turns back with its cargo.
+      if (target?.occupation) break;
       if (target) unload(draft, target, fleet.cargo, content);
       draft.inbox.push({
         ...report(draft),
@@ -361,9 +413,9 @@ export function fleetArrives(
       if (discover(draft, fleet.target.system)) {
         draft.inbox.push({ ...report(draft), kind: 'systemSurveyed', system: fleet.target.system });
       }
-      const base = baseAt(draft, fleet.target);
-      if (base && base.destroyedAt === null) {
-        const intel = probeIntel(draft, fleet, base, content);
+      const seen = probeTargetAt(draft, fleet.target, content);
+      if (seen) {
+        const intel = probeIntel(draft, fleet, seen, content);
         draft.intel[coordKey(fleet.target)] = intel;
         draft.inbox.push({ ...report(draft), kind: 'probeReport', intel });
       }
@@ -371,9 +423,17 @@ export function fleetArrives(
     }
     case 'raid': {
       const base = baseAt(draft, fleet.target);
+      const colony = houseColonyAt(draft, fleet.target);
       if (base && base.destroyedAt === null) raidBase(draft, fleet, base, content);
+      else if (colony) raidHouseColony(draft, fleet, colony, content);
       break;
     }
+    case 'occupy':
+      if (occupyArrives(draft, fleet, content)) {
+        Reflect.deleteProperty(draft.fleets, fleet.id);
+        return;
+      }
+      break;
     case 'colonise':
       if (coloniseArrives(draft, fleet, event, content)) {
         Reflect.deleteProperty(draft.fleets, fleet.id);
@@ -425,7 +485,11 @@ export function fleetReturns(
 ): void {
   const fleet = draft.fleets[event.fleetId];
   if (!fleet) throw new Error(`fleetReturn for missing fleet ${event.fleetId}`);
-  const home = draft.planets[fleet.origin];
+  const origin = draft.planets[fleet.origin];
+  // A fleet whose planet was occupied while it was away goes to the homeworld instead.
+  const home = origin?.occupation
+    ? Object.values(draft.planets).find((p) => p.homeworld && !p.occupation)
+    : origin;
   Reflect.deleteProperty(draft.fleets, fleet.id);
   if (!home) return;
   addCounts(home.ships, fleet.ships);

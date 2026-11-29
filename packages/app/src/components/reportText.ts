@@ -8,6 +8,8 @@ const planetName = (state: GameState | null, id: string | null) => {
   return p.homeworld ? t('planet.homeworld') : t('planet.colony', { coords: formatCoords(p) });
 };
 
+export const houseName = (id: string) => t(`house.${id}.name`);
+
 const total = (counts: Readonly<Record<string, number>>) =>
   Object.values(counts).reduce((a, b) => a + b, 0);
 
@@ -52,7 +54,16 @@ export function reportText(report: Report, state: GameState | null = null): stri
       const raid = report.attacker.owner === 'player';
       const ours = raid ? report.attacker : report.defender;
       const theirs = raid ? report.defender : report.attacker;
-      const kind = report.defender.owner === 'traders' ? 'convoy' : raid ? 'raid' : 'defence';
+      const kind =
+        report.defender.owner === 'traders'
+          ? 'convoy'
+          : report.defender.owner === 'house'
+            ? 'houseRaid'
+            : report.attacker.owner === 'house'
+              ? 'conquest'
+              : raid
+                ? 'raid'
+                : 'defence';
       const head = t(`report.battle.${kind}.${report.outcome}`, {
         target: formatCoords(report.location),
         planet: planetName(state, report.planetId),
@@ -108,6 +119,43 @@ export function reportText(report: Report, state: GameState | null = null): stri
       });
     case 'contractMissed':
       return t('report.contractMissed', { target: formatCoords(report.target) });
+    case 'conquestScouts':
+      return t('report.conquestScouts', {
+        house: houseName(report.house),
+        planet: planetName(state, report.planetId),
+        time: formatDuration(report.arriveAt - report.time),
+      });
+    case 'conquestUltimatum':
+      return t('report.conquestUltimatum', {
+        house: houseName(report.house),
+        planet: planetName(state, report.planetId),
+        tribute: formatAmounts(report.tribute),
+      });
+    case 'conquestLaunched':
+      return t('report.conquestLaunched', {
+        house: houseName(report.house),
+        planet: planetName(state, report.planetId),
+        time: formatDuration(report.arriveAt - report.time),
+        tribute: formatAmounts(report.tribute),
+      });
+    case 'conquestStoodDown':
+      return t(`report.conquestStoodDown.${report.reason}`, {
+        house: houseName(report.house),
+        planet: planetName(state, report.planetId),
+      });
+    case 'planetOccupied':
+      return t('report.planetOccupied', {
+        house: houseName(report.house),
+        planet: planetName(state, report.planetId),
+      });
+    case 'planetRetaken':
+      return t('report.planetRetaken', { planet: planetName(state, report.planetId) });
+    case 'colonyCaptured':
+      return t('report.colonyCaptured', {
+        house: houseName(report.house),
+        planet: planetName(state, report.planetId),
+        level: report.level,
+      });
     case 'mercenariesLeft':
       return t('report.mercenariesLeft', {
         planet: planetName(state, report.planetId),

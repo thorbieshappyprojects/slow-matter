@@ -28,5 +28,8 @@ export function useGame(): {
   const { state, planetId } = useSnapshot();
   const homeworld = state?.planets[HOMEWORLD_ID];
   if (!state || !homeworld) throw new Error('useGame without a loaded game');
-  return { state, planet: state.planets[planetId] ?? homeworld, homeworld, store };
+  const selected = state.planets[planetId];
+  // An occupied planet cannot be commanded: show the homeworld instead.
+  const planet = selected && !selected.occupation ? selected : homeworld;
+  return { state, planet, homeworld, store };
 }

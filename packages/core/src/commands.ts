@@ -16,6 +16,7 @@ import { recallFleet, sendFleet, type SendFleet } from './fleets';
 import { cancelResearch, queueResearch } from './research';
 import { cancelOrder, orderUnits } from './shipyard';
 import { acceptOffer, exchange, raidConvoy } from './traders';
+import { payTribute, updateExposure } from './houses';
 import type { EventOf, GameState, Planet } from './state';
 
 export type Command =
@@ -30,6 +31,7 @@ export type Command =
   | { type: 'exchange'; planetId: string; sell: ResourceId; buy: ResourceId; amount: number }
   | { type: 'acceptOffer'; offerId: string; amount: number }
   | { type: 'raidConvoy' }
+  | { type: 'payTribute'; hostileId: string }
   | { type: 'pause' }
   | { type: 'unpause' };
 
@@ -176,6 +178,16 @@ export function applyCommand(state: GameState, command: Command, content: Conten
   if (state.settings.paused && command.type !== 'unpause') {
     return fail(command.type === 'pause' ? 'alreadyPaused' : 'paused');
   }
+  // An occupied planet's anchor is dark: it cannot be commanded until retaken.
+  const planetId = 'planetId' in command ? command.planetId : undefined;
+  if (planetId !== undefined && state.planets[planetId]?.occupation) return fail('planetOccupied');
+  const result = dispatch(state, command, content);
+  if (!result.ok) return result;
+  updateExposure(result.state, content);
+  return result;
+}
+
+function dispatch(state: GameState, command: Command, content: Content): CommandResult {
   switch (command.type) {
     case 'queueBuilding':
       return queueBuilding(state, command.planetId, command.building, content);
@@ -199,6 +211,8 @@ export function applyCommand(state: GameState, command: Command, content: Conten
       return acceptOffer(state, command.offerId, command.amount, content);
     case 'raidConvoy':
       return raidConvoy(state, content);
+    case 'payTribute':
+      return payTribute(state, command.hostileId, content);
     case 'pause':
     case 'unpause': {
       if (command.type === 'unpause' && !state.settings.paused) return fail('notPaused');

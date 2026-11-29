@@ -47,6 +47,10 @@ export const COMMAND_ERROR_CODES = [
   'tradeTooSmall',
   'noConvoy',
   'unknownOffer',
+  'planetOccupied',
+  'missionNeedsGarrisonShip',
+  'unknownHostile',
+  'noTributeYet',
 ] as const;
 export type CommandErrorCode = (typeof COMMAND_ERROR_CODES)[number];
 

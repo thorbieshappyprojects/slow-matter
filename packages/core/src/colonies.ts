@@ -1,7 +1,7 @@
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { recompute } from './economy';
 import { floorToNumber, product } from './fraction';
-import { mapSlot, planetAt } from './map';
+import { houseColonyAt, mapSlot, planetAt } from './map';
 import { coloniesAllowed } from './modifiers';
 import { empireDayValue } from './pirates';
 import type {
@@ -49,6 +49,8 @@ export function makePlanet(
     fusionThrottle: null,
     mercenaries: [],
     foundedAt: time,
+    exposedSince: null,
+    occupation: null,
   };
 }
 
@@ -60,8 +62,12 @@ export function colonyCount(state: GameState): number {
 export function coloniesPlanned(state: GameState): number {
   return (
     colonyCount(state) +
-    Object.values(state.fleets).filter((f) => f.mission === 'colonise' && f.phase === 'outbound')
-      .length
+    Object.values(state.fleets).filter(
+      (f) =>
+        f.phase === 'outbound' &&
+        (f.mission === 'colonise' ||
+          (f.mission === 'occupy' && houseColonyAt(state, f.target) !== undefined)),
+    ).length
   );
 }
 
@@ -96,7 +102,11 @@ export function coloniseArrives(
 ): boolean {
   const site = mapSlot(draft.seed, content, fleet.target);
   const report = { id: `r${String(draft.nextId++)}`, time: draft.time };
-  if (site.kind !== 'planet' || planetAt(draft, fleet.target)) {
+  if (
+    site.kind !== 'planet' ||
+    planetAt(draft, fleet.target) ||
+    houseColonyAt(draft, fleet.target)
+  ) {
     draft.inbox.push({
       ...report,
       kind: 'coloniseFailed',

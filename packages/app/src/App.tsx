@@ -60,7 +60,7 @@ function useHeaderHeight() {
 /** Switches the planet the screens show. Hidden until there is a colony. */
 function PlanetSwitcher() {
   const { state, planet, store } = useGame();
-  const planets = planetList(state);
+  const planets = planetList(state).filter((p) => !p.occupation);
   if (planets.length < 2) return null;
   return (
     <label className="planet-switcher">

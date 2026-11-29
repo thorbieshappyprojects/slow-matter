@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { systemView, type GameState, type SlotView } from '@slow-matter/core';
-import { planetName } from '../components/reportText';
+import { houseName, planetName } from '../components/reportText';
 import { Icon } from '../components/Icon';
 import { PlanetGlobe } from '../components/UnitImage';
 import { useGame } from '../game/hooks';
@@ -9,7 +9,17 @@ import { content, t } from '../i18n';
 import { hashFor } from './screens';
 
 function slotLabel(slot: SlotView, state: GameState): string {
+  if (slot.planetId && slot.occupiedBy)
+    return t('galaxy.occupied', {
+      planet: planetName(state, slot.planetId),
+      house: houseName(slot.occupiedBy),
+    });
   if (slot.planetId) return planetName(state, slot.planetId);
+  if (slot.houseColony)
+    return t('galaxy.houseColony', {
+      house: houseName(slot.houseColony.house),
+      level: slot.houseColony.level,
+    });
   if (slot.base)
     return slot.base.destroyed
       ? t('galaxy.baseDestroyed')
@@ -34,7 +44,13 @@ function SystemDetail({ system }: { system: number }) {
         return (
           <li
             key={s.slot}
-            className={s.base && !s.base.destroyed ? 'pirate' : s.planetId ? 'own' : undefined}
+            className={
+              (s.base && !s.base.destroyed) || s.houseColony || s.occupiedBy
+                ? 'pirate'
+                : s.planetId
+                  ? 'own'
+                  : undefined
+            }
           >
             <span className="slot-number">{s.slot}</span>
             {s.content.kind === 'planet' || s.planetId ? (
@@ -66,7 +82,7 @@ function SystemDetail({ system }: { system: number }) {
                 ))}
             </div>
             <div className="slot-actions">
-              {s.planetId && s.planetId !== planet.id && (
+              {s.planetId && s.planetId !== planet.id && !s.occupiedBy && (
                 <button
                   type="button"
                   className="quiet"
@@ -77,17 +93,36 @@ function SystemDetail({ system }: { system: number }) {
                   {t('galaxy.select')}
                 </button>
               )}
-              {s.planetId === null && view.discovered && s.content.kind === 'planet' && !s.base && (
-                <a className="button quiet" href={link('colonise', s.slot)}>
-                  {t('galaxy.colonise')}
-                </a>
-              )}
+              {s.planetId === null &&
+                view.discovered &&
+                s.content.kind === 'planet' &&
+                !s.base &&
+                !s.houseColony && (
+                  <a className="button quiet" href={link('colonise', s.slot)}>
+                    {t('galaxy.colonise')}
+                  </a>
+                )}
               {contracts.some((c) => c.target.slot === s.slot) && (
                 <a className="button quiet" href={link('deliver', s.slot)}>
                   {t('galaxy.deliver')}
                 </a>
               )}
               {s.planetId === null && (
+                <a className="button quiet" href={link('probe', s.slot)}>
+                  {t('galaxy.probe')}
+                </a>
+              )}
+              {(s.houseColony ?? s.occupiedBy) && (
+                <a className="button quiet" href={link('occupy', s.slot)}>
+                  {t(s.occupiedBy ? 'galaxy.retake' : 'galaxy.occupy')}
+                </a>
+              )}
+              {s.houseColony && (
+                <a className="button quiet" href={link('raid', s.slot)}>
+                  {t('galaxy.raid')}
+                </a>
+              )}
+              {s.occupiedBy && (
                 <a className="button quiet" href={link('probe', s.slot)}>
                   {t('galaxy.probe')}
                 </a>

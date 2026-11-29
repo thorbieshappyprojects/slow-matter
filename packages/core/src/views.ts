@@ -13,7 +13,7 @@ import {
 } from './economy';
 import { resolveBattle, type BattleResult } from './combat';
 import { coloniesPlanned, colonyCount } from './colonies';
-import { baseAt, mapSlot, planetAt, regionOf, type SlotContent } from './map';
+import { baseAt, houseColonyAt, mapSlot, planetAt, regionOf, type SlotContent } from './map';
 import {
   coloniesAllowed,
   playerCombatResearch,
@@ -21,12 +21,15 @@ import {
   uniformCombatResearch,
 } from './modifiers';
 import { defenceValue, deterrenceLine, pirateStrength, unprotectedValue } from './pirates';
+import { conquestThreshold, garrisonAt, houseStrength, isExposed } from './houses';
 import { labLevels, nextResearchLevel, researchBlocker, researchCost } from './research';
 import { maxAffordable, orderBlocker } from './shipyard';
 import {
   coordKey,
+  type ConquestStage,
   type Coordinates,
   type Debris,
+  type HostileFleet,
   type GameState,
   type GameTime,
   type Planet,
@@ -164,6 +167,9 @@ export interface SlotView {
   content: SlotContent;
   planetId: string | null;
   base: { id: string; tier: number; destroyed: boolean } | null;
+  houseColony: { id: string; house: string; level: number } | null;
+  /** One of the player's planets held by a house. */
+  occupiedBy: string | null;
   debris: Debris | null;
   intel: ProbeIntel | null;
 }
@@ -184,6 +190,11 @@ export function systemView(
       slot,
       content: discovered || planet ? mapSlot(state.seed, content, c) : { kind: 'empty' },
       planetId: planet?.id ?? null,
+      houseColony: (() => {
+        const hc = discovered ? houseColonyAt(state, c) : undefined;
+        return hc ? { id: hc.id, house: hc.house, level: hc.level } : null;
+      })(),
+      occupiedBy: planet?.occupation?.house ?? null,
       base:
         discovered && base
           ? { id: base.id, tier: base.tier, destroyed: base.destroyedAt !== null }
@@ -197,6 +208,10 @@ export function systemView(
 
 export interface HostileView {
   id: string;
+  kind: HostileFleet['kind'];
+  house: string | null;
+  stage: ConquestStage | null;
+  tribute: ResourceAmounts | null;
   target: string;
   warnedAt: GameTime;
   arriveAt: GameTime;
@@ -215,14 +230,20 @@ export function hostileViews(state: GameState): HostileView[] {
       const armed = Object.fromEntries(
         Object.entries(h.ships).filter(([id]) => id !== 'freighter'),
       );
+      // A conquest fleet is assembled at launch: before that there is nothing to count.
+      const assembled = h.kind === 'pirateRaid' || h.stage === 'launched';
       return {
         id: h.id,
+        kind: h.kind,
+        house: h.house,
+        stage: h.stage,
+        tribute: h.tribute ? { ...h.tribute } : null,
         target: h.target,
         warnedAt: h.warnedAt,
         arriveAt: h.arriveAt,
-        size: level >= 1 ? Object.values(h.ships).reduce((a, b) => a + b, 0) : null,
-        types: level >= 3 ? Object.keys(armed).sort() : null,
-        ships: level >= 5 ? { ...h.ships } : null,
+        size: assembled && level >= 1 ? Object.values(h.ships).reduce((a, b) => a + b, 0) : null,
+        types: assembled && level >= 3 ? Object.keys(armed).sort() : null,
+        ships: assembled && level >= 5 ? { ...h.ships } : null,
       };
     });
 }
@@ -299,3 +320,44 @@ export function convoyRaidForecast(state: GameState, content: Content): BattleRe
     () => 1000,
   );
 }
+
+// --- Milestone 7 --------------------------------------------------------------------------------
+
+export interface ExposureView {
+  /** The defence the colony needs to stay safe. */
+  threshold: number;
+  defenceValue: number;
+  /** Seconds below the threshold without a break, or null. */
+  exposedFor: number | null;
+  /** Hours below the threshold before a house may act. */
+  graceHours: number;
+  /** Below the threshold for the whole grace period: a house may begin a conquest. */
+  exposed: boolean;
+}
+
+/** The colony's exposure rating. Null for the homeworld and occupied planets. */
+export function exposureView(
+  state: GameState,
+  planet: Planet,
+  content: Content,
+): ExposureView | null {
+  if (planet.homeworld || planet.occupation) return null;
+  return {
+    threshold: conquestThreshold(state, planet, content),
+    defenceValue: defenceValue(planet, content),
+    exposedFor: planet.exposedSince === null ? null : state.time - planet.exposedSince,
+    graceHours: content.houses.exposedHours,
+    exposed: isExposed(state, planet, content),
+  };
+}
+
+/** The garrison holding an occupied planet now. */
+export function garrisonView(
+  state: GameState,
+  planet: Planet,
+  content: Content,
+): UnitCounts | null {
+  return planet.occupation ? garrisonAt(planet.occupation, state.time, content) : null;
+}
+
+export { houseStrength };

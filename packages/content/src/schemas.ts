@@ -159,9 +159,15 @@ export const settingsSchema = z.strictObject({
       debrisShare: decimal,
       enemyCombatResearch: z.number().int(),
       traderFeePercent: count,
+      conquestStartDay: count,
+      conquestDefenceDays: decimal,
+      houseStrength: decimal,
+      conquestWarningHours: count,
+      tributeDays: decimal,
     }),
   ),
   pirateWarningFloorHours: count,
+  conquestWarningFloorHours: count,
   defaultDifficulty: id,
   gameSpeeds: z.array(z.strictObject({ id: z.string().regex(/^x[0-9.]+$/), multiplier: decimal })),
   defaultGameSpeed: z.string(),
@@ -333,5 +339,34 @@ export const tradersSchema = z.strictObject({
   ruinsFindSplit: split,
 });
 export type Traders = z.infer<typeof tradersSchema>;
+
+export const housesSchema = z.strictObject({
+  houses: z
+    .array(z.strictObject({ id, region: count.min(1), colonyLevels: z.array(count.min(1)) }))
+    .min(1),
+  checkHours: count.min(1),
+  pauseDays: count,
+  exposedHours: count,
+  ultimatumAt: decimal,
+  launchAt: decimal,
+  fleetDefenceMultiplier: decimal,
+  composition,
+  garrisonShare: decimal,
+  tributeLaunchMultiplier: count.min(1),
+  tributeSafeDays: count,
+  garrisonGrowthPercentPerDay: count,
+  garrisonMaxPercent: count.min(100),
+  hostileDays: count,
+  colonyRefitDays: count.min(1),
+  colonyDefenceShare: decimal,
+  colonyStockShare: decimal,
+  colonyStockSplit: split,
+  colonyLevels: z.array(z.strictObject({ level: count.min(1), value: count })).min(1),
+  defenceTiers: z.array(z.strictObject({ fromLevel: count.min(1), defences: composition })).min(1),
+  capturedMineBase: count,
+  capturedMinePerLevel: count,
+  capturedBuildings: z.array(id),
+});
+export type Houses = z.infer<typeof housesSchema>;
 
 export const localeSchema = z.record(z.string(), z.string().trim().min(1));

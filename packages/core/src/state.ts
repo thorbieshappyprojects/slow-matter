@@ -7,7 +7,7 @@ export type GameTime = number;
 export type PlanetId = string;
 export type ResourceAmounts = Record<ResourceId, number>;
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export interface Coordinates {
   system: number;
@@ -60,6 +60,47 @@ export interface Planet {
   mercenaries: MercenaryGroup[];
   /** When the anchor was set: 0 for the homeworld. */
   foundedAt: GameTime;
+  /** Since when the defence has been below the conquest threshold without a break, or null. */
+  exposedSince: GameTime | null;
+  /** Held by a house: the anchor is dark until retaken. */
+  occupation: Occupation | null;
+}
+
+export interface Occupation {
+  house: string;
+  since: GameTime;
+  /** The conquest fleet's survivors. The garrison grows from these. */
+  original: UnitCounts;
+  /** Garrison losses to failed retakes. */
+  lost: UnitCounts;
+}
+
+export interface HouseColony {
+  id: string;
+  house: string;
+  level: number;
+  system: number;
+  slot: number;
+  ships: UnitCounts;
+  defences: UnitCounts;
+  stock: ResourceAmounts;
+  /** Set after a raid; the colony refits to full strength later. */
+  raidedAt: GameTime | null;
+}
+
+export interface HouseRecord {
+  id: string;
+  region: number;
+  lastConquestEnd: GameTime | null;
+  /** Raided or robbed of a colony: conquest checks ignore the pause until then. */
+  hostileUntil: GameTime;
+  /** Planet id to the time the planet is safe from this house after tribute. */
+  safeUntil: Record<PlanetId, GameTime>;
+}
+
+export interface HouseState {
+  houses: Record<string, HouseRecord>;
+  colonies: Record<string, HouseColony>;
 }
 
 export interface MercenaryGroup {
@@ -99,6 +140,7 @@ export const MISSIONS = [
   'raid',
   'salvage',
   'deliver',
+  'occupy',
 ] as const;
 export type Mission = (typeof MISSIONS)[number];
 
@@ -116,9 +158,16 @@ export interface Fleet {
   phase: 'outbound' | 'returning';
 }
 
+export type ConquestStage = 'scouts' | 'ultimatum' | 'launched';
+
 export interface HostileFleet {
   id: string;
-  kind: 'pirateRaid';
+  kind: 'pirateRaid' | 'conquest';
+  /** Conquest only. */
+  house: string | null;
+  stage: ConquestStage | null;
+  /** Conquest only: what calls it off, from the ultimatum on. */
+  tribute: ResourceAmounts | null;
   region: number;
   target: PlanetId;
   ships: UnitCounts;
@@ -230,13 +279,16 @@ export type ScheduledEvent = EventBase &
     | { kind: 'contractOffer' }
     | { kind: 'contractExpire'; contractId: string }
     | { kind: 'mercenariesLeave'; planetId: PlanetId; groupId: string }
+    | { kind: 'houseCheck'; house: string }
+    | { kind: 'conquestStage'; hostileId: string; stage: 'ultimatum' | 'launched' }
+    | { kind: 'colonyRefit'; colonyId: string }
   );
 
 export type EventKind = ScheduledEvent['kind'];
 export type EventOf<K extends EventKind> = Extract<ScheduledEvent, { kind: K }>;
 
 export interface BattleSide {
-  owner: 'player' | 'pirates' | 'traders';
+  owner: 'player' | 'pirates' | 'traders' | 'house';
   start: UnitCounts;
   lost: UnitCounts;
   research: number;
@@ -297,6 +349,37 @@ export type Report = ReportBase &
     | { kind: 'contractFulfilled'; contract: Contract }
     | { kind: 'contractMissed'; target: Coordinates }
     | { kind: 'mercenariesLeft'; planetId: PlanetId; ships: UnitCounts }
+    | {
+        kind: 'conquestScouts';
+        hostileId: string;
+        house: string;
+        planetId: PlanetId;
+        arriveAt: GameTime;
+      }
+    | {
+        kind: 'conquestUltimatum';
+        hostileId: string;
+        house: string;
+        planetId: PlanetId;
+        tribute: ResourceAmounts;
+      }
+    | {
+        kind: 'conquestLaunched';
+        hostileId: string;
+        house: string;
+        planetId: PlanetId;
+        arriveAt: GameTime;
+        tribute: ResourceAmounts;
+      }
+    | {
+        kind: 'conquestStoodDown';
+        house: string;
+        planetId: PlanetId;
+        reason: 'defended' | 'tribute';
+      }
+    | { kind: 'planetOccupied'; house: string; planetId: PlanetId }
+    | { kind: 'planetRetaken'; planetId: PlanetId }
+    | { kind: 'colonyCaptured'; house: string; planetId: PlanetId; level: number }
   );
 
 export type ReportKind = Report['kind'];
@@ -338,6 +421,7 @@ export interface GameState {
   debris: Record<string, Debris>;
   intel: Record<string, ProbeIntel>;
   traders: TraderState;
+  houses: HouseState;
 }
 
 export function coordKey(c: Coordinates): string {
