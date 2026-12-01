@@ -4,6 +4,7 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-01
 
+- Balance bot (`pnpm bot`): a model player that plays any number of seeds through the same commands as the app and prints day-by-day metrics (planets, production, stock, military, raids, yards, holdings, acts, consignments) as a table, JSON or CSV. No change to the game itself.
 - Story layer, second part: winning a battle at a house holding for the first time recovers a record, filed under Records in the inbox, and each record changes something in play. A note may reach you after your first broken yard, with a consignment that does not expire. More entries along the way.
 - Story layer, first part: the game is told in acts, each opened by a full-screen chapter card the next time you open the game. Instrument entries carry a running number. The inbox has Open items (the questions your instruments keep, each with a lead) and Terms (each word explained the first time it is used). Story entries that wait for a day arrive at least two hours apart; those that answer something you did arrive at once. Statements show the balance as a figure. A few new entries along the way. Save schema 13.
 - Fleet presets: probe the nearest unsurveyed system, all freighters with full cargo, repeat the last mission, deliver the next consignment. A preset fills the form and says what it filled; it never launches.

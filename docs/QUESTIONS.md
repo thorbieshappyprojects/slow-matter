@@ -165,6 +165,7 @@ The story is now one arc in six acts, taught in play from nothing, with a finale
 52. **Length of the arc.** The last steps of the arc lead through the upper house colonies. With the current defence values, the model player finishes around day 32, and a real player in five to six weeks. The four-week target in `GAME_DESIGN.md` section 2 would need lower values for house colonies at levels 7 to 10.
     Proposal: check with the balance bot first, then decide between a longer arc and lower values.
     **Answered 2026-12-01:** build the balance bot first, then decide between a longer arc and lower values.
+    **Bot, first version (2026-12-01), 10 seeds, 30 days:** the economy matches the model player up to day 14 (Standard: first colony day 6, 5 planets and 2.9M a day on day 14). After that the bot loses 2 to 4 colonies to house conquests and beats holdings only up to level 2 or 3; act 5 begins on day 23 (Standard), 18 (Hard), 14 (Brutal). It is not yet good enough to measure the end of the arc. Next: let the bot fund colony defence from the homeworld before exposure builds, and retake occupied colonies; then measure again. Still open.
 53. **An "Open items" list in the inbox.** The founder's instruments keep a short list of unanswered questions, one line each, with a lead and coordinates for the next step. It is the quest log, in the world's voice. It never gives orders.
     Proposal: yes. It is the main tool for long-term motivation.
     **Answered 2026-12-01:** yes.
@@ -208,6 +209,7 @@ From `USABILITY_PLAN.md` section 9. Nothing here is built until answered.
 65. **Consignment size.** In the x20 save the consignments could not be met by any means. A consignment is worth 0.2 days of the whole empire's production, asked for in one resource.
     Proposal: decide after verify item 5 of the plan. If it holds at normal speed, size a consignment against the production of the resource asked and cap it at what the player's cargo ships can carry in the time.
     **Answered 2026-12-01:** as proposed, after the balance bot check.
+    **Bot check (2026-12-01), Standard, normal speed, 10 seeds, median of the largest open consignment:** day 7: 95k asked, 146k held, 6k cargo; day 14: 563k asked, 688k held, 96k cargo; day 21: 608k asked, 902k held, 90k cargo. A consignment is 10 to 16 hours of that resource's production; the stock is there, cargo capacity is 6 to 15 times too small, and 0 to 2 of 43 were fulfilled per run. The problem is not a test-speed effect: the proposal stands (size by the resource's production, cap at what the cargo ships can carry in the time). Ready to implement.
 66. **A planet header scene that changes as the colony grows.** It needs art. Placed buildings are not adopted.
     Proposal: one scene per planet type in three or four stages, chosen by total building levels.
     **Answered 2026-12-01:** as proposed; needs art, later.

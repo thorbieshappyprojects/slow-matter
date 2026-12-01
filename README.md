@@ -15,15 +15,16 @@ pnpm install
 pnpm dev            # web app at http://localhost:5173
 pnpm test           # unit and property tests
 pnpm play           # play the economy in the terminal (save file: slow-matter-save.json)
+pnpm bot -- --runs 10 --difficulty hard   # balance bot: the model player, 30 days, metrics
 pnpm run check      # everything CI runs: typecheck, lint, format, tests, content check, build
 ```
 
-| Package            | Purpose                                                                         |
-| ------------------ | ------------------------------------------------------------------------------- |
-| `packages/core`    | Pure game logic. No I/O, DOM, clock, or `Math.random`.                          |
-| `packages/content` | Game data as JSON, locale files, typed loader.                                  |
-| `packages/app`     | React UI. Capacitor for iOS and Android comes later.                            |
-| `packages/tools`   | Command-line tools: `play`, content check, later the balance bot and simulator. |
+| Package            | Purpose                                                             |
+| ------------------ | ------------------------------------------------------------------- |
+| `packages/core`    | Pure game logic. No I/O, DOM, clock, or `Math.random`.              |
+| `packages/content` | Game data as JSON, locale files, typed loader.                      |
+| `packages/app`     | React UI. Capacitor for iOS and Android comes later.                |
+| `packages/tools`   | Command-line tools: `play`, the balance bot (`bot`), content check. |
 
 ## Licence
 

@@ -18,6 +18,7 @@
     "test:watch": "vitest",
     "content:check": "pnpm --filter @slow-matter/tools content:check",
     "play": "pnpm --filter @slow-matter/tools play",
+    "bot": "pnpm --filter @slow-matter/tools bot",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm content:check && pnpm build"
   },
   "devDependencies": {

@@ -1,0 +1,896 @@
+/**
+ * The balance bot's model player (ARCHITECTURE.md section 16, GAME_DESIGN.md section 2).
+ *
+ * Four sessions a day, a full build queue, sensible priorities, resources shared between planets.
+ * It plays through applyCommand and advance only and reads the same view functions as the app. It
+ * acts only on what it knows: surveyed systems and its own probe reports.
+ */
+import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
+import {
+  advance,
+  applyCommand,
+  battleForecast,
+  buildOptions,
+  colonyLimit,
+  colonySites,
+  exposureView,
+  countsValue,
+  fleetSlots,
+  newGame,
+  planetEconomy,
+  planetList,
+  planetThreat,
+  researchOptions,
+  resourcesAt,
+  systemView,
+  unitOptions,
+  unitValue,
+  valueOf,
+  type Command,
+  type Coordinates,
+  type GameState,
+  type Mission,
+  type Planet,
+  type Report,
+  type ResourceAmounts,
+  type UnitCounts,
+} from '@slow-matter/core';
+
+const HOUR = 3600;
+const DAY = 24 * HOUR;
+/** Session times as offsets into the day, with the game started at 07:00. */
+const SESSIONS = [0, 5 * HOUR, 10.5 * HOUR, 15 * HOUR];
+const INTEL_STALE = 12 * HOUR;
+
+/** Research in the order the model player wants it; after the list, the cheapest next level. */
+const RESEARCH_PLAN: readonly [string, number][] = [
+  ['energySystems', 1],
+  ['shallowDrive', 2],
+  ['sensors', 2],
+  ['deepDrive', 2],
+  ['anchorTheory', 1],
+  ['logistics', 1],
+  ['shallowDrive', 3],
+  ['energySystems', 3],
+  ['hullCapacity', 2],
+  ['anchorTheory', 2],
+  ['deepDrive', 4],
+  ['heatProjection', 2],
+  ['salvageTechniques', 1],
+  ['shallowDrive', 4],
+  ['sensors', 3],
+  ['anchorTheory', 3],
+  ['logistics', 2],
+  ['extraction', 2],
+  ['hullCapacity', 4],
+  ['energySystems', 6],
+  ['cargoEngineering', 2],
+  ['energySystems', 5],
+  ['coolingSystems', 5],
+  ['abyssalDrive', 2],
+  ['anchorTheory', 4],
+  ['heatProjection', 4],
+  ['fortification', 2],
+  ['extraction', 4],
+  ['anchorTheory', 5],
+  ['abyssalDrive', 4],
+  ['hullCapacity', 6],
+  ['heatProjection', 6],
+  ['anchorTheory', 6],
+  ['abyssalDrive', 5],
+];
+
+const WARSHIPS = ['dreadnought', 'battleship', 'cruiser', 'striker', 'interceptor'];
+const DEFENCES = ['railBattery', 'heavyLance', 'lanceTurret', 'flakBattery'];
+const FREIGHT = ['freighter', 'courier'];
+
+export interface DayRow {
+  day: number;
+  planets: number;
+  homeMetalMine: number;
+  metalPerHour: number;
+  crystalPerHour: number;
+  fuelPerHour: number;
+  /** Empire production per day, as value. */
+  productionPerDay: number;
+  stockValue: number;
+  /** Armed ships and defences, as value. */
+  militaryValue: number;
+  raidsSuffered: number;
+  raidsLost: number;
+  /** Stock and units lost to hostile attacks, as value. */
+  lostValue: number;
+  yardsBroken: number;
+  holdingsWon: number;
+  /** Highest house holding level beaten so far. */
+  topHolding: number;
+  /** Colonies occupied by houses, and retaken. */
+  coloniesLost: number;
+  coloniesRetaken: number;
+  act: number;
+  records: number;
+  storyEntries: number;
+  contractsOffered: number;
+  contractsFulfilled: number;
+  contractsMissed: number;
+  /** The largest open consignment, what the empire holds of that resource, and freight capacity. */
+  consignment: { resource: ResourceId; amount: number; held: number; cargo: number } | null;
+}
+
+export interface RunResult {
+  seed: number;
+  difficulty: string;
+  days: DayRow[];
+  firstColonyDay: number | null;
+  /** Day each act began. */
+  actDays: Record<number, number>;
+  /** Commands the game refused, by error code: a high count means the policy is confused. */
+  rejected: Record<string, number>;
+  commands: number;
+}
+
+interface Tally {
+  raidsSuffered: number;
+  raidsLost: number;
+  lostValue: number;
+  yardsBroken: number;
+  holdingsWon: number;
+  topHolding: number;
+  coloniesLost: number;
+  coloniesRetaken: number;
+  contractsOffered: number;
+  contractsFulfilled: number;
+  contractsMissed: number;
+  firstColonyAt: number | null;
+}
+
+export class Bot {
+  state: GameState;
+  rejected: Record<string, number> = {};
+  commands = 0;
+  private seen = new Set<string>();
+  tally: Tally = {
+    raidsSuffered: 0,
+    raidsLost: 0,
+    lostValue: 0,
+    yardsBroken: 0,
+    holdingsWon: 0,
+    topHolding: 0,
+    coloniesLost: 0,
+    coloniesRetaken: 0,
+    contractsOffered: 0,
+    contractsFulfilled: 0,
+    contractsMissed: 0,
+    firstColonyAt: null,
+  };
+
+  constructor(
+    seed: number,
+    difficulty: string,
+    readonly content: Content,
+  ) {
+    this.state = newGame(seed, content, { difficulty });
+  }
+
+  private apply(command: Command): boolean {
+    const r = applyCommand(this.state, command, this.content);
+    if (r.ok) {
+      this.state = r.state;
+      this.commands++;
+      return true;
+    }
+    this.rejected[r.error] = (this.rejected[r.error] ?? 0) + 1;
+    return false;
+  }
+
+  private get day(): number {
+    return this.state.time / DAY;
+  }
+
+  private planets(): Planet[] {
+    return planetList(this.state).filter((p) => !p.occupation);
+  }
+
+  private home(): Planet {
+    const home = Object.values(this.state.planets).find((p) => p.homeworld);
+    if (!home) throw new Error('no homeworld');
+    return home;
+  }
+
+  private stock(p: Planet): ResourceAmounts {
+    return resourcesAt(p, this.state.time);
+  }
+
+  /** Ships of a type anywhere: stationed, on order, or in flight. */
+  private owned(unit: string): number {
+    let n = 0;
+    for (const p of Object.values(this.state.planets)) {
+      n += p.ships[unit] ?? 0;
+      for (const o of p.shipyard) if (o.unit === unit) n += o.total - o.built;
+    }
+    for (const f of Object.values(this.state.fleets)) n += f.ships[unit] ?? 0;
+    return n;
+  }
+
+  // ---- one session ------------------------------------------------------------------------
+
+  session(): void {
+    this.scanInbox();
+    for (let act = 1; act <= this.state.story.act; act++)
+      if (!this.state.story.cardsShown.includes(act)) this.apply({ type: 'seenChapter', act });
+    this.answerHostiles();
+    const short: { planet: Planet; need: ResourceAmounts }[] = [];
+    for (const p of this.planets()) {
+      this.rebalance(p);
+      const need = this.buildings(p);
+      if (need) short.push({ planet: p, need });
+    }
+    this.research();
+    this.units();
+    this.fleets(short);
+  }
+
+  // ---- buildings ----------------------------------------------------------------------------
+
+  /**
+   * Fills the planet's queue with the best wanted item the stock covers now. An item that must
+   * wait is queued only into an empty queue: a waiting head holds back everything behind it.
+   * Returns what the top wanted item lacks, for the homeworld to send.
+   */
+  private buildings(p0: Planet): ResourceAmounts | null {
+    let lacking: ResourceAmounts | null = null;
+    for (let guard = 0; guard < 8; guard++) {
+      const p = this.state.planets[p0.id];
+      if (!p) return lacking;
+      const econ = planetEconomy(this.state, p, this.content);
+      if (p.queue.length >= econ.queueSlots) return lacking;
+      // An item the storage cannot hold waits forever and holds back the queue: drop it.
+      const stuck = p.queue.find(
+        (q) => !q.paid && RESOURCES.some((r) => q.cost[r] > econ.capacity[r]),
+      );
+      if (stuck) {
+        if (!this.apply({ type: 'cancelBuilding', planetId: p.id, itemId: stuck.id }))
+          return lacking;
+        continue;
+      }
+      if (p.queue.some((q) => !q.paid)) return lacking;
+      const wanted = this.wantBuildings(p);
+      const options = new Map(
+        buildOptions(this.state, p, this.content).map((o) => [o.building, o]),
+      );
+      const top = wanted[0] ? options.get(wanted[0]) : undefined;
+      if (!top) return lacking;
+      if (!top.affordable) {
+        const have = this.stock(p);
+        lacking = amountsMap((r) => Math.max(0, top.cost[r] - have[r]));
+      }
+      const pick =
+        wanted.map((id) => options.get(id)).find((o) => o?.affordable && !o.behindUnpaid) ??
+        (p.queue.length === 0 ? top : undefined);
+      if (!pick) return lacking;
+      if (!this.apply({ type: 'queueBuilding', planetId: p.id, building: pick.building }))
+        return lacking;
+    }
+    return lacking;
+  }
+
+  /** Buildings the planet wants next, most wanted first. */
+  private wantBuildings(p: Planet): string[] {
+    const c = this.content;
+    const econ = planetEconomy(this.state, p, c);
+    const options = new Map(buildOptions(this.state, p, c).map((o) => [o.building, o]));
+    const level = (id: string) => (options.get(id)?.nextLevel ?? 1) - 1;
+    const can = (id: string) => options.get(id)?.blocker === null;
+
+    // Energy, counting what is already queued.
+    let net = econ.energySupply - econ.energyDemand;
+    for (const q of p.queue) {
+      const o = options.get(q.building);
+      if (o) net += o.energySupplied - o.energyDrawn;
+    }
+    const fieldsLeft = econ.fieldsTotal - econ.fieldsUsed - p.queue.length;
+    if (fieldsLeft <= 1) return can('terraformer') ? ['terraformer'] : [];
+
+    const metal = level('metalMine');
+    const mines = ['metalMine'];
+    if (level('crystalMine') < metal - 2) mines.unshift('crystalMine');
+    else mines.push('crystalMine');
+    if (level('fuelRefinery') < metal - (metal < 12 ? 3 : 6)) mines.unshift('fuelRefinery');
+    else mines.push('fuelRefinery');
+    const out: string[] = [];
+    const drawn = options.get(mines[0] ?? 'metalMine')?.energyDrawn ?? 0;
+    if (net < drawn && can('solarArray')) out.push('solarArray');
+
+    // Storage: room for ten hours of production, for what is wanted, and never nearly full.
+    const have = this.stock(p);
+    const depot: Record<ResourceId, string> = {
+      metal: 'metalDepot',
+      crystal: 'crystalDepot',
+      fuel: 'fuelTank',
+    };
+    const wanted: string[] = [];
+    if (p.homeworld) {
+      const day = this.day;
+      if (level('assemblyWorks') < Math.max(2, Math.floor(metal / 2.5)))
+        wanted.push('assemblyWorks');
+      if (level('shipyard') < Math.min(12, Math.max(2, Math.floor(metal / 2))))
+        wanted.push('shipyard');
+      if (level('researchLab') < Math.floor(metal / 2)) wanted.push('researchLab');
+      if (metal >= 12 && level('anchorStation') < Math.min(5, Math.floor((metal - 8) / 3)))
+        wanted.push('anchorStation');
+      if (day > 7 && level('sensorArray') < 2) wanted.push('sensorArray');
+      if (day > 5 && level('salvageYard') < 2) wanted.push('salvageYard');
+    } else {
+      if (level('assemblyWorks') < Math.max(2, Math.min(4, Math.floor(metal / 3))))
+        wanted.push('assemblyWorks');
+      if (level('shipyard') < 2) wanted.push('shipyard');
+    }
+    // Mines first while they are cheap; infrastructure first once a level is worth waiting for.
+    const list =
+      metal < 8 ? [...mines, ...wanted] : [mines[0] ?? 'metalMine', ...wanted, ...mines.slice(1)];
+    for (const r of RESOURCES) {
+      const cap = econ.capacity[r];
+      const research = p.homeworld
+        ? researchOptions(this.state, p, c)
+            .filter((o) => o.blocker === null)
+            .map((o) => o.cost[r])
+        : [];
+      const cost = Math.max(
+        ...[...out, ...list].map((id) => options.get(id)?.cost[r] ?? 0),
+        ...research.slice(0, 4),
+      );
+      const tooSmall =
+        cost > (cap * 9) / 10 || cap < econ.ratePerHour[r] * 10 || have[r] > (cap * 8) / 10;
+      if (tooSmall && !p.queue.some((q) => q.building === depot[r])) out.push(depot[r]);
+    }
+    out.push(...list);
+    return out.filter((id, i) => can(id) && out.indexOf(id) === i);
+  }
+
+  // ---- research -----------------------------------------------------------------------------
+
+  private research(): void {
+    const home = this.home();
+    const capacity = planetEconomy(this.state, home, this.content).capacity;
+    const stuck = this.state.research.queue.find(
+      (q) => !q.paid && RESOURCES.some((r) => q.cost[r] > capacity[r]),
+    );
+    if (stuck) this.apply({ type: 'cancelResearch', itemId: stuck.id });
+    for (let guard = 0; guard < 3; guard++) {
+      const options = researchOptions(this.state, home, this.content);
+      const byId = new Map(options.map((o) => [o.research, o]));
+      let pick: string | undefined;
+      for (const [id, target] of RESEARCH_PLAN) {
+        const o = byId.get(id);
+        if (o && o.nextLevel <= target && o.blocker === null) {
+          pick = id;
+          break;
+        }
+      }
+      if (!pick) {
+        const cheapest = options
+          .filter((o) => o.blocker === null)
+          .sort((a, b) => valueOf(a.cost, this.content) - valueOf(b.cost, this.content))[0];
+        pick = cheapest?.research;
+      }
+      const o = pick ? byId.get(pick) : undefined;
+      if (!pick || !o) return;
+      if (!o.affordable && this.state.research.queue.length > 0) return;
+      if (!this.apply({ type: 'queueResearch', planetId: home.id, research: pick })) return;
+    }
+  }
+
+  // ---- shipyard -----------------------------------------------------------------------------
+
+  /** Orders what the stock covers, or with `wait` the whole count, paid when the stock allows. */
+  private order(
+    p: Planet,
+    unit: string,
+    count: number,
+    kind: 'ship' | 'defence',
+    wait = false,
+  ): boolean {
+    const o = unitOptions(this.state, p, this.content, kind).find((u) => u.unit === unit);
+    if (!o || o.blocker !== null || o.behindUnpaid) return false;
+    const n = Math.min(count, wait ? count : o.max, o.allowed ?? count);
+    if (n <= 0) return false;
+    return this.apply({ type: 'orderUnits', planetId: p.id, unit, count: n });
+  }
+
+  private units(): void {
+    const c = this.content;
+    const home = this.home();
+    const limit = colonyLimit(this.state, c);
+    if (this.owned('probe') < 3) this.order(home, 'probe', 3 - this.owned('probe'), 'ship');
+    // A Colony Ship is ordered as soon as one is allowed, paid when the stock covers it; no
+    // warships from surplus meanwhile.
+    if (limit.colonies + limit.underway < limit.allowed && this.owned('colonyShip') === 0)
+      this.order(home, 'colonyShip', 1, 'ship', true);
+    const saving = home.shipyard.some((o) => !o.paid);
+    const freighters = this.owned('freighter');
+    const wantFreighters = 1 + 2 * this.planets().length;
+    if (freighters < wantFreighters) {
+      if (
+        !this.order(home, 'freighter', wantFreighters - freighters, 'ship') &&
+        this.owned('courier') < 2
+      )
+        this.order(home, 'courier', 1, 'ship');
+    }
+    if (this.day > 5 && this.owned('salvager') === 0) this.order(home, 'salvager', 1, 'ship');
+    if (this.knownHoldings().length > 0 && this.owned('garrisonShip') === 0)
+      this.order(home, 'garrisonShip', 1, 'ship');
+
+    // Defences up to the deterrence line, with a margin; stock above the raid line goes into
+    // warships at home and more defence on colonies. Stock kept low is stock no one raids.
+    for (const p of this.planets()) {
+      const threat = planetThreat(this.state, p, c);
+      // The higher of the breakers' line and the houses' threshold, with a margin.
+      const house = exposureView(this.state, p, c)?.threshold ?? 0;
+      const line = Math.max(threat.deterrenceLine, house);
+      const gap = Math.floor((line * 11) / 10) - threat.defenceValue;
+      const excess = threat.unprotectedValue - Math.floor((threat.stockLine * 7) / 10);
+      if (gap > 0) {
+        for (const d of DEFENCES)
+          if (this.order(p, d, Math.ceil(gap / unitValue(c, d)), 'defence')) break;
+      } else if (excess > 0 && !p.homeworld) {
+        const room = Math.floor((line * 3) / 2) - threat.defenceValue;
+        const spend = Math.min(Math.floor(excess / 2), room);
+        for (const d of DEFENCES)
+          if (spend > 0 && this.order(p, d, Math.floor(spend / unitValue(c, d)), 'defence')) break;
+      }
+    }
+    const threat = planetThreat(this.state, home, c);
+    const excess = threat.unprotectedValue - Math.floor((threat.stockLine * 7) / 10);
+    const target = (this.productionPerDay() * (this.day < 14 ? 40 : 70)) / 100;
+    const budget = Math.max(
+      excess,
+      this.fleetValue() < target ? (valueOf(this.stock(home), c) * 6) / 10 : 0,
+    );
+    if (budget > 0 && !saving)
+      for (const s of WARSHIPS) {
+        const n = Math.floor(budget / unitValue(c, s));
+        if (n > 0 && this.order(home, s, n, 'ship')) break;
+      }
+  }
+
+  // ---- trade --------------------------------------------------------------------------------
+
+  /** Sells a resource piling up beyond its share of the stock's value for the scarcest one. */
+  private rebalance(p: Planet): void {
+    const c = this.content;
+    const share: Record<ResourceId, number> = { metal: 50, crystal: 30, fuel: 20 };
+    const have = this.stock(p);
+    const value = amountsMap((r) =>
+      valueOf(
+        amountsMap((x) => (x === r ? have[r] : 0)),
+        c,
+      ),
+    );
+    const total = value.metal + value.crystal + value.fuel;
+    if (total < 50_000) return;
+    const ratio = (r: ResourceId) => value[r] / total / share[r];
+    const [low, , high] = [...RESOURCES].sort((a, b) => ratio(a) - ratio(b));
+    if (!low || !high || ratio(high) < 1.3) return;
+    const surplus = value[high] - (total * share[high]) / 100;
+    const amount = Math.floor((have[high] * surplus) / value[high]);
+    if (amount > 0) this.apply({ type: 'exchange', planetId: p.id, sell: high, buy: low, amount });
+  }
+
+  // ---- fleets -------------------------------------------------------------------------------
+
+  private freeSlots(): number {
+    return fleetSlots(this.state, this.content) - Object.keys(this.state.fleets).length;
+  }
+
+  private send(
+    origin: Planet,
+    mission: Mission,
+    target: Coordinates,
+    ships: UnitCounts,
+    cargo: ResourceAmounts = { metal: 0, crystal: 0, fuel: 0 },
+  ): boolean {
+    if (this.freeSlots() <= 0) return false;
+    const clean = Object.fromEntries(Object.entries(ships).filter(([, n]) => n > 0));
+    if (Object.keys(clean).length === 0) return false;
+    return this.apply({
+      type: 'sendFleet',
+      origin: origin.id,
+      mission,
+      target,
+      ships: clean,
+      cargo,
+      throttle: 100,
+    });
+  }
+
+  private targeted(c: Coordinates): boolean {
+    return Object.values(this.state.fleets).some(
+      (f) => f.target.system === c.system && f.target.slot === c.slot,
+    );
+  }
+
+  private cargoOf(ships: UnitCounts): number {
+    let n = 0;
+    for (const [id, count] of Object.entries(ships))
+      n += (this.content.shipsById[id]?.cargo ?? 0) * count;
+    return n;
+  }
+
+  private freightAt(p: Planet): UnitCounts {
+    return Object.fromEntries(FREIGHT.map((id) => [id, p.ships[id] ?? 0]));
+  }
+
+  private armedAt(p: Planet): UnitCounts {
+    return Object.fromEntries(
+      Object.entries(p.ships).filter(
+        ([id, n]) => n > 0 && this.content.shipsById[id]?.armed && id !== 'garrisonShip',
+      ),
+    );
+  }
+
+  /** Breaker yards and house holdings in surveyed systems. */
+  private knownTargets(): { target: Coordinates; holding: boolean }[] {
+    const out: { target: Coordinates; holding: boolean }[] = [];
+    for (const system of this.state.discovered) {
+      for (const slot of systemView(this.state, system, this.content).slots) {
+        const target = { system, slot: slot.slot };
+        if (slot.base && !slot.base.destroyed) out.push({ target, holding: false });
+        if (slot.houseColony) out.push({ target, holding: true });
+      }
+    }
+    for (const p of Object.values(this.state.planets))
+      if (p.occupation) out.push({ target: { system: p.system, slot: p.slot }, holding: true });
+    const home = this.home();
+    return out.sort(
+      (a, b) => Math.abs(a.target.system - home.system) - Math.abs(b.target.system - home.system),
+    );
+  }
+
+  private knownHoldings() {
+    return this.knownTargets().filter((t) => t.holding);
+  }
+
+  private fleets(short: { planet: Planet; need: ResourceAmounts }[]): void {
+    const c = this.content;
+    const home = () => this.home();
+    this.defendColonies();
+
+    // Colonise the best surveyed site.
+    if ((home().ships.colonyShip ?? 0) > 0) {
+      const site = colonySites(this.state, home(), c)
+        .filter((s) => s.yards.length === 0 && s.seconds < DAY && !this.targeted(s.target))
+        .sort((a, b) => b.fields - a.fields || a.seconds - b.seconds)[0];
+      if (site) this.send(home(), 'colonise', site.target, { colonyShip: 1 });
+    }
+
+    // Consignments, oldest first, from the homeworld's stock.
+    for (const contract of [...this.state.traders.contracts]) {
+      if (this.targeted(contract.target)) continue;
+      const have = this.stock(home())[contract.resource];
+      const freight = this.freightAt(home());
+      if (have < contract.amount || this.cargoOf(freight) < contract.amount) continue;
+      const cargo = { metal: 0, crystal: 0, fuel: 0 };
+      cargo[contract.resource] = contract.amount;
+      this.send(home(), 'deliver', contract.target, freight, cargo);
+    }
+
+    // Shared resources: what a colony's next build lacks, from the homeworld.
+    for (const { planet, need } of short) {
+      if (planet.homeworld || this.targeted({ system: planet.system, slot: planet.slot })) continue;
+      const freight = this.freightAt(home());
+      const space = this.cargoOf(freight);
+      if (space === 0) break;
+      const have = this.stock(home());
+      const cargo = amountsMap((r) => Math.min(need[r], Math.floor(have[r] / 3)));
+      const total = RESOURCES.reduce((a, r) => a + cargo[r], 0);
+      if (total < 2000) continue;
+      const scale = Math.min(1, space / total);
+      this.send(
+        home(),
+        'transport',
+        { system: planet.system, slot: planet.slot },
+        freight,
+        amountsMap((r) => Math.floor(cargo[r] * scale)),
+      );
+    }
+
+    // A trade route from each colony home, once it makes more than it spends.
+    for (const p of this.planets()) {
+      if (p.homeworld || this.day - p.foundedAt / DAY < 2) continue;
+      if (Object.values(this.state.fleets).some((f) => f.route && f.origin === p.id)) continue;
+      const freight = this.freightAt(home());
+      const n = Math.min(2, freight.freighter ?? 0);
+      if (n === 0 || this.freeSlots() <= 1) break;
+      // Ships fly from the route's origin: send the freighters out first, the route starts once they are there.
+      const local = p.ships.freighter ?? 0;
+      if (local === 0) {
+        if (!this.targeted({ system: p.system, slot: p.slot }))
+          this.send(home(), 'station', { system: p.system, slot: p.slot }, { freighter: n });
+        continue;
+      }
+      const cap = planetEconomy(this.state, p, c).capacity;
+      this.apply({
+        type: 'startRoute',
+        origin: p.id,
+        destination: home().id,
+        ships: { freighter: local },
+        reserve: amountsMap((r) => Math.floor(cap[r] / 5)),
+        carry: [...RESOURCES],
+        throttle: 100,
+      });
+    }
+
+    // Survey nearby systems: colony sites, yards, and holdings.
+    const probes = () => home().ships.probe ?? 0;
+    if (probes() > 0) {
+      const regionSize = c.planets.systemsPerRegion;
+      for (let d = 1; d <= regionSize * 2; d++) {
+        const sys = [home().system + d, home().system - d].find(
+          (s) =>
+            s >= 1 &&
+            s <= c.planets.systems &&
+            !this.state.discovered.includes(s) &&
+            !this.targeted({ system: s, slot: 1 }),
+        );
+        if (sys !== undefined) {
+          this.send(home(), 'probe', { system: sys, slot: 1 }, { probe: 1 });
+          break;
+        }
+      }
+    }
+
+    // Probe, then raid or occupy what the fleet would beat cheaply. One strike per session.
+    let struck = false;
+    for (const { target, holding } of this.knownTargets()) {
+      if (this.targeted(target)) continue;
+      const intel = this.state.intel[`${String(target.system)}:${String(target.slot)}`];
+      if (!intel || intel.time < this.state.time - INTEL_STALE) {
+        if (probes() > 0) this.send(home(), 'probe', target, { probe: Math.min(2, probes()) });
+        continue;
+      }
+      if (struck) continue;
+      const armed = this.armedAt(home());
+      const value = countsValue(armed, c);
+      if (value === 0) break;
+      const forecast = battleForecast(this.state, armed, target, c);
+      if (forecast?.outcome !== 'attacker') continue;
+      if (countsValue(forecast.attackerLost, c) > (value * 3) / 10) continue;
+      const limit = colonyLimit(this.state, c);
+      const garrison = home().ships.garrisonShip ?? 0;
+      const ships = { ...armed, ...this.freightAt(home()) };
+      const ours = Object.values(this.state.planets).some(
+        (p) => p.occupation && p.system === target.system && p.slot === target.slot,
+      );
+      if (ours) {
+        if (garrison > 0)
+          struck = this.send(home(), 'occupy', target, { ...armed, garrisonShip: 1 });
+      } else if (holding && garrison > 0 && limit.colonies + limit.underway < limit.allowed) {
+        struck = this.send(home(), 'occupy', target, { ...ships, garrisonShip: 1 });
+      } else {
+        struck = this.send(home(), 'raid', target, ships);
+      }
+    }
+
+    // Salvage the nearest debris.
+    if ((home().ships.salvager ?? 0) > 0) {
+      const key = Object.keys(this.state.debris).find((k) => {
+        const [system, slot] = k.split(':').map(Number);
+        if (system === undefined || slot === undefined) return false;
+        const own = Object.values(this.state.planets).some(
+          (p) => p.system === system && p.slot === slot,
+        );
+        return !own && !this.targeted({ system, slot });
+      });
+      if (key) {
+        const [system = 0, slot = 0] = key.split(':').map(Number);
+        this.send(home(), 'salvage', { system, slot }, { salvager: home().ships.salvager ?? 0 });
+      }
+    }
+  }
+
+  /**
+   * A house fleet on its way to a colony: the strike fleet moves there if it gets there in time
+   * and outweighs the attackers. Ships left at a colony with nothing coming go home.
+   */
+  private defendColonies(): void {
+    const c = this.content;
+    const threatened = new Set<string>();
+    for (const h of Object.values(this.state.hostiles)) {
+      const p = this.state.planets[h.target];
+      if (!p || p.homeworld || p.occupation) continue;
+      threatened.add(p.id);
+      if (h.kind !== 'conquest' || h.stage !== 'launched') continue;
+      const armed = this.armedAt(this.home());
+      const ours =
+        countsValue(armed, c) + countsValue(p.ships, c, true) + countsValue(p.defences, c, true);
+      if (ours < countsValue(h.ships, c, true)) continue;
+      const target = { system: p.system, slot: p.slot };
+      if (!this.targeted(target)) this.send(this.home(), 'station', target, armed);
+    }
+    for (const p of this.planets()) {
+      if (p.homeworld || threatened.has(p.id)) continue;
+      const armed = this.armedAt(p);
+      if (countsValue(armed, c) > 0)
+        this.send(p, 'station', { system: this.home().system, slot: this.home().slot }, armed);
+    }
+  }
+
+  // ---- hostiles -----------------------------------------------------------------------------
+
+  /** Pays a house's tribute when the target can; breakers are met by the defences. */
+  private answerHostiles(): void {
+    for (const h of Object.values(this.state.hostiles)) {
+      if (h.kind === 'conquest' && h.tribute) this.apply({ type: 'payTribute', hostileId: h.id });
+    }
+  }
+
+  // ---- metrics ------------------------------------------------------------------------------
+
+  private scanInbox(): void {
+    const c = this.content;
+    for (const r of this.state.inbox) {
+      if (this.seen.has(r.id)) continue;
+      this.seen.add(r.id);
+      this.count(r, c);
+    }
+  }
+
+  private count(r: Report, c: Content): void {
+    switch (r.kind) {
+      case 'battle':
+        if (r.defender.owner === 'player' && r.attacker.owner !== 'player') {
+          this.tally.raidsSuffered++;
+          if (r.outcome === 'attacker') this.tally.raidsLost++;
+          this.tally.lostValue += countsValue(r.defender.lost, c) + valueOf(r.loot, c);
+        } else if (r.attacker.owner === 'player' && r.outcome === 'attacker') {
+          if (r.baseDestroyed) this.tally.yardsBroken++;
+          if (r.defender.owner === 'house') {
+            this.tally.holdingsWon++;
+            const at = Object.values(this.state.houses.colonies).find(
+              (h) => h.system === r.location.system && h.slot === r.location.slot,
+            );
+            const intel =
+              this.state.intel[`${String(r.location.system)}:${String(r.location.slot)}`];
+            this.tally.topHolding = Math.max(this.tally.topHolding, at?.level ?? intel?.level ?? 0);
+          }
+        }
+        break;
+      case 'planetOccupied':
+        this.tally.coloniesLost++;
+        break;
+      case 'planetRetaken':
+        this.tally.coloniesRetaken++;
+        break;
+      case 'contractOffered':
+        this.tally.contractsOffered++;
+        break;
+      case 'contractFulfilled':
+        this.tally.contractsFulfilled++;
+        break;
+      case 'contractMissed':
+        this.tally.contractsMissed++;
+        break;
+      case 'colonyFounded':
+        this.tally.firstColonyAt ??= r.time;
+        break;
+      default:
+    }
+  }
+
+  productionPerDay(): number {
+    let total = 0;
+    for (const p of this.planets()) {
+      const rate = planetEconomy(this.state, p, this.content).ratePerHour;
+      total +=
+        valueOf(
+          amountsMap((r) => Math.max(0, rate[r])),
+          this.content,
+        ) * 24;
+    }
+    return total;
+  }
+
+  /** Armed ships only, wherever they are. */
+  fleetValue(): number {
+    let total = 0;
+    for (const p of this.planets()) total += countsValue(p.ships, this.content, true);
+    for (const f of Object.values(this.state.fleets))
+      total += countsValue(f.ships, this.content, true);
+    return total;
+  }
+
+  militaryValue(): number {
+    let total = 0;
+    for (const p of this.planets())
+      total +=
+        countsValue(p.ships, this.content, true) + countsValue(p.defences, this.content, true);
+    for (const f of Object.values(this.state.fleets))
+      total += countsValue(f.ships, this.content, true);
+    return total;
+  }
+
+  row(day: number): DayRow {
+    const c = this.content;
+    const planets = this.planets();
+    const rate = { metal: 0, crystal: 0, fuel: 0 };
+    let stockValue = 0;
+    const held = { metal: 0, crystal: 0, fuel: 0 };
+    for (const p of planets) {
+      const econ = planetEconomy(this.state, p, c);
+      const s = this.stock(p);
+      for (const r of RESOURCES) {
+        rate[r] += econ.ratePerHour[r];
+        held[r] += s[r];
+      }
+      stockValue += valueOf(s, c);
+    }
+    let cargo = 0;
+    for (const id of FREIGHT) cargo += this.owned(id) * (c.shipsById[id]?.cargo ?? 0);
+    const open = this.state.traders.contracts
+      .filter((k) => !k.special)
+      .sort((a, b) => b.amount - a.amount)[0];
+    return {
+      day,
+      planets: planets.length,
+      homeMetalMine: this.home().buildings.metalMine ?? 0,
+      metalPerHour: rate.metal,
+      crystalPerHour: rate.crystal,
+      fuelPerHour: rate.fuel,
+      productionPerDay: this.productionPerDay(),
+      stockValue,
+      militaryValue: this.militaryValue(),
+      raidsSuffered: this.tally.raidsSuffered,
+      raidsLost: this.tally.raidsLost,
+      lostValue: this.tally.lostValue,
+      yardsBroken: this.tally.yardsBroken,
+      holdingsWon: this.tally.holdingsWon,
+      topHolding: this.tally.topHolding,
+      coloniesLost: this.tally.coloniesLost,
+      coloniesRetaken: this.tally.coloniesRetaken,
+      act: this.state.story.act,
+      records: this.state.story.records.length,
+      storyEntries: this.state.story.sent.length,
+      contractsOffered: this.tally.contractsOffered,
+      contractsFulfilled: this.tally.contractsFulfilled,
+      contractsMissed: this.tally.contractsMissed,
+      consignment: open
+        ? { resource: open.resource, amount: open.amount, held: held[open.resource], cargo }
+        : null,
+    };
+  }
+}
+
+function amountsMap(f: (r: ResourceId) => number): ResourceAmounts {
+  return { metal: f('metal'), crystal: f('crystal'), fuel: f('fuel') };
+}
+
+/** Plays `days` days and returns one row per day, taken at the start of each day. */
+export function runBot(
+  content: Content,
+  options: { seed: number; difficulty: string; days: number },
+): RunResult {
+  const bot = new Bot(options.seed, options.difficulty, content);
+  const rows: DayRow[] = [];
+  const actDays: Record<number, number> = { 1: 0 };
+  for (let day = 0; day < options.days; day++) {
+    for (const offset of SESSIONS) {
+      const t = day * DAY + offset;
+      bot.state = advance(bot.state, t, content);
+      bot.session();
+      const act = bot.state.story.act;
+      if (actDays[act] === undefined) actDays[act] = Math.round((t / DAY) * 10) / 10;
+    }
+    bot.state = advance(bot.state, (day + 1) * DAY, content);
+    rows.push(bot.row(day + 1));
+  }
+  const first = bot.tally.firstColonyAt;
+  return {
+    seed: options.seed,
+    difficulty: options.difficulty,
+    days: rows,
+    firstColonyDay: first === null ? null : Math.round((first / DAY) * 10) / 10,
+    actDays,
+    rejected: bot.rejected,
+    commands: bot.commands,
+  };
+}

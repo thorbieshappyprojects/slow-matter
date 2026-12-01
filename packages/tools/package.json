@@ -7,7 +7,8 @@
     "typecheck": "tsc -p .",
     "content:check": "tsx src/content-check.ts",
     "play": "tsx src/play.ts",
-    "assets": "sh scripts/build-app-assets.sh"
+    "assets": "sh scripts/build-app-assets.sh",
+    "bot": "tsx src/bot.ts"
   },
   "dependencies": {
     "@slow-matter/content": "workspace:*",
