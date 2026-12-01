@@ -1,6 +1,7 @@
 import { RESOURCES } from '@slow-matter/content';
 import { useState } from 'react';
 import {
+  battleForecast,
   fleetBlocker,
   planetList,
   planFleet,
@@ -42,6 +43,28 @@ function SiteLine({ state, s }: { state: GameState; s: SlotView }) {
   );
 }
 
+/** After a probe: the target's defence against the armed ships the active planet could send. */
+function Matchup({ system, slot }: { system: number; slot: number }) {
+  const { state, planet } = useGame();
+  const armed = Object.fromEntries(
+    Object.entries(planet.ships).filter(([id, n]) => n > 0 && content.shipsById[id]?.armed),
+  );
+  if (Object.keys(armed).length === 0)
+    return (
+      <span className="hint">{t('galaxy.noArmed', { planet: planetName(state, planet.id) })}</span>
+    );
+  const forecast = battleForecast(state, armed, { system, slot }, content);
+  if (!forecast) return null;
+  return (
+    <span className="hint">
+      {t('galaxy.matchup', {
+        planet: planetName(state, planet.id),
+        outcome: t(`outcome.${forecast.outcome}`),
+      })}
+    </span>
+  );
+}
+
 /** Debris, probe reports, and waiting consignments at a slot. */
 export function SlotHints({ system, s }: { system: number; s: SlotView }) {
   const { state } = useGame();
@@ -52,6 +75,7 @@ export function SlotHints({ system, s }: { system: number; s: SlotView }) {
       {s.debris && (
         <span className="hint">{t('galaxy.debris', { debris: formatAmounts(s.debris) })}</span>
       )}
+      {s.intel && (s.base || s.houseColony) && <Matchup system={system} slot={s.slot} />}
       {s.intel && (
         <span className="hint">
           {t('galaxy.intel', { time: formatClock(s.intel.time) })}

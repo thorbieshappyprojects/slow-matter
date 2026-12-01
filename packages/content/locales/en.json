@@ -1038,5 +1038,21 @@
   "attention.openQueue": "Open the queue",
   "attention.openResearch": "Open research",
   "attention.openFleet": "Open fleet",
-  "attention.openLetters": "Read them"
+  "attention.openLetters": "Read them",
+  "seam.label": "The forty systems of the Seam",
+  "seam.home": "charter world",
+  "seam.colony": "colony",
+  "seam.yard": "breaker yard",
+  "seam.yardTier": "breaker yard and tier",
+  "seam.house": "house holding",
+  "seam.fleet": "fleet in flight",
+  "seam.unknown": "dim: unsurveyed",
+  "seam.filter.all": "All",
+  "seam.filter.colonies": "My worlds",
+  "seam.filter.unsurveyed": "Unsurveyed",
+  "seam.filter.yards": "Yards",
+  "seam.filter.sites": "Colony sites",
+  "seam.probeTime": "A probe from {planet} takes {time}.",
+  "galaxy.noArmed": "No armed ships at {planet} to send.",
+  "galaxy.matchup": "Against the armed ships at {planet}: {outcome}, by the report."
 }

@@ -1,12 +1,118 @@
 import { useEffect, useRef, useState } from 'react';
-import { systemView } from '@slow-matter/core';
+import { planFleet, systemView, type GameState } from '@slow-matter/core';
 import { SlotActions, SlotHints } from '../components/SlotInfo';
 import { slotLabel } from '../components/slotLabel';
 import { Icon } from '../components/Icon';
 import { PlanetGlobe } from '../components/UnitImage';
 import { useGame } from '../game/hooks';
 import { content, t } from '../i18n';
+import { formatDuration } from '../format';
+import { planetName } from '../components/reportText';
 import { hashFor } from './screens';
+
+type Filter = 'all' | 'colonies' | 'unsurveyed' | 'yards' | 'sites';
+const FILTERS: readonly Filter[] = ['all', 'colonies', 'unsurveyed', 'yards', 'sites'];
+
+/** What the strip marks for one system, as the player knows it. */
+function marksOf(state: GameState, system: number, homeSystem: number) {
+  const view = systemView(state, system, content);
+  const own = view.slots.filter((s) => s.planetId !== null && !s.occupiedBy).length;
+  const yards = view.slots.flatMap((s) => (s.base && !s.base.destroyed ? [s.base.tier] : []));
+  const house = view.discovered && view.slots.some((s) => s.houseColony !== null);
+  const fleets = Object.values(state.fleets).some(
+    (f) =>
+      f.phase !== 'docked' &&
+      (f.target.system === system || state.planets[f.origin]?.system === system),
+  );
+  const sites =
+    view.discovered &&
+    view.slots.some((s) => s.content.kind === 'planet' && !s.planetId && !s.houseColony && !s.base);
+  return {
+    view,
+    home: system === homeSystem,
+    colonies: own - (system === homeSystem ? 1 : 0),
+    yards,
+    house,
+    fleets,
+    sites,
+    surveyed: view.discovered,
+  };
+}
+
+function matches(m: ReturnType<typeof marksOf>, filter: Filter): boolean {
+  switch (filter) {
+    case 'all':
+      return true;
+    case 'colonies':
+      return m.home || m.colonies > 0;
+    case 'unsurveyed':
+      return !m.surveyed;
+    case 'yards':
+      return m.yards.length > 0;
+    case 'sites':
+      return m.sites;
+  }
+}
+
+/**
+ * The Seam as one strip (USABILITY_PLAN.md 2.3): forty systems in five regions, with marks for
+ * your worlds, yards and their tiers, holdings, unsurveyed systems, and fleets in flight. On a
+ * phone it scrolls sideways and snaps per region.
+ */
+function SeamStrip({ selected, onPick }: { selected: number; onPick: (n: number) => void }) {
+  const { state, homeworld } = useGame();
+  const { planets } = content;
+  const regions = planets.systems / planets.systemsPerRegion;
+  return (
+    <div className="seam">
+      <div className="seam-strip" role="group" aria-label={t('seam.label')}>
+        {Array.from({ length: regions }, (_, r) => (
+          <div key={r} className="seam-region">
+            <span className="seam-region-name">{t(`region.${String(r + 1)}.name`)}</span>
+            <div className="seam-systems">
+              {Array.from({ length: planets.systemsPerRegion }, (_, i) => {
+                const n = r * planets.systemsPerRegion + i + 1;
+                const m = marksOf(state, n, homeworld.system);
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    className={`seam-system ${m.surveyed ? 'surveyed' : 'unknown'} ${n === selected ? 'selected' : ''}`}
+                    aria-pressed={n === selected}
+                    aria-label={t('galaxy.system', { system: n })}
+                    onClick={() => {
+                      onPick(n);
+                    }}
+                  >
+                    <span className="seam-number">{n}</span>
+                    <span className="seam-marks">
+                      {m.home && <Icon name="nav/planet" label={t('seam.home')} />}
+                      {m.colonies > 0 && <Icon name="mission/colonise" label={t('seam.colony')} />}
+                      {m.yards.length > 0 && (
+                        <span className="seam-yard" title={t('seam.yard')}>
+                          <Icon name="ui/debris" label={t('seam.yard')} />
+                          {m.yards.join(',')}
+                        </span>
+                      )}
+                      {m.house && <Icon name="ui/tribute" label={t('seam.house')} />}
+                      {m.fleets && <Icon name="nav/fleet" label={t('seam.fleet')} />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="seam-legend hint">
+        <Icon name="nav/planet" /> {t('seam.home')} · <Icon name="mission/colonise" />{' '}
+        {t('seam.colony')} · <Icon name="ui/debris" /> {t('seam.yardTier')} ·{' '}
+        <Icon name="ui/tribute" /> {t('seam.house')} · <Icon name="nav/fleet" /> {t('seam.fleet')} ·{' '}
+        {t('seam.unknown')}
+      </p>
+    </div>
+  );
+}
 
 function SystemDetail({ system }: { system: number }) {
   const { state, homeworld } = useGame();
@@ -88,6 +194,24 @@ export function Galaxy({ params }: { params: URLSearchParams }) {
       : planet.system,
   );
   const openRef = useRef<HTMLLIElement>(null);
+  const [filter, setFilter] = useState<Filter>('all');
+  const pick = (n: number) => {
+    setSelected(n);
+    window.setTimeout(() => {
+      openRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }, 30);
+  };
+  // How long a probe takes from the active planet: the measure of distance on this map.
+  const probeTime = (system: number) => {
+    const plan = planFleet(state, content, planet, {
+      mission: 'probe',
+      target: { system, slot: 1 },
+      ships: { probe: 1 },
+      cargo: { metal: 0, crystal: 0, fuel: 0 },
+      throttle: 100,
+    });
+    return plan.seconds;
+  };
   // Bring the selected system into view when the screen opens.
   useEffect(() => {
     openRef.current?.scrollIntoView({ block: 'start' });
@@ -103,8 +227,32 @@ export function Galaxy({ params }: { params: URLSearchParams }) {
       <header className="screen-header">
         <h2>{t('galaxy.title')}</h2>
       </header>
+      <SeamStrip selected={selected} onPick={pick} />
+      <div className="chips seam-filters">
+        {FILTERS.map((f) => (
+          <button
+            key={f}
+            type="button"
+            className={filter === f ? 'selected' : 'quiet'}
+            aria-pressed={filter === f}
+            onClick={() => {
+              setFilter(f);
+            }}
+          >
+            {t(`seam.filter.${f}`)}
+          </button>
+        ))}
+      </div>
       {regions.map((region) => (
-        <section key={region}>
+        <section
+          key={region}
+          hidden={
+            !Array.from(
+              { length: planets.systemsPerRegion },
+              (_, i) => (region - 1) * planets.systemsPerRegion + i + 1,
+            ).some((n) => n === selected || matches(marksOf(state, n, homeworld.system), filter))
+          }
+        >
           <h2 className="section-title">
             {t('galaxy.region', { region, name: t(`region.${String(region)}.name`) })}
           </h2>
@@ -124,6 +272,7 @@ export function Galaxy({ params }: { params: URLSearchParams }) {
               );
               const home = system === homeworld.system;
               const open = system === selected;
+              if (!open && !matches(marksOf(state, system, homeworld.system), filter)) return null;
               return (
                 <li
                   key={system}
@@ -152,7 +301,17 @@ export function Galaxy({ params }: { params: URLSearchParams }) {
                     </span>
                     {bases > 0 && <Icon name="ui/debris" label={t('galaxy.yardMark')} />}
                   </button>
-                  {open && <SystemDetail system={system} />}
+                  {open && (
+                    <>
+                      <p className="hint travel-note">
+                        {t('seam.probeTime', {
+                          time: formatDuration(probeTime(system)),
+                          planet: planetName(state, planet.id),
+                        })}
+                      </p>
+                      <SystemDetail system={system} />
+                    </>
+                  )}
                 </li>
               );
             })}

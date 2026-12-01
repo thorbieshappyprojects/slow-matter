@@ -2653,3 +2653,92 @@ button.launch:disabled {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+
+/* The Seam strip: forty systems in five regions, snapping per region on a phone. */
+.seam-strip {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 6px;
+}
+.seam-region {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+.seam-region-name {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-faint);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.seam-systems {
+  display: grid;
+  grid-template-columns: repeat(8, 44px);
+  gap: 3px;
+}
+.seam-system {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  min-width: 44px;
+  min-height: 56px;
+  padding: 4px 2px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: rgb(108 183 201 / 6%);
+  color: var(--text);
+  font-size: 0.72rem;
+  letter-spacing: normal;
+}
+.seam-system.unknown {
+  opacity: 0.45;
+}
+.seam-system.selected {
+  border-color: var(--starlight);
+  background: rgb(108 183 201 / 16%);
+}
+.seam-marks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1px;
+}
+.seam-marks .icon {
+  width: 12px;
+  height: 12px;
+}
+.seam-yard {
+  display: inline-flex;
+  align-items: center;
+  color: var(--sunlight);
+  font-size: 0.66rem;
+}
+.seam-legend .icon {
+  width: 12px;
+  height: 12px;
+  vertical-align: -2px;
+}
+.travel-note {
+  margin: 4px 12px;
+}
+/* Sub-tabs are links styled as the segmented control. */
+.sub-tabs.segmented {
+  display: inline-flex;
+  gap: 2px;
+}
+.sub-tabs a {
+  padding: 0 16px;
+  border-radius: 999px;
+  color: var(--text-muted);
+  text-decoration: none;
+  letter-spacing: 0.06em;
+}
+.sub-tabs a.selected {
+  background: rgb(108 183 201 / 18%);
+  color: var(--starlight);
+}
