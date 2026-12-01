@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { planetList, type Report } from '@slow-matter/core';
 import { ReportList } from '../components/ReportList';
-import { OpenItems, Terms } from '../components/StoryLists';
+import { OpenItems, Records, Terms } from '../components/StoryLists';
 import { planetName, placeLabel } from '../components/reportText';
 import { useGame } from '../game/hooks';
 import { markSeen, useUnread } from '../game/unread';
@@ -10,7 +10,15 @@ import { t } from '../i18n';
 import { hashFor } from './screens';
 
 type Filter =
-  'all' | 'combat' | 'fleet' | 'build' | 'trade' | 'correspondence' | 'openItems' | 'terms';
+  | 'all'
+  | 'combat'
+  | 'fleet'
+  | 'build'
+  | 'trade'
+  | 'correspondence'
+  | 'openItems'
+  | 'records'
+  | 'terms';
 const FILTERS: readonly Filter[] = [
   'all',
   'combat',
@@ -19,6 +27,7 @@ const FILTERS: readonly Filter[] = [
   'trade',
   'correspondence',
   'openItems',
+  'records',
   'terms',
 ];
 
@@ -92,12 +101,14 @@ function Pinned() {
   for (const c of state.traders.contracts)
     rows.push({
       key: c.id,
-      text: t('pinned.contract', {
-        amount: formatNumber(c.amount),
-        resource: t(`resource.${c.resource}`).toLowerCase(),
-        target: placeLabel(state, c.target),
-        when: formatWhen(state, c.deadline - state.time),
-      }),
+      text: c.special
+        ? t('trade.meeting', { target: placeLabel(state, c.target) })
+        : t('pinned.contract', {
+            amount: formatNumber(c.amount),
+            resource: t(`resource.${c.resource}`).toLowerCase(),
+            target: placeLabel(state, c.target),
+            when: formatWhen(state, c.deadline - state.time),
+          }),
       href: hashFor('fleet', { mission: 'deliver', system: c.target.system, slot: c.target.slot }),
       action: t('pinned.deliver'),
     });
@@ -185,6 +196,8 @@ export function Inbox() {
       </div>
       {filter === 'openItems' ? (
         <OpenItems />
+      ) : filter === 'records' ? (
+        <Records />
       ) : filter === 'terms' ? (
         <Terms />
       ) : shown.length === 0 ? (

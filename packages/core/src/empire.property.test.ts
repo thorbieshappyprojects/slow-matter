@@ -370,7 +370,10 @@ function checkInvariants(before: GameState, state: GameState): void {
   for (const res of RESOURCES) {
     expect(Math.abs(state.traders.shifts[res].permille)).toBeLessThanOrEqual(cap);
   }
-  expect(state.traders.contracts.length).toBeLessThanOrEqual(content.traders.contractMaxOpen);
+  // The story's meeting consignment sits outside the limit.
+  expect(state.traders.contracts.filter((c) => !c.special).length).toBeLessThanOrEqual(
+    content.traders.contractMaxOpen,
+  );
   for (const planet of Object.values(state.planets)) {
     const have = resourcesAt(planet, state.time);
     for (const res of RESOURCES) {

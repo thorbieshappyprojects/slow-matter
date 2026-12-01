@@ -449,7 +449,14 @@ export function systemView(
       content: discovered || planet ? mapSlot(state.seed, content, c) : { kind: 'empty' },
       planetId: planet?.id ?? null,
       houseColony: (() => {
-        const hc = discovered ? houseColonyAt(state, c) : undefined;
+        // Tally and Scale put every holding of their house on the map, surveyed or not.
+        const any = houseColonyAt(state, c);
+        const revealed =
+          any !== undefined &&
+          content.correspondence.story.records.some(
+            (r) => r.reveals === any.house && state.story.records.includes(r.id),
+          );
+        const hc = discovered || revealed ? any : undefined;
         return hc ? { id: hc.id, house: hc.house, level: hc.level, nameKey: hc.nameKey } : null;
       })(),
       occupiedBy: planet?.occupation?.house ?? null,

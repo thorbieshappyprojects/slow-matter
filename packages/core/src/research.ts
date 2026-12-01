@@ -1,5 +1,6 @@
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { cloneState } from './clone';
+import { useResearchCredit } from './story';
 import { fail, type CommandErrorCode, type CommandResult } from './errors';
 import { schedule, unschedule } from './events';
 import { ONE, floorToNumber, power, product } from './fraction';
@@ -112,7 +113,9 @@ function startResearchHead(draft: GameState, content: Content): void {
   }
   const labs = planet ? labLevels(draft, planet, content) : 0;
   head.startedAt = draft.time;
-  head.endsAt = draft.time + researchSeconds(draft, labs, head.cost, content);
+  const seconds = researchSeconds(draft, labs, head.cost, content);
+  // Proof: what is left of the released lab work is taken off research as it starts.
+  head.endsAt = draft.time + seconds - useResearchCredit(draft, seconds);
   schedule(draft, { kind: 'researchComplete', time: head.endsAt, itemId: head.id });
 }
 

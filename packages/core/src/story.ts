@@ -1,8 +1,10 @@
 import type { Content } from '@slow-matter/content';
-import { difficultyOf } from './economy';
+import { dayValue, difficultyOf, planetEconomy } from './economy';
+import { floorToNumber, product } from './fraction';
+import { mapSlot } from './map';
 import { schedule } from './events';
 import { randomUint32 } from './rng';
-import type { Coordinates, EventOf, GameState, PlanetId, StoryState } from './state';
+import type { Contract, Coordinates, EventOf, GameState, PlanetId, StoryState } from './state';
 
 /**
  * The story layer (CAMPAIGN.md section 2): beats sent once per save, through the inbox. A beat that
@@ -175,6 +177,7 @@ export function storyCheck(draft: GameState, content: Content): void {
     if (beat.trigger === 'day' && beat.day !== undefined && draft.time >= beat.day * DAY)
       storyBeat(draft, content, beat.id, placeFor(draft, content, beat.id));
   }
+  carriedNote(draft, content);
   // The second Chair introduces itself on day 6, or with the second colony if that comes first.
   if (Object.values(draft.planets).filter((p) => !p.homeworld).length >= 2)
     storyBeat(draft, content, 'quenchHello');
@@ -191,4 +194,137 @@ export function returnFigure(empireDayValue: number, content: Content): number {
 export function seeChapter(state: GameState, act: number): GameState {
   if (state.story.cardsShown.includes(act)) return state;
   return { ...state, story: { ...state.story, cardsShown: [...state.story.cardsShown, act] } };
+}
+
+/** The empire's production per day, as value. Kept here so the story needs no import cycle. */
+function empirePerDay(draft: GameState, content: Content): number {
+  return Object.values(draft.planets)
+    .filter((p) => !p.occupation)
+    .reduce((sum, p) => sum + dayValue(planetEconomy(draft, p, content).ratePerHour, content), 0);
+}
+
+/**
+ * A record recovered from a house colony, the first time the player wins a battle there. It is
+ * filed under Records, reported, and closes or opens items. Returns whether it is new. Mutates.
+ */
+export function grantRecord(
+  draft: GameState,
+  content: Content,
+  record: string,
+  at: Coordinates,
+): boolean {
+  const def = content.correspondence.story.records.find((r) => r.id === record);
+  if (!def || draft.story.records.includes(record)) return false;
+  draft.story.records = [...draft.story.records, record];
+  draft.inbox.push({
+    id: `r${String(draft.nextId++)}`,
+    time: draft.time,
+    kind: 'letter',
+    sender: 'record',
+    letter: record,
+    planetId: null,
+    target: { ...at },
+    period: null,
+    entry: null,
+    figure: null,
+  });
+  for (const n of def.opens)
+    if (draft.story.openItems[n] !== 'closed') draft.story.openItems[n] = 'open';
+  for (const n of def.closes) closeItem(draft, n, record);
+  // Proof releases the withheld lab work: hours credited to research, now and then later.
+  if (record === 'proof')
+    creditResearch(draft, content.correspondence.story.proofCreditHours * HOUR);
+  return true;
+}
+
+/** Takes research time off the research in progress, and keeps the rest for what follows. */
+function creditResearch(draft: GameState, seconds: number): void {
+  draft.story.researchCredit = (draft.story.researchCredit ?? 0) + seconds;
+  const head = draft.research.queue[0];
+  if (head?.endsAt !== null && head?.endsAt !== undefined) {
+    const take = Math.min(draft.story.researchCredit, Math.max(0, head.endsAt - draft.time));
+    head.endsAt -= take;
+    draft.story.researchCredit -= take;
+    for (const e of draft.events)
+      if (e.kind === 'researchComplete' && e.itemId === head.id) e.time = head.endsAt;
+    draft.events.sort((a, b) => a.time - b.time || a.seq - b.seq);
+  }
+}
+
+/** For research that starts now: how many of its seconds the Proof credit pays. Mutates. */
+export function useResearchCredit(draft: GameState, seconds: number): number {
+  const credit = draft.story.researchCredit ?? 0;
+  if (credit <= 0) return 0;
+  const take = Math.min(credit, seconds);
+  draft.story.researchCredit = credit - take;
+  return take;
+}
+
+/** The first yard broken starts the clock for the carried note. Mutates. */
+export function noteYardBroken(draft: GameState): void {
+  draft.story.yardBrokenAt ??= draft.time;
+}
+
+/**
+ * The carried note (CAMPAIGN.md section 6): a day after the first broken yard, from day 8. It posts
+ * a consignment of fuel to a meeting point in the Drift, with no expiry and no payment. Mutates.
+ */
+function carriedNote(draft: GameState, content: Content): void {
+  const m = content.correspondence.story.meeting;
+  const broken = draft.story.yardBrokenAt;
+  if (broken === undefined || draft.story.sent.includes('carriedNote')) return;
+  if (draft.time < broken + m.afterYardBrokenHours * HOUR || draft.time < m.floorDay * DAY) return;
+  const { systemsPerRegion, slotsPerSystem } = content.planets;
+  const first = (m.region - 1) * systemsPerRegion + 1;
+  // An empty slot in the Drift, drawn from the story stream.
+  let target: Coordinates | null = null;
+  for (let i = 0; i < 200 && !target; i++) {
+    const c = {
+      system: first + (randomUint32(draft.seed, 'story', 100 + 2 * i) % systemsPerRegion),
+      slot: 1 + (randomUint32(draft.seed, 'story', 101 + 2 * i) % slotsPerSystem),
+    };
+    const taken =
+      mapSlot(draft.seed, content, c).kind !== 'empty' ||
+      Object.values(draft.pirates.bases).some((b) => b.system === c.system && b.slot === c.slot);
+    if (!taken) target = c;
+  }
+  if (!target) return;
+  if (!draft.discovered.includes(target.system))
+    draft.discovered = [...draft.discovered, target.system];
+  const fuelWeight = content.economy.valueWeights.fuel;
+  const fuel = Math.max(
+    m.minFuel,
+    floorToNumber(
+      product(empirePerDay(draft, content), m.fuelDays, {
+        num: fuelWeight.den,
+        den: fuelWeight.num,
+      }),
+    ),
+  );
+  const contract: Contract = {
+    id: `k${String(draft.nextId++)}`,
+    resource: 'fuel',
+    amount: fuel,
+    reward: { resource: 'fuel', amount: 0 },
+    target,
+    offeredAt: draft.time,
+    deadline: Number.MAX_SAFE_INTEGER,
+    special: 'meeting',
+  };
+  draft.traders.contracts = [...draft.traders.contracts, contract];
+  storyBeat(draft, content, 'carriedNote', { target });
+  storyBeat(draft, content, 'carriedNoteText', { target });
+  storyBeat(draft, content, 'handwriting');
+}
+
+/** The meeting consignment is delivered: the dispatch, the notebook, breakers set back. Mutates. */
+export function meetingHeld(draft: GameState, content: Content, at: Coordinates): void {
+  storyBeat(draft, content, 'meeting', { target: at });
+  if (!draft.story.records.includes('notebook1'))
+    draft.story.records = [...draft.story.records, 'notebook1'];
+  // Breakers in the Gallery are set back as if a yard had been broken there.
+  draft.pirates.destroyed.push({
+    region: content.correspondence.story.meeting.breakerRegion,
+    at: draft.time,
+  });
 }

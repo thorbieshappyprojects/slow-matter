@@ -198,8 +198,10 @@ export function reportText(report: Report, state: GameState | null = null): stri
       const at = report.planetId ? state?.planets[report.planetId] : undefined;
       const coords = at ? formatCoords(at) : report.target ? formatCoords(report.target) : '';
       const entry = report.entry ?? null;
+      const charter = state ? Object.values(state.planets).find((p) => p.homeworld) : undefined;
       const body = t(`letter.${report.sender}.${report.letter}`, {
         coords,
+        home: charter ? formatCoords(charter) : '',
         period: report.period ?? 0,
         return: formatExact(report.figure ?? 0),
         entry: entry === null ? '' : String(entry).padStart(4, '0'),
@@ -208,7 +210,8 @@ export function reportText(report: Report, state: GameState | null = null): stri
       // Instrument entries carry their running number. It skips now and then: that is not a fault.
       const numbered =
         entry === null ? '' : `${t('letter.entry', { entry: String(entry).padStart(4, '0') })} `;
-      return `${t(`letter.from.${report.sender}`)}: ${numbered}${body}`;
+      const extra = report.extra ? ` ${t(`letter.${report.sender}.${report.extra}`)}` : '';
+      return `${t(`letter.from.${report.sender}`)}: ${numbered}${body}${extra}`;
     }
     case 'routeEnded':
       return t(`report.routeEnded.${report.reason}`, {

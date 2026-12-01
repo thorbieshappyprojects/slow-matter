@@ -178,5 +178,6 @@ export function coloniseArrives(
     planetId: planet.id,
   });
   logOnce(draft, content, 'firstColony', { planetId: planet.id });
+  if (site.trait === 'ruins') logOnce(draft, content, 'ruins', { planetId: planet.id });
   return true;
 }

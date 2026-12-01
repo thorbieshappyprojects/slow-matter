@@ -22,6 +22,7 @@ import {
   planetBattleReport,
 } from './pirates';
 import { charterHouse, sendLetter, sendOnce } from './letters';
+import { grantRecord } from './story';
 import { drawInt } from './rng';
 import { cargoCapacity } from './travel';
 import {
@@ -218,6 +219,8 @@ export function houseCheck(draft: GameState, event: EventOf<'houseCheck'>, conte
   });
   const house = draft.houses.houses[event.house];
   if (!house) return;
+  // Registry: the Lambda Chair starts no more conquests.
+  if (house.id === content.houses.charterHouse && draft.story.records.includes('registry')) return;
   sendOnce(draft, content, `conquestBegins:${house.id}`, house.id, 'conquestBegins');
   if (conquests(draft).some((c) => c.house === house.id)) return;
   const hostile = draft.time < house.hostileUntil;
@@ -317,6 +320,12 @@ export function conquestStage(
     }
     hostile.stage = 'ultimatum';
     hostile.tribute = tributeFor(draft, planet, content);
+    // Seal: the Lambda Chair asks for less once its schedule is out of its hands.
+    if (house === content.houses.charterHouse && draft.story.records.includes('seal')) {
+      const share = content.correspondence.story.sealTributeShare;
+      for (const r of RESOURCES)
+        hostile.tribute[r] = floorToNumber(product(hostile.tribute[r], share));
+    }
     draft.inbox.push({
       ...report(draft),
       kind: 'conquestUltimatum',
@@ -554,6 +563,19 @@ function playerAttack(
   return { outcome, push };
 }
 
+/**
+ * The first won battle at a house colony recovers its record (CAMPAIGN.md section 5). Registry
+ * ends the Lambda Chair's conquests for good. Mutates.
+ */
+function recordWon(draft: GameState, colony: HouseColony, content: Content): void {
+  const record = colony.nameKey.split('.').at(-1) ?? '';
+  if (!grantRecord(draft, content, record, { system: colony.system, slot: colony.slot })) return;
+  if (record === 'registry') {
+    for (const h of conquests(draft).filter((c) => c.house === content.houses.charterHouse))
+      endConquest(draft, h);
+  }
+}
+
 /** A raid on a house colony: loot on a win. The house turns hostile and the colony refits later. */
 export function raidHouseColony(
   draft: GameState,
@@ -566,6 +588,7 @@ export function raidHouseColony(
   subtractCounts(colony.defences, outcome.defenderDefencesLost);
   let loot = { metal: 0, crystal: 0, fuel: 0 };
   if (outcome.outcome === 'attacker') {
+    recordWon(draft, colony, content);
     const cargo = cargoCapacity(draft, content, fleet.ships);
     loot = takeLoot(colony.stock, content.combat.playerRaidLootShare, cargo);
     for (const r of RESOURCES) {
@@ -613,6 +636,7 @@ export function occupyArrives(draft: GameState, fleet: Fleet, content: Content):
   subtractCounts(colony.defences, outcome.defenderDefencesLost);
   push({ metal: 0, crystal: 0, fuel: 0 }, null);
   makeHostile(draft, colony.house, content);
+  if (outcome.outcome === 'attacker') recordWon(draft, colony, content);
   const won = outcome.outcome === 'attacker' && (fleet.ships.garrisonShip ?? 0) > 0;
   // This fleet already counts among the planned colonies.
   if (!won || coloniesPlanned(draft) > coloniesAllowed(draft, content)) {

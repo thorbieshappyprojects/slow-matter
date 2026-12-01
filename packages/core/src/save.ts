@@ -191,6 +191,16 @@ const MIGRATIONS: readonly Migration[] = [
     state.story.cardsShown = Array.from({ length: state.story.act - 1 }, (_, i) => i + 1);
     return state as unknown as Record<string, unknown>;
   },
+  // 13 -> 14: the carried note follows the first broken yard. Yards broken before the clock was
+  // kept are found in the inbox.
+  (raw) => {
+    const state = raw as unknown as GameState;
+    const first = state.inbox.find(
+      (r) => r.kind === 'battle' && r.baseDestroyed && r.attacker.owner === 'player',
+    );
+    if (first && state.story.yardBrokenAt === undefined) state.story.yardBrokenAt = first.time;
+    return state as unknown as Record<string, unknown>;
+  },
 ];
 
 function nudgeQueues(raw: Record<string, unknown>, content: Content): Record<string, unknown> {

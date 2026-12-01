@@ -354,19 +354,21 @@ function Contracts() {
       {contracts.map((c) => (
         <li key={c.id}>
           <span>
-            {t('trade.contract', {
-              amount: formatNumber(c.amount),
-              resource: resourceName(c.resource).toLowerCase(),
-              target: formatCoords(c.target),
-              reward: formatNumber(c.reward.amount),
-              rewardResource: resourceName(c.reward.resource).toLowerCase(),
-            })}
+            {c.special
+              ? `${t('trade.meeting', { target: formatCoords(c.target) })} ${formatNumber(c.amount)} ${resourceName(c.resource).toLowerCase()}.`
+              : t('trade.contract', {
+                  amount: formatNumber(c.amount),
+                  resource: resourceName(c.resource).toLowerCase(),
+                  target: formatCoords(c.target),
+                  reward: formatNumber(c.reward.amount),
+                  rewardResource: resourceName(c.reward.resource).toLowerCase(),
+                })}
           </span>
           <span className="queue-time">
             <Icon name="ui/timer" />
-            {formatWhen(state, c.deadline - state.time)}
+            {c.special ? '-' : formatWhen(state, c.deadline - state.time)}
           </span>
-          <Feasibility contract={c} />
+          {!c.special && <Feasibility contract={c} />}
           <a
             className="button quiet"
             href={hashFor('fleet', {

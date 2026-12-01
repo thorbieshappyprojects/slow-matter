@@ -96,13 +96,15 @@ export function Attention() {
         const c = state.traders.contracts.find((x) => x.id === r.contractId);
         return {
           key,
-          text: c
-            ? t('attention.contract', {
-                amounts: formatAmounts({ [c.resource]: c.amount }),
-                target: placeLabel(state, c.target),
-                when: when(r.at),
-              })
-            : '',
+          text: c?.special
+            ? t('trade.meeting', { target: placeLabel(state, c.target) })
+            : c
+              ? t('attention.contract', {
+                  amounts: formatAmounts({ [c.resource]: c.amount }),
+                  target: placeLabel(state, c.target),
+                  when: when(r.at),
+                })
+              : '',
           action: t('attention.openOffers'),
           hash: 'trade',
         };

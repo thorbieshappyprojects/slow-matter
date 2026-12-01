@@ -4,6 +4,7 @@ import { applyCommand } from './commands';
 import { cloneState } from './clone';
 import { nextColonyNameKey } from './colonies';
 import { sendLetter } from './letters';
+import { grantRecord, meetingHeld } from './story';
 import { newGame } from './newGame';
 import { decodeSave } from './save';
 import { SCHEMA_VERSION, type GameState, type Report } from './state';
@@ -245,5 +246,39 @@ describe('the story layer', () => {
     );
     expect(loaded.story.openItems[2]).toBe('open');
     expect(loaded.story.cardsShown).toEqual([]);
+  });
+});
+
+describe('records and the meeting', () => {
+  it('Proof credits research time to the research under way', () => {
+    let s = cloneState(peaceful(withBuildings({ researchLab: 1 }, 100_000)));
+    s = must(s, { type: 'queueResearch', planetId: 'p1', research: 'energySystems' });
+    const before = s.research.queue[0]?.endsAt ?? 0;
+    const draft = cloneState(s);
+    grantRecord(draft, content, 'proof', { system: 1, slot: 1 });
+    const after = draft.research.queue[0]?.endsAt ?? 0;
+    expect(before - after).toBe(Math.min(before - s.time, 41 * 3600));
+    expect(draft.story.openItems[10]).toBe('open');
+  });
+
+  it('a broken yard brings a carried note a day later, and the meeting pays in a notebook', () => {
+    const s = cloneState(newGame(3, content));
+    s.story.yardBrokenAt = 7 * DAY;
+    const noted = advance(s, 9 * DAY, content);
+    const meeting = noted.traders.contracts.find((c) => c.special === 'meeting');
+    expect(meeting).toBeDefined();
+    if (!meeting) return;
+    expect(meeting.resource).toBe('fuel');
+    expect(noted.discovered).toContain(meeting.target.system);
+    // The note is act 3's gate; acts still open in order, so a game without a colony waits.
+    expect(noted.story.sent).toContain('carriedNote');
+    const kinds = letters(noted).map((l) => l.letter);
+    expect(kinds).toEqual(
+      expect.arrayContaining(['carriedNote', 'carriedNoteText', 'handwriting']),
+    );
+    const met = cloneState(noted);
+    meetingHeld(met, content, meeting.target);
+    expect(met.story.records).toContain('notebook1');
+    expect(met.story.openItems[2]).toBe('closed');
   });
 });

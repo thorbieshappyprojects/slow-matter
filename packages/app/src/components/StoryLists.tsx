@@ -55,3 +55,21 @@ export function Terms() {
     </dl>
   );
 }
+
+/** Records held, readable at any time: the documents recovered, and the notebook. */
+export function Records() {
+  const { state } = useGame();
+  const home = Object.values(state.planets).find((p) => p.homeworld);
+  const params = { home: home ? formatCoords(home) : '' };
+  if (state.story.records.length === 0) return <p className="empty">{t('records.empty')}</p>;
+  return (
+    <ul className="records">
+      {state.story.records.map((r) => (
+        <li key={r}>
+          <h3>{t(`record.${r}.title`)}</h3>
+          <p className="record-text">{t(`record.${r}.text`, params)}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}

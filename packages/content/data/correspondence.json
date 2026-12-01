@@ -135,7 +135,92 @@
         "sender": "log",
         "trigger": "day",
         "day": 9
+      },
+      {
+        "id": "carriedNote",
+        "sender": "assay",
+        "trigger": "action"
+      },
+      {
+        "id": "carriedNoteText",
+        "sender": "note",
+        "trigger": "action"
+      },
+      {
+        "id": "handwriting",
+        "sender": "log",
+        "trigger": "action"
+      },
+      {
+        "id": "meeting",
+        "sender": "field",
+        "trigger": "action",
+        "closes": [2],
+        "terms": ["closed"]
+      },
+      {
+        "id": "ruins",
+        "sender": "log",
+        "trigger": "action"
+      },
+      {
+        "id": "afterProof",
+        "sender": "log",
+        "trigger": "action",
+        "terms": ["thaw"]
       }
-    ]
+    ],
+    "records": [
+      {
+        "id": "tally",
+        "closes": [2],
+        "reveals": "lambda"
+      },
+      {
+        "id": "proof",
+        "closes": [3, 5],
+        "opens": [10]
+      },
+      {
+        "id": "seal",
+        "closes": [4, 7]
+      },
+      {
+        "id": "standard",
+        "closes": [8]
+      },
+      {
+        "id": "registry",
+        "closes": [1, 6, 10]
+      },
+      {
+        "id": "scale",
+        "opens": [9],
+        "reveals": "quench"
+      },
+      {
+        "id": "brine"
+      },
+      {
+        "id": "temper"
+      },
+      {
+        "id": "anneal"
+      },
+      {
+        "id": "forge",
+        "closes": [9]
+      }
+    ],
+    "proofCreditHours": 41,
+    "sealTributeShare": "0.5",
+    "meeting": {
+      "afterYardBrokenHours": 24,
+      "floorDay": 8,
+      "fuelDays": "0.05",
+      "minFuel": 2000,
+      "region": 2,
+      "breakerRegion": 3
+    }
   }
 }

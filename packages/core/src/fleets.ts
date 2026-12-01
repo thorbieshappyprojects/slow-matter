@@ -19,6 +19,7 @@ import { baseStock, respawnBaseLater } from './pirates';
 import { contractAt, deliverArrives } from './traders';
 import { charterWorld, logOnce } from './letters';
 import { routeArrives, routeReturns } from './routes';
+import { noteYardBroken } from './story';
 import {
   coordKey,
   type Coordinates,
@@ -524,6 +525,7 @@ function raidBase(draft: GameState, fleet: Fleet, base: PirateBase, content: Con
     // The keel in the cradles carries this world's own closed charter (STORY.md, the charter world).
     const home = charterWorld(draft);
     logOnce(draft, content, 'yardBroken', home ? { planetId: home.id } : {});
+    noteYardBroken(draft);
   }
 }
 
@@ -597,6 +599,8 @@ export function fleetArrives(
       if (base && base.destroyedAt === null) raidBase(draft, fleet, base, content);
       else if (colony) raidHouseColony(draft, fleet, colony, content);
       logIfFleetLost(draft, fleet, content);
+      // After Proof, the next battle report reads differently.
+      if (draft.story.records.includes('proof')) logOnce(draft, content, 'afterProof');
       break;
     }
     case 'occupy':
@@ -612,7 +616,7 @@ export function fleetArrives(
       }
       break;
     case 'deliver':
-      deliverArrives(draft, fleet);
+      deliverArrives(draft, fleet, content);
       break;
     case 'salvage': {
       const key = coordKey(fleet.target);

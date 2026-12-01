@@ -7,7 +7,7 @@ export type GameTime = number;
 export type PlanetId = string;
 export type ResourceAmounts = Record<ResourceId, number>;
 
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;
 
 export interface Coordinates {
   system: number;
@@ -269,6 +269,8 @@ export interface Contract {
   target: Coordinates;
   offeredAt: GameTime;
   deadline: GameTime;
+  /** A story consignment: no expiry, no payment, outside the limit. */
+  special?: 'meeting';
 }
 
 export interface TraderState {
@@ -464,6 +466,8 @@ export type Report = ReportBase &
         entry?: number | null;
         /** Statements: the return as value, read when issued. Absent before schema 13. */
         figure?: number | null;
+        /** A second line from the same sender: a locale key suffix. */
+        extra?: string | null;
       }
   );
 
@@ -551,6 +555,10 @@ export interface StoryState {
   cardsShown: number[];
   /** The last instrument entry number given out. */
   entry: number;
+  /** Proof: research seconds still to be taken off research that starts later. */
+  researchCredit?: number;
+  /** When the first breaker yard was broken, for the carried note a day later. */
+  yardBrokenAt?: GameTime;
 }
 
 export interface CorrespondenceState {

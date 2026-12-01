@@ -458,6 +458,30 @@ export const correspondenceSchema = z.strictObject({
         terms: z.array(id).default([]),
       }),
     ),
+    /** Records won at house colonies, by colony name, and the open items each closes or opens. */
+    records: z.array(
+      z.strictObject({
+        id,
+        opens: z.array(count.min(1)).default([]),
+        closes: z.array(count.min(1)).default([]),
+        /** A record that puts every holding of this house on the map. */
+        reveals: id.optional(),
+      }),
+    ),
+    /** Proof: research time credited, in hours. */
+    proofCreditHours: count,
+    /** Seal: the share of tribute the Lambda Chair still asks. */
+    sealTributeShare: decimal,
+    /** The meeting (CAMPAIGN.md section 6). */
+    meeting: z.strictObject({
+      afterYardBrokenHours: count,
+      floorDay: count,
+      fuelDays: decimal,
+      minFuel: count,
+      /** Where the meeting point is drawn, and where breakers are set back after it. */
+      region: count.min(1),
+      breakerRegion: count.min(1),
+    }),
   }),
 });
 export type Correspondence = z.infer<typeof correspondenceSchema>;

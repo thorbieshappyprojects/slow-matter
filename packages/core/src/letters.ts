@@ -22,6 +22,8 @@ export interface LetterDetail {
   period?: number;
   /** Statements: the return as value. */
   figure?: number;
+  /** A second line from the same sender. */
+  extra?: string;
 }
 
 /** The founder's own instruments. They are not a correspondent and keep no polite intervals. */
@@ -54,6 +56,7 @@ export function sendLetter(
     period: detail.period ?? null,
     entry: null,
     figure: detail.figure ?? null,
+    extra: detail.extra ?? null,
   });
   return true;
 }
@@ -121,6 +124,8 @@ export function scheduleStatement(draft: GameState, content: Content, period: nu
 }
 
 export function statement(draft: GameState, event: EventOf<'statement'>, content: Content): void {
+  // Registry: the return is struck from the record, and statements stop.
+  if (draft.story.records.includes('registry')) return;
   scheduleStatement(draft, content, event.period + 1);
   // The first statements each say a little more plainly why one world will not do.
   const letter =
@@ -135,6 +140,7 @@ export function statement(draft: GameState, event: EventOf<'statement'>, content
   sendLetter(draft, content, charterHouse(content), letter, {
     period: event.period,
     figure: returnFigure(perDay, content),
+    ...(draft.story.records.includes('tally') ? { extra: 'statementReissue' } : {}),
     ...(home ? { planetId: home.id } : {}),
   });
   // The first statement asks the question the rest of the game answers.

@@ -371,6 +371,20 @@ describe('the player against house colonies', () => {
     expect(refit.houses.colonies[colony.id]).toEqual(colony);
   });
 
+  it('a first win at a holding recovers its record, once, and closes its open items', () => {
+    const s0 = strong();
+    const colony = nearest(s0);
+    const record = colony.nameKey.split('.').at(-1) ?? '';
+    const sent = send(s0, 'raid', colony, { dreadnought: 600, freighter: 40 });
+    if (!sent.ok) throw new Error(sent.error);
+    const s = arrive(sent.state);
+    expect(s.story.records).toEqual([record]);
+    const filed = s.inbox.filter((r) => r.kind === 'letter' && r.sender === 'record');
+    expect(filed).toHaveLength(1);
+    const def = content.correspondence.story.records.find((r) => r.id === record);
+    for (const n of def?.closes ?? []) expect(s.story.openItems[n]).toBe('closed');
+  });
+
   it('Occupy takes a house colony as a developed planet, inside the colony limit', () => {
     const s0 = strong();
     const colony = nearest(s0);
