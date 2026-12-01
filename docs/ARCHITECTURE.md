@@ -228,15 +228,14 @@ Enforce these in one place in `core` and cover each with property tests.
 4. **Research, shipyard, fleets, missions.** Transport and exploration first.
 5. **Combat and pirates.** Probes, battle resolution, debris and salvage, pirate raids with warnings, forecast.
 6. **Colonies and traders.** Colonisation, multiple planets, exchange, convoys, contracts.
-7. **Houses and conquest raids.** Exposure rating, staged warnings, occupation and retaking, tribute.
+7. **Houses and conquest raids.** Exposure rating, staged warnings, occupation and retaking, tribute. Then the campaign in three steps (`CAMPAIGN.md` section 13): 7a story layer and records, 7b the third opponent, 7c the finale and the sandbox rule sets. Done.
 8. **iOS.** Capacitor packaging, local notifications, device saves, TestFlight. Needs a Mac with Xcode and an Apple developer account.
 9. **Android.** Same shell, Android project, store build.
-10. **Later.** Slow-state foundries, officers, covert operatives, campaign and endings, new sectors.
+10. **Later.** Slow-state foundries, officers, covert operatives, new sectors.
 
 ## 18. Open questions
 
 Ask before deciding any of these.
 
-- How version 1 is won, and the other points marked OPEN in `STORY.md`.
 - Whether any art beyond icons is needed for version 1. The asset list is in `visuals/ASSET_PROMPTS.md`.
 - The open points listed at the end of `GAME_DESIGN.md`.

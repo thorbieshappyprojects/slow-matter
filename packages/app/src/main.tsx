@@ -4,7 +4,10 @@ import '@fontsource-variable/jost';
 import { App } from './App';
 import { GameProvider } from './game/context';
 import { GameStore } from './game/gameStore';
-import { MemoryStorage, StorageSaveStore } from './game/saveStore';
+import { Capacitor } from '@capacitor/core';
+import { MemoryStorage, StorageSaveStore, type SaveStore } from './game/saveStore';
+import { FileSaveStore } from './game/fileSaveStore';
+import { capacitorFiles } from './game/capacitorFiles';
 import { content } from './i18n';
 import './index.css';
 
@@ -39,7 +42,19 @@ if (window.slowMatterStarted) {
   } catch {
     // Storage off: no retry flag to clear.
   }
-  const store = new GameStore(content, new StorageSaveStore(browserStorage()));
+  void start();
+}
+
+/** On a phone the save lives in the app's files; on the web in browser storage. */
+async function saveStore(): Promise<SaveStore> {
+  if (!Capacitor.isNativePlatform()) return new StorageSaveStore(browserStorage());
+  return FileSaveStore.open(capacitorFiles, (error) => {
+    console.error('Saving to the device failed', error);
+  });
+}
+
+async function start(): Promise<void> {
+  const store = new GameStore(content, await saveStore());
   store.start();
 
   const root = document.getElementById('root');
