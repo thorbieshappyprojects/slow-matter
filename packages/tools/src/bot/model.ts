@@ -96,9 +96,11 @@ const FREIGHT = ['freighter', 'courier'];
 /**
  * turtle: every planet above both the breakers' line and the houses' threshold, the fleet from
  * what is left. raider: colonies only above the houses' threshold, the homeworld above both, and
- * at least half of the homeworld's spare stock into the strike fleet every session.
+ * at least half of the homeworld's spare stock into the strike fleet every session. model: as
+ * raider, with one main fleet sized by GAME_DESIGN.md section 2 (military spending about a third
+ * of a day's production at day 14, 0.7 at day 28), and ships put in flight when a strike comes.
  */
-export const POLICIES = ['turtle', 'raider'] as const;
+export const POLICIES = ['turtle', 'raider', 'model'] as const;
 export type Policy = (typeof POLICIES)[number];
 
 export interface DayRow {
@@ -148,6 +150,8 @@ export interface RunResult {
   firstColonyDay: number | null;
   /** Day each act began. */
   actDays: Record<number, number>;
+  /** Day each record was won. */
+  recordDays: Record<string, number>;
   /** Commands the game refused, by error code: a high count means the policy is confused. */
   rejected: Record<string, number>;
   commands: number;
@@ -175,6 +179,8 @@ export class Bot {
   rejected: Record<string, number> = {};
   commands = 0;
   private seen = new Set<string>();
+  /** Day each record was won, from the inbox as it comes in. */
+  recordDays: Record<string, number> = {};
   tally: Tally = {
     raidsSuffered: 0,
     raidsLost: 0,
@@ -459,7 +465,7 @@ export class Bot {
       // The higher of the breakers' line and the houses' threshold, with a margin.
       const house = exposureView(this.state, p, c)?.threshold ?? 0;
       const line =
-        this.policy === 'raider' && !p.homeworld ? house : Math.max(threat.deterrenceLine, house);
+        this.policy !== 'turtle' && !p.homeworld ? house : Math.max(threat.deterrenceLine, house);
       const gap = Math.floor((line * 11) / 10) - threat.defenceValue;
       const excess = threat.unprotectedValue - Math.floor((threat.stockLine * 7) / 10);
       this.holdRoute(p, gap > 0);
@@ -486,11 +492,19 @@ export class Bot {
     const excess = threat.unprotectedValue - Math.floor((threat.stockLine * 7) / 10);
     // Lost colonies are retaken: the strike fleet doubles its share while one is held.
     const held = Object.values(this.state.planets).some((p) => p.occupation);
-    const target = (this.productionPerDay() * (this.day < 14 ? 40 : 70) * (held ? 2 : 1)) / 100;
+    const share =
+      this.policy === 'model'
+        ? this.day < 14
+          ? 33
+          : Math.min(72, 33 + Math.floor(((this.day - 14) * 39) / 14))
+        : this.day < 14
+          ? 40
+          : 70;
+    const target = (this.productionPerDay() * share * (held ? 2 : 1)) / 100;
     const budget = Math.max(
       excess,
       this.fleetValue() < target || this.policy === 'raider'
-        ? (valueOf(this.stock(home), c) * 6) / 10
+        ? (valueOf(this.stock(home), c) * (this.policy === 'model' ? 8 : 6)) / 10
         : 0,
     );
     if (budget > 0 && !saving)
@@ -795,6 +809,15 @@ export class Bot {
   private answerHostiles(): void {
     for (const h of Object.values(this.state.hostiles)) {
       if (h.kind === 'conquest' && h.tribute) this.apply({ type: 'payTribute', hostileId: h.id });
+      // A strike keys on ships gathered: the model player puts them in flight, out and back.
+      if (h.kind === 'vigil' && !h.operation && this.policy === 'model') {
+        const p = this.state.planets[h.target];
+        if (!p) continue;
+        const ships = Object.fromEntries(Object.entries(p.ships).filter(([, n]) => n > 0));
+        const other = this.planets().find((q) => q.id !== p.id);
+        if (other && Object.keys(ships).length > 0)
+          this.send(p, 'transport', { system: other.system, slot: other.slot }, ships);
+      }
     }
   }
 
@@ -837,6 +860,10 @@ export class Bot {
         break;
       case 'planetRetaken':
         this.tally.coloniesRetaken++;
+        break;
+      case 'letter':
+        if (r.sender === 'record')
+          this.recordDays[r.letter] ??= Math.round((r.time / DAY) * 10) / 10;
         break;
       case 'contractOffered':
         this.tally.contractsOffered++;
@@ -978,6 +1005,7 @@ export function runBot(
     days: rows,
     firstColonyDay: first === null ? null : Math.round((first / DAY) * 10) / 10,
     actDays,
+    recordDays: bot.recordDays,
     rejected: bot.rejected,
     commands: bot.commands,
   };

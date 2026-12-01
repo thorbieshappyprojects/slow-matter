@@ -128,6 +128,8 @@ if (values.json) {
       spread(`day ${String(d)} production/day`, (r) => at(r, d)?.productionPerDay);
     }
     for (let act = 2; act <= 7; act++) spread(`act ${String(act)} day`, (r) => r.actDays[act]);
+    for (const rec of ['tally', 'proof', 'seal', 'standard', 'registry', 'forge'])
+      spread(`record ${rec} day`, (r) => r.recordDays[rec]);
     spread('holdings won', (r) => r.days[r.days.length - 1]?.holdingsWon);
     spread('top holding level', (r) => r.days[r.days.length - 1]?.topHolding);
     spread('colonies lost', (r) => r.days[r.days.length - 1]?.coloniesLost);

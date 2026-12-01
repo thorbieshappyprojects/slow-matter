@@ -42,6 +42,7 @@ import {
 import { maxAffordable, orderBlocker, unitsAllowed } from './shipyard';
 import { orderUnitCost, valueOf } from './units';
 import { choiceOpen } from './finale';
+import { sandboxOf } from './state';
 import { planFleet } from './fleets';
 import { hasReadyWaiting, nextToPay, waitingOn, type Waiting } from './payments';
 import {
@@ -364,6 +365,8 @@ export interface SlotView {
   intel: ProbeIntel | null;
   /** The Sail target, beyond the chart (CAMPAIGN.md section 9). */
   floor: boolean;
+  /** In the Open Seam a still stands off each of the player's worlds, and does nothing. */
+  stillStanding: boolean;
 }
 
 /** One system as the player knows it. Undiscovered systems show nothing but the player's own planets. */
@@ -471,6 +474,7 @@ export function systemView(
       debris: state.debris[coordKey(c)] ?? null,
       intel: state.intel[coordKey(c)] ?? null,
       floor: state.vigil.floor?.system === system && state.vigil.floor.slot === slot,
+      stillStanding: planet !== undefined && !planet.occupation && sandboxOf(state) === 'raise',
     });
   }
   return { discovered, slots };

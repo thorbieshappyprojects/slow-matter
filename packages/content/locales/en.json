@@ -1353,6 +1353,7 @@
   "operation.sail": "Break the Floor, beyond the chart at {coords}.",
   "operation.done": "The operation is done.",
   "slot.floor": "The Floor. Beyond the chart.",
+  "slot.stillStanding": "A still stands off this world. It has stood there since the anchors opened.",
   "forecast.noTable": "No table matches.",
   "error.choiceNotOpen": "There is nothing to choose yet.",
   "error.choiceMade": "The entry is already chosen.",

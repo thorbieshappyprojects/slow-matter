@@ -77,6 +77,7 @@ export function SlotHints({ system, s }: { system: number; s: SlotView }) {
   return (
     <>
       <SiteLine state={state} s={s} />
+      {s.stillStanding && <span className="hint">{t('slot.stillStanding')}</span>}
       {s.debris && (
         <span className="hint">{t('galaxy.debris', { debris: formatAmounts(s.debris) })}</span>
       )}
