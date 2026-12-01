@@ -22,9 +22,12 @@ export type Waiting =
   | { kind: 'research'; item: ResearchItem; cost: ResourceAmounts; ready: boolean }
   | { kind: 'order'; item: ShipyardOrder; cost: ResourceAmounts; ready: boolean };
 
-/** Queue order. Every queue takes its ids from the same counter, so the number orders them. */
-export function queuedSeq(id: string): number {
-  return Number(id.slice(1));
+/**
+ * Payment order. Every queue takes its ids from the same counter, so the number orders them; an
+ * item moved in its queue carries the place it took over in `seq`.
+ */
+export function queuedSeq(item: { id: string; seq?: number }): number {
+  return item.seq ?? Number(item.id.slice(1));
 }
 
 export function orderCost(order: ShipyardOrder): ResourceAmounts {
@@ -116,7 +119,7 @@ export function waitingOn(state: GameState, planet: Planet): Waiting[] {
     if (isUnpaid(item))
       out.push({ kind: 'order', item, cost: orderCost(item), ready: i === order });
   });
-  return out.sort((a, b) => queuedSeq(a.item.id) - queuedSeq(b.item.id));
+  return out.sort((a, b) => queuedSeq(a.item) - queuedSeq(b.item));
 }
 
 /** The item this planet pays next, once the stock covers it. */

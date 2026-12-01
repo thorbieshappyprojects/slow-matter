@@ -5,9 +5,10 @@ import { cloneState } from './clone';
 import { ruinsFind } from './colonies';
 import { planetEconomy, resourcesAt } from './economy';
 import { mapSlot } from './map';
+import { newGame } from './newGame';
 import { defenceValue, empireDayValue } from './pirates';
 import { content, home, must, peaceful, withBuildings } from './testing';
-import { contractView, exchangeFor, exchangeQuote, feePercent } from './traders';
+import { contractAmount, contractView, exchangeFor, exchangeQuote, feePercent } from './traders';
 import { applyShipLosses } from './units';
 import { colonyLimit, colonySites, convoyRaidForecast, planetList } from './views';
 import type { Convoy, Coordinates, GameState, Planet, Report } from './state';
@@ -431,6 +432,27 @@ describe('convoys', () => {
 });
 
 describe('contracts', () => {
+  it('asks hours of the resource, capped by the freight the player can send', () => {
+    const s = cloneState(peaceful(newGame(1, content)));
+    const rate = planetEconomy(s, home(s), content).ratePerHour.metal;
+    const hours = content.traders.contractResourceHours;
+    const courier = content.shipsById.courier?.cargo ?? 0;
+    // No freight ships: one Courier's load.
+    home(s).ships = {};
+    expect(contractAmount(s, 'metal', content)).toBe(Math.min(rate * hours, courier));
+    // Plenty of freight: the production is the limit.
+    home(s).ships = { freighter: 100 };
+    expect(contractAmount(s, 'metal', content)).toBe(rate * hours);
+    // Production far beyond the fleet: the fleet is the limit.
+    home(s).buildings.metalMine = 30;
+    home(s).buildings.solarArray = 40;
+    home(s).ships = { freighter: 1, courier: 2, interceptor: 50 };
+    const carried = (content.shipsById.freighter?.cargo ?? 0) + 2 * courier;
+    expect(contractAmount(s, 'metal', content)).toBe(
+      Math.floor((carried * content.traders.contractCargoPercent) / 100),
+    );
+  });
+
   function withContract(): GameState {
     let s = withTraders();
     s.events = s.events.filter((e) => e.kind !== 'convoyArrive');

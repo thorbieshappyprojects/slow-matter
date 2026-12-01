@@ -81,8 +81,23 @@ const RESEARCH_PLAN: readonly [string, number][] = [
 ];
 
 const WARSHIPS = ['dreadnought', 'battleship', 'cruiser', 'striker', 'interceptor'];
-const DEFENCES = ['railBattery', 'heavyLance', 'lanceTurret', 'flakBattery'];
+const DEFENCES = [
+  'railBattery',
+  'heavyLance',
+  'thermalSink',
+  'coldScreen',
+  'lanceTurret',
+  'flakBattery',
+];
 const FREIGHT = ['freighter', 'courier'];
+
+/**
+ * turtle: every planet above both the breakers' line and the houses' threshold, the fleet from
+ * what is left. raider: colonies only above the houses' threshold, the homeworld above both, and
+ * at least half of the homeworld's spare stock into the strike fleet every session.
+ */
+export const POLICIES = ['turtle', 'raider'] as const;
+export type Policy = (typeof POLICIES)[number];
 
 export interface DayRow {
   day: number;
@@ -119,6 +134,7 @@ export interface DayRow {
 
 export interface RunResult {
   seed: number;
+  policy: Policy;
   difficulty: string;
   days: DayRow[];
   firstColonyDay: number | null;
@@ -168,6 +184,7 @@ export class Bot {
     seed: number,
     difficulty: string,
     readonly content: Content,
+    readonly policy: Policy = 'turtle',
   ) {
     this.state = newGame(seed, content, { difficulty });
   }
@@ -226,7 +243,8 @@ export class Bot {
       if (need) short.push({ planet: p, need });
     }
     this.research();
-    this.units();
+    // Defence comes before buildings when the homeworld shares its stock.
+    short.unshift(...this.units());
     this.fleets(short);
   }
 
@@ -323,7 +341,7 @@ export class Bot {
     } else {
       if (level('assemblyWorks') < Math.max(2, Math.min(4, Math.floor(metal / 3))))
         wanted.push('assemblyWorks');
-      if (level('shipyard') < 2) wanted.push('shipyard');
+      if (level('shipyard') < (this.day > 10 ? 4 : 2)) wanted.push('shipyard');
     }
     // Mines first while they are cheap; infrastructure first once a level is worth waiting for.
     const list =
@@ -397,8 +415,10 @@ export class Bot {
     return this.apply({ type: 'orderUnits', planetId: p.id, unit, count: n });
   }
 
-  private units(): void {
+  /** Orders ships and defences. Returns what colonies lack for the defence they need. */
+  private units(): { planet: Planet; need: ResourceAmounts }[] {
     const c = this.content;
+    const lacking: { planet: Planet; need: ResourceAmounts }[] = [];
     const home = this.home();
     const limit = colonyLimit(this.state, c);
     if (this.owned('probe') < 3) this.order(home, 'probe', 3 - this.owned('probe'), 'ship');
@@ -426,31 +446,71 @@ export class Bot {
       const threat = planetThreat(this.state, p, c);
       // The higher of the breakers' line and the houses' threshold, with a margin.
       const house = exposureView(this.state, p, c)?.threshold ?? 0;
-      const line = Math.max(threat.deterrenceLine, house);
+      const line =
+        this.policy === 'raider' && !p.homeworld ? house : Math.max(threat.deterrenceLine, house);
       const gap = Math.floor((line * 11) / 10) - threat.defenceValue;
       const excess = threat.unprotectedValue - Math.floor((threat.stockLine * 7) / 10);
+      this.holdRoute(p, gap > 0);
       if (gap > 0) {
-        for (const d of DEFENCES)
-          if (this.order(p, d, Math.ceil(gap / unitValue(c, d)), 'defence')) break;
+        const ordered = this.orderDefence(p, gap);
+        // What the colony's stock did not cover, asked of the homeworld in the best defence's cost.
+        const best = DEFENCES.find(
+          (d) =>
+            unitOptions(this.state, p, c, 'defence').find((u) => u.unit === d)?.blocker === null,
+        );
+        const left = gap - ordered;
+        if (!p.homeworld && best && left > 0) {
+          const cost = defenceCost(c, best);
+          const n = Math.ceil(left / unitValue(c, best));
+          lacking.push({ planet: p, need: amountsMap((r) => cost[r] * n) });
+        }
       } else if (excess > 0 && !p.homeworld) {
         const room = Math.floor((line * 3) / 2) - threat.defenceValue;
         const spend = Math.min(Math.floor(excess / 2), room);
-        for (const d of DEFENCES)
-          if (spend > 0 && this.order(p, d, Math.floor(spend / unitValue(c, d)), 'defence')) break;
+        if (spend > 0) this.orderDefence(p, spend);
       }
     }
     const threat = planetThreat(this.state, home, c);
     const excess = threat.unprotectedValue - Math.floor((threat.stockLine * 7) / 10);
-    const target = (this.productionPerDay() * (this.day < 14 ? 40 : 70)) / 100;
+    // Lost colonies are retaken: the strike fleet doubles its share while one is held.
+    const held = Object.values(this.state.planets).some((p) => p.occupation);
+    const target = (this.productionPerDay() * (this.day < 14 ? 40 : 70) * (held ? 2 : 1)) / 100;
     const budget = Math.max(
       excess,
-      this.fleetValue() < target ? (valueOf(this.stock(home), c) * 6) / 10 : 0,
+      this.fleetValue() < target || this.policy === 'raider'
+        ? (valueOf(this.stock(home), c) * 6) / 10
+        : 0,
     );
     if (budget > 0 && !saving)
       for (const s of WARSHIPS) {
         const n = Math.floor(budget / unitValue(c, s));
         if (n > 0 && this.order(home, s, n, 'ship')) break;
       }
+    return lacking;
+  }
+
+  /** Orders the defence that buys the most value from the stock, up to `value`. Returns the value ordered. */
+  private orderDefence(p: Planet, value: number): number {
+    const c = this.content;
+    let best: { unit: string; n: number; worth: number } | null = null;
+    for (const o of unitOptions(this.state, p, c, 'defence')) {
+      if (!DEFENCES.includes(o.unit) || o.blocker !== null || o.behindUnpaid) continue;
+      const each = unitValue(c, o.unit);
+      const n = Math.min(o.max, o.allowed ?? o.max, Math.ceil(value / each));
+      if (n > 0 && (!best || n * each > best.worth)) best = { unit: o.unit, n, worth: n * each };
+    }
+    if (!best) return 0;
+    return this.order(p, best.unit, best.n, 'defence') ? best.worth : 0;
+  }
+
+  /** A colony short of defence keeps its stock: its trade route carries nothing until it is safe. */
+  private holdRoute(p: Planet, hold: boolean): void {
+    const route = Object.values(this.state.fleets).find((f) => f.route && f.origin === p.id);
+    if (!route?.route) return;
+    const cap = planetEconomy(this.state, p, this.content).capacity;
+    const reserve = amountsMap((r) => (hold ? cap[r] : Math.floor(cap[r] / 5)));
+    if (RESOURCES.every((r) => route.route?.reserve[r] === reserve[r])) return;
+    this.apply({ type: 'updateRoute', fleetId: route.id, reserve, carry: [...RESOURCES] });
   }
 
   // ---- trade --------------------------------------------------------------------------------
@@ -468,7 +528,7 @@ export class Bot {
     );
     const total = value.metal + value.crystal + value.fuel;
     if (total < 50_000) return;
-    const ratio = (r: ResourceId) => value[r] / total / share[r];
+    const ratio = (r: ResourceId) => (value[r] * 100) / total / share[r];
     const [low, , high] = [...RESOURCES].sort((a, b) => ratio(a) - ratio(b));
     if (!low || !high || ratio(high) < 1.3) return;
     const surplus = value[high] - (total * share[high]) / 100;
@@ -538,12 +598,14 @@ export class Bot {
         if (slot.houseColony) out.push({ target, holding: true });
       }
     }
-    for (const p of Object.values(this.state.planets))
-      if (p.occupation) out.push({ target: { system: p.system, slot: p.slot }, holding: true });
     const home = this.home();
-    return out.sort(
+    out.sort(
       (a, b) => Math.abs(a.target.system - home.system) - Math.abs(b.target.system - home.system),
     );
+    // Own colonies held by a house come first.
+    for (const p of Object.values(this.state.planets))
+      if (p.occupation) out.unshift({ target: { system: p.system, slot: p.slot }, holding: true });
+    return out;
   }
 
   private knownHoldings() {
@@ -581,7 +643,7 @@ export class Bot {
       const space = this.cargoOf(freight);
       if (space === 0) break;
       const have = this.stock(home());
-      const cargo = amountsMap((r) => Math.min(need[r], Math.floor(have[r] / 3)));
+      const cargo = amountsMap((r) => Math.min(need[r], Math.floor(have[r] / 2)));
       const total = RESOURCES.reduce((a, r) => a + cargo[r], 0);
       if (total < 2000) continue;
       const scale = Math.min(1, space / total);
@@ -860,6 +922,12 @@ export class Bot {
   }
 }
 
+function defenceCost(c: Content, defence: string): ResourceAmounts {
+  const d = c.defencesById[defence];
+  if (!d) throw new Error(`unknown defence ${defence}`);
+  return d.cost;
+}
+
 function amountsMap(f: (r: ResourceId) => number): ResourceAmounts {
   return { metal: f('metal'), crystal: f('crystal'), fuel: f('fuel') };
 }
@@ -867,9 +935,9 @@ function amountsMap(f: (r: ResourceId) => number): ResourceAmounts {
 /** Plays `days` days and returns one row per day, taken at the start of each day. */
 export function runBot(
   content: Content,
-  options: { seed: number; difficulty: string; days: number },
+  options: { seed: number; difficulty: string; days: number; policy?: Policy },
 ): RunResult {
-  const bot = new Bot(options.seed, options.difficulty, content);
+  const bot = new Bot(options.seed, options.difficulty, content, options.policy);
   const rows: DayRow[] = [];
   const actDays: Record<number, number> = { 1: 0 };
   for (let day = 0; day < options.days; day++) {
@@ -886,6 +954,7 @@ export function runBot(
   const first = bot.tally.firstColonyAt;
   return {
     seed: options.seed,
+    policy: bot.policy,
     difficulty: options.difficulty,
     days: rows,
     firstColonyDay: first === null ? null : Math.round((first / DAY) * 10) / 10,

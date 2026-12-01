@@ -848,3 +848,40 @@ export function waitingView(state: GameState, planet: Planet): WaitingView {
     next: next ? { id: next.item.id, at: affordableAt(planet, next.cost, state.time) } : null,
   };
 }
+
+export interface StorageForecast {
+  /** Hours from now, one point an hour. */
+  hours: number[];
+  /** Per resource, stock as a percentage of capacity at each hour (0 to 100). */
+  percent: Record<ResourceId, number[]>;
+  /** Seconds until each store is full at today's rates, 0 if full now, null if it never fills. */
+  fullIn: Record<ResourceId, number | null>;
+}
+
+/**
+ * Where the planet's stores stand over the next hours at the current rates: before anything is paid,
+ * raided, or delivered (USABILITY_PLAN.md point 69).
+ */
+export function storageForecast(state: GameState, planet: Planet, hours = 24): StorageForecast {
+  const steps = Array.from({ length: hours + 1 }, (_, h) => h);
+  const percent = { metal: [], crystal: [], fuel: [] } as Record<ResourceId, number[]>;
+  const fullIn = { metal: null, crystal: null, fuel: null } as Record<ResourceId, number | null>;
+  for (const h of steps) {
+    const at = resourcesAt(planet, state.time + h * 3600);
+    for (const r of RESOURCES) {
+      const cap = planet.stocks[r].capacity;
+      percent[r].push(cap > 0 ? Math.min(100, Math.floor((at[r] * 100) / cap)) : 0);
+    }
+  }
+  for (const r of RESOURCES) {
+    const s = planet.stocks[r];
+    const have = resourcesAt(planet, state.time)[r];
+    fullIn[r] =
+      have >= s.capacity
+        ? 0
+        : s.ratePerHour > 0
+          ? Math.ceil(((s.capacity - have) * 3600) / s.ratePerHour)
+          : null;
+  }
+  return { hours: steps, percent, fullIn };
+}

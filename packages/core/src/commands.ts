@@ -15,7 +15,7 @@ import {
 } from './economy';
 import { COMMAND_ERROR_CODES, fail, type CommandErrorCode, type CommandResult } from './errors';
 import { recallFleet, sendFleet, type SendFleet } from './fleets';
-import { cancelResearch, queueResearch } from './research';
+import { cancelResearch, nextResearchLevel, queueResearch } from './research';
 import { cancelOrder, orderUnits } from './shipyard';
 import { acceptOffer, exchange, raidConvoy } from './traders';
 import { payTribute, updateExposure } from './houses';
@@ -26,12 +26,16 @@ import { startNextResearch } from './research';
 import { startNextOrder } from './shipyard';
 import { endRoute, startRoute, updateRoute, type StartRoute } from './routes';
 import { seeChapter, storyCheck } from './story';
+import { moveQueueItem, type MoveQueueItem } from './reorder';
 
 export type Command =
   | { type: 'queueBuilding'; planetId: string; building: string }
   | { type: 'cancelBuilding'; planetId: string; itemId: string }
   | { type: 'queueResearch'; planetId: string; research: string }
   | { type: 'cancelResearch'; itemId: string }
+  /** Queues levels up to `level`, as many as fit; refused only if not even one does. */
+  | { type: 'queueBuildingTo'; planetId: string; building: string; level: number }
+  | { type: 'queueResearchTo'; planetId: string; research: string; level: number }
   | { type: 'orderUnits'; planetId: string; unit: string; count: number }
   | { type: 'cancelOrder'; planetId: string; orderId: string }
   | SendFleet
@@ -39,6 +43,8 @@ export type Command =
   | StartRoute
   | { type: 'updateRoute'; fleetId: string; reserve: ResourceAmounts; carry: ResourceId[] }
   | { type: 'endRoute'; fleetId: string }
+  /** Moves a waiting item up, down, or to the top of its queue. */
+  | MoveQueueItem
   /** The player has seen an act's chapter card. */
   | { type: 'seenChapter'; act: number }
   | { type: 'exchange'; planetId: string; sell: ResourceId; buy: ResourceId; amount: number }
@@ -53,6 +59,54 @@ export type Command =
   | { type: 'unpause' };
 
 export { COMMAND_ERROR_CODES, type CommandErrorCode, type CommandResult };
+
+export interface QueueToPlan {
+  /** Levels the order asks for beyond what is built and queued. */
+  wanted: number;
+  /** Levels that fit now. */
+  placed: number;
+  /** Why the rest do not, or null if all fit. */
+  stoppedBy: CommandErrorCode | null;
+  /** The game with the levels that fit queued. */
+  state: GameState;
+}
+
+/**
+ * "Build to level N" and "research to level N" (USABILITY_PLAN.md point 64): one level per queue
+ * slot, as many as fit, and why the rest do not.
+ */
+export function queueToPlan(
+  state: GameState,
+  command:
+    | { type: 'queueBuildingTo'; planetId: string; building: string; level: number }
+    | { type: 'queueResearchTo'; planetId: string; research: string; level: number },
+  content: Content,
+): QueueToPlan {
+  const planet = state.planets[command.planetId];
+  const next =
+    command.type === 'queueBuildingTo'
+      ? planet
+        ? nextLevel(planet, command.building)
+        : 1
+      : nextResearchLevel(state, command.research);
+  const wanted = Number.isInteger(command.level) ? Math.max(0, command.level - next + 1) : 0;
+  let current = state;
+  let placed = 0;
+  let stoppedBy: CommandErrorCode | null = null;
+  while (placed < wanted) {
+    const r =
+      command.type === 'queueBuildingTo'
+        ? queueBuilding(current, command.planetId, command.building, content)
+        : queueResearch(current, command.planetId, command.research, content);
+    if (!r.ok) {
+      stoppedBy = r.error;
+      break;
+    }
+    current = r.state;
+    placed++;
+  }
+  return { wanted, placed, stoppedBy: wanted === 0 ? 'invalidCount' : stoppedBy, state: current };
+}
 
 /** The level the next queued item of this building would reach. */
 export function nextLevel(planet: Planet, building: string): number {
@@ -289,6 +343,13 @@ function dispatch(state: GameState, command: Command, content: Content): Command
       return queueResearch(state, command.planetId, command.research, content);
     case 'cancelResearch':
       return cancelResearch(state, command.itemId, content);
+    case 'queueBuildingTo':
+    case 'queueResearchTo': {
+      const plan = queueToPlan(state, command, content);
+      return plan.placed === 0
+        ? fail(plan.stoppedBy ?? 'invalidCount')
+        : { ok: true, state: plan.state };
+    }
     case 'orderUnits':
       return orderUnits(state, command.planetId, command.unit, command.count, content);
     case 'cancelOrder':
@@ -303,6 +364,8 @@ function dispatch(state: GameState, command: Command, content: Content): Command
       return updateRoute(state, command.fleetId, command.reserve, command.carry);
     case 'endRoute':
       return endRoute(state, command.fleetId, content);
+    case 'moveQueueItem':
+      return moveQueueItem(state, command, content, startNextIfIdle);
     case 'seenChapter':
       return { ok: true, state: seeChapter(state, command.act) };
     case 'exchange':

@@ -5,7 +5,7 @@
 export * from './state';
 export { newGame, HOMEWORLD_ID, type NewGameOptions } from './newGame';
 export { advance } from './advance';
-export { applyCommand, type Command } from './commands';
+export { applyCommand, queueToPlan, type Command, type QueueToPlan } from './commands';
 export { COMMAND_ERROR_CODES, type CommandErrorCode, type CommandResult } from './errors';
 export { forecast, notificationPlan, isHostileReport, type ForecastItem } from './forecast';
 export {
@@ -72,8 +72,11 @@ export {
   type UnitOption,
   waitingView,
   type WaitingView,
+  storageForecast,
+  type StorageForecast,
 } from './views';
 export { orderPaysNow } from './shipyard';
+export { queueMoves, type MoveQueueItem, type QueueKind } from './reorder';
 export { fitsStorage, orderCost, type Waiting } from './payments';
 export { levelCost } from './economy';
 export { regionOf, mapSlot, type SlotContent } from './map';

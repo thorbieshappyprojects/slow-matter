@@ -1,13 +1,14 @@
 /**
  * Balance bot (ARCHITECTURE.md section 16): runs the model player and prints metrics.
  *
- *   pnpm bot [--days 30] [--seed 1] [--runs 1] [--difficulty standard] [--json | --csv]
+ *   pnpm bot [--days 30] [--seed 1] [--runs 1] [--difficulty standard] [--policy turtle|raider]
+ *            [--json | --csv]
  *
  * The table shows the first run; --runs N adds a summary line per key metric across seeds.
  */
 import { parseArgs } from 'node:util';
 import { loadContent } from '@slow-matter/content';
-import { runBot, type DayRow, type RunResult } from './bot/model';
+import { POLICIES, runBot, type DayRow, type Policy, type RunResult } from './bot/model';
 
 const { values } = parseArgs({
   options: {
@@ -15,18 +16,22 @@ const { values } = parseArgs({
     seed: { type: 'string', default: '1' },
     runs: { type: 'string', default: '1' },
     difficulty: { type: 'string', default: 'standard' },
+    policy: { type: 'string', default: 'turtle' },
     json: { type: 'boolean', default: false },
     csv: { type: 'boolean', default: false },
   },
 });
 
 const content = loadContent();
+if (!(POLICIES as readonly string[]).includes(values.policy))
+  throw new Error(`policy must be one of ${POLICIES.join(', ')}`);
+const policy = values.policy as Policy;
 const days = Number(values.days);
 const seed = Number(values.seed);
 const started = performance.now();
 const runs: RunResult[] = [];
 for (let i = 0; i < Number(values.runs); i++)
-  runs.push(runBot(content, { seed: seed + i, difficulty: values.difficulty, days }));
+  runs.push(runBot(content, { seed: seed + i, difficulty: values.difficulty, days, policy }));
 const seconds = (performance.now() - started) / 1000;
 
 const short = (n: number) =>
@@ -87,7 +92,9 @@ if (values.json) {
     Math.max(h.length, ...table.map((row) => row[i]?.length ?? 0)),
   );
   const line = (cells: string[]) => cells.map((c, i) => c.padStart(widths[i] ?? 0)).join('  ');
-  console.log(`seed ${String(first.seed)}, ${first.difficulty}, ${String(days)} days`);
+  console.log(
+    `seed ${String(first.seed)}, ${first.difficulty}, ${first.policy}, ${String(days)} days`,
+  );
   console.log(line(COLUMNS.map(([h]) => h)));
   for (const row of table) console.log(line(row));
   console.log('');

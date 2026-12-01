@@ -5,6 +5,7 @@ import { formatWhen } from '../format';
 import { t } from '../i18n';
 import { ONE_HUNDRED_PERCENT, refundPercent } from '../refund';
 import { Icon } from './Icon';
+import { MoveButtons } from './MoveButtons';
 import { researchIcon } from './researchIcon';
 import { unpaidText } from './waitText';
 
@@ -50,9 +51,10 @@ export function ResearchQueue() {
                   <div style={{ width: `${String(progress * 100)}%` }} />
                 </div>
               )}
-              {cancellable && (
-                <div className="queue-actions">
-                  {confirming === item.id ? (
+              <div className="queue-actions">
+                {!active && <MoveButtons queue="research" itemId={item.id} />}
+                {cancellable &&
+                  (confirming === item.id ? (
                     <>
                       <button
                         type="button"
@@ -85,9 +87,8 @@ export function ResearchQueue() {
                       <Icon name="ui/cancel" />
                       {t('queue.cancel')}
                     </button>
-                  )}
-                </div>
-              )}
+                  ))}
+              </div>
             </div>
           </li>
         );

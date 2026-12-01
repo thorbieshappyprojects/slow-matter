@@ -19,6 +19,7 @@ import { useGame } from '../game/hooks';
 import { planetName } from '../components/reportText';
 import { formatDuration, formatNumber } from '../format';
 import { buildingName, content, t } from '../i18n';
+import { LevelOrder } from '../components/LevelOrder';
 
 function blockerText(
   state: GameState,
@@ -139,6 +140,15 @@ export function Research() {
                         level: o.nextLevel,
                       })}
                     </button>
+                    <LevelOrder
+                      kind="research"
+                      id={o.research}
+                      nextLevel={o.nextLevel}
+                      {...(content.researchById[o.research]?.maxLevel === undefined
+                        ? {}
+                        : { maxLevel: content.researchById[o.research]?.maxLevel })}
+                      onError={setError}
+                    />
                     {!o.affordable && (
                       <p className="hint">{waitText(planet, o.cost, state.time, o.behindUnpaid)}</p>
                     )}

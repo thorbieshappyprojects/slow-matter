@@ -554,6 +554,43 @@ main {
   padding: 0 10px;
   font-size: 0.85rem;
 }
+.level-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.level-order .hint {
+  flex-basis: 100%;
+}
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.stepper button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.stepper-value {
+  min-width: 6.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.move-buttons {
+  display: inline-flex;
+  gap: 2px;
+}
+.queue-actions .move-buttons button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.05rem;
+}
+.move-buttons button:disabled {
+  opacity: 0.3;
+}
 .level {
   color: var(--text-muted);
 }

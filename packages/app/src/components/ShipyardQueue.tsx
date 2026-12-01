@@ -3,6 +3,7 @@ import { useGame } from '../game/hooks';
 import { formatWhen } from '../format';
 import { t } from '../i18n';
 import { Icon } from './Icon';
+import { MoveButtons } from './MoveButtons';
 import { UnitImage } from './UnitImage';
 import { unpaidText } from './waitText';
 
@@ -50,6 +51,7 @@ export function ShipyardQueue() {
                 </div>
               )}
               <div className="queue-actions">
+                {!active && <MoveButtons queue="shipyard" planetId={planet.id} itemId={o.id} />}
                 <button
                   type="button"
                   className="quiet"

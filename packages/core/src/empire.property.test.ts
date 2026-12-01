@@ -121,6 +121,7 @@ type Step =
   | { kind: 'raidConvoy' }
   | { kind: 'tribute' }
   | { kind: 'cancelOrder' }
+  | { kind: 'move'; index: number; to: number }
   | { kind: 'route'; ships: number; reserve: number }
   | { kind: 'endRoute' }
   | { kind: 'pause' }
@@ -156,6 +157,10 @@ const step: fc.Arbitrary<Step> = fc.oneof(
   },
   { weight: 1, arbitrary: fc.record({ kind: fc.constant('recall' as const), index: fc.nat() }) },
   { weight: 1, arbitrary: fc.constant({ kind: 'cancelOrder' as const }) },
+  {
+    weight: 2,
+    arbitrary: fc.record({ kind: fc.constant('move' as const), index: fc.nat(), to: fc.nat() }),
+  },
   {
     weight: 1,
     arbitrary: fc.record({
@@ -241,6 +246,18 @@ function toCommand(state: GameState, s: Step): Command | null {
     case 'endRoute': {
       const f = Object.values(state.fleets).find((x) => x.route && !x.route.stopping);
       return f ? { type: 'endRoute', fleetId: f.id } : null;
+    }
+    case 'move': {
+      // Research, or the homeworld's shipyard: both fill up in these scripts.
+      const to = pick(['up', 'down', 'top'] as const, s.to) ?? 'top';
+      if (s.index % 2 === 0) {
+        const r = pick(state.research.queue, s.index);
+        return r ? { type: 'moveQueueItem', queue: 'research', itemId: r.id, to } : null;
+      }
+      const o = pick(p.shipyard, s.index);
+      return o
+        ? { type: 'moveQueueItem', queue: 'shipyard', planetId: 'p1', itemId: o.id, to }
+        : null;
     }
     case 'cancelOrder': {
       const o = p.shipyard.at(-1);

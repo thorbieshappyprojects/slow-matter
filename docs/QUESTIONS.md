@@ -165,7 +165,8 @@ The story is now one arc in six acts, taught in play from nothing, with a finale
 52. **Length of the arc.** The last steps of the arc lead through the upper house colonies. With the current defence values, the model player finishes around day 32, and a real player in five to six weeks. The four-week target in `GAME_DESIGN.md` section 2 would need lower values for house colonies at levels 7 to 10.
     Proposal: check with the balance bot first, then decide between a longer arc and lower values.
     **Answered 2026-12-01:** build the balance bot first, then decide between a longer arc and lower values.
-    **Bot, first version (2026-12-01), 10 seeds, 30 days:** the economy matches the model player up to day 14 (Standard: first colony day 6, 5 planets and 2.9M a day on day 14). After that the bot loses 2 to 4 colonies to house conquests and beats holdings only up to level 2 or 3; act 5 begins on day 23 (Standard), 18 (Hard), 14 (Brutal). It is not yet good enough to measure the end of the arc. Next: let the bot fund colony defence from the homeworld before exposure builds, and retake occupied colonies; then measure again. Still open.
+    **Bot, first version (2026-12-01), 10 seeds, 30 days:** the economy matches the model player up to day 14 (Standard: first colony day 6, 5 planets and 2.9M a day on day 14). After that the bot loses 2 to 4 colonies to house conquests and beats holdings only up to level 2 or 3; act 5 begins on day 23 (Standard), 18 (Hard), 14 (Brutal). It is not yet good enough to measure the end of the arc. Next: let the bot fund colony defence from the homeworld before exposure builds, and retake occupied colonies; then measure again.
+    **Bot, second version (2026-12-01), Standard, 10 seeds, 30 days:** with colony defence funded and surplus traded, the turtle policy (every planet above both lines) loses a median of 0 colonies, reaches 7 planets and about 10M a day by day 28, but puts nearly all military spending into fixed defence and beats holdings only up to level 2. The raider policy (colonies above the houses' threshold only, the rest into the fleet) beats up to level 4 (median) and 6 (best seed) by day 30. Holding strength roughly doubles per level: about 0.09M, 0.18M, 0.31M, 0.67M, 1.3M, 2.5M, 4.8M, 8.9M, 16.7M, 29.8M for levels 1 to 10 (seed 1, day 28). At about 10M a day, levels 9 and 10 need roughly 2 and 3 days of the whole empire's production in one fleet. Extrapolated, the bot would finish the arc in week 6 or later. Still open: a longer arc, or a flatter curve for levels 7 to 10 (for example 1.5 times per level instead of 2, which would put level 10 near 7M).
 53. **An "Open items" list in the inbox.** The founder's instruments keep a short list of unanswered questions, one line each, with a lead and coordinates for the next step. It is the quest log, in the world's voice. It never gives orders.
     Proposal: yes. It is the main tool for long-term motivation.
     **Answered 2026-12-01:** yes.
@@ -203,13 +204,16 @@ From `USABILITY_PLAN.md` section 9. Nothing here is built until answered.
 63. **Queue reordering.** All three reviews want it. It is a rule, not a layout: the queue pays in the order items were queued, across build, research, and shipyard, and levels of one building keep their order (`GAME_DESIGN.md` section 5).
     Proposal: waiting items move up, down, or to the top with buttons; drag is an extra. Levels of the same building keep their order. A paid item keeps its payment. An unpaid item takes its new place in the payment order.
     **Answered 2026-12-01:** as proposed.
+    **Done 2026-12-01:** buttons in all three queues (command `moveQueueItem`). Drag not built.
 64. **"Build to level N" and "research to level N" orders.** Each level takes a queue slot.
     Proposal: one order fills as many slots as are free and says how many it could not place.
     **Answered 2026-12-01:** as proposed.
+    **Done 2026-12-01:** "Several levels" on building and research cards (commands `queueBuildingTo`, `queueResearchTo`; view `queueToPlan`).
 65. **Consignment size.** In the x20 save the consignments could not be met by any means. A consignment is worth 0.2 days of the whole empire's production, asked for in one resource.
     Proposal: decide after verify item 5 of the plan. If it holds at normal speed, size a consignment against the production of the resource asked and cap it at what the player's cargo ships can carry in the time.
     **Answered 2026-12-01:** as proposed, after the balance bot check.
-    **Bot check (2026-12-01), Standard, normal speed, 10 seeds, median of the largest open consignment:** day 7: 95k asked, 146k held, 6k cargo; day 14: 563k asked, 688k held, 96k cargo; day 21: 608k asked, 902k held, 90k cargo. A consignment is 10 to 16 hours of that resource's production; the stock is there, cargo capacity is 6 to 15 times too small, and 0 to 2 of 43 were fulfilled per run. The problem is not a test-speed effect: the proposal stands (size by the resource's production, cap at what the cargo ships can carry in the time). Ready to implement.
+    **Bot check (2026-12-01), Standard, normal speed, 10 seeds, median of the largest open consignment:** day 7: 95k asked, 146k held, 6k cargo; day 14: 563k asked, 688k held, 96k cargo; day 21: 608k asked, 902k held, 90k cargo. A consignment is 10 to 16 hours of that resource's production; the stock is there, cargo capacity is 6 to 15 times too small, and 0 to 2 of 43 were fulfilled per run. The problem is not a test-speed effect: the proposal stands (size by the resource's production, cap at what the cargo ships can carry in the time).
+    **Done 2026-12-01:** 6 hours of the resource's production, at most 80% of the player's freight capacity in one trip, at least one Courier's load (`contractResourceHours`, `contractCargoPercent` in traders.json). Bot check, 5 seeds: day 14 asks 275k against 312k cargo; 2 to 19 of 43 delivered, the rest missed by the bot's own delivery rules.
 66. **A planet header scene that changes as the colony grows.** It needs art. Placed buildings are not adopted.
     Proposal: one scene per planet type in three or four stages, chosen by total building levels.
     **Answered 2026-12-01:** as proposed; needs art, later.
@@ -222,6 +226,7 @@ From `USABILITY_PLAN.md` section 9. Nothing here is built until answered.
 69. **Trends.** Two reviews would drop the production charts; one would keep them as a secondary view.
     Proposal: keep them collapsed at the bottom of Home. Add a per-planet storage forecast as the first chart.
     **Answered 2026-12-01:** as proposed: Trends stay collapsed on Home, with a per-planet storage forecast as the first chart.
+    **Done 2026-12-01:** view `storageForecast`, chart for the active planet at the top of Trends.
 
 ## 11. Standing conditions from the user
 

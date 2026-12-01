@@ -36,6 +36,8 @@ export interface QueueItem {
   paid: boolean;
   startedAt: GameTime | null;
   endsAt: GameTime | null;
+  /** Payment place after a move in the queue; absent means the id's number. */
+  seq?: number;
 }
 
 export interface Planet {
@@ -135,6 +137,8 @@ export interface ShipyardOrder {
   paid: boolean;
   /** Fixed when the order starts. */
   unitSeconds: number | null;
+  /** Payment place after a move in the queue; absent means the id's number. */
+  seq?: number;
   nextAt: GameTime | null;
 }
 
@@ -149,6 +153,8 @@ export interface ResearchItem {
   paid: boolean;
   startedAt: GameTime | null;
   endsAt: GameTime | null;
+  /** Payment place after a move in the queue; absent means the id's number. */
+  seq?: number;
 }
 
 export const MISSIONS = [

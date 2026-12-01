@@ -5,6 +5,7 @@ import {
   planetEconomy,
   planetList,
   resourcesAt,
+  storageForecast,
   type GameState,
   type PlanetSample,
   type Triple,
@@ -113,6 +114,55 @@ function Trend({ now, before }: { now: number; before: number | undefined }) {
     <span className={`trend ${change > 0 ? 'up' : 'down'}`}>
       {change > 0 ? '▲' : '▼'} {Math.abs(change)}% {t('dashboard.vs24h')}
     </span>
+  );
+}
+
+/** The active planet's stores over the next 24 hours, as a share of capacity (point 69). */
+function StorageForecastChart() {
+  const { state, planet } = useGame();
+  if (planet.occupation) return null;
+  const f = storageForecast(state, planet, 24);
+  const times = f.hours.map((h) => (h === 0 ? t('forecast.now') : `+${String(h)}h`));
+  const first = RESOURCES.map((r) => ({ r, at: f.fullIn[r] }))
+    .filter((x): x is { r: ResourceId; at: number } => x.at !== null)
+    .sort((a, b) => a.at - b.at)[0];
+  return (
+    <section>
+      <h2 className="section-title">
+        {t('forecast.title', { planet: planetName(state, planet.id) })}
+      </h2>
+      <p className="hint">
+        {first === undefined
+          ? t('forecast.never')
+          : first.at === 0
+            ? t('forecast.fullNow', { resource: t(`resource.${first.r}`) })
+            : t('forecast.firstFull', {
+                resource: t(`resource.${first.r}`),
+                time: formatDuration(first.at),
+              })}{' '}
+        {t('forecast.note')}
+      </p>
+      <LineChart
+        label={t('forecast.label', { planet: planetName(state, planet.id) })}
+        times={times}
+        format={(v) => `${String(Math.round(v))}%`}
+        series={[
+          ...RESOURCES.map((r): Series => ({
+            id: r,
+            label: t(`resource.${r}`),
+            color: COLOR[r],
+            values: f.percent[r],
+          })),
+          {
+            id: 'full',
+            label: t('forecast.full'),
+            color: '#8a94a6',
+            values: f.hours.map(() => 100),
+            dashed: true,
+          },
+        ]}
+      />
+    </section>
   );
 }
 
@@ -283,6 +333,8 @@ export function Dashboard() {
           <p className="hint">{t('dashboard.shortageFix')}</p>
         </section>
       )}
+
+      <StorageForecastChart />
 
       <section>
         <h2 className="section-title">{t('dashboard.production')}</h2>

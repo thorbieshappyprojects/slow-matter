@@ -6,6 +6,7 @@ import { formatWhen } from '../format';
 import { buildingName, t } from '../i18n';
 import { BuildingImage } from './BuildingImage';
 import { Icon } from './Icon';
+import { MoveButtons } from './MoveButtons';
 import { unpaidText } from './waitText';
 
 export function Queue() {
@@ -60,6 +61,9 @@ export function Queue() {
               )}
               {
                 <div className="queue-actions">
+                  {!active && (
+                    <MoveButtons queue="building" planetId={planet.id} itemId={item.id} />
+                  )}
                   {confirming === item.id ? (
                     <>
                       <button

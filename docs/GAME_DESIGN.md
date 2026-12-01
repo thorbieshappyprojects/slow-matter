@@ -136,6 +136,7 @@ Any two points in the Seam are within about six hours of each other, so reinforc
 - An unpaid item whose cost is larger than the planet can store never gets paid, so it does not hold its queue: the next item that fits (a depot, typically) goes first, and the large one follows once storage has grown. Levels of the same building or research keep their order. The same applies to research and shipyard orders.
 - Only the highest queued level of a building can be cancelled on its own; a lower level is cancelled together with the levels queued after it.
 - **One payment order per planet.** The build queue, the research a planet pays for, and its shipyard run side by side, but a planet pays its unpaid items in the order they were queued, across all three. An item can only be paid at the head of its own queue; among the items that are, the one queued first is paid first, and the others wait for it even if the stock would cover them. A new item is paid at once only if the stock covers it and nothing on the planet is waiting.
+- **Moving items.** A waiting item can move up, down, or to the top of its queue, behind the item under way. Levels of one building or research keep their order. A paid item keeps its payment. The queue's unpaid items keep the places in the payment order that the queue held, and take them in their new order: an unpaid item moved to the top pays where the top item would have.
 - Buildings cannot be demolished in version 1.
 - A new game starts with Anchor Station 1 on the homeworld, the start stock, and nothing else.
 - The queue limit counts the item under construction.
@@ -504,7 +505,7 @@ Rules:
 - A convoy's escort is worth 0.2 days of empire production, composed like the pirate fleet of the same game day. It carries goods worth half a day of empire production. A won raid takes 50% of them straight into the planet's stock.
 - Only armed ships stationed at the convoy's planet can raid it. The battle is immediate, not a fleet mission.
 - Mercenaries take battle losses before the player's own ships, and count toward defence value and deterrence.
-- A contract's trader waits at a free planet in a surveyed system. A contract is worth 0.2 days of empire production. One is posted every 12 hours, at most two at a time. An expired contract disappears without a report.
+- A contract's trader waits at a free planet in a surveyed system. A contract asks for 6 hours of the empire's production of its resource, but no more than 80% of what the player's freight ships carry in one trip, and never less than one Courier holds. One is posted every 12 hours, at most two at a time. An expired contract disappears without a report.
 - A contract's reward is loaded into the delivering fleet, beyond its cargo space, and comes home with it.
 
 ### 11.4 Events

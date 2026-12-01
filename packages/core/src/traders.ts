@@ -558,6 +558,30 @@ export function raidConvoy(state: GameState, content: Content): CommandResult {
 
 // --- Contracts ----------------------------------------------------------------------------------
 
+/**
+ * A consignment's size: some hours of the empire's production of the resource asked, but no more
+ * than a share of what the player's freight ships carry in one trip, and never less than the
+ * smallest freight ship holds.
+ */
+export function contractAmount(state: GameState, resource: ResourceId, content: Content): number {
+  const tr = content.traders;
+  let rate = 0;
+  for (const p of playerPlanets(state))
+    rate += Math.max(0, planetEconomy(state, p, content).ratePerHour[resource]);
+  const freight = (id: string) => content.shipsById[id]?.freight === true;
+  let carried = 0;
+  for (const p of playerPlanets(state)) carried += cargoCapacity(state, content, p.ships, freight);
+  for (const f of Object.values(state.fleets))
+    carried += cargoCapacity(state, content, f.ships, freight);
+  const smallest = Math.min(
+    ...content.ships
+      .filter((s) => s.freight)
+      .map((s) => cargoCapacity(state, content, { [s.id]: 1 })),
+  );
+  const cap = Math.max(smallest, Math.floor((carried * tr.contractCargoPercent) / 100));
+  return Math.max(1, Math.min(rate * tr.contractResourceHours, cap));
+}
+
 /** Free planets in surveyed systems, where a trader can wait for a delivery. */
 function contractSites(draft: GameState, content: Content) {
   const taken = new Set(draft.traders.contracts.map((c) => coordKey(c.target)));
@@ -591,8 +615,7 @@ export function contractOffer(
     tr.contractRewardMinPercent,
     tr.contractRewardMaxPercent,
   );
-  const value = part(empireDayValue(draft, content), tr.contractDays);
-  const amount = Math.max(1, amountForValue(value, resource, content));
+  const amount = contractAmount(draft, resource, content);
   const w = content.economy.valueWeights;
   const contract: Contract = {
     id: `k${String(draft.nextId++)}`,

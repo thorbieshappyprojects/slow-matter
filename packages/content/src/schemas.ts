@@ -375,7 +375,10 @@ export const tradersSchema = z.strictObject({
   contractIntervalHours: count.min(1),
   contractMaxOpen: count,
   contractHours: count.min(1),
-  contractDays: decimal,
+  /** A consignment asks this many hours of the empire's production of its resource... */
+  contractResourceHours: count.min(1),
+  /** ...capped at this share of the player's freight capacity, one trip. */
+  contractCargoPercent: count.min(1),
   contractRewardMinPercent: count,
   contractRewardMaxPercent: count,
   ruinsFindDays: decimal,

@@ -4,6 +4,10 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-01
 
+- Trends on Home open with a storage forecast for the active planet: each resource's stock as a share of its storage, hour by hour for the next 24 hours, and which store fills first.
+- Several levels at once: "Several levels" on a building or research card picks a target level and queues every level up to it that fits in the queue, and says from which level on it does not fit and why.
+- Queues can be reordered: waiting items in the build queue, research, and shipyard have buttons to move up, down, or to the top. Levels of one building stay in order; a moved item that is not paid yet is paid where it now stands.
+- Consignments are sized to what you can deliver: six hours of your production of the resource asked, at most 80% of what your freight ships carry in one trip, never less than a Courier's load. They used to ask for a fifth of a day of your whole production in one resource, often more than any fleet could carry.
 - Balance bot (`pnpm bot`): a model player that plays any number of seeds through the same commands as the app and prints day-by-day metrics (planets, production, stock, military, raids, yards, holdings, acts, consignments) as a table, JSON or CSV. No change to the game itself.
 - Story layer, second part: winning a battle at a house holding for the first time recovers a record, filed under Records in the inbox, and each record changes something in play. A note may reach you after your first broken yard, with a consignment that does not expire. More entries along the way.
 - Story layer, first part: the game is told in acts, each opened by a full-screen chapter card the next time you open the game. Instrument entries carry a running number. The inbox has Open items (the questions your instruments keep, each with a lead) and Terms (each word explained the first time it is used). Story entries that wait for a day arrive at least two hours apart; those that answer something you did arrive at once. Statements show the balance as a figure. A few new entries along the way. Save schema 13.

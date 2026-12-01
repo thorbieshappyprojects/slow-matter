@@ -18,6 +18,7 @@ import { waitText } from '../components/waitText';
 import { Queue } from '../components/Queue';
 import { PlanetTitle } from '../components/RenamePlanet';
 import { useGame } from '../game/hooks';
+import { LevelOrder } from '../components/LevelOrder';
 import { formatAmounts, formatDuration, formatNumber } from '../format';
 import { buildingName, content, t } from '../i18n';
 
@@ -181,7 +182,15 @@ function Outcome({ building }: { building: string }) {
 const signedNumber = (n: number) =>
   n > 0 ? `+${formatNumber(n)}` : n < 0 ? `−${formatNumber(-n)}` : '±0';
 
-function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: string) => void }) {
+function BuildingCard({
+  option,
+  onBuild,
+  onError,
+}: {
+  option: BuildOption;
+  onBuild: (id: string) => void;
+  onError: (code: CommandErrorCode | null) => void;
+}) {
   const { state, planet } = useGame();
   const building = content.buildingsById[option.building];
   if (!building) return null;
@@ -225,6 +234,13 @@ function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: 
                 level: option.nextLevel,
               })}
             </button>
+            <LevelOrder
+              kind="building"
+              id={building.id}
+              nextLevel={option.nextLevel}
+              {...(building.maxLevel === undefined ? {} : { maxLevel: building.maxLevel })}
+              onError={onError}
+            />
             {!option.affordable && (
               <p className="hint">
                 {waitText(planet, option.cost, state.time, option.behindUnpaid)}
@@ -284,7 +300,7 @@ export function Planet() {
             {options
               .filter((o) => content.buildingsById[o.building]?.category === category)
               .map((o) => (
-                <BuildingCard key={o.building} option={o} onBuild={build} />
+                <BuildingCard key={o.building} option={o} onBuild={build} onError={setError} />
               ))}
           </ul>
         </section>
