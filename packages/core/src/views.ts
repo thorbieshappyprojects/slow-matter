@@ -3,6 +3,7 @@ import { canAfford, nextLevel, queueBlocker, type CommandErrorCode } from './com
 import {
   affordableAt,
   buildSeconds,
+  dayValue,
   levelCost,
   levelOf,
   planetEconomy,
@@ -38,6 +39,7 @@ import {
   researchPaysNow,
 } from './research';
 import { maxAffordable, orderBlocker, unitsAllowed } from './shipyard';
+import { valueOf } from './units';
 import { hasReadyWaiting, nextToPay, waitingOn, type Waiting } from './payments';
 import {
   isUnpaid,
@@ -117,6 +119,77 @@ export function buildOptions(state: GameState, planet: Planet, content: Content)
       })(),
     };
   });
+}
+
+/**
+ * What the next level of a building does to its planet (USABILITY_PLAN.md 1.4): the planet with the
+ * building one level up against one level lower, everything else as it is. All figures include
+ * planet factors, traits, research, difficulty, and the energy ratio.
+ */
+export interface BuildingOutcome {
+  building: string;
+  nextLevel: number;
+  rateBefore: ResourceAmounts;
+  rateAfter: ResourceAmounts;
+  /** Supply minus demand after the level, and the share of mine output it allows. */
+  energyBalanceAfter: number;
+  energyFactorBefore: number;
+  energyFactorAfter: number;
+  /** Hours for the planet's extra output to pay the cost, as value. Null if it never does. */
+  paybackHours: number | null;
+  capacityBefore: ResourceAmounts;
+  capacityAfter: ResourceAmounts;
+  protectedBefore: ResourceAmounts;
+  protectedAfter: ResourceAmounts;
+  /** Build, unit, or research times after the level, as a share shorter, in percent. */
+  fasterPercent: number;
+  fieldsLeftAfter: number;
+}
+
+export function buildingOutcome(
+  state: GameState,
+  planet: Planet,
+  building: string,
+  content: Content,
+): BuildingOutcome {
+  const next = nextLevel(planet, building);
+  const at = (level: number) =>
+    planetEconomy(
+      state,
+      { ...planet, buildings: { ...planet.buildings, [building]: level } },
+      content,
+    );
+  const before = at(next - 1);
+  const after = at(next);
+  const cost = levelCost(content, building, next);
+  const gain = dayValue(after.ratePerHour, content) - dayValue(before.ratePerHour, content);
+  const speed = (e: typeof before) =>
+    building === 'researchLab'
+      ? 1 + e.labLevel
+      : building === 'shipyard'
+        ? (1 + e.shipyardLevel) * 2 ** e.nanoforgeLevel
+        : (1 + e.assemblyLevel) * 2 ** e.nanoforgeLevel;
+  const speeds = ['assemblyWorks', 'shipyard', 'researchLab', 'nanoforge'].includes(building);
+  return {
+    building,
+    nextLevel: next,
+    rateBefore: before.ratePerHour,
+    rateAfter: after.ratePerHour,
+    energyBalanceAfter: after.energySupply - after.energyDemand,
+    energyFactorBefore: before.energyFactorPermille,
+    energyFactorAfter: after.energyFactorPermille,
+    paybackHours: gain > 0 ? Math.ceil((valueOf(cost, content) * 24) / gain) : null,
+    capacityBefore: before.capacity,
+    capacityAfter: after.capacity,
+    protectedBefore: before.protected,
+    protectedAfter: after.protected,
+    fasterPercent: speeds ? Math.floor((1 - speed(before) / speed(after)) * 100) : 0,
+    // Queued items already hold their fields: this level takes one more, and may add some.
+    fieldsLeftAfter: (() => {
+      const now = planetEconomy(state, planet, content);
+      return now.fieldsTotal - now.fieldsUsed - 1 + (after.fieldsTotal - before.fieldsTotal);
+    })(),
+  };
 }
 
 /** Planets in id order. Use this rather than Object.values where order matters. */

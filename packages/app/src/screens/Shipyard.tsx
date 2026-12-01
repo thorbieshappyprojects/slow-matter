@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Defence, Ship } from '@slow-matter/content';
+import { RESOURCES, type Defence, type Ship } from '@slow-matter/content';
 import {
   orderPaysNow,
   resourcesAt,
@@ -13,7 +13,7 @@ import { ShipyardQueue } from '../components/ShipyardQueue';
 import { UnitImage } from '../components/UnitImage';
 import { waitText } from '../components/waitText';
 import { useGame } from '../game/hooks';
-import { formatDuration, formatNumber } from '../format';
+import { formatAmounts, formatDuration, formatNumber } from '../format';
 import { buildingName, content, t } from '../i18n';
 import { NumberInput } from '../components/NumberInput';
 
@@ -23,25 +23,30 @@ function Stats({ unit }: { unit: Ship | Defence }) {
     <ul className="unit-stats">
       <li title={t('stat.heatOutput')}>
         <Icon name="ui/heat_output" />
+        <span className="stat-label">{t('stat.heatOutput')}</span>
         {formatNumber(unit.heatOutput)}
       </li>
       <li title={t('stat.heatCapacity')}>
         <Icon name="ui/heat_capacity" />
+        <span className="stat-label">{t('stat.heatCapacity')}</span>
         {formatNumber(unit.heatCapacity)}
       </li>
       <li title={t('stat.cooling')}>
         <Icon name="ui/cooling" />
+        <span className="stat-label">{t('stat.cooling')}</span>
         {formatNumber(unit.cooling)}
       </li>
       {ship && (
         <>
           <li title={t('stat.speed')}>
             <Icon name="ui/speed" />
+            <span className="stat-label">{t('stat.speed')}</span>
             {formatNumber(ship.speed)}
           </li>
           {ship.cargo > 0 && (
             <li title={t('stat.cargo')}>
               <Icon name="ui/cargo" />
+              <span className="stat-label">{t('stat.cargo')}</span>
               {formatNumber(ship.cargo)}
             </li>
           )}
@@ -52,7 +57,7 @@ function Stats({ unit }: { unit: Ship | Defence }) {
           {t('stat.bonus', { factor: String(factor.num / factor.den), class: t(`class.${cls}`) })}
         </li>
       ))}
-      {!unit.armed && <li className="bonus">{t('shipyard.unarmed')}</li>}
+      {!unit.armed && <li className="tag">{t('shipyard.unarmed')}</li>}
     </ul>
   );
 }
@@ -123,10 +128,26 @@ function UnitCard({
           <Cost cost={cost} have={resourcesAt(planet, state.time)} />
           <span className="duration">
             <Icon name="ui/timer" />
-            {t('shipyard.perUnit', { time: formatDuration(option.seconds) })}
+            {count > 1
+              ? t('shipyard.total', {
+                  total: formatDuration(option.seconds * count),
+                  each: formatDuration(option.seconds),
+                })
+              : t('shipyard.perUnit', { time: formatDuration(option.seconds) })}
           </span>
           {limit && <span className="duration">{limit}</span>}
         </div>
+        {option.blocker === null && affordable && (
+          <p className="hint">
+            {t('shipyard.leftAfter', {
+              amounts: formatAmounts(
+                Object.fromEntries(
+                  RESOURCES.map((r) => [r, resourcesAt(planet, state.time)[r] - cost[r]]),
+                ),
+              ),
+            })}
+          </p>
+        )}
         {option.blocker === null ? (
           <>
             <div className="order-row">

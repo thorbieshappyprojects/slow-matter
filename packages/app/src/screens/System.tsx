@@ -492,7 +492,7 @@ export function System({ params }: { params: URLSearchParams }) {
               go(system - 1);
             }}
           >
-            ‹
+            ‹ {t('system.prevShort')}
           </button>
           <button
             type="button"
@@ -511,7 +511,7 @@ export function System({ params }: { params: URLSearchParams }) {
               go(system + 1);
             }}
           >
-            ›
+            {t('system.nextShort')} ›
           </button>
         </div>
       </header>

@@ -115,7 +115,10 @@ export function Galaxy({ params }: { params: URLSearchParams }) {
             ).map((system) => {
               const view = systemView(state, system, content);
               const planetCount = view.slots.filter((s) => s.content.kind === 'planet').length;
-              const bases = view.slots.filter((s) => s.base && !s.base.destroyed).length;
+              const yards = view.slots.flatMap((s) =>
+                s.base && !s.base.destroyed ? [s.base.tier] : [],
+              );
+              const bases = yards.length;
               const own = view.slots.some(
                 (s) => s.planetId !== null && s.planetId !== homeworld.id,
               );
@@ -143,10 +146,11 @@ export function Galaxy({ params }: { params: URLSearchParams }) {
                         ? t(bases > 0 ? 'galaxy.summaryBases' : 'galaxy.summary', {
                             planets: planetCount,
                             bases,
+                            tiers: yards.join(', '),
                           })
                         : t('galaxy.unsurveyed')}
                     </span>
-                    {bases > 0 && <Icon name="ui/hostile_incoming" />}
+                    {bases > 0 && <Icon name="ui/debris" label={t('galaxy.yardMark')} />}
                   </button>
                   {open && <SystemDetail system={system} />}
                 </li>

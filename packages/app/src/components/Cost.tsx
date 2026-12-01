@@ -12,6 +12,7 @@ export function Cost({ cost, have }: { cost: ResourceAmounts; have?: ResourceAmo
         <li key={r} className={have && have[r] < cost[r] ? 'short' : undefined}>
           <Icon name={`resource/${r}`} label={t(`resource.${r}`)} />
           {formatNumber(cost[r])}
+          <span className="cost-label">{t(`resource.${r}`).toLowerCase()}</span>
         </li>
       ))}
     </ul>

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import type { Building } from '@slow-matter/content';
+import { RESOURCES } from '@slow-matter/content';
 import {
   buildOptions,
+  buildingOutcome,
   planetEconomy,
   resourcesAt,
   type BuildOption,
@@ -16,7 +18,7 @@ import { waitText } from '../components/waitText';
 import { Queue } from '../components/Queue';
 import { PlanetTitle } from '../components/RenamePlanet';
 import { useGame } from '../game/hooks';
-import { formatDuration, formatNumber } from '../format';
+import { formatAmounts, formatDuration, formatNumber } from '../format';
 import { buildingName, content, t } from '../i18n';
 
 const CATEGORIES = ['economy', 'industry', 'colony'] as const;
@@ -74,6 +76,111 @@ function FuelBurn({ burned }: { burned: number }) {
   );
 }
 
+/**
+ * What the next level changes, now against next (USABILITY_PLAN.md 1.4). The figures come from
+ * core; this only picks the lines that apply and words them.
+ */
+function Outcome({ building }: { building: string }) {
+  const { state, planet } = useGame();
+  const o = buildingOutcome(state, planet, building, content);
+  const lines: string[] = [];
+  const produced = RESOURCES.filter((r) => o.rateAfter[r] > o.rateBefore[r]);
+  const fallen = RESOURCES.filter((r) => o.rateAfter[r] < o.rateBefore[r]);
+  // Energy buildings: their outcome is the energy line, not the output they restore.
+  const supplies = content.buildingsById[building]?.effects.some(
+    (e) => e.type === 'suppliesEnergy' || e.type === 'fusion',
+  );
+  if (produced.length > 0 && !supplies) {
+    lines.push(
+      produced
+        .map((r) =>
+          t('outcome.rate', {
+            resource: t(`resource.${r}`),
+            now: formatNumber(o.rateBefore[r]),
+            next: formatNumber(o.rateAfter[r]),
+          }),
+        )
+        .join(' '),
+    );
+  }
+  if (produced.length > 0 && !supplies && fallen.length > 0) {
+    lines.push(
+      t('outcome.othersFall', {
+        amounts: formatAmounts(
+          Object.fromEntries(fallen.map((r) => [r, o.rateBefore[r] - o.rateAfter[r]])),
+        ),
+      }),
+    );
+  }
+  if (produced.length > 0 || fallen.length > 0 || supplies) {
+    lines.push(
+      o.energyFactorAfter < 1000
+        ? t('outcome.energyShort', {
+            balance: signedNumber(o.energyBalanceAfter),
+            percent: Math.floor(o.energyFactorAfter / 10),
+          })
+        : t('outcome.energy', { balance: signedNumber(o.energyBalanceAfter) }),
+    );
+  }
+  if (supplies && o.energyFactorBefore < 1000) {
+    const restored = Object.fromEntries(
+      RESOURCES.map((r) => [r, Math.max(0, o.rateAfter[r] - o.rateBefore[r])]),
+    );
+    if (RESOURCES.some((r) => (restored[r] ?? 0) > 0))
+      lines.push(t('outcome.restores', { amounts: formatAmounts(restored) }));
+  }
+  if (produced.length > 0 && !supplies) {
+    lines.push(
+      o.paybackHours === null
+        ? t('outcome.noPayback')
+        : t('outcome.payback', { time: formatDuration(o.paybackHours * 3600) }),
+    );
+  }
+  for (const r of RESOURCES) {
+    if (o.capacityAfter[r] === o.capacityBefore[r]) continue;
+    const hours = (cap: number) =>
+      o.rateAfter[r] > 0 ? formatDuration((cap * 3600) / o.rateAfter[r]) : null;
+    const now = hours(o.capacityBefore[r]);
+    const next = hours(o.capacityAfter[r]);
+    lines.push(
+      now && next
+        ? t('outcome.holdsFor', {
+            now: formatNumber(o.capacityBefore[r]),
+            next: formatNumber(o.capacityAfter[r]),
+            nowTime: now,
+            nextTime: next,
+          })
+        : t('outcome.holds', {
+            now: formatNumber(o.capacityBefore[r]),
+            next: formatNumber(o.capacityAfter[r]),
+          }),
+    );
+  }
+  if (
+    o.protectedAfter.metal !== o.protectedBefore.metal &&
+    o.capacityAfter.metal === o.capacityBefore.metal
+  )
+    lines.push(
+      t('outcome.protects', {
+        now: formatNumber(o.protectedBefore.metal),
+        next: formatNumber(o.protectedAfter.metal),
+      }),
+    );
+  if (o.fasterPercent > 0)
+    lines.push(t(`outcome.faster.${building}`, { percent: o.fasterPercent }));
+  lines.push(t('outcome.fields', { left: formatNumber(Math.max(0, o.fieldsLeftAfter)) }));
+  return (
+    <ul className="outcome">
+      {lines.map((l) => (
+        <li key={l}>{l}</li>
+      ))}
+    </ul>
+  );
+}
+
+const signedNumber = (n: number) =>
+  n > 0 ? `+${formatNumber(n)}` : n < 0 ? `−${formatNumber(-n)}` : '±0';
+
 function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: string) => void }) {
   const { state, planet } = useGame();
   const building = content.buildingsById[option.building];
@@ -94,6 +201,7 @@ function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: 
           </span>
         </div>
         <p className="description">{t(`building.${building.id}.description`)}</p>
+        {!locked && option.blocker !== 'maxLevel' && <Outcome building={building.id} />}
         <div className="building-meta">
           <Cost cost={option.cost} have={resourcesAt(planet, state.time)} />
           <EnergyChange drawn={option.energyDrawn} supplied={option.energySupplied} />

@@ -4,6 +4,8 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-01
 
+- Building cards say what the next level changes: output now and after, energy after and the mine share, payback time, storage as hours of output, vault protection, how much faster builds, ships or research get, and the fields left. Ship orders show the total time and the stock left after.
+- Labels: costs and ship statistics name their figures; reports name places beside coordinates ("Serac (21:6)"); the Dashboard says "Empire" in empire scope and names the first planet to fill; Research says who pays; "Colonies 4 of 7, besides the charter world"; breaker yards show their tier without a warning sign; expandable inbox rows have a chevron.
 - Breaker threat panel: one state (no raid expected, deterred, exposed), bars for defence against the line and unprotected stock against what draws a raid, and one sentence on the ways out. Exposure to the Chairs uses the same panel.
 - Fleet form: opens on a valid target for its mission (a probe goes to the nearest unsurveyed system, a transport to the planet with the most room), remembers the last target per mission, lists only ships the mission takes, offers own planets only for Transport and Station, and repairs a wrong target with one button. The summary names origin, destination, arrival and return. Transport and Station show the room at the destination; a raid forecast says how old its report is.
 - One number format: exact below 100,000, then 205k, 4.11M, 18.7M. Countdowns show the local clock time as well: "in 11h 49m, at 03:20".

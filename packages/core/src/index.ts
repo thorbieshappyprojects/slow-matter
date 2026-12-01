@@ -29,6 +29,8 @@ export {
 export {
   affordableAt,
   battleForecast,
+  buildingOutcome,
+  type BuildingOutcome,
   lootForecast,
   buildOptions,
   colonyLimit,

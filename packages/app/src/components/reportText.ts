@@ -11,6 +11,18 @@ const planetName = (state: GameState | null, id: string | null) => {
 
 export const houseName = (id: string) => t(`house.${id}.name`);
 
+/** "Serac (21:6)" for a named place, the coordinates alone otherwise. */
+export function placeLabel(state: GameState | null, c: { system: number; slot: number }): string {
+  const coords = formatCoords(c);
+  if (!state) return coords;
+  const own = Object.values(state.planets).find((p) => p.system === c.system && p.slot === c.slot);
+  if (own) return `${planetName(state, own.id)} (${coords})`;
+  const holding = Object.values(state.houses.colonies).find(
+    (h) => h.system === c.system && h.slot === c.slot,
+  );
+  return holding ? `${t(holding.nameKey)} (${coords})` : coords;
+}
+
 const total = (counts: Readonly<Record<string, number>>) =>
   Object.values(counts).reduce((a, b) => a + b, 0);
 
@@ -36,7 +48,7 @@ export function reportText(report: Report, state: GameState | null = null): stri
       });
     case 'fleetArrived':
       return t(`report.fleetArrived.${report.mission === 'station' ? 'station' : 'transport'}`, {
-        target: formatCoords(report.target),
+        target: placeLabel(state, report.target),
         cargo: formatAmounts(report.cargo),
       });
     case 'fleetReturned':
@@ -48,7 +60,7 @@ export function reportText(report: Report, state: GameState | null = null): stri
     case 'systemSurveyed':
       return t('report.systemSurveyed', { system: report.system });
     case 'probeReport':
-      return `${t('report.probeReport', { target: formatCoords(report.intel.target) })}${
+      return `${t('report.probeReport', { target: placeLabel(state, report.intel.target) })}${
         report.intel.stock ? '' : ` ${t('report.probeReport.weak')}`
       }`;
     case 'battle': {
@@ -66,7 +78,7 @@ export function reportText(report: Report, state: GameState | null = null): stri
                 ? 'raid'
                 : 'defence';
       const head = t(`report.battle.${kind}.${report.outcome}`, {
-        target: formatCoords(report.location),
+        target: placeLabel(state, report.location),
         planet: planetName(state, report.planetId),
         loot: formatAmounts(report.loot),
       });
@@ -87,7 +99,7 @@ export function reportText(report: Report, state: GameState | null = null): stri
       return t('report.raidCalledOff', { planet: planetName(state, report.planetId) });
     case 'salvaged':
       return t('report.salvaged', {
-        target: formatCoords(report.target),
+        target: placeLabel(state, report.target),
         debris: formatAmounts(report.collected),
       });
     case 'colonyFounded': {
@@ -112,7 +124,9 @@ export function reportText(report: Report, state: GameState | null = null): stri
       }`;
     }
     case 'coloniseFailed':
-      return t(`report.coloniseFailed.${report.reason}`, { target: formatCoords(report.target) });
+      return t(`report.coloniseFailed.${report.reason}`, {
+        target: placeLabel(state, report.target),
+      });
     case 'convoyArrived':
       return t('report.convoyArrived', {
         convoy: t(report.convoy),
@@ -135,7 +149,7 @@ export function reportText(report: Report, state: GameState | null = null): stri
         rewardResource: t(`resource.${report.contract.reward.resource}`).toLowerCase(),
       });
     case 'contractMissed':
-      return t('report.contractMissed', { target: formatCoords(report.target) });
+      return t('report.contractMissed', { target: placeLabel(state, report.target) });
     case 'conquestScouts':
       return t('report.conquestScouts', {
         house: houseName(report.house),

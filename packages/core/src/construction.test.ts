@@ -5,7 +5,7 @@ import { newGame } from './newGame';
 import { decodeSave } from './save';
 import { cloneState } from './clone';
 import { levelCost, planetEconomy, recompute, resourcesAt } from './economy';
-import { affordableAt, buildOptions } from './views';
+import { affordableAt, buildOptions, buildingOutcome } from './views';
 import { content, home, must, peaceful, queue, withBuildings } from './testing';
 import type { Content } from '@slow-matter/content';
 import type { GameState } from './state';
@@ -116,6 +116,25 @@ describe('construction', () => {
     expect(tryQueue('fusionPlant')).toEqual({ ok: false, error: 'requirementsNotMet' });
     expect(tryQueue('nope')).toEqual({ ok: false, error: 'unknownBuilding' });
     expect(tryQueue('metalMine', 'p9')).toEqual({ ok: false, error: 'unknownPlanet' });
+  });
+
+  it('states what the next level changes: output, energy, payback, storage, speed, fields', () => {
+    const s = withBuildings({ solarArray: 10, metalMine: 8, assemblyWorks: 1 });
+    const p = home(s);
+    const mine = buildingOutcome(s, p, 'metalMine', content);
+    expect(mine.rateAfter.metal).toBeGreaterThan(mine.rateBefore.metal);
+    expect(mine.paybackHours).toBeGreaterThan(0);
+    // 20 levels built, and the next takes one more field.
+    expect(mine.fieldsLeftAfter).toBe(planetEconomy(s, p, content).fieldsTotal - 21);
+    const depot = buildingOutcome(s, p, 'metalDepot', content);
+    expect(depot.capacityAfter.metal).toBeGreaterThan(depot.capacityBefore.metal);
+    expect(depot.paybackHours).toBeNull();
+    // Assembly Works 1 to 2: factor 2 to 3, a third shorter.
+    expect(buildingOutcome(s, p, 'assemblyWorks', content).fasterPercent).toBe(33);
+    // Without energy to spare, a mine level can deepen the shortfall.
+    const short = withBuildings({ metalMine: 12 });
+    const deeper = buildingOutcome(short, home(short), 'metalMine', content);
+    expect(deeper.energyFactorAfter).toBeLessThanOrEqual(deeper.energyFactorBefore);
   });
 
   it('enforces maximum level and building fields', () => {

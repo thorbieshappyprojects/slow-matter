@@ -2432,3 +2432,49 @@ button.launch:disabled {
 .threat-details summary::marker {
   color: var(--cyan);
 }
+
+/* Labels beside icon figures: always visible, there is no hover on a phone. */
+.cost-label,
+.stat-label {
+  margin-left: 3px;
+  color: var(--text-faint);
+  font-size: 0.78em;
+}
+.stat-label {
+  margin: 0 3px 0 0;
+}
+.empire-stock {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.empire-stock > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* Expandable rows say so. */
+.report-toggle::before {
+  content: '›';
+  display: inline-block;
+  width: 1em;
+  color: var(--cyan);
+  transition: transform 0.15s;
+}
+.report-toggle[aria-expanded='true']::before {
+  transform: rotate(90deg);
+}
+
+/* What the next level changes. */
+.outcome {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  line-height: 1.4;
+}

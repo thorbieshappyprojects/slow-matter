@@ -4,6 +4,7 @@ import { useGame } from '../game/hooks';
 import { formatCompact, formatNumber } from '../format';
 import { content, t } from '../i18n';
 import { Icon } from './Icon';
+import { planetName } from './reportText';
 
 /** Stock against storage capacity and the hourly rate, per resource, plus the energy balance. */
 export function ResourceBar() {
@@ -14,7 +15,10 @@ export function ResourceBar() {
   // Trade routes pay fuel per trip, not per hour: shown beside the rate as an average.
   const routeFuel = routeFuelPerHour(state, planet.id, content);
   return (
-    <dl className="resource-bar">
+    <dl
+      className="resource-bar"
+      aria-label={t('resourceBar.scope', { planet: planetName(state, planet.id) })}
+    >
       {RESOURCES.map((r) => {
         const full = have[r] >= econ.capacity[r];
         const share = econ.capacity[r] > 0 ? Math.min(1, have[r] / econ.capacity[r]) : 0;

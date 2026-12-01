@@ -181,11 +181,34 @@ export function Dashboard() {
           const stock = last.stock[i] ?? 0;
           const cap = last.capacity[i] ?? 0;
           const fullIn = rate > 0 && stock < cap ? Math.ceil(((cap - stock) * 3600) / rate) : null;
+          // Storage fills per planet: in empire scope, the first planet to fill is what counts.
+          const first =
+            scope === 'empire'
+              ? planetList(state)
+                  .filter((p) => !p.occupation)
+                  .map((p) => {
+                    const s = p.stocks[r];
+                    const have = resourcesAt(p, state.time)[r];
+                    return {
+                      p,
+                      at:
+                        have >= s.capacity
+                          ? 0
+                          : s.ratePerHour > 0
+                            ? Math.ceil(((s.capacity - have) * 3600) / s.ratePerHour)
+                            : null,
+                    };
+                  })
+                  .filter((x): x is { p: (typeof x)['p']; at: number } => x.at !== null)
+                  .sort((a, b) => a.at - b.at)[0]
+              : undefined;
           return (
             <div key={r} className="tile">
               <span className="tile-label">
                 <Icon name={`resource/${r}`} />
-                {t(`resource.${r}`)}
+                {scope === 'empire'
+                  ? t('dashboard.empireOf', { what: t(`resource.${r}`) })
+                  : t(`resource.${r}`)}
               </span>
               <span className="tile-value">
                 {formatNumber(rate)}
@@ -193,18 +216,25 @@ export function Dashboard() {
               </span>
               <Trend now={rate} before={dayAgo?.rate[i]} />
               <span className="tile-note">
-                {stock >= cap
-                  ? t('dashboard.full')
-                  : fullIn === null
-                    ? t('dashboard.stockOf', {
-                        stock: formatCompact(stock),
-                        cap: formatCompact(cap),
+                {first
+                  ? first.at === 0
+                    ? t('dashboard.planetFull', { planet: planetName(state, first.p.id) })
+                    : t('dashboard.firstFull', {
+                        planet: planetName(state, first.p.id),
+                        time: formatDuration(first.at),
                       })
-                    : t('dashboard.fullIn', {
-                        time: formatDuration(fullIn),
-                        stock: formatCompact(stock),
-                        cap: formatCompact(cap),
-                      })}
+                  : stock >= cap
+                    ? t('dashboard.full')
+                    : fullIn === null
+                      ? t('dashboard.stockOf', {
+                          stock: formatCompact(stock),
+                          cap: formatCompact(cap),
+                        })
+                      : t('dashboard.fullIn', {
+                          time: formatDuration(fullIn),
+                          stock: formatCompact(stock),
+                          cap: formatCompact(cap),
+                        })}
               </span>
             </div>
           );
@@ -212,7 +242,9 @@ export function Dashboard() {
         <div className={`tile ${shortage ? 'warning' : ''}`}>
           <span className="tile-label">
             <Icon name="resource/energy" />
-            {t('resource.energy')}
+            {scope === 'empire'
+              ? t('dashboard.empireOf', { what: t('resource.energy') })
+              : t('resource.energy')}
           </span>
           <span className="tile-value">
             {factor}

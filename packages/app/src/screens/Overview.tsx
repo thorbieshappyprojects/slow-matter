@@ -115,8 +115,14 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
                   >
                     {planetName(state, p.id)}
                   </button>
-                  <span className="queue-time">
-                    {RESOURCES.map((r) => formatNumber(stock[r])).join(' / ')}
+                  <span className="empire-stock">
+                    {RESOURCES.map((r) => (
+                      <span key={r} title={t(`resource.${r}`)}>
+                        <Icon name={`resource/${r}`} label={t(`resource.${r}`)} />
+                        {formatNumber(stock[r])}
+                        <span className="cost-label">{t(`resource.${r}`).toLowerCase()}</span>
+                      </span>
+                    ))}
                   </span>
                 </li>
               );

@@ -15,6 +15,7 @@ import { waitText } from '../components/waitText';
 import { ResearchQueue } from '../components/ResearchQueue';
 import { researchIcon } from '../components/researchIcon';
 import { useGame } from '../game/hooks';
+import { planetName } from '../components/reportText';
 import { formatDuration } from '../format';
 import { buildingName, content, t } from '../i18n';
 
@@ -53,6 +54,7 @@ export function Research() {
     <div className="screen">
       <header className="screen-header">
         <h2>{t('research.title')}</h2>
+        <p className="hint">{t('research.scope', { planet: planetName(state, planet.id) })}</p>
         <p className="stats">
           <span>
             <Icon name="nav/research" />
