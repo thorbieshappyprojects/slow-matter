@@ -12,21 +12,21 @@ import { formatClock } from './format';
 import { t } from './i18n';
 import { Inbox } from './screens/Inbox';
 import { NewGame } from './screens/NewGame';
-import { Overview } from './screens/Overview';
+import { Home } from './screens/Home';
 import { Planet } from './screens/Planet';
 import { Fleet } from './screens/Fleet';
 import { Galaxy } from './screens/Galaxy';
 import { Research } from './screens/Research';
 import {
-  HIDDEN_SCREENS,
-  SCREENS,
+  DESTINATIONS,
+  SUB_TABS,
+  destinationOf,
   routeFromHash,
   type Route,
   type ScreenId,
 } from './screens/screens';
 import { Shipyard } from './screens/Shipyard';
 import { Settings } from './screens/Settings';
-import { Dashboard } from './screens/Dashboard';
 import { System } from './screens/System';
 import { Admin } from './screens/Admin';
 import { Changes } from './screens/Changes';
@@ -37,11 +37,28 @@ import { content } from './i18n';
 import { useUnread } from './game/unread';
 import { ConvoyBadge } from './components/ConvoyBadge';
 
-/** Screens without their own nav icon in visuals/icons/nav. */
-const NAV_ICON: Partial<Record<ScreenId, string>> = {
-  system: 'action/explore',
-  dashboard: 'ui/forecast',
-};
+/** The tabs inside Planet and Map. Switching keeps the active planet and the map selection. */
+function SubTabs({ screen }: { screen: ScreenId }) {
+  const dest = destinationOf(screen);
+  const tabs = dest ? SUB_TABS[dest] : undefined;
+  if (!tabs) return null;
+  // The map keeps its selected system when toggling between System and Seam.
+  const system = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('system');
+  return (
+    <nav className="sub-tabs segmented tabs-inline" aria-label={t(`nav.${dest ?? ''}`)}>
+      {tabs.map((id) => (
+        <a
+          key={id}
+          href={`#${id}${system && dest === 'map' ? `?system=${system}` : ''}`}
+          aria-current={id === screen ? 'page' : undefined}
+          className={id === screen ? 'selected' : undefined}
+        >
+          {t(`tab.${id}`)}
+        </a>
+      ))}
+    </nav>
+  );
+}
 
 function useRoute(): [Route, (screen: ScreenId) => void] {
   const [route, setRoute] = useState(() => routeFromHash(window.location.hash));
@@ -123,6 +140,14 @@ function Shell({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => v
           <span className="clock">
             <FastForward />
             {formatClock(state.time)}
+            <a
+              className="gear"
+              href="#settings"
+              aria-label={t('nav.settings')}
+              aria-current={screen === 'settings' ? 'page' : undefined}
+            >
+              <Icon name="nav/settings" />
+            </a>
           </span>
         </div>
         <ResourceBar />
@@ -141,9 +166,11 @@ function Shell({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => v
 
       <main>
         <ErrorBoundary key={screen}>
+          <SubTabs screen={screen} />
+          {(screen === 'home' || screen === 'overview' || screen === 'dashboard') && (
+            <Home go={go} trends={screen === 'dashboard'} />
+          )}
           {screen === 'system' && <System key={window.location.hash} params={params} />}
-          {screen === 'overview' && <Overview go={go} />}
-          {screen === 'dashboard' && <Dashboard />}
           {screen === 'planet' && <Planet />}
           {screen === 'research' && <Research />}
           {screen === 'shipyard' && <Shipyard />}
@@ -158,9 +185,13 @@ function Shell({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => v
       </main>
 
       <nav className="tabs" aria-label="Main">
-        {SCREENS.filter((id) => !HIDDEN_SCREENS.includes(id)).map((id) => (
-          <a key={id} href={`#${id}`} aria-current={id === screen ? 'page' : undefined}>
-            <Icon name={NAV_ICON[id] ?? `nav/${id}`} />
+        {DESTINATIONS.map(({ id, icon, screens }) => (
+          <a
+            key={id}
+            href={`#${screens[0] ?? id}`}
+            aria-current={screens.includes(screen) ? 'page' : undefined}
+          >
+            <Icon name={icon} />
             {id === 'inbox' && unread.reports + unread.letters > 0 && (
               <span
                 className="count-badge"

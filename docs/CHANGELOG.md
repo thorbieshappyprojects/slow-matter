@@ -4,6 +4,8 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-01
 
+- Navigation: five destinations, Home, Planet, Map, Fleet and Inbox. Planet holds Buildings, Shipyard, Research and Trade as tabs; Map holds System and Seam and keeps the selected system; Settings is the gear in the top bar. Old links still work.
+- Home: "Needs attention" first (hostile fleets, tribute, exposure, storage full or filling within 8 hours, offers, energy below 95%, idle queues, idle cargo ships, unread letters), one sentence and one button each; then the empire table (stock against capacity with time to full, queue, breaker state), this planet, and the Dashboard charts collapsed as Trends.
 - Research cards give the effect now and after the next level ("Fleet slots 5, 6 after").
 - Status marks: the planet switcher marks each planet (hostile inbound, exposed, storage full, queue empty); the Inbox tab counts unread; the Planet tab marks an empty queue; a convoy in orbit shows a countdown on every screen.
 - Inbox: open items pinned on top with a countdown and one button; filters (All, Combat, Fleet, Build, Trade, Correspondence) and a planet filter; unread rows marked; runs of empty returns collapsed into one row.

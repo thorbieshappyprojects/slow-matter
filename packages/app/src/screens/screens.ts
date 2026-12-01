@@ -1,4 +1,5 @@
 export const SCREENS = [
+  'home',
   'system',
   'planet',
   'overview',
@@ -18,6 +19,28 @@ export const SCREENS = [
 export const HIDDEN_SCREENS: readonly string[] = ['admin', 'changes'];
 export type ScreenId = (typeof SCREENS)[number];
 
+/**
+ * The five destinations (USABILITY_PLAN.md D1): each opens its first screen and stays lit for the
+ * screens it holds. Old links keep working because every old screen lives under one of them.
+ */
+export const DESTINATIONS: readonly { id: string; icon: string; screens: readonly ScreenId[] }[] = [
+  { id: 'home', icon: 'nav/overview', screens: ['home', 'overview', 'dashboard'] },
+  { id: 'planet', icon: 'nav/planet', screens: ['planet', 'shipyard', 'research', 'trade'] },
+  { id: 'map', icon: 'nav/galaxy', screens: ['system', 'galaxy'] },
+  { id: 'fleet', icon: 'nav/fleet', screens: ['fleet'] },
+  { id: 'inbox', icon: 'nav/inbox', screens: ['inbox'] },
+];
+
+/** Tabs inside a destination (D2, D4). */
+export const SUB_TABS: Partial<Record<string, readonly ScreenId[]>> = {
+  planet: ['planet', 'shipyard', 'research', 'trade'],
+  map: ['system', 'galaxy'],
+};
+
+export function destinationOf(screen: ScreenId): string | null {
+  return DESTINATIONS.find((d) => d.screens.includes(screen))?.id ?? null;
+}
+
 export interface Route {
   screen: ScreenId;
   params: URLSearchParams;
@@ -26,7 +49,7 @@ export interface Route {
 /** "#fleet?mission=raid&system=12&slot=4" */
 export function routeFromHash(hash: string): Route {
   const [path = '', query = ''] = hash.replace(/^#/, '').split('?');
-  const screen = (SCREENS as readonly string[]).includes(path) ? (path as ScreenId) : 'system';
+  const screen = (SCREENS as readonly string[]).includes(path) ? (path as ScreenId) : 'home';
   return { screen, params: new URLSearchParams(query) };
 }
 

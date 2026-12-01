@@ -1,0 +1,189 @@
+import { attentionList, type AttentionRow, type PlanetId } from '@slow-matter/core';
+import { useGame } from '../game/hooks';
+import { useUnread } from '../game/unread';
+import { formatAmounts, formatNumber, formatWhen } from '../format';
+import { content, t } from '../i18n';
+import { Icon } from './Icon';
+import { placeLabel, planetName } from './reportText';
+
+/** At most this many rows, then "and N more" (USABILITY_PLAN.md 2.2). */
+const SHOWN = 7;
+
+interface Line {
+  key: string;
+  text: string;
+  action: string;
+  hash: string;
+  planetId?: PlanetId;
+  hostile?: boolean;
+  /** A part of the screen to bring into view after opening it. */
+  anchor?: string;
+}
+
+/** "Needs attention": one sentence and one button per row, most serious first. */
+export function Attention() {
+  const { state, store } = useGame();
+  const unread = useUnread(state);
+  const when = (at: number) => formatWhen(state, at - state.time);
+  const line = (r: AttentionRow, i: number): Line => {
+    const key = `${r.kind}-${String(i)}`;
+    switch (r.kind) {
+      case 'hostile':
+        return {
+          key,
+          text: t(r.conquest ? 'attention.conquest' : 'attention.hostile', {
+            planet: planetName(state, r.planetId),
+            when: when(r.at),
+          }),
+          action: t('attention.openDefence'),
+          hash: 'shipyard',
+          planetId: r.planetId,
+          hostile: true,
+        };
+      case 'tribute':
+        return {
+          key,
+          text: t('attention.tribute', { planet: planetName(state, r.planetId), when: when(r.at) }),
+          action: t('attention.openConquest'),
+          hash: 'home',
+          anchor: '.hostile.conquest',
+          planetId: r.planetId,
+          hostile: true,
+        };
+      case 'exposed':
+        return {
+          key,
+          text: t(`attention.exposed.${r.to}`, { planet: planetName(state, r.planetId) }),
+          action: t('attention.openThreat'),
+          hash: 'home',
+          anchor: '.threat-panel',
+          planetId: r.planetId,
+        };
+      case 'storage':
+        return {
+          key,
+          text:
+            r.at <= state.time
+              ? t('attention.storageFull', {
+                  resource: t(`resource.${r.resource}`),
+                  planet: planetName(state, r.planetId),
+                })
+              : t('attention.storageSoon', {
+                  resource: t(`resource.${r.resource}`),
+                  planet: planetName(state, r.planetId),
+                  when: when(r.at),
+                }),
+          action: t('attention.openStorage'),
+          hash: 'planet',
+          planetId: r.planetId,
+        };
+      case 'convoy': {
+        const convoy = state.traders.convoy;
+        return {
+          key,
+          text: t('attention.convoy', {
+            convoy: convoy ? t(convoy.nameKey) : '',
+            planet: planetName(state, r.planetId),
+            when: when(r.at),
+          }),
+          action: t('attention.openOffers'),
+          hash: 'trade',
+          planetId: r.planetId,
+        };
+      }
+      case 'contract': {
+        const c = state.traders.contracts.find((x) => x.id === r.contractId);
+        return {
+          key,
+          text: c
+            ? t('attention.contract', {
+                amounts: formatAmounts({ [c.resource]: c.amount }),
+                target: placeLabel(state, c.target),
+                when: when(r.at),
+              })
+            : '',
+          action: t('attention.openOffers'),
+          hash: 'trade',
+        };
+      }
+      case 'energy':
+        return {
+          key,
+          text: t('attention.energy', {
+            planet: planetName(state, r.planetId),
+            percent: formatNumber(r.percent),
+          }),
+          action: t('attention.openEnergy'),
+          hash: 'planet',
+          planetId: r.planetId,
+        };
+      case 'idle':
+        return {
+          key,
+          text: t('attention.idle', { planet: planetName(state, r.planetId) }),
+          action: t('attention.openQueue'),
+          hash: 'planet',
+          planetId: r.planetId,
+        };
+      case 'researchIdle':
+        return {
+          key,
+          text: t('attention.researchIdle'),
+          action: t('attention.openResearch'),
+          hash: 'research',
+        };
+      case 'shipsIdle':
+        return {
+          key,
+          text: t('attention.shipsIdle', { planet: planetName(state, r.planetId) }),
+          action: t('attention.openFleet'),
+          hash: 'fleet',
+          planetId: r.planetId,
+        };
+    }
+  };
+  const lines = attentionList(state, content).map(line);
+  if (unread.letters > 0)
+    lines.push({
+      key: 'letters',
+      text: t('attention.letters', { count: unread.letters }),
+      action: t('attention.openLetters'),
+      hash: 'inbox',
+    });
+  const shown = lines.slice(0, SHOWN);
+  return (
+    <section className="attention">
+      <h2 className="section-title">{t('attention.title')}</h2>
+      {shown.length === 0 ? (
+        <p className="empty">{t('attention.none')}</p>
+      ) : (
+        <ul>
+          {shown.map((l) => (
+            <li key={l.key} className={l.hostile ? 'hostile' : undefined}>
+              {l.hostile && <Icon name="ui/hostile_incoming" />}
+              <span>{l.text}</span>
+              <button
+                type="button"
+                className="quiet"
+                onClick={() => {
+                  if (l.planetId) store.selectPlanet(l.planetId);
+                  window.location.hash = l.hash;
+                  const anchor = l.anchor;
+                  if (anchor)
+                    window.setTimeout(() => {
+                      document.querySelector(anchor)?.scrollIntoView({ behavior: 'smooth' });
+                    }, 50);
+                }}
+              >
+                {l.action}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {lines.length > SHOWN && (
+        <p className="hint">{t('attention.more', { count: lines.length - SHOWN })}</p>
+      )}
+    </section>
+  );
+}

@@ -5,7 +5,7 @@ import { resourcesAt, unprotectedAt } from './economy';
 import { forecast, notificationPlan } from './forecast';
 import { baseStock, defenceValue, empireDayValue, pirateStrength } from './pirates';
 import { content, home, must, peaceful, withBuildings } from './testing';
-import { battleForecast, hostileViews, lootForecast, planetThreat } from './views';
+import { attentionList, battleForecast, hostileViews, lootForecast, planetThreat } from './views';
 import type { GameState, Report } from './state';
 
 const DAY = 86_400;
@@ -115,6 +115,18 @@ describe('pirate raids on the player', () => {
     expect(view?.ships).not.toBeNull();
     // Five more hours of warning.
     expect((view?.arriveAt ?? 0) - (view?.warnedAt ?? 0)).toBe(17 * HOUR);
+  });
+});
+
+describe('the attention list', () => {
+  it('puts an inbound raid first, then exposure, storage, and idle queues', () => {
+    const quiet = withBuildings({ solarArray: 10 }, 1000);
+    expect(attentionList(quiet, content).map((r) => r.kind)).toEqual(['idle', 'researchIdle']);
+    const s = untilWarning(richTarget());
+    const kinds = attentionList(s, content).map((r) => r.kind);
+    expect(kinds[0]).toBe('hostile');
+    expect(kinds).toContain('storage');
+    expect(kinds.indexOf('hostile')).toBeLessThan(kinds.indexOf('idle'));
   });
 });
 

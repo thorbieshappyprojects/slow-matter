@@ -29,6 +29,8 @@ export {
 export {
   affordableAt,
   battleForecast,
+  attentionList,
+  type AttentionRow,
   buildingOutcome,
   planetMark,
   type PlanetMark,

@@ -176,6 +176,13 @@ export const settingsSchema = z.strictObject({
   conquestWarningFloorHours: count,
   /** Real minutes away after which the game opens with a summary of what happened. */
   awaySummaryMinutes: count,
+  /** Home's attention list: storage full within this many hours, mines below this share. */
+  attention: z.strictObject({
+    storageFullHours: count,
+    energyPercent: count.max(100),
+    /** Ships with at least this much cargo space count as freight ships left idle. */
+    idleCargoShipMin: count,
+  }),
   defaultDifficulty: id,
   gameSpeeds: z.array(
     z.strictObject({

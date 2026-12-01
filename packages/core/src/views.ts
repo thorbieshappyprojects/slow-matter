@@ -18,6 +18,7 @@ import { coloniesPlanned, colonyCount } from './colonies';
 import { baseAt, houseColonyAt, mapSlot, planetAt, regionOf, type SlotContent } from './map';
 import {
   coloniesAllowed,
+  fleetSlots,
   playerCombatResearch,
   researchLevel,
   uniformCombatResearch,
@@ -50,6 +51,7 @@ import {
   type HostileFleet,
   type GameState,
   type GameTime,
+  type PlanetId,
   type Planet,
   type ProbeIntel,
   type ResourceAmounts,
@@ -564,6 +566,103 @@ export function planetMark(state: GameState, planet: Planet, content: Content): 
   if (RESOURCES.some((r) => have[r] >= planet.stocks[r].capacity)) return 'full';
   if (planet.queue.length === 0) return 'idle';
   return null;
+}
+
+/**
+ * What needs the player's attention, most serious first (USABILITY_PLAN.md 2.2). A pure view: it
+ * stores nothing and is never dismissed; a row goes when its cause does.
+ */
+export type AttentionRow =
+  | { kind: 'hostile'; planetId: PlanetId; at: GameTime; conquest: boolean }
+  | { kind: 'tribute'; planetId: PlanetId; at: GameTime; hostileId: string }
+  | { kind: 'exposed'; planetId: PlanetId; to: 'breakers' | 'house' }
+  | { kind: 'storage'; planetId: PlanetId; resource: ResourceId; at: GameTime }
+  | { kind: 'convoy'; planetId: PlanetId; at: GameTime }
+  | { kind: 'contract'; contractId: string; at: GameTime }
+  | { kind: 'energy'; planetId: PlanetId; percent: number }
+  | { kind: 'idle'; planetId: PlanetId }
+  | { kind: 'researchIdle' }
+  | { kind: 'shipsIdle'; planetId: PlanetId };
+
+const ATTENTION_ORDER: Record<AttentionRow['kind'], number> = {
+  hostile: 1,
+  tribute: 2,
+  exposed: 3,
+  storage: 4,
+  convoy: 5,
+  contract: 5,
+  energy: 6,
+  idle: 7,
+  researchIdle: 7,
+  shipsIdle: 8,
+};
+
+export function attentionList(state: GameState, content: Content): AttentionRow[] {
+  const rows: AttentionRow[] = [];
+  const a = content.settings.attention;
+  for (const h of Object.values(state.hostiles)) {
+    rows.push({
+      kind: 'hostile',
+      planetId: h.target,
+      at: h.arriveAt,
+      conquest: h.kind === 'conquest',
+    });
+    if (h.kind === 'conquest' && h.tribute)
+      rows.push({ kind: 'tribute', planetId: h.target, at: h.arriveAt, hostileId: h.id });
+  }
+  const planets = planetList(state).filter((p) => !p.occupation);
+  for (const p of planets) {
+    if (planetThreat(state, p, content).state === 'exposed')
+      rows.push({ kind: 'exposed', planetId: p.id, to: 'breakers' });
+    else if (!p.homeworld && isExposed(state, p, content))
+      rows.push({ kind: 'exposed', planetId: p.id, to: 'house' });
+    const have = resourcesAt(p, state.time);
+    for (const r of RESOURCES) {
+      const stock = p.stocks[r];
+      const left = stock.capacity - have[r];
+      const at =
+        left <= 0
+          ? state.time
+          : stock.ratePerHour > 0
+            ? state.time + Math.ceil((left * 3600) / stock.ratePerHour)
+            : null;
+      if (at !== null && at - state.time <= a.storageFullHours * 3600)
+        rows.push({ kind: 'storage', planetId: p.id, resource: r, at });
+    }
+    const econ = planetEconomy(state, p, content);
+    if (econ.energyFactorPermille < a.energyPercent * 10)
+      rows.push({
+        kind: 'energy',
+        planetId: p.id,
+        percent: Math.floor(econ.energyFactorPermille / 10),
+      });
+    if (p.queue.length === 0) rows.push({ kind: 'idle', planetId: p.id });
+  }
+  const convoy = state.traders.convoy;
+  if (convoy && convoy.leaveAt > state.time)
+    rows.push({ kind: 'convoy', planetId: convoy.planetId, at: convoy.leaveAt });
+  for (const c of state.traders.contracts)
+    rows.push({ kind: 'contract', contractId: c.id, at: c.deadline });
+  if (!state.research.queue.some((q) => q.startedAt !== null) && state.research.queue.length === 0)
+    rows.push({ kind: 'researchIdle' });
+  const slotsFree = Object.keys(state.fleets).length < fleetSlots(state, content);
+  if (slotsFree) {
+    for (const p of planets) {
+      // Freight ships, not probes with a little hold space.
+      const carriers = Object.entries(p.ships).some(([id, n]) => {
+        const ship = content.shipsById[id];
+        return n > 0 && ship?.armed === false && ship.cargo >= a.idleCargoShipMin;
+      });
+      if (carriers) {
+        rows.push({ kind: 'shipsIdle', planetId: p.id });
+        break;
+      }
+    }
+  }
+  const time = (r: AttentionRow) => ('at' in r ? r.at : Infinity);
+  return rows.sort(
+    (x, y) => ATTENTION_ORDER[x.kind] - ATTENTION_ORDER[y.kind] || time(x) - time(y),
+  );
 }
 
 // --- Milestone 6 --------------------------------------------------------------------------------

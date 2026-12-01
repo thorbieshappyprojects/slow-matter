@@ -2576,3 +2576,80 @@ button.launch:disabled {
   fill: rgb(255 236 217 / 28%);
   font-size: 11px;
 }
+
+/* Wave 2: five destinations, sub-tabs, the gear, Home. */
+.gear {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  color: var(--text-muted);
+}
+.gear[aria-current='page'] {
+  color: var(--cyan);
+}
+.sub-tabs {
+  display: inline-flex;
+  margin: 0 0 16px;
+}
+.sub-tabs a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.attention ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.attention li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.attention li > span {
+  flex: 1;
+}
+.attention li.hostile {
+  border-color: var(--sunlight);
+  color: var(--sunlight);
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.empire-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+.empire-table th,
+.empire-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+.empire-table td .hint {
+  display: block;
+  font-size: 0.78rem;
+}
+.empire-table td.full,
+.empire-table td.warning {
+  color: var(--sunlight);
+}
+.empire-table tr.current th {
+  color: var(--cyan);
+}
+.trends summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}

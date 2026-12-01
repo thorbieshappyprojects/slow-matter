@@ -24,7 +24,14 @@ import { hashFor, type ScreenId } from './screens';
 
 const shareOf = (n: number, of: number) => (of > 0 ? Math.floor((n * 100) / of) : 0);
 
-export function Overview({ go }: { go: (screen: ScreenId) => void }) {
+/** This planet. Embedded in Home, it leaves the empire to Home's own table. */
+export function Overview({
+  go,
+  embedded = false,
+}: {
+  go: (screen: ScreenId) => void;
+  embedded?: boolean;
+}) {
   const { state, planet, store } = useGame();
   const planets = planetList(state);
   const limit = colonyLimit(state, content);
@@ -74,7 +81,7 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
         </p>
       )}
 
-      {(planets.length > 1 || limit.allowed > 0) && (
+      {!embedded && (planets.length > 1 || limit.allowed > 0) && (
         <section>
           <h2 className="section-title">{t('overview.empire')}</h2>
           <p className="hint">
