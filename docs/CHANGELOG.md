@@ -4,6 +4,9 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-01
 
+- Missions from the Map: a slot's mission buttons open a sheet with the missions valid for that target, sensible ships already chosen, cargo, arrival, return and fuel, and Launch. "Open in the Fleet form" carries it all over. Own planets get "Send ships here". On a phone the sheet rises from the bottom, and the Fleet form keeps its launch bar at the bottom of the screen.
+- Colony sites (Map, Sites): every free planet in surveyed systems with fields, solar and refinery factors, trait, Colony Ship time from the active planet, and yards in the system, sortable; Colonise opens the mission sheet.
+- Shipyard: each unit states its class and bonus in words and what it beats and loses to at equal value (from the matchup tables, now in content); the figures fold into a detail row.
 - Map, Seam view: the forty systems as one strip in five regions, with marks for the charter world, colonies, breaker yards and their tier, house holdings, fleets in flight, and dim unsurveyed systems, and a legend. It scrolls sideways and snaps per region. Filters: All, My worlds, Unsurveyed, Yards, Colony sites. A selected system says how long a probe takes from the active planet. A probed yard or holding shows how the active planet's armed ships would fare.
 - Navigation: five destinations, Home, Planet, Map, Fleet and Inbox. Planet holds Buildings, Shipyard, Research and Trade as tabs; Map holds System and Seam and keeps the selected system; Settings is the gear in the top bar. Old links still work.
 - Home: "Needs attention" first (hostile fleets, tribute, exposure, storage full or filling within 8 hours, offers, energy below 95%, idle queues, idle cargo ships, unread letters), one sentence and one button each; then the empire table (stock against capacity with time to full, queue, breaker state), this planet, and the Dashboard charts collapsed as Trends.

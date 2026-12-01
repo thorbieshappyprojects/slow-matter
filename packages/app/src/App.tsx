@@ -31,6 +31,7 @@ import { System } from './screens/System';
 import { Admin } from './screens/Admin';
 import { Changes } from './screens/Changes';
 import { Trade } from './screens/Trade';
+import { Sites } from './screens/Sites';
 import { planetName } from './components/reportText';
 import { planetList, planetMark } from '@slow-matter/core';
 import { content } from './i18n';
@@ -177,6 +178,7 @@ function Shell({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => v
           {screen === 'fleet' && <Fleet key={window.location.hash} params={params} />}
           {screen === 'galaxy' && <Galaxy key={window.location.hash} params={params} />}
           {screen === 'trade' && <Trade />}
+          {screen === 'sites' && <Sites />}
           {screen === 'inbox' && <Inbox />}
           {screen === 'settings' && <Settings onNewGame={onNewGame} onIntro={onIntro} />}
           {screen === 'admin' && <Admin />}

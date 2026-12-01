@@ -8,14 +8,15 @@ import {
   probePurpose,
   siteEffects,
   type GameState,
+  type Mission,
   type SendFleet,
   type SlotView,
 } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatAmounts, formatClock, formatDuration, formatNumber, formatUnits } from '../format';
 import { content, t } from '../i18n';
-import { hashFor } from '../screens/screens';
 import { planetName } from './reportText';
+import { MissionSheet } from './MissionSheet';
 
 const signed = (n: number) => (n > 0 ? `+${String(n)}%` : n < 0 ? `−${String(-n)}%` : '±0%');
 
@@ -138,7 +139,9 @@ export function SlotActions({
 }) {
   const { state, planet, store } = useGame();
   const contracts = state.traders.contracts.filter((c) => c.target.system === system);
-  const link = (mission: string, slot: number) => hashFor('fleet', { mission, system, slot });
+  // Missions open a sheet here; the full Fleet form is one link away from it.
+  const [sheet, setSheet] = useState<Mission | null>(null);
+  const own = s.planetId !== null && s.planetId !== planet.id && !s.occupiedBy;
   const [message, setMessage] = useState<string | null>(null);
   const sendProbe = () => {
     const target = { system, slot: s.slot };
@@ -185,14 +188,26 @@ export function SlotActions({
         s.content.kind === 'planet' &&
         !s.base &&
         !s.houseColony && (
-          <a className="button quiet" href={link('colonise', s.slot)}>
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => {
+              setSheet('colonise');
+            }}
+          >
             {t('galaxy.colonise')}
-          </a>
+          </button>
         )}
       {contracts.some((c) => c.target.slot === s.slot) && (
-        <a className="button quiet" href={link('deliver', s.slot)}>
+        <button
+          type="button"
+          className="quiet"
+          onClick={() => {
+            setSheet('deliver');
+          }}
+        >
           {t('galaxy.deliver')}
-        </a>
+        </button>
       )}
       {probe && (
         <button type="button" className="quiet" onClick={sendProbe}>
@@ -206,29 +221,74 @@ export function SlotActions({
         </button>
       )}
       {(s.houseColony ?? s.occupiedBy) && (
-        <a className="button quiet" href={link('occupy', s.slot)}>
+        <button
+          type="button"
+          className="quiet"
+          onClick={() => {
+            setSheet('occupy');
+          }}
+        >
           {t(s.occupiedBy ? 'galaxy.retake' : 'galaxy.occupy')}
-        </a>
+        </button>
       )}
       {s.houseColony && (
-        <a className="button quiet" href={link('raid', s.slot)}>
+        <button
+          type="button"
+          className="quiet"
+          onClick={() => {
+            setSheet('raid');
+          }}
+        >
           {t('galaxy.raid')}
-        </a>
+        </button>
       )}
       {s.base && !s.base.destroyed && (
-        <a className="button quiet" href={link('raid', s.slot)}>
+        <button
+          type="button"
+          className="quiet"
+          onClick={() => {
+            setSheet('raid');
+          }}
+        >
           {t('galaxy.raid')}
-        </a>
+        </button>
       )}
       {s.debris && (
-        <a className="button quiet" href={link('salvage', s.slot)}>
+        <button
+          type="button"
+          className="quiet"
+          onClick={() => {
+            setSheet('salvage');
+          }}
+        >
           {t('galaxy.salvage')}
-        </a>
+        </button>
+      )}
+      {own && (
+        <button
+          type="button"
+          className="quiet"
+          onClick={() => {
+            setSheet('transport');
+          }}
+        >
+          {t('galaxy.sendTo')}
+        </button>
       )}
       {message && (
         <span className="hint slot-message" role="status">
           {message}
         </span>
+      )}
+      {sheet && (
+        <MissionSheet
+          key={sheet}
+          target={{ system, slot: s.slot }}
+          initial={sheet}
+          onClose={() => {
+            setSheet(null);
+          }}
+        />
       )}
     </div>
   );

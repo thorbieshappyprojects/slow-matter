@@ -8,6 +8,7 @@ export const SCREENS = [
   'shipyard',
   'fleet',
   'galaxy',
+  'sites',
   'trade',
   'inbox',
   'settings',
@@ -26,7 +27,7 @@ export type ScreenId = (typeof SCREENS)[number];
 export const DESTINATIONS: readonly { id: string; icon: string; screens: readonly ScreenId[] }[] = [
   { id: 'home', icon: 'nav/overview', screens: ['home', 'overview', 'dashboard'] },
   { id: 'planet', icon: 'nav/planet', screens: ['planet', 'shipyard', 'research', 'trade'] },
-  { id: 'map', icon: 'nav/galaxy', screens: ['system', 'galaxy'] },
+  { id: 'map', icon: 'nav/galaxy', screens: ['system', 'galaxy', 'sites'] },
   { id: 'fleet', icon: 'nav/fleet', screens: ['fleet'] },
   { id: 'inbox', icon: 'nav/inbox', screens: ['inbox'] },
 ];
@@ -34,7 +35,7 @@ export const DESTINATIONS: readonly { id: string; icon: string; screens: readonl
 /** Tabs inside a destination (D2, D4). */
 export const SUB_TABS: Partial<Record<string, readonly ScreenId[]>> = {
   planet: ['planet', 'shipyard', 'research', 'trade'],
-  map: ['system', 'galaxy'],
+  map: ['system', 'galaxy', 'sites'],
 };
 
 export function destinationOf(screen: ScreenId): string | null {

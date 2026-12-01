@@ -41,6 +41,7 @@ import {
 } from './research';
 import { maxAffordable, orderBlocker, unitsAllowed } from './shipyard';
 import { valueOf } from './units';
+import { planFleet } from './fleets';
 import { hasReadyWaiting, nextToPay, waitingOn, type Waiting } from './payments';
 import {
   isUnpaid,
@@ -391,6 +392,47 @@ export function siteEffects(
   return { solar: percentOf(site.sunFactor), refinery: percentOf(site.coldFactor), trait: bonus };
 }
 
+/** A free planet in a surveyed system, as a colony site (USABILITY_PLAN.md 2.5). */
+export interface ColonySite {
+  target: Coordinates;
+  fields: number;
+  trait: string | null;
+  effects: SiteEffects | null;
+  /** One way for a Colony Ship from the origin. */
+  seconds: number;
+  /** Live breaker yards in the same system, by tier. */
+  yards: number[];
+}
+
+export function colonySites(state: GameState, origin: Planet, content: Content): ColonySite[] {
+  const out: ColonySite[] = [];
+  for (const system of [...state.discovered].sort((a, b) => a - b)) {
+    for (let slot = 1; slot <= content.planets.slotsPerSystem; slot++) {
+      const c = { system, slot };
+      const at = mapSlot(state.seed, content, c);
+      if (at.kind !== 'planet' || planetAt(state, c) || houseColonyAt(state, c)) continue;
+      const plan = planFleet(state, content, origin, {
+        mission: 'colonise',
+        target: c,
+        ships: { colonyShip: 1 },
+        cargo: { metal: 0, crystal: 0, fuel: 0 },
+        throttle: 100,
+      });
+      out.push({
+        target: c,
+        fields: at.fields,
+        trait: at.trait,
+        effects: siteEffects(content, slot, at.trait),
+        seconds: plan.seconds,
+        yards: Object.values(state.pirates.bases)
+          .filter((b) => b.system === system && b.destroyedAt === null)
+          .map((b) => b.tier),
+      });
+    }
+  }
+  return out;
+}
+
 export function systemView(
   state: GameState,
   system: number,
@@ -663,6 +705,28 @@ export function attentionList(state: GameState, content: Content): AttentionRow[
   return rows.sort(
     (x, y) => ATTENTION_ORDER[x.kind] - ATTENTION_ORDER[y.kind] || time(x) - time(y),
   );
+}
+
+/**
+ * What a unit is strong and weak against, from the equal-value matchups (GAME_DESIGN.md section 9).
+ * A ship beats what it wins against and loses to what it loses against; a defence holds against
+ * the ships that lose attacking it and falls to those that win.
+ */
+export function unitMatchups(unit: string, content: Content): { strong: string[]; weak: string[] } {
+  const m = content.combat.matchups;
+  const row = m.ships[unit];
+  if (row) {
+    const results = Object.entries(row).filter(([other]) => other !== unit);
+    return {
+      strong: results.filter(([, r]) => r === 'win').map(([id]) => id),
+      weak: results.filter(([, r]) => r === 'lose').map(([id]) => id),
+    };
+  }
+  const attackers = Object.entries(m.defences).map(([ship, cols]) => [ship, cols[unit]] as const);
+  return {
+    strong: attackers.filter(([, r]) => r === 'lose').map(([id]) => id),
+    weak: attackers.filter(([, r]) => r === 'win').map(([id]) => id),
+  };
 }
 
 // --- Milestone 6 --------------------------------------------------------------------------------

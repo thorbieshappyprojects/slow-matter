@@ -9,7 +9,7 @@ import { defenceValue, empireDayValue } from './pirates';
 import { content, home, must, peaceful, withBuildings } from './testing';
 import { contractView, exchangeFor, exchangeQuote, feePercent } from './traders';
 import { applyShipLosses } from './units';
-import { colonyLimit, convoyRaidForecast, planetList } from './views';
+import { colonyLimit, colonySites, convoyRaidForecast, planetList } from './views';
 import type { Convoy, Coordinates, GameState, Planet, Report } from './state';
 
 const HOUR = 3600;
@@ -559,5 +559,22 @@ describe('trade clarity', () => {
     const ready = contractView(s, contract, content);
     expect(ready.state).toBe('ready');
     expect(ready.paysPercentOfExchange).toBeGreaterThan(100);
+  });
+});
+
+describe('colony sites', () => {
+  it('lists every free planet in surveyed systems with its travel time', () => {
+    const s = cloneState(peaceful(withBuildings({}, 100_000)));
+    const sites = colonySites(s, home(s), content);
+    expect(sites.length).toBeGreaterThan(0);
+    for (const site of sites) {
+      expect(s.discovered).toContain(site.target.system);
+      expect(mapSlot(s.seed, content, site.target).kind).toBe('planet');
+      expect(site.seconds).toBeGreaterThan(0);
+    }
+    // The homeworld's own slot is not a site.
+    expect(
+      sites.some((x) => x.target.slot === home(s).slot && x.target.system === home(s).system),
+    ).toBe(false);
   });
 });

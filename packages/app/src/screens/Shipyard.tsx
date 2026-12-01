@@ -6,6 +6,7 @@ import {
   unitOptions,
   type CommandErrorCode,
   type UnitOption,
+  unitMatchups,
 } from '@slow-matter/core';
 import { Cost } from '../components/Cost';
 import { Icon } from '../components/Icon';
@@ -14,8 +15,41 @@ import { UnitImage } from '../components/UnitImage';
 import { waitText } from '../components/waitText';
 import { useGame } from '../game/hooks';
 import { formatAmounts, formatDuration, formatNumber } from '../format';
-import { buildingName, content, t } from '../i18n';
+import { buildingName, content, t, unitName } from '../i18n';
 import { NumberInput } from '../components/NumberInput';
+
+/**
+ * What a unit is for, in words (USABILITY_PLAN.md 2.6): its class and bonus, and what it beats and
+ * loses to at equal value, from the matchup tables in content.
+ */
+function Role({ unit }: { unit: Ship | Defence }) {
+  const cls = 'class' in unit ? unit.class : 'structure';
+  const bonus = Object.entries(unit.bonus)
+    .map(([c, f]) =>
+      t('shipyard.bonusWords', { factor: String(f.num / f.den), class: t(`class.${c}`) }),
+    )
+    .join(' ');
+  const m = unitMatchups(unit.id, content);
+  const names = (ids: string[]) => ids.map((id) => unitName(id, 2)).join(', ');
+  const ship = 'speed' in unit;
+  return (
+    <div className="unit-role">
+      <p className="hint">
+        {t('shipyard.classWords', { class: t(`class.${cls}`) })} {bonus}
+      </p>
+      {m.strong.length > 0 && (
+        <p className="hint">
+          {t(ship ? 'shipyard.beats' : 'shipyard.holds', { units: names(m.strong) })}
+        </p>
+      )}
+      {m.weak.length > 0 && (
+        <p className="hint">
+          {t(ship ? 'shipyard.losesTo' : 'shipyard.fallsTo', { units: names(m.weak) })}
+        </p>
+      )}
+    </div>
+  );
+}
 
 function Stats({ unit }: { unit: Ship | Defence }) {
   const ship = 'speed' in unit ? unit : null;
@@ -123,7 +157,11 @@ function UnitCard({
           </span>
         </div>
         <p className="description">{t(`unit.${option.unit}.description`)}</p>
-        <Stats unit={unit} />
+        <Role unit={unit} />
+        <details className="unit-figures">
+          <summary>{t('shipyard.figures')}</summary>
+          <Stats unit={unit} />
+        </details>
         <div className="building-meta">
           <Cost cost={cost} have={resourcesAt(planet, state.time)} />
           <span className="duration">

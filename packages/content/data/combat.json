@@ -5,5 +5,130 @@
   "playerRaidLootShare": "0.5",
   "defenceRebuildCeiling": "0.85",
   "salvageYardRebuildPointsPerLevel": 3,
-  "salvageYardRecoveryPercentPerLevel": 3
+  "salvageYardRecoveryPercentPerLevel": 3,
+  "matchups": {
+    "ships": {
+      "interceptor": {
+        "interceptor": "even",
+        "striker": "behind",
+        "cruiser": "lose",
+        "battleship": "lose",
+        "lancer": "win",
+        "siegeShip": "win",
+        "dreadnought": "lose"
+      },
+      "striker": {
+        "interceptor": "edge",
+        "striker": "even",
+        "cruiser": "win",
+        "battleship": "behind",
+        "lancer": "win",
+        "siegeShip": "win",
+        "dreadnought": "lose"
+      },
+      "cruiser": {
+        "interceptor": "win",
+        "striker": "lose",
+        "cruiser": "even",
+        "battleship": "lose",
+        "lancer": "even",
+        "siegeShip": "win",
+        "dreadnought": "lose"
+      },
+      "battleship": {
+        "interceptor": "win",
+        "striker": "edge",
+        "cruiser": "win",
+        "battleship": "even",
+        "lancer": "lose",
+        "siegeShip": "win",
+        "dreadnought": "lose"
+      },
+      "lancer": {
+        "interceptor": "lose",
+        "striker": "lose",
+        "cruiser": "even",
+        "battleship": "win",
+        "lancer": "even",
+        "siegeShip": "win",
+        "dreadnought": "win"
+      },
+      "siegeShip": {
+        "interceptor": "lose",
+        "striker": "lose",
+        "cruiser": "lose",
+        "battleship": "lose",
+        "lancer": "lose",
+        "siegeShip": "even",
+        "dreadnought": "lose"
+      },
+      "dreadnought": {
+        "interceptor": "win",
+        "striker": "win",
+        "cruiser": "win",
+        "battleship": "win",
+        "lancer": "lose",
+        "siegeShip": "win",
+        "dreadnought": "even"
+      }
+    },
+    "defences": {
+      "interceptor": {
+        "flakBattery": "lose",
+        "lanceTurret": "lose",
+        "heavyLance": "lose",
+        "thermalSink": "behind",
+        "railBattery": "lose",
+        "plasmaBattery": "lose"
+      },
+      "striker": {
+        "flakBattery": "lose",
+        "lanceTurret": "lose",
+        "heavyLance": "lose",
+        "thermalSink": "even",
+        "railBattery": "lose",
+        "plasmaBattery": "lose"
+      },
+      "cruiser": {
+        "flakBattery": "lose",
+        "lanceTurret": "lose",
+        "heavyLance": "lose",
+        "thermalSink": "lose",
+        "railBattery": "lose",
+        "plasmaBattery": "lose"
+      },
+      "battleship": {
+        "flakBattery": "behind",
+        "lanceTurret": "lose",
+        "heavyLance": "lose",
+        "thermalSink": "even",
+        "railBattery": "lose",
+        "plasmaBattery": "lose"
+      },
+      "lancer": {
+        "flakBattery": "lose",
+        "lanceTurret": "lose",
+        "heavyLance": "lose",
+        "thermalSink": "lose",
+        "railBattery": "lose",
+        "plasmaBattery": "lose"
+      },
+      "siegeShip": {
+        "flakBattery": "win",
+        "lanceTurret": "win",
+        "heavyLance": "win",
+        "thermalSink": "win",
+        "railBattery": "win",
+        "plasmaBattery": "lose"
+      },
+      "dreadnought": {
+        "flakBattery": "even",
+        "lanceTurret": "behind",
+        "heavyLance": "lose",
+        "thermalSink": "edge",
+        "railBattery": "lose",
+        "plasmaBattery": "lose"
+      }
+    }
+  }
 }

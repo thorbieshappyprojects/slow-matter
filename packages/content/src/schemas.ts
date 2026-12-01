@@ -297,6 +297,11 @@ export const combatSchema = z.strictObject({
   defenceRebuildCeiling: decimal,
   salvageYardRebuildPointsPerLevel: count,
   salvageYardRecoveryPercentPerLevel: count,
+  /** Equal-value matchups (GAME_DESIGN.md section 9): row attacks column. For display only. */
+  matchups: z.strictObject({
+    ships: z.record(id, z.record(id, z.enum(['win', 'edge', 'even', 'behind', 'lose']))),
+    defences: z.record(id, z.record(id, z.enum(['win', 'edge', 'even', 'behind', 'lose']))),
+  }),
 });
 export type Combat = z.infer<typeof combatSchema>;
 
