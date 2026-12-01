@@ -3,22 +3,49 @@ import { RESOURCES, type ResourceId } from '@slow-matter/content';
 import {
   convoyRaidForecast,
   countsValue,
+  contractView,
+  exchangeFor,
   exchangeQuote,
   feePercent,
   resourcesAt,
   shiftAt,
   type ConvoyOffer,
+  type Contract,
 } from '@slow-matter/core';
 import { Cost } from '../components/Cost';
 import { Icon } from '../components/Icon';
 import { planetName } from '../components/reportText';
 import { useGame } from '../game/hooks';
-import { formatCoords, formatDuration, formatNumber, formatUnits } from '../format';
+import { formatCoords, formatDuration, formatNumber, formatUnits, formatWhen } from '../format';
 import { content, t, unitName } from '../i18n';
 import { hashFor } from './screens';
 import { NumberInput } from '../components/NumberInput';
 
 const resourceName = (r: ResourceId) => t(`resource.${r}`);
+
+/** Whether a consignment can be met, in one line and one state (USABILITY_PLAN.md 1.7). */
+function Feasibility({ contract }: { contract: Contract }) {
+  const { state } = useGame();
+  const v = contractView(state, contract, content);
+  const resource = resourceName(contract.resource).toLowerCase();
+  return (
+    <span className="feasibility">
+      <span className={`tag state-${v.state}`}>{t(`trade.state.${v.state}`)}</span>{' '}
+      {v.bestPlanet
+        ? t('trade.feasible', {
+            planet: planetName(state, v.bestPlanet),
+            percent: Math.floor((v.held * 100) / Math.max(1, contract.amount)),
+            resource,
+            space: formatNumber(v.cargoSpace),
+            oneWay: v.oneWaySeconds === null ? '-' : formatDuration(v.oneWaySeconds),
+          })
+        : ''}{' '}
+      {v.paysPercentOfExchange !== null &&
+        t('trade.pays', { times: (v.paysPercentOfExchange / 100).toFixed(1) })}{' '}
+      {t('trade.wholeOnly')}
+    </span>
+  );
+}
 
 function Exchange() {
   const { state, planet, store } = useGame();
@@ -29,6 +56,9 @@ function Exchange() {
   const have = resourcesAt(planet, state.time);
   const same = sell === buy;
   const quote = same ? null : exchangeQuote(state, planet, sell, buy, amount, content);
+  const [want, setWant] = useState(0);
+  // The rate in words: what a round thousand buys here, fee included.
+  const rate = same ? null : exchangeQuote(state, planet, sell, buy, 1000, content);
 
   return (
     <section className="panel">
@@ -73,6 +103,17 @@ function Exchange() {
           <NumberInput max={have[sell]} value={amount} onValue={setAmount} />
         </label>
         <label>
+          {t('trade.need', { resource: resourceName(buy).toLowerCase() })}
+          <NumberInput
+            value={want}
+            onValue={(v) => {
+              setWant(v);
+              const n = same ? null : exchangeFor(state, planet, sell, buy, v, content);
+              if (n !== null) setAmount(n);
+            }}
+          />
+        </label>
+        <label>
           {t('trade.buy')}
           <select
             value={buy}
@@ -88,6 +129,44 @@ function Exchange() {
           </select>
         </label>
       </div>
+      <div className="chips">
+        {[25, 50, 100].map((pct) => (
+          <button
+            key={pct}
+            type="button"
+            className="quiet"
+            onClick={() => {
+              setAmount(Math.floor((have[sell] * pct) / 100));
+            }}
+          >
+            {pct === 100 ? t('shipyard.max') : `${String(pct)}%`}
+          </button>
+        ))}
+      </div>
+      {rate && (
+        <p className="hint">
+          {t('trade.rate', {
+            buys: formatNumber(rate.receive),
+            buy: resourceName(buy).toLowerCase(),
+            sell: resourceName(sell).toLowerCase(),
+            fee: rate.feePercent,
+          })}
+        </p>
+      )}
+      {quote && (
+        <p className="hint">
+          {t('trade.after', {
+            left: formatNumber(Math.max(0, have[sell] - amount)),
+            sell: resourceName(sell).toLowerCase(),
+            sellPrice: (1000 + quote.shiftsAfter[sell]) / 10,
+            buyPrice: (1000 + quote.shiftsAfter[buy]) / 10,
+            buy: resourceName(buy).toLowerCase(),
+          })}
+        </p>
+      )}
+      {want > 0 && !same && exchangeFor(state, planet, sell, buy, want, content) === null && (
+        <p className="blocked">{t('trade.cannotBuy', { amount: formatNumber(want) })}</p>
+      )}
       {quote && (
         <p className="hint">
           {t('trade.quote', {
@@ -285,8 +364,9 @@ function Contracts() {
           </span>
           <span className="queue-time">
             <Icon name="ui/timer" />
-            {formatDuration(c.deadline - state.time)}
+            {formatWhen(state, c.deadline - state.time)}
           </span>
+          <Feasibility contract={c} />
           <a
             className="button quiet"
             href={hashFor('fleet', {

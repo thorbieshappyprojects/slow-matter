@@ -4,6 +4,11 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-01
 
+- Research cards give the effect now and after the next level ("Fleet slots 5, 6 after").
+- Status marks: the planet switcher marks each planet (hostile inbound, exposed, storage full, queue empty); the Inbox tab counts unread; the Planet tab marks an empty queue; a convoy in orbit shows a countdown on every screen.
+- Inbox: open items pinned on top with a countdown and one button; filters (All, Combat, Fleet, Build, Trade, Correspondence) and a planet filter; unread rows marked; runs of empty returns collapsed into one row.
+- Trade: the rate in words, the stock and rates after a trade, 25% / 50% / Max, and "I need" to work out the sale. Each consignment says Ready, Needs stock or ships moved first, or Cannot be met in time, with the planet that holds most, its cargo space, the time one way, and how the payment compares with the exchange. Delivery is whole, from one planet.
+- System view: every orbit numbered; rings of unsurveyed systems drawn as unknown.
 - Building cards say what the next level changes: output now and after, energy after and the mine share, payback time, storage as hours of output, vault protection, how much faster builds, ships or research get, and the fields left. Ship orders show the total time and the stock left after.
 - Labels: costs and ship statistics name their figures; reports name places beside coordinates ("Serac (21:6)"); the Dashboard says "Empire" in empire scope and names the first planet to fill; Research says who pays; "Colonies 4 of 7, besides the charter world"; breaker yards show their tier without a warning sign; expandable inbox rows have a chevron.
 - Breaker threat panel: one state (no raid expected, deterred, exposed), bars for defence against the line and unprotected stock against what draws a raid, and one sentence on the ways out. Exposure to the Chairs uses the same panel.

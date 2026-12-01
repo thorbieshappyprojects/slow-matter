@@ -25,11 +25,13 @@ import {
   type GameState,
   type GameTime,
   type Planet,
+  type PlanetId,
   type RateShift,
   type ResourceAmounts,
   type TraderState,
   type UnitCounts,
 } from './state';
+import { cargoCapacity, distance, fleetSpeed, travelSeconds } from './travel';
 import { addCounts, cleanCounts, subtractCounts, unitOf, unitValue } from './units';
 
 /** Traders, GAME_DESIGN.md section 11.3. */
@@ -145,6 +147,101 @@ export function exchangeQuote(
   after[sell] = cap(now[sell] - delta);
   after[buy] = cap(now[buy] + delta);
   return { receive, feePercent: fee, shiftsAfter: after };
+}
+
+/** The least `sell` that buys at least `want` of `buy` here, or null if the stock cannot. */
+export function exchangeFor(
+  state: GameState,
+  planet: Planet,
+  sell: ResourceId,
+  buy: ResourceId,
+  want: number,
+  content: Content,
+): number | null {
+  const have = resourcesAt(planet, state.time)[sell];
+  const yields = (n: number) => exchangeQuote(state, planet, sell, buy, n, content).receive;
+  if (want <= 0) return 0;
+  if (have < 1 || yields(have) < want) return null;
+  let lo = 1;
+  let hi = have;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (yields(mid) >= want) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+
+/**
+ * Whether a consignment can be met, in plain terms (USABILITY_PLAN.md 1.7). It is delivered by one
+ * fleet from one planet, whole: the planet holding the most of the resource is the one that counts.
+ */
+export interface ContractView {
+  /** The planet holding the most of the resource asked, and what it holds. */
+  bestPlanet: PlanetId | null;
+  held: number;
+  heldEmpire: number;
+  /** Cargo space of the ships at that planet, and one way from it with them. */
+  cargoSpace: number;
+  oneWaySeconds: number | null;
+  timeLeft: number;
+  /** "ready": that planet can send it now and arrive in time. */
+  state: 'ready' | 'needsMore' | 'tooLate';
+  /** The payment against what the exchange gives for the same goods, in percent. */
+  paysPercentOfExchange: number | null;
+}
+
+export function contractView(state: GameState, contract: Contract, content: Content): ContractView {
+  const timeLeft = Math.max(0, contract.deadline - state.time);
+  const planets = playerPlanets(state);
+  const held = (p: Planet) => resourcesAt(p, state.time)[contract.resource];
+  const best = [...planets].sort((a, b) => held(b) - held(a) || a.id.localeCompare(b.id))[0];
+  const heldEmpire = planets.reduce((sum, p) => sum + held(p), 0);
+  if (!best)
+    return {
+      bestPlanet: null,
+      held: 0,
+      heldEmpire,
+      cargoSpace: 0,
+      oneWaySeconds: null,
+      timeLeft,
+      state: 'tooLate',
+      paysPercentOfExchange: null,
+    };
+  const carriers = Object.fromEntries(
+    Object.entries(best.ships).filter(
+      ([id, n]) => n > 0 && (content.shipsById[id]?.cargo ?? 0) > 0,
+    ),
+  );
+  const space = cargoCapacity(state, content, carriers);
+  const speed = fleetSpeed(state, content, carriers);
+  const oneWay =
+    speed > 0
+      ? travelSeconds(state, content, distance(best, contract.target, content), speed, 100)
+      : null;
+  const quote = exchangeQuote(
+    state,
+    best,
+    contract.resource,
+    contract.reward.resource,
+    contract.amount,
+    content,
+  ).receive;
+  return {
+    bestPlanet: best.id,
+    held: held(best),
+    heldEmpire,
+    cargoSpace: space,
+    oneWaySeconds: oneWay,
+    timeLeft,
+    state:
+      oneWay !== null && oneWay > timeLeft
+        ? 'tooLate'
+        : held(best) >= contract.amount && space >= contract.amount && oneWay !== null
+          ? 'ready'
+          : 'needsMore',
+    paysPercentOfExchange: quote > 0 ? Math.round((contract.reward.amount * 100) / quote) : null,
+  };
 }
 
 export function exchange(

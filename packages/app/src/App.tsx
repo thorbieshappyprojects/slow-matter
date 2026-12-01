@@ -32,7 +32,10 @@ import { Admin } from './screens/Admin';
 import { Changes } from './screens/Changes';
 import { Trade } from './screens/Trade';
 import { planetName } from './components/reportText';
-import { planetList } from '@slow-matter/core';
+import { planetList, planetMark } from '@slow-matter/core';
+import { content } from './i18n';
+import { useUnread } from './game/unread';
+import { ConvoyBadge } from './components/ConvoyBadge';
 
 /** Screens without their own nav icon in visuals/icons/nav. */
 const NAV_ICON: Partial<Record<ScreenId, string>> = {
@@ -94,6 +97,10 @@ function PlanetSwitcher() {
         {planets.map((p) => (
           <option key={p.id} value={p.id}>
             {planetName(state, p.id)}
+            {(() => {
+              const mark = planetMark(state, p, content);
+              return mark ? ` · ${t(`mark.${mark}`)}` : '';
+            })()}
           </option>
         ))}
       </select>
@@ -102,7 +109,8 @@ function PlanetSwitcher() {
 }
 
 function Shell({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => void }) {
-  const { state, store } = useGame();
+  const { state, planet, store } = useGame();
+  const unread = useUnread(state);
   const header = useHeaderHeight();
   const [route, go] = useRoute();
   const { screen, params } = route;
@@ -119,6 +127,7 @@ function Shell({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => v
         </div>
         <ResourceBar />
         <HostileBanner />
+        <ConvoyBadge />
         {state.settings.paused && (
           <div className="paused-banner" role="status">
             <Icon name="ui/vacation" />
@@ -152,6 +161,21 @@ function Shell({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => v
         {SCREENS.filter((id) => !HIDDEN_SCREENS.includes(id)).map((id) => (
           <a key={id} href={`#${id}`} aria-current={id === screen ? 'page' : undefined}>
             <Icon name={NAV_ICON[id] ?? `nav/${id}`} />
+            {id === 'inbox' && unread.reports + unread.letters > 0 && (
+              <span
+                className="count-badge"
+                aria-label={t('nav.unread', { count: unread.reports + unread.letters })}
+              >
+                {unread.reports + unread.letters}
+              </span>
+            )}
+            {id === 'planet' && planet.queue.length === 0 && !planet.occupation && (
+              <span
+                className="dot-badge"
+                title={t('nav.queueEmpty')}
+                aria-label={t('nav.queueEmpty')}
+              />
+            )}
             <span>{t(`nav.${id}`)}</span>
           </a>
         ))}

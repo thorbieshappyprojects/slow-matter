@@ -5,7 +5,7 @@ import { formatClock, formatUnits } from '../format';
 import { IntelSummary } from './IntelSummary';
 import { dispatchFor, isUrgent } from './dispatch';
 import { t } from '../i18n';
-import { reportText } from './reportText';
+import { planetName, reportText } from './reportText';
 
 function BattleDetail({ report }: { report: Extract<Report, { kind: 'battle' }> }) {
   const side = (label: string, s: typeof report.attacker) => (
@@ -40,18 +40,77 @@ function ProbeDetail({ report }: { report: Extract<Report, { kind: 'probeReport'
   );
 }
 
-export function ReportList({ reports }: { reports: readonly Report[] }) {
+export function ReportList({
+  reports,
+  unreadAfter,
+  group = false,
+}: {
+  reports: readonly Report[];
+  /** Reports newer than this sequence number are marked unread. */
+  unreadAfter?: number;
+  /** Collapse runs of routine returns with nothing aboard into one row. */
+  group?: boolean;
+}) {
   const { state } = useGame();
   const [open, setOpen] = useState<string | null>(null);
+  // Runs of fleets back with nothing aboard, from the same mission and planet, read as one row.
+  const empty = (r: Report) =>
+    r.kind === 'fleetReturned' && r.cargo.metal + r.cargo.crystal + r.cargo.fuel === 0;
+  const rows: (Report | Report[])[] = [];
+  for (const r of reports) {
+    const last = rows.at(-1);
+    if (
+      group &&
+      empty(r) &&
+      Array.isArray(last) &&
+      last[0]?.kind === 'fleetReturned' &&
+      r.kind === 'fleetReturned' &&
+      last[0].mission === r.mission &&
+      last[0].planetId === r.planetId
+    ) {
+      last.push(r);
+      continue;
+    }
+    rows.push(group && empty(r) ? [r] : r);
+  }
   return (
     <ol className="reports">
-      {reports.map((r) => {
+      {rows.map((row) => {
+        if (Array.isArray(row) && row.length > 1) {
+          const first = row[0];
+          if (first?.kind !== 'fleetReturned') return null;
+          return (
+            <li key={first.id} className="grouped">
+              <time>{formatClock(first.time)}</time>
+              <div className="report-body">
+                <span>
+                  {t('report.fleetsReturnedEmpty', {
+                    count: row.length,
+                    mission: t(`mission.${first.mission}.name`),
+                    planet: planetName(state, first.planetId),
+                  })}
+                </span>
+              </div>
+            </li>
+          );
+        }
+        const r = Array.isArray(row) ? (row[0] as Report) : row;
         const told = isUrgent(r) ? dispatchFor(r, state) : null;
         const expandable = r.kind === 'battle' || r.kind === 'probeReport' || told !== null;
         const hostile =
           r.kind === 'raidWarning' || (r.kind === 'battle' && r.attacker.owner === 'pirates');
         return (
-          <li key={r.id} className={hostile ? 'hostile-report' : undefined}>
+          <li
+            key={r.id}
+            className={
+              [
+                hostile ? 'hostile-report' : '',
+                unreadAfter !== undefined && Number(r.id.slice(1)) > unreadAfter ? 'unread' : '',
+              ]
+                .filter(Boolean)
+                .join(' ') || undefined
+            }
+          >
             <time>{formatClock(r.time)}</time>
             <div className="report-body">
               {expandable ? (

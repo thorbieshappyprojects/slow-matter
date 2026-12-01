@@ -207,6 +207,70 @@ export { affordableAt };
 
 // --- Milestones 4 and 5 -------------------------------------------------------------------------
 
+/** One effect of a research, at the level reached now and at the next level. */
+export interface ResearchEffectLine {
+  type: string;
+  /** The drive, stat, or second figure the line is about, where there is one. */
+  detail: string | null;
+  now: number;
+  next: number;
+  /** A second pair for effects with two figures (Fortification's rebuild points). */
+  now2?: number;
+  next2?: number;
+}
+
+/**
+ * What the next level of a research does, as now against next (USABILITY_PLAN.md 1.4). Counts are
+ * totals (fleet slots, colonies allowed); percentages are the research's own share.
+ */
+export function researchOutcome(
+  state: GameState,
+  research: string,
+  content: Content,
+): ResearchEffectLine[] {
+  const r = content.researchById[research];
+  if (!r) return [];
+  // Queued levels count as done: the line is about the level this card would add.
+  const next = nextResearchLevel(state, research);
+  const done = next - 1;
+  return r.effects.map((e): ResearchEffectLine => {
+    switch (e.type) {
+      case 'fleetSlots':
+        return {
+          type: e.type,
+          detail: null,
+          now: content.travel.baseFleetSlots + done * e.perLevel,
+          next: content.travel.baseFleetSlots + next * e.perLevel,
+        };
+      case 'colonies':
+      case 'researchNetwork':
+        return { type: e.type, detail: null, now: done * e.perLevel, next: next * e.perLevel };
+      case 'sensors':
+        return { type: e.type, detail: null, now: done, next };
+      case 'fortification':
+        return {
+          type: e.type,
+          detail: null,
+          now: done * e.heatCapacityPercentPerLevel,
+          next: next * e.heatCapacityPercentPerLevel,
+          now2: done * e.rebuildPointsPerLevel,
+          next2: next * e.rebuildPointsPerLevel,
+        };
+      default: {
+        const cap = 'maxPercent' in e ? e.maxPercent : Infinity;
+        const pct = 'percentPerLevel' in e ? e.percentPerLevel : 0;
+        const detail = 'drive' in e ? e.drive : 'stat' in e ? e.stat : null;
+        return {
+          type: e.type,
+          detail,
+          now: Math.min(cap, done * pct),
+          next: Math.min(cap, next * pct),
+        };
+      }
+    }
+  });
+}
+
 export interface ResearchOption {
   research: string;
   level: number;
@@ -483,6 +547,23 @@ export function planetThreat(state: GameState, planet: Planet, content: Content)
     defencePercent: shareOf(defence, line),
     stockPercent: shareOf(unprotected, stockLine),
   };
+}
+
+/**
+ * The most serious thing about a planet, for a mark on the planet switcher (USABILITY_PLAN.md 1.5):
+ * a hostile fleet inbound, exposed to breakers or to a house, storage full, or an empty build queue.
+ */
+export type PlanetMark = 'hostile' | 'exposed' | 'full' | 'idle';
+
+export function planetMark(state: GameState, planet: Planet, content: Content): PlanetMark | null {
+  if (planet.occupation) return null;
+  if (Object.values(state.hostiles).some((h) => h.target === planet.id)) return 'hostile';
+  if (planetThreat(state, planet, content).state === 'exposed') return 'exposed';
+  if (!planet.homeworld && isExposed(state, planet, content)) return 'exposed';
+  const have = resourcesAt(planet, state.time);
+  if (RESOURCES.some((r) => have[r] >= planet.stocks[r].capacity)) return 'full';
+  if (planet.queue.length === 0) return 'idle';
+  return null;
 }
 
 // --- Milestone 6 --------------------------------------------------------------------------------

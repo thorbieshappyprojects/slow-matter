@@ -7,7 +7,7 @@ import { planetEconomy, resourcesAt } from './economy';
 import { mapSlot } from './map';
 import { defenceValue, empireDayValue } from './pirates';
 import { content, home, must, peaceful, withBuildings } from './testing';
-import { exchangeQuote, feePercent } from './traders';
+import { contractView, exchangeFor, exchangeQuote, feePercent } from './traders';
 import { applyShipLosses } from './units';
 import { colonyLimit, convoyRaidForecast, planetList } from './views';
 import type { Convoy, Coordinates, GameState, Planet, Report } from './state';
@@ -525,5 +525,39 @@ describe('mercenaries in battle', () => {
     applyShipLosses(p, { striker: 4 });
     expect(p.mercenaries[0]?.ships).toEqual({});
     expect(p.ships).toEqual({ striker: 4 });
+  });
+});
+
+describe('trade clarity', () => {
+  it('finds the least sale that buys an amount, and says whether a consignment can be met', () => {
+    const s = cloneState(peaceful(withBuildings({}, 200_000)));
+    const p = home(s);
+    const need = exchangeFor(s, p, 'metal', 'crystal', 10_000, content);
+    expect(need).not.toBeNull();
+    if (need !== null) {
+      expect(exchangeQuote(s, p, 'metal', 'crystal', need, content).receive).toBeGreaterThanOrEqual(
+        10_000,
+      );
+      expect(exchangeQuote(s, p, 'metal', 'crystal', need - 1, content).receive).toBeLessThan(
+        10_000,
+      );
+    }
+    expect(exchangeFor(s, p, 'metal', 'crystal', 10_000_000, content)).toBeNull();
+
+    const contract = {
+      id: 'k1',
+      resource: 'metal' as const,
+      amount: 50_000,
+      reward: { resource: 'crystal' as const, amount: 60_000 },
+      target: { system: p.system, slot: p.slot === 1 ? 2 : 1 },
+      offeredAt: s.time,
+      deadline: s.time + 24 * 3600,
+    };
+    // No cargo ships yet: the stock is there, the ships are not.
+    expect(contractView(s, contract, content)).toMatchObject({ state: 'needsMore', held: 200_000 });
+    p.ships = { freighter: 2 };
+    const ready = contractView(s, contract, content);
+    expect(ready.state).toBe('ready');
+    expect(ready.paysPercentOfExchange).toBeGreaterThan(100);
   });
 });

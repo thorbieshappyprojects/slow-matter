@@ -540,14 +540,19 @@ export function System({ params }: { params: URLSearchParams }) {
             </linearGradient>
           </defs>
           {view.slots.map((s) => (
-            <ellipse
-              key={s.slot}
-              cx={CX}
-              cy={CY}
-              rx={orbitRx(s.slot)}
-              ry={orbitRx(s.slot) * TILT}
-              className={`orbit ${selected === s.slot ? 'selected' : ''} ${s.content.kind === 'planet' || s.planetId ? 'held' : ''}`}
-            />
+            <g key={s.slot}>
+              {/* Every orbit is drawn: empty ones faint, unsurveyed ones as unknown (D13). */}
+              <ellipse
+                cx={CX}
+                cy={CY}
+                rx={orbitRx(s.slot)}
+                ry={orbitRx(s.slot) * TILT}
+                className={`orbit ${selected === s.slot ? 'selected' : ''} ${s.content.kind === 'planet' || s.planetId ? 'held' : ''} ${!view.discovered && !s.planetId ? 'unknown' : ''}`}
+              />
+              <text x={CX + orbitRx(s.slot) + 6} y={CY + 4} className="orbit-number">
+                {s.slot}
+              </text>
+            </g>
           ))}
           {behind.map(drawBody)}
           <circle cx={CX} cy={CY} r={110} fill="url(#star-glow)" className="star" />

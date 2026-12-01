@@ -30,6 +30,10 @@ export {
   affordableAt,
   battleForecast,
   buildingOutcome,
+  planetMark,
+  type PlanetMark,
+  researchOutcome,
+  type ResearchEffectLine,
   type BuildingOutcome,
   lootForecast,
   buildOptions,
@@ -72,7 +76,16 @@ export { fleetSlots, sensorsLevel } from './modifiers';
 export { resolveBattle, type BattleResult } from './combat';
 export { countsValue, unitValue, valueOf } from './units';
 export { randomUint32 } from './rng';
-export { exchangeQuote, feePercent, shiftAt, offerCount, type ExchangeQuote } from './traders';
+export {
+  contractView,
+  exchangeFor,
+  exchangeQuote,
+  feePercent,
+  shiftAt,
+  offerCount,
+  type ContractView,
+  type ExchangeQuote,
+} from './traders';
 export { defendingShips } from './units';
 export { PLANET_NAME_MAX } from './commands';
 export { decodeSave, encodeSave, SaveError, type SaveFile } from './save';

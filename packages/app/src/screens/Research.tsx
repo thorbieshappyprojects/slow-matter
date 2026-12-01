@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Research as ResearchData } from '@slow-matter/content';
 import {
+  researchOutcome,
   planetEconomy,
   researchOptions,
   resourcesAt,
@@ -16,7 +17,7 @@ import { ResearchQueue } from '../components/ResearchQueue';
 import { researchIcon } from '../components/researchIcon';
 import { useGame } from '../game/hooks';
 import { planetName } from '../components/reportText';
-import { formatDuration } from '../format';
+import { formatDuration, formatNumber } from '../format';
 import { buildingName, content, t } from '../i18n';
 
 function blockerText(
@@ -96,6 +97,21 @@ export function Research() {
                   </span>
                 </div>
                 <p className="description">{t(`research.${o.research}.description`)}</p>
+                {o.blocker !== 'maxLevel' && (
+                  <ul className="outcome">
+                    {researchOutcome(state, o.research, content).map((line) => (
+                      <li key={`${line.type}-${line.detail ?? ''}`}>
+                        {t(`research.effect.${line.type}`, {
+                          now: formatNumber(line.now),
+                          next: formatNumber(line.next),
+                          now2: formatNumber(line.now2 ?? 0),
+                          next2: formatNumber(line.next2 ?? 0),
+                          detail: line.detail ? t(`research.detail.${line.detail}`) : '',
+                        })}
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <div className="building-meta">
                   <Cost cost={o.cost} have={have} />
                   <span className="duration">

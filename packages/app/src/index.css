@@ -2478,3 +2478,101 @@ button.launch:disabled {
   font-size: 0.84rem;
   line-height: 1.4;
 }
+
+/* Status marks: unread counts, an empty queue, a convoy in orbit. */
+.count-badge {
+  display: inline-grid;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--sunlight);
+  color: var(--deep-space);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+.tabs a {
+  position: relative;
+}
+.tabs .count-badge {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  margin: 0;
+}
+.dot-badge {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sunlight);
+}
+.convoy-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--cyan);
+  font-size: 0.86rem;
+}
+.reports li.unread {
+  border-left: 2px solid var(--sunlight);
+  padding-left: 8px;
+}
+
+/* Inbox: open items pinned on top, filters above the log. */
+.pinned ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pinned li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+}
+.inbox-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 12px 0;
+}
+.reports li.grouped {
+  color: var(--text-faint);
+}
+
+/* Consignments: one state and one line on whether they can be met. */
+.feasibility {
+  display: block;
+  flex-basis: 100%;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+.tag.state-ready {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.tag.state-tooLate,
+.tag.state-needsMore {
+  border-color: var(--sunlight);
+  color: var(--sunlight);
+}
+.orbit.unknown {
+  stroke-dasharray: 3 6;
+}
+.orbit-number {
+  fill: rgb(255 236 217 / 28%);
+  font-size: 11px;
+}

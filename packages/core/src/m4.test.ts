@@ -5,7 +5,7 @@ import { cloneState } from './clone';
 import { planetEconomy, recompute, resourcesAt, settle } from './economy';
 import { baseAt } from './map';
 import { defaultTarget, missionAccepts, probePurpose, targetBlocker } from './fleets';
-import { researchOptions, siteEffects, systemView, unitOptions } from './views';
+import { researchOptions, researchOutcome, siteEffects, systemView, unitOptions } from './views';
 import { content, home, must, peaceful, withBuildings } from './testing';
 import { distance, fleetSpeed, fuelCost, isqrt, travelSeconds } from './travel';
 import type { GameState, Planet } from './state';
@@ -342,6 +342,20 @@ describe('fleets', () => {
     expect(s.planets.p2?.ships).toEqual({ interceptor: 2 });
     expect(home(s).ships).toEqual({ freighter: 1 });
     expect(station?.throttle).toBe(50);
+  });
+
+  it('research cards state the effect now and after the next level', () => {
+    const s = withBuildings({}, 100_000, { research: { logistics: 2, energySystems: 3 } });
+    expect(researchOutcome(s, 'logistics', content)).toEqual([
+      { type: 'fleetSlots', detail: null, now: 5, next: 6 },
+    ]);
+    expect(researchOutcome(s, 'energySystems', content)).toMatchObject([
+      { type: 'fusionOutput', now: 9, next: 12 },
+      { type: 'solarOutput', now: 3, next: 4 },
+    ]);
+    expect(researchOutcome(s, 'shallowDrive', content)).toMatchObject([
+      { type: 'driveSpeed', detail: 'shallow', now: 0, next: 10 },
+    ]);
   });
 
   it('offers a valid default target per mission, and probes take probes only', () => {
