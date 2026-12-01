@@ -100,6 +100,23 @@ export function baseStock(state: GameState, base: PirateBase, content: Content):
   return splitStockValue(Math.max(tierValue, empireValue), content);
 }
 
+/**
+ * Unprotected stock worth at least this draws breakers: a share of what the planet can hold, and
+ * never less than the minimum. Storage, not production, so the rule reads the same at every speed.
+ */
+export function raidStockLine(state: GameState, planet: Planet, content: Content): number {
+  const greed = floorToNumber(
+    product(difficultyOf(state, content).raidStockShare, storageValue(planet, content)),
+  );
+  return Math.max(greed, content.pirates.minUnprotectedValue);
+}
+
+/** Whether a defence keeps breakers away at this strength (strength below 1.5 x defence). */
+export function deters(defence: number, strength: number, content: Content): boolean {
+  const f = content.pirates.deterrenceFactor;
+  return strength * f.den < defence * f.num;
+}
+
 /** What the planet's depots and tanks can hold, as value. */
 export function storageValue(planet: Planet, content: Content): number {
   return valueOf(
@@ -292,13 +309,10 @@ export function pirateCheck(
   for (const planet of playerPlanets(draft)) {
     if (regionOf(planet.system, content) !== region) continue;
     const value = unprotectedValue(draft, planet, content, draft.time);
-    // Worth the trip once the unprotected stock fills a share of what the planet can hold. Storage,
-    // not production, so the rule reads the same at every game speed.
-    const greed = floorToNumber(product(d.raidStockShare, storageValue(planet, content)));
-    if (value < Math.max(greed, p.minUnprotectedValue)) continue;
+    if (value < raidStockLine(draft, planet, content)) continue;
     const defence = defenceValue(planet, content);
     // Strength must be at least deterrenceFactor x defence.
-    if (strength * p.deterrenceFactor.den < defence * p.deterrenceFactor.num) continue;
+    if (deters(defence, strength, content)) continue;
     if (!best || value > best.value) best = { planet, value, defence };
   }
   if (!best) return;

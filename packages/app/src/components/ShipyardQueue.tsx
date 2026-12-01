@@ -1,6 +1,6 @@
 import { isUnpaid } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { formatDuration } from '../format';
+import { formatWhen } from '../format';
 import { t } from '../i18n';
 import { Icon } from './Icon';
 import { UnitImage } from './UnitImage';
@@ -35,7 +35,7 @@ export function ShipyardQueue() {
                   {active ? (
                     <>
                       <Icon name="ui/timer" />
-                      {formatDuration(left)}
+                      {formatWhen(state, left)}
                     </>
                   ) : isUnpaid(o) ? (
                     unpaidText(state, planet, o.id)

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { isUnpaid } from '@slow-matter/core';
 import { ONE_HUNDRED_PERCENT, refundPercent } from '../refund';
 import { useGame } from '../game/hooks';
-import { formatDuration } from '../format';
+import { formatWhen } from '../format';
 import { buildingName, t } from '../i18n';
 import { BuildingImage } from './BuildingImage';
 import { Icon } from './Icon';
@@ -38,7 +38,7 @@ export function Queue() {
                   {active ? (
                     <>
                       <Icon name="ui/timer" />
-                      {formatDuration(left)}
+                      {formatWhen(state, left)}
                     </>
                   ) : isUnpaid(item) ? (
                     unpaidText(state, planet, item.id)

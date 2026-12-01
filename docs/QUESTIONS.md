@@ -4,7 +4,7 @@ Open points collected from `STORY.md`, `ARCHITECTURE.md`, and `GAME_DESIGN.md`, 
 
 This file is free of spoilers. Where an answer would give the story away, it points to the sealed part of `STORY.md` instead.
 
-**Still open at a glance:** 8 to 11 (balance), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 30 (not yet scheduled), 47 (playtest), 51 to 62 (story pass), 63 to 69 (usability plan).
+**Still open at a glance:** 8 to 11 (balance), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 29 (not yet scheduled), 47 (playtest), 51 to 62 (story pass), 63 to 69 (usability plan).
 
 Placeholders live only in `packages/content/locales/en.json`, so a name changes in one edit.
 
@@ -99,6 +99,7 @@ Note from the story pass: the arc relies on 13 (the levels and their order) and 
 29. **Art.** Should there be art for house colonies, convoys, and occupied planets, or are icons enough for version 1 (`ARCHITECTURE.md` section 18)?
     Recommendation from the story pass: one image each, listed in `STORY_VISUALS.md` as A26 (convoys), A28 (an occupied holding), A29 and A30 (the two kinds of house holding), and A31 (a conquest notice). Icons are enough for everything else.
 30. **Duplicates in `visuals/`.** `visuals/research/` duplicates the building images, and `logo_wordmark_1` looks like a spare copy. Can they be removed?
+    **Answered 2026-12-01 (clean-up of `visuals/`):** `research/` was a byte-for-byte copy of 11 building images and is removed. `logo_wordmark_1.png` differs from `logo_wordmark.png`, so it stays until you say which one is current.
 
 ## 6. Playtest decisions (answered 2026-12-01)
 

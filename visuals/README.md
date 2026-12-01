@@ -1,4 +1,27 @@
-# Slow Matter icons
+# Slow Matter visuals
+
+The look of the game: mood board, design proposal, asset prompts, and the generated art.
+
+```
+visuals/
+  mood_board.png                  the dark mood board the style follows
+  slow_matter_design_proposal.md  palette, type, and layout proposal
+  ASSET_PROMPTS.md                prompts for every generated image
+  brand/        app icon, logo, wordmark, hero and splash images
+  buildings/    one image per building
+  ships/        one image per ship
+  defences/     one image per defence
+  planets/      planet globes, star, and trait overlays
+  surfaces/     planet surfaces by climate
+  icons/        line icons as SVG (below), with preview.svg and preview.png
+  story/
+    part_a/          story visuals for the frames and acts 1 and 2, with INDEX.md
+    part_b_sealed/   sealed: acts 3 to 6 and the endings. Do not open ahead of play.
+```
+
+Story visual IDs (A1, A2, ...) refer to `docs/STORY_VISUALS.md`. Building images serve the research cards too; there is no separate research folder.
+
+## Icons
 
 79 line icons as SVG, drawn for the design proposal's palette and style.
 
@@ -13,8 +36,8 @@ icons/
   mission/       8  fleet missions
   research/     16  research fields
   difficulty/    4  difficulty presets
-icons_preview.svg   all icons on the Deep Space background
-icons_preview.png   the same, as an image
+  preview.svg   all icons on the Deep Space background
+  preview.png   the same, as an image
 ```
 
 File names match the ids in `GAME_DESIGN.md` and the paths in `ASSET_PROMPTS.md`, with `.svg` in place of `.png`.

@@ -2379,3 +2379,56 @@ button.launch:disabled {
 .route-fuel {
   color: var(--sunlight);
 }
+
+/* The breaker threat and exposure panels: one state, bars against a line, one sentence. */
+.threat-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.threat-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.05rem;
+}
+.threat-state.warning {
+  color: var(--sunlight);
+}
+.threat-bar {
+  display: grid;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.threat-track {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: rgb(108 183 201 / 12%);
+}
+.threat-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--cyan);
+}
+.threat-track.bad .threat-fill {
+  background: var(--sunlight);
+}
+.threat-mark {
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 2px;
+  height: 14px;
+  background: var(--starlight);
+}
+.threat-details summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+.threat-details summary::marker {
+  color: var(--cyan);
+}

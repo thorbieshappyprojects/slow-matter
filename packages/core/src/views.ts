@@ -21,7 +21,14 @@ import {
   researchLevel,
   uniformCombatResearch,
 } from './modifiers';
-import { defenceValue, deterrenceLine, pirateStrength, unprotectedValue } from './pirates';
+import {
+  defenceValue,
+  deterrenceLine,
+  deters,
+  pirateStrength,
+  raidStockLine,
+  unprotectedValue,
+} from './pirates';
 import { conquestThreshold, garrisonAt, houseStrength, isExposed } from './houses';
 import {
   labLevels,
@@ -355,21 +362,53 @@ export function lootForecast(
   return { loot, capped: RESOURCES.some((r) => loot[r] < full[r]) };
 }
 
+/**
+ * Why breakers will or will not come, in one word: "early" in the raid-free days, "quiet" while the
+ * unprotected stock is below what draws them, "deterred" while the defence is above the line, and
+ * "exposed" when neither holds. An approaching raid is the hostile banner's business, not this.
+ */
+export type ThreatState = 'early' | 'quiet' | 'deterred' | 'exposed';
+
 export interface PlanetThreat {
+  state: ThreatState;
   defenceValue: number;
   /** Pirates never raid a planet defended above this. */
   deterrenceLine: number;
   unprotectedValue: number;
+  /** Unprotected stock worth at least this draws breakers. */
+  stockLine: number;
   pirateStrength: number;
+  /** Defence as a percentage of the deterrence line, and stock of the stock line. */
+  defencePercent: number;
+  stockPercent: number;
 }
+
+const shareOf = (n: number, of: number) => (of > 0 ? Math.floor((n * 100) / of) : 0);
 
 export function planetThreat(state: GameState, planet: Planet, content: Content): PlanetThreat {
   const region = regionOf(planet.system, content);
+  const defence = defenceValue(planet, content);
+  const line = deterrenceLine(state, region, content, state.time);
+  const unprotected = unprotectedValue(state, planet, content, state.time);
+  const stockLine = raidStockLine(state, planet, content);
+  const strength = pirateStrength(state, region, content, state.time);
+  const threat: ThreatState =
+    strength <= 0
+      ? 'early'
+      : unprotected < stockLine
+        ? 'quiet'
+        : deters(defence, strength, content)
+          ? 'deterred'
+          : 'exposed';
   return {
-    defenceValue: defenceValue(planet, content),
-    deterrenceLine: deterrenceLine(state, region, content, state.time),
-    unprotectedValue: unprotectedValue(state, planet, content, state.time),
-    pirateStrength: pirateStrength(state, region, content, state.time),
+    state: threat,
+    defenceValue: defence,
+    deterrenceLine: line,
+    unprotectedValue: unprotected,
+    stockLine,
+    pirateStrength: strength,
+    defencePercent: shareOf(defence, line),
+    stockPercent: shareOf(unprotected, stockLine),
   };
 }
 

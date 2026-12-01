@@ -9,6 +9,7 @@ import {
   routeFuelPerHour,
 } from '@slow-matter/core';
 import { Icon } from '../components/Icon';
+import { ThreatPanel } from '../components/ThreatPanel';
 import { Queue } from '../components/Queue';
 import { ResearchQueue } from '../components/ResearchQueue';
 import { ShipyardQueue } from '../components/ShipyardQueue';
@@ -20,6 +21,8 @@ import { formatCoords, formatDuration, formatNumber } from '../format';
 import { content, t } from '../i18n';
 import heroWide from '../assets/hero_wide.jpg';
 import { hashFor, type ScreenId } from './screens';
+
+const shareOf = (n: number, of: number) => (of > 0 ? Math.floor((n * 100) / of) : 0);
 
 export function Overview({ go }: { go: (screen: ScreenId) => void }) {
   const { state, planet, store } = useGame();
@@ -179,79 +182,64 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
       </section>
 
       {exposure && (
-        <section>
-          <h2 className="section-title">{t('overview.exposure')}</h2>
-          <dl className="threat">
-            <div>
-              <dt>{t('overview.defenceValue')}</dt>
-              <dd>{formatNumber(exposure.defenceValue)}</dd>
-            </div>
-            <div>
-              <dt>{t('overview.conquestThreshold')}</dt>
-              <dd>{formatNumber(exposure.threshold)}</dd>
-            </div>
-          </dl>
-          <div className="meter" aria-hidden>
-            <div
-              style={{
-                width: `${String(Math.min(100, (exposure.defenceValue * 100) / Math.max(1, exposure.threshold)))}%`,
-              }}
-            />
-          </div>
-          <p className={exposure.exposedFor === null ? 'hint' : 'energy warning'}>
-            <Icon name={exposure.exposedFor === null ? 'ui/deterrence' : 'ui/exposure'} />
-            {exposure.exposedFor === null
+        <ThreatPanel
+          title={t('overview.exposure')}
+          state={
+            exposure.exposedFor === null
               ? t('overview.notExposed')
               : exposure.exposed
                 ? t('overview.exposedNow')
                 : t('overview.exposedFor', {
                     time: formatDuration(exposure.exposedFor),
                     grace: exposure.graceHours,
-                  })}
-          </p>
-        </section>
+                  })
+          }
+          warn={exposure.exposedFor !== null}
+          bars={[
+            {
+              label: t('threat.bar.secured', {
+                percent: shareOf(exposure.defenceValue, exposure.threshold),
+              }),
+              percent: shareOf(exposure.defenceValue, exposure.threshold),
+              goodAbove: true,
+            },
+          ]}
+          wayOut={exposure.exposedFor === null ? null : t('threat.wayOut.exposure')}
+          rows={[
+            { label: t('overview.defenceValue'), value: exposure.defenceValue },
+            { label: t('overview.conquestThreshold'), value: exposure.threshold },
+          ]}
+        />
       )}
 
-      <section>
-        <h2 className="section-title">{t('overview.threat')}</h2>
-        {threat.pirateStrength === 0 ? (
-          <p className="empty">{t('overview.quiet')}</p>
-        ) : (
-          <>
-            <dl className="threat">
-              <div>
-                <dt>{t('overview.defenceValue')}</dt>
-                <dd>{formatNumber(threat.defenceValue)}</dd>
-              </div>
-              <div>
-                <dt>{t('overview.deterrence')}</dt>
-                <dd>{formatNumber(threat.deterrenceLine)}</dd>
-              </div>
-              <div>
-                <dt>{t('overview.unprotected')}</dt>
-                <dd>{formatNumber(threat.unprotectedValue)}</dd>
-              </div>
-            </dl>
-            <div className="meter" aria-hidden>
-              <div
-                style={{
-                  width: `${String(Math.min(100, (threat.defenceValue * 100) / Math.max(1, threat.deterrenceLine)))}%`,
-                }}
-              />
-            </div>
-            <p className={threat.defenceValue > threat.deterrenceLine ? 'hint' : 'energy warning'}>
-              <Icon
-                name={threat.defenceValue > threat.deterrenceLine ? 'ui/deterrence' : 'ui/exposure'}
-              />
-              {t(
-                threat.defenceValue > threat.deterrenceLine
-                  ? 'overview.deterred'
-                  : 'overview.exposed',
-              )}
-            </p>
-          </>
-        )}
-      </section>
+      <ThreatPanel
+        title={t('overview.threat')}
+        state={t(`threat.state.${threat.state}`)}
+        warn={threat.state === 'exposed'}
+        bars={
+          threat.state === 'early'
+            ? []
+            : [
+                {
+                  label: t('threat.bar.defence', { percent: threat.defencePercent }),
+                  percent: threat.defencePercent,
+                  goodAbove: true,
+                },
+                {
+                  label: t('threat.bar.stock', { percent: threat.stockPercent }),
+                  percent: threat.stockPercent,
+                  goodAbove: false,
+                },
+              ]
+        }
+        wayOut={threat.state === 'exposed' ? t('threat.wayOut.raid') : null}
+        rows={[
+          { label: t('overview.defenceValue'), value: threat.defenceValue },
+          { label: t('overview.deterrence'), value: threat.deterrenceLine },
+          { label: t('overview.unprotected'), value: threat.unprotectedValue },
+          { label: t('threat.row.stockLine'), value: threat.stockLine },
+        ]}
+      />
 
       {fleets.length > 0 && (
         <section>

@@ -59,6 +59,11 @@ const ROUND_TRIP: Record<Mission, boolean> = {
   occupy: true,
 };
 
+/** Whether the fleet comes back. Station and Colonise are one way. */
+export function isRoundTrip(mission: Mission): boolean {
+  return ROUND_TRIP[mission];
+}
+
 /** Missions that may carry cargo out. */
 const CARRIES_CARGO: Record<Mission, boolean> = {
   transport: true,
@@ -98,6 +103,158 @@ export function planFleet(
   };
 }
 
+/** Whether a mission takes this kind of ship at all. Probe missions take probes only. */
+export function missionAccepts(mission: Mission, unit: string): boolean {
+  return mission !== 'probe' || unit === 'probe';
+}
+
+/** Why a mission cannot go to this target from this origin, whatever ships it takes, or null. */
+export function targetBlocker(
+  state: GameState,
+  content: Content,
+  origin: Planet,
+  mission: Mission,
+  c: Coordinates,
+): CommandErrorCode | null {
+  if (!isValidCoordinates(c, content)) return 'invalidTarget';
+  if (c.system === origin.system && c.slot === origin.slot) return 'targetIsOrigin';
+  const target = planetAt(state, c);
+  switch (mission) {
+    case 'transport':
+    case 'station':
+      if (!target) return 'invalidTarget';
+      if (target.occupation) return 'planetOccupied';
+      return null;
+    case 'probe':
+      return probePurpose(state, c, content) === null ? 'nothingToProbe' : null;
+    case 'raid': {
+      const base = baseAt(state, c);
+      const colony = houseColonyAt(state, c);
+      return !colony && (!base || base.destroyedAt !== null) ? 'invalidTarget' : null;
+    }
+    case 'salvage':
+      return state.debris[coordKey(c)] ? null : 'noDebris';
+    case 'colonise':
+      if (!state.discovered.includes(c.system)) return 'systemNotSurveyed';
+      if (mapSlot(state.seed, content, c).kind !== 'planet') return 'notAPlanet';
+      if (target || houseColonyAt(state, c)) return 'slotOccupied';
+      if (coloniesPlanned(state) >= coloniesAllowed(state, content)) return 'colonyLimitReached';
+      return null;
+    case 'occupy': {
+      const colony = houseColonyAt(state, c);
+      if (!target?.occupation && !colony) return 'invalidTarget';
+      if (colony && coloniesPlanned(state) >= coloniesAllowed(state, content))
+        return 'colonyLimitReached';
+      return null;
+    }
+    case 'deliver':
+      return contractAt(state, c) ? null : 'noContract';
+  }
+}
+
+/** Why these ships cannot fly this mission, or null. */
+function shipBlocker(content: Content, cmd: SendFleet): CommandErrorCode | null {
+  const ships = Object.entries(cmd.ships).filter(([, n]) => n !== 0);
+  const has = (pred: (id: string) => boolean) => ships.some(([id]) => pred(id));
+  const cargo = (id: string) => (content.shipsById[id]?.cargo ?? 0) > 0;
+  switch (cmd.mission) {
+    case 'transport':
+    case 'deliver':
+      return has(cargo) ? null : 'missionNeedsCargoShips';
+    case 'probe':
+      return ships.every(([id]) => missionAccepts('probe', id)) ? null : 'probesOnly';
+    case 'raid':
+      return has((id) => unitOf(content, id).armed) ? null : 'missionNeedsArmedShips';
+    case 'salvage':
+      return has((id) => id === 'salvager') ? null : 'missionNeedsSalvager';
+    case 'colonise':
+      return has((id) => id === 'colonyShip') ? null : 'missionNeedsColonyShip';
+    case 'occupy':
+      if (!has((id) => id === 'garrisonShip')) return 'missionNeedsGarrisonShip';
+      return has((id) => id !== 'garrisonShip' && unitOf(content, id).armed)
+        ? null
+        : 'missionNeedsArmedShips';
+    case 'station':
+      return null;
+  }
+}
+
+/**
+ * A target this mission can go to from the origin, nearest first, or null if there is none: for a
+ * probe the nearest unsurveyed system, for a transport the own planet with the most free storage.
+ */
+export function defaultTarget(
+  state: GameState,
+  content: Content,
+  origin: Planet,
+  mission: Mission,
+): Coordinates | null {
+  const valid = (c: Coordinates) => targetBlocker(state, content, origin, mission, c) === null;
+  const nearest = (cs: Coordinates[]) =>
+    cs
+      .filter(valid)
+      .sort((a, b) => distance(origin, a, content) - distance(origin, b, content))[0] ?? null;
+  const systems = Array.from({ length: content.planets.systems }, (_, i) => i + 1);
+  const slots = Array.from({ length: content.planets.slotsPerSystem }, (_, i) => i + 1);
+  switch (mission) {
+    case 'probe': {
+      const unsurveyed = systems
+        .filter((n) => !state.discovered.includes(n))
+        .map((n) => ({ system: n, slot: 1 }));
+      const readings = Object.values(state.pirates.bases)
+        .filter((b) => b.destroyedAt === null && state.discovered.includes(b.system))
+        .map((b) => ({ system: b.system, slot: b.slot }));
+      return nearest(unsurveyed) ?? nearest(readings);
+    }
+    case 'transport':
+    case 'station': {
+      const free = (p: Planet) => {
+        const have = resourcesAt(p, state.time);
+        return RESOURCES.reduce((sum, r) => sum + Math.max(0, p.stocks[r].capacity - have[r]), 0);
+      };
+      const best = Object.values(state.planets)
+        .filter((p) => p.id !== origin.id && !p.occupation)
+        .sort((a, b) => free(b) - free(a) || a.id.localeCompare(b.id))[0];
+      return best && valid(best) ? { system: best.system, slot: best.slot } : null;
+    }
+    case 'raid':
+      return (
+        nearest(
+          Object.values(state.pirates.bases)
+            .filter((b) => state.discovered.includes(b.system))
+            .map((b) => ({ system: b.system, slot: b.slot })),
+        ) ??
+        nearest(
+          Object.values(state.houses.colonies)
+            .filter((c) => state.discovered.includes(c.system))
+            .map((c) => ({ system: c.system, slot: c.slot })),
+        )
+      );
+    case 'salvage':
+      return nearest(
+        Object.keys(state.debris).map((k) => {
+          const [system = '0', slot = '0'] = k.split(':');
+          return { system: Number(system), slot: Number(slot) };
+        }),
+      );
+    case 'colonise':
+      return nearest(state.discovered.flatMap((system) => slots.map((slot) => ({ system, slot }))));
+    case 'occupy':
+      return nearest([
+        ...Object.values(state.planets)
+          .filter((p) => p.occupation)
+          .map((p) => ({ system: p.system, slot: p.slot })),
+        ...Object.values(state.houses.colonies)
+          .filter((c) => state.discovered.includes(c.system))
+          .map((c) => ({ system: c.system, slot: c.slot })),
+      ]);
+    case 'deliver': {
+      const soonest = [...state.traders.contracts].sort((a, b) => a.deadline - b.deadline)[0];
+      return soonest && valid(soonest.target) ? { ...soonest.target } : null;
+    }
+  }
+}
+
 export function fleetBlocker(
   state: GameState,
   content: Content,
@@ -125,55 +282,21 @@ export function fleetBlocker(
   }
   if (Object.keys(state.fleets).length >= fleetSlots(state, content)) return 'fleetSlotsFull';
 
-  const has = (pred: (id: string) => boolean) => ships.some(([id]) => pred(id));
-  const target = planetAt(state, cmd.target);
-  switch (cmd.mission) {
-    case 'transport':
-    case 'station':
-      if (!target) return 'invalidTarget';
-      if (target.occupation) return 'planetOccupied';
-      if (cmd.mission === 'transport' && !has((id) => (content.shipsById[id]?.cargo ?? 0) > 0))
-        return 'missionNeedsCargoShips';
-      break;
-    case 'probe':
-      if (!ships.every(([id]) => id === 'probe')) return 'probesOnly';
-      if (probePurpose(state, cmd.target, content) === null) return 'nothingToProbe';
-      break;
-    case 'raid': {
-      const base = baseAt(state, cmd.target);
-      const colony = houseColonyAt(state, cmd.target);
-      if (!colony && (!base || base.destroyedAt !== null)) return 'invalidTarget';
-      if (!has((id) => unitOf(content, id).armed)) return 'missionNeedsArmedShips';
-      break;
-    }
-    case 'salvage':
-      if (!has((id) => id === 'salvager')) return 'missionNeedsSalvager';
-      if (!state.debris[coordKey(cmd.target)]) return 'noDebris';
-      break;
-    case 'colonise':
-      if (!has((id) => id === 'colonyShip')) return 'missionNeedsColonyShip';
-      if (!state.discovered.includes(cmd.target.system)) return 'systemNotSurveyed';
-      if (mapSlot(state.seed, content, cmd.target).kind !== 'planet') return 'notAPlanet';
-      if (target || houseColonyAt(state, cmd.target)) return 'slotOccupied';
-      if (coloniesPlanned(state) >= coloniesAllowed(state, content)) return 'colonyLimitReached';
-      break;
-    case 'occupy': {
-      const colony = houseColonyAt(state, cmd.target);
-      if (!target?.occupation && !colony) return 'invalidTarget';
-      if (!has((id) => id === 'garrisonShip')) return 'missionNeedsGarrisonShip';
-      if (!has((id) => id !== 'garrisonShip' && unitOf(content, id).armed))
-        return 'missionNeedsArmedShips';
-      if (colony && coloniesPlanned(state) >= coloniesAllowed(state, content))
-        return 'colonyLimitReached';
-      break;
-    }
-    case 'deliver': {
-      const contract = contractAt(state, cmd.target);
-      if (!contract) return 'noContract';
-      if (!has((id) => (content.shipsById[id]?.cargo ?? 0) > 0)) return 'missionNeedsCargoShips';
-      if (cmd.cargo[contract.resource] < contract.amount) return 'contractCargoShort';
-      break;
-    }
+  // The order of the checks is the order the player meets them: some missions name the ships
+  // first, others the target.
+  const shipsFirst =
+    cmd.mission === 'probe' || cmd.mission === 'salvage' || cmd.mission === 'colonise';
+  if (shipsFirst) {
+    const wrongShips = shipBlocker(content, cmd);
+    if (wrongShips) return wrongShips;
+  }
+  const wrongTarget = targetBlocker(state, content, origin, cmd.mission, cmd.target);
+  if (wrongTarget) return wrongTarget;
+  const wrongShips = shipBlocker(content, cmd);
+  if (wrongShips) return wrongShips;
+  if (cmd.mission === 'deliver') {
+    const contract = contractAt(state, cmd.target);
+    if (contract && cmd.cargo[contract.resource] < contract.amount) return 'contractCargoShort';
   }
 
   for (const r of RESOURCES) {

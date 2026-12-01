@@ -8,7 +8,17 @@ export { advance } from './advance';
 export { applyCommand, type Command } from './commands';
 export { COMMAND_ERROR_CODES, type CommandErrorCode, type CommandResult } from './errors';
 export { forecast, notificationPlan, isHostileReport, type ForecastItem } from './forecast';
-export { planFleet, fleetBlocker, probePurpose, type FleetPlan, type SendFleet } from './fleets';
+export {
+  defaultTarget,
+  fleetBlocker,
+  isRoundTrip,
+  missionAccepts,
+  planFleet,
+  probePurpose,
+  targetBlocker,
+  type FleetPlan,
+  type SendFleet,
+} from './fleets';
 export {
   planRoute,
   routeBlocker,
@@ -45,6 +55,7 @@ export {
   type HostileView,
   type PlanetEconomy,
   type PlanetThreat,
+  type ThreatState,
   type ResearchOption,
   type SlotView,
   type UnitOption,

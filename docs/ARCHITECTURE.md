@@ -66,6 +66,8 @@ slow-matter/
     mood_board.png
     slow_matter_design_proposal.md
     ASSET_PROMPTS.md
+    brand/ buildings/ ships/ defences/ planets/ surfaces/ icons/
+    story/part_a/ story/part_b_sealed/   (see visuals/README.md)
 ```
 
 The `core` and `content` layer rules in section 5 are enforced by ESLint (`eslint.config.js`). The `core` tsconfig has no DOM or Node types. Capacitor and the `ios/` and `android/` projects are added in milestones 8 and 9.

@@ -1,7 +1,7 @@
 import { RESOURCES } from '@slow-matter/content';
 import { hostileViews, resourcesAt, type HostileView } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { formatAmounts, formatDuration, formatNumber } from '../format';
+import { formatAmounts, formatNumber, formatWhen } from '../format';
 import { t } from '../i18n';
 import { Icon } from './Icon';
 import { planetName } from './reportText';
@@ -32,7 +32,7 @@ function Conquest({ h }: { h: HostileView }) {
         {t(`hostile.conquest.${h.stage ?? 'scouts'}`, {
           house: t(`house.${h.house ?? ''}.name`),
           planet: planetName(state, h.target),
-          time: formatDuration(h.arriveAt - state.time),
+          time: formatWhen(state, h.arriveAt - state.time),
         })}
         <span className="hostile-detail">{strength(h)}</span>
         {tribute && (
@@ -71,7 +71,7 @@ export function HostileBanner() {
             <span className="hostile-text">
               {t('hostile.banner', {
                 planet: planetName(state, h.target),
-                time: formatDuration(h.arriveAt - state.time),
+                time: formatWhen(state, h.arriveAt - state.time),
               })}
               <span className="hostile-detail">{strength(h)}</span>
             </span>

@@ -1,17 +1,59 @@
-import { t, unitName } from './i18n';
+import type { GameState } from '@slow-matter/core';
+import { content, t, unitName } from './i18n';
 
+/**
+ * One number format (USABILITY_PLAN.md 1.3): exact below 100,000, above that three significant
+ * digits with a unit: 205k, 4.11M, 18.7M.
+ */
 export function formatNumber(value: number): string {
-  if (value >= 10_000_000) return `${(value / 1_000_000).toFixed(value >= 100_000_000 ? 0 : 1)}M`;
-  return value.toLocaleString('en-US');
+  const abs = Math.abs(value);
+  if (abs < 100_000) return Math.round(value).toLocaleString('en-US');
+  const steps: [number, string][] = [
+    [1e9, 'B'],
+    [1e6, 'M'],
+    [1e3, 'k'],
+  ];
+  for (let i = 0; i < steps.length; i++) {
+    const [div, unit] = steps[i] as [number, string];
+    if (abs < div) continue;
+    const n = abs / div;
+    const digits = n >= 100 ? 0 : n >= 10 ? 1 : 2;
+    const text = n.toFixed(digits);
+    // 999,999 rounds to "1000k": say "1.00M" instead.
+    if (Number(text) >= 1000 && i > 0) {
+      const [upDiv, upUnit] = steps[i - 1] as [number, string];
+      return `${value < 0 ? '-' : ''}${(abs / upDiv).toFixed(2)}${upUnit}`;
+    }
+    return `${value < 0 ? '-' : ''}${text}${unit}`;
+  }
+  return Math.round(value).toLocaleString('en-US');
 }
 
-/** Short form for tight spaces: 950, 12.5k, 201k, 1.5M. */
-export function formatCompact(value: number): string {
-  const abs = Math.abs(value);
-  if (abs >= 1_000_000) return `${(value / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 1)}M`;
-  if (abs >= 10_000) return `${String(Math.round(value / 1000))}k`;
-  if (abs >= 1000) return `${(value / 1000).toFixed(1)}k`;
-  return String(value);
+/** The exact figure, for a tap or a title next to a rounded one. */
+export function formatExact(value: number): string {
+  return Math.round(value).toLocaleString('en-US');
+}
+
+/** Kept for older call sites: the same format as formatNumber. */
+export const formatCompact = formatNumber;
+
+/**
+ * Something in the future: a countdown and the local clock time it falls on, "in 11h 49m, at
+ * 03:20". Game time runs at the game speed, so the clock time is wall time.
+ */
+export function formatWhen(state: GameState, seconds: number): string {
+  const left = Math.max(0, seconds);
+  if (state.settings.paused) return t('time.inPaused', { time: formatDuration(left) });
+  const speed = content.settings.gameSpeeds.find((g) => g.id === state.settings.gameSpeed);
+  const multiplier = speed ? Number(speed.multiplier) : 1;
+  const at = new Date(Date.now() + (left * 1000) / (multiplier > 0 ? multiplier : 1));
+  const clock = at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const today = new Date().toDateString() === at.toDateString();
+  return t(today ? 'time.inAt' : 'time.inAtDay', {
+    time: formatDuration(left),
+    clock,
+    day: at.toLocaleDateString('en-GB', { weekday: 'short' }),
+  });
 }
 
 /** "45s", "4m 12s", "2h 05m", "3d 4h". Two units at most. */

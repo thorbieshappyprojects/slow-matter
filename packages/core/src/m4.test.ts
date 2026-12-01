@@ -4,7 +4,7 @@ import { applyCommand, type Command } from './commands';
 import { cloneState } from './clone';
 import { planetEconomy, recompute, resourcesAt, settle } from './economy';
 import { baseAt } from './map';
-import { probePurpose } from './fleets';
+import { defaultTarget, missionAccepts, probePurpose, targetBlocker } from './fleets';
 import { researchOptions, siteEffects, systemView, unitOptions } from './views';
 import { content, home, must, peaceful, withBuildings } from './testing';
 import { distance, fleetSpeed, fuelCost, isqrt, travelSeconds } from './travel';
@@ -342,6 +342,25 @@ describe('fleets', () => {
     expect(s.planets.p2?.ships).toEqual({ interceptor: 2 });
     expect(home(s).ships).toEqual({ freighter: 1 });
     expect(station?.throttle).toBe(50);
+  });
+
+  it('offers a valid default target per mission, and probes take probes only', () => {
+    const s = peaceful(withBuildings({}, 100_000));
+    const p = home(s);
+    const probe = defaultTarget(s, content, p, 'probe');
+    expect(probe).not.toBeNull();
+    if (probe) {
+      expect(s.discovered.includes(probe.system)).toBe(false);
+      expect(targetBlocker(s, content, p, 'probe', probe)).toBeNull();
+    }
+    const raid = defaultTarget(s, content, p, 'raid');
+    if (raid) expect(targetBlocker(s, content, p, 'raid', raid)).toBeNull();
+    // One planet: nowhere to transport to, nothing to salvage.
+    expect(defaultTarget(s, content, p, 'transport')).toBeNull();
+    expect(defaultTarget(s, content, p, 'salvage')).toBeNull();
+    expect(missionAccepts('probe', 'probe')).toBe(true);
+    expect(missionAccepts('probe', 'colonyShip')).toBe(false);
+    expect(missionAccepts('transport', 'colonyShip')).toBe(true);
   });
 
   it('validates missions, fleet slots, cargo, and fuel', () => {

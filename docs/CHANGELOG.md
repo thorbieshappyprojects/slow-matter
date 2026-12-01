@@ -4,6 +4,10 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-01
 
+- Breaker threat panel: one state (no raid expected, deterred, exposed), bars for defence against the line and unprotected stock against what draws a raid, and one sentence on the ways out. Exposure to the Chairs uses the same panel.
+- Fleet form: opens on a valid target for its mission (a probe goes to the nearest unsurveyed system, a transport to the planet with the most room), remembers the last target per mission, lists only ships the mission takes, offers own planets only for Transport and Station, and repairs a wrong target with one button. The summary names origin, destination, arrival and return. Transport and Station show the room at the destination; a raid forecast says how old its report is.
+- One number format: exact below 100,000, then 205k, 4.11M, 18.7M. Countdowns show the local clock time as well: "in 11h 49m, at 03:20".
+- Visuals folder tidied: story images in `visuals/story/part_a` and `part_b_sealed`, duplicate zips and research images removed.
 - Import asks before it replaces the game. Convoys and consignments raise a browser alert when alerts are on. The first breaker yard entry says what a tier is.
 - Probe on a galaxy or system slot sends one probe at once, from the chosen planet or the nearest one with a probe. Bigger probe missions stay on the Fleet screen.
 - Trade routes (Fleet screen): ships shuttle between two of your planets, loading the surplus above a reserve each trip and paying fuel per trip. Waiting shuttles burn nothing. The resource bar and Overview show the routes' fuel per hour.
@@ -16,7 +20,7 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 - Raids: a planet becomes a target once its unprotected stock passes 25% of its storage (Calm 50%, Hard 17.5%, Brutal 12.5%), so colonies are raided at every game speed.
 - Storage: depots and tanks cost 1.75x per level (was 2x) and hold 1.8x per level (was 1.65x). Save schema 12.
 - Admin: this change log.
-- Docs: usability audit package in `docs/usability/`; open points and standing conditions in `docs/questions/QUESTIONS.md`.
+- Docs: usability audit package in `docs/usability/`; open points and standing conditions in `docs/QUESTIONS.md`.
 
 ## 2026-11-30
 

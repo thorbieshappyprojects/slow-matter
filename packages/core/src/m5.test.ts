@@ -118,6 +118,35 @@ describe('pirate raids on the player', () => {
   });
 });
 
+describe('the breaker threat view', () => {
+  it('says early, quiet, exposed or deterred, by the same rules the pirate check uses', () => {
+    const buildings = {
+      solarArray: 18,
+      metalMine: 16,
+      metalDepot: 8,
+      crystalDepot: 8,
+      fuelTank: 8,
+    };
+    const early = cloneState(withBuildings(buildings, 1_000_000));
+    expect(planetThreat(early, home(early), content).state).toBe('early');
+
+    const at = (stock: number, defences: Record<string, number> = {}) => {
+      const s = cloneState(withBuildings(buildings, stock));
+      s.time = 10 * DAY;
+      home(s).defences = defences;
+      return planetThreat(s, home(s), content);
+    };
+    expect(at(200_000).state).toBe('quiet');
+    const open = at(1_000_000);
+    expect(open.state).toBe('exposed');
+    expect(open.stockPercent).toBeGreaterThanOrEqual(100);
+    expect(open.defencePercent).toBe(0);
+    const guarded = at(1_000_000, { flakBattery: 4000 });
+    expect(guarded.state).toBe('deterred');
+    expect(guarded.defencePercent).toBeGreaterThan(100);
+  });
+});
+
 describe('raiding pirate bases', () => {
   it('a yard holds its tier stock, or four hours of the empire output when that is more', () => {
     const poor = cloneState(peaceful(withBuildings({})));
