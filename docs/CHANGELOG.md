@@ -1,0 +1,40 @@
+# Change log
+
+Newest first. Shown in the game at `#changes`, linked from the admin page. One line per change a player or playtester would notice.
+
+## 2026-12-01
+
+- Story: new entries from your instruments the first time something happens: a breaker yard sighted, a yard broken, a raid survived or lost, a fleet lost with nobody left, a yard returning a tier higher.
+- Story: the Quench Chair and the Lambda Chair write ahead of conquest reviews, seven and three days before they begin.
+- Probe reports: a report says how much it read and what more Sensors or more probes would reveal. At detail 3 it reads the yard's tier or the holding's level.
+- Colonies: the founding report lists the cargo unloaded and the colony's starting stock.
+- Unit names take the plural: "2 Strikers", "4 Flak Batteries".
+- Raids: a planet becomes a target once its unprotected stock passes 25% of its storage (Calm 50%, Hard 17.5%, Brutal 12.5%), so colonies are raided at every game speed.
+- Storage: depots and tanks cost 1.75x per level (was 2x) and hold 1.8x per level (was 1.65x). Save schema 12.
+- Admin: this change log.
+- Docs: usability audit package in `docs/usability/`; open points and standing conditions in `docs/questions/QUESTIONS.md`.
+
+## 2026-11-30
+
+- Dispatches: battles, raid warnings, call-offs, conquest stages and planets changing hands arrive as a pop-up told by a fleet commander, the station watch, or your instruments. Optional browser alerts while the tab is hidden (Settings, Alerts).
+- Fix: a planet's payment alarm could be lost when a shipyard order or building finished just short of the next item's cost, which stalled that queue for good. Save schema 11 restarts stalled queues.
+- Research Network: capped at level 8; the card explains a level.
+- Breaker yards hold their tier stock or 4 hours of empire output, whichever is more.
+- Probe reports show on the raid form, with the expected loot, and in the galaxy view.
+- Number fields can be emptied while typing.
+- Station: the description says that cargo travels too.
+- Terraformer: can be queued when every field is taken.
+
+## 2026-11-29
+
+- Queues: items too big for storage are passed over until a depot is built. A lower level can be cancelled with the levels after it. Save schema 10.
+- Fast-forward switch in test games: own speed, x100, x1000.
+- Build queue of 20 at x10 and x20.
+- New colonies start with part of the Colony Ship's cost as stock (25%).
+- "While you were away" summary per planet after 10 minutes or more.
+- Story: the briefing is four slow pages; story entries from your instruments pick up its threads in play; the Lambda Chair's first statements grow colder.
+- Energy: "−X" drawn and "+X" supplied; Fusion Plant shows its fuel burn; Energy Systems adds 1% solar per level.
+- Fleet form: cargo space bar and Fill buttons, Launch at top and bottom right, the reason it cannot launch, the form survives a reload.
+- One payment order per planet across buildings, research and the shipyard; research and ships can be queued before they are affordable.
+- System view: own fleets drawn on their trajectories. Probes go only where there is something to learn. Surveyed planets show site effects.
+- Galaxy: empty slots hidden.

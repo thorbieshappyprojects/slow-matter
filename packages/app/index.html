@@ -10,6 +10,17 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // If the app has not started after a few seconds (a module failed to load, for example while
+      // the dev server was mid-update), reload once. main.tsx clears the flag when it starts.
+      setTimeout(function () {
+        if (window.slowMatterStarted) return;
+        var key = 'slow-matter.startRetry';
+        if (sessionStorage.getItem(key)) return;
+        sessionStorage.setItem(key, '1');
+        location.reload();
+      }, 4000);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -102,7 +102,11 @@ describe('colonisation', () => {
     expect(colony.fields).toBe(site.fields);
     expect(colony.trait).toBe(site.trait);
     expect(colony.buildings).toEqual(content.economy.startBuildings);
-    expect(resourcesAt(colony, s.time)).toEqual({ metal: 3000, crystal: 2000, fuel: 0 });
+    // Cargo plus a quarter of the Colony Ship's 8,000 / 12,000 / 3,000, recovered on landing.
+    expect(resourcesAt(colony, s.time)).toEqual({ metal: 5000, crystal: 5000, fuel: 750 });
+    expect(reports(s, 'colonyFounded')[0]).toMatchObject({
+      landed: { metal: 2000, crystal: 3000, fuel: 750 },
+    });
     expect(colony.ships).toEqual({ freighter: 1 });
     expect(home(s).ships).toEqual({ colonyShip: 1, freighter: 1 });
     expect(s.fleets).toEqual({});
@@ -204,7 +208,11 @@ describe('colonisation', () => {
     const sent = colonise(s0, target);
     if (!sent.ok) throw new Error(sent.error);
     const s = arrive(sent.state);
-    expect(resourcesAt(s.planets.p2 as Planet, s.time)).toEqual(find);
+    expect(resourcesAt(s.planets.p2 as Planet, s.time)).toEqual({
+      metal: find.metal + 2000,
+      crystal: find.crystal + 3000,
+      fuel: find.fuel + 750,
+    });
   });
 });
 
@@ -307,6 +315,7 @@ function withConvoy(s0: GameState, offers: Convoy['offers'], escort = { intercep
   const s = cloneState(s0);
   s.traders.convoy = {
     id: 'c999',
+    nameKey: 'convoy.fairWeight',
     planetId: 'p1',
     arrivedAt: s.time,
     leaveAt: s.time + 6 * HOUR,

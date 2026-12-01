@@ -4,7 +4,8 @@ import { applyCommand, type Command } from './commands';
 import { cloneState } from './clone';
 import { planetEconomy, recompute, resourcesAt, settle } from './economy';
 import { baseAt } from './map';
-import { researchOptions, systemView, unitOptions } from './views';
+import { probePurpose } from './fleets';
+import { researchOptions, siteEffects, systemView, unitOptions } from './views';
 import { content, home, must, peaceful, withBuildings } from './testing';
 import { distance, fleetSpeed, fuelCost, isqrt, travelSeconds } from './travel';
 import type { GameState, Planet } from './state';
@@ -126,6 +127,21 @@ describe('fusion plant', () => {
 });
 
 describe('shipyard', () => {
+  it('pays the next order once the stock covers it, after the order before it finishes', () => {
+    let s = peaceful(
+      withBuildings({ shipyard: 1, metalMine: 10, solarArray: 12 }, 5000, {
+        research: { shallowDrive: 1 },
+      }),
+    );
+    s = must(s, { type: 'orderUnits', planetId: 'p1', unit: 'interceptor', count: 2 });
+    // Queued behind a running order and not covered yet: it waits for the stock.
+    s = must(s, { type: 'orderUnits', planetId: 'p1', unit: 'interceptor', count: 1 });
+    expect(home(s).shipyard[1]?.paid).toBe(false);
+    s = advance(s, 6 * 3600, content);
+    expect(home(s).ships).toEqual({ interceptor: 3 });
+    expect(home(s).shipyard).toEqual([]);
+  });
+
   it('builds units one at a time and refunds the rest on cancel', () => {
     let s = peaceful(withBuildings({ shipyard: 1 }, 100_000, { research: { shallowDrive: 1 } }));
     s = must(s, { type: 'orderUnits', planetId: 'p1', unit: 'interceptor', count: 3 });
@@ -231,10 +247,28 @@ describe('fleets', () => {
     );
     s = advance(s, fleet?.arriveAt ?? 0, content);
     expect(systemView(s, target.system, content).discovered).toBe(true);
-    expect(s.inbox.at(-1)).toMatchObject({ kind: 'systemSurveyed', system: target.system });
+    expect(s.inbox.filter((r) => r.kind !== 'letter').at(-1)).toMatchObject({
+      kind: 'systemSurveyed',
+      system: target.system,
+    });
     s = advance(s, s.fleets[fleet?.id ?? '']?.returnAt ?? 0, content);
     expect(home(s).ships).toEqual({ probe: 1 });
     expect(s.fleets).toEqual({});
+
+    // Surveyed now: a slot with nothing to read is refused, a yard or holding still reads.
+    const empty = [1, 2, 3, 4, 5, 6, 7, 8, 9].find(
+      (slot) => probePurpose(s, { system: target.system, slot }, content) === null,
+    );
+    expect(empty).toBeDefined();
+    expect(
+      send(s, { mission: 'probe', target: { ...target, slot: empty ?? 1 }, ships: { probe: 1 } }),
+    ).toEqual({ ok: false, error: 'nothingToProbe' });
+  });
+
+  it('a site shows what its distance from the star does to output', () => {
+    expect(siteEffects(content, 1, null)).toEqual({ solar: 40, refinery: -40, trait: {} });
+    expect(siteEffects(content, 9, 'oreRich')?.trait).toEqual({ metal: 15 });
+    expect(siteEffects(content, 5, null, true)).toEqual({ solar: 0, refinery: 0, trait: {} });
   });
 
   it('probing a pirate base reports what the sensors reveal', () => {

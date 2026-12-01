@@ -3,9 +3,9 @@ import { advance } from './advance';
 import { cloneState } from './clone';
 import { resourcesAt, unprotectedAt } from './economy';
 import { forecast, notificationPlan } from './forecast';
-import { defenceValue, pirateStrength } from './pirates';
+import { baseStock, defenceValue, empireDayValue, pirateStrength } from './pirates';
 import { content, home, must, peaceful, withBuildings } from './testing';
-import { battleForecast, hostileViews, planetThreat } from './views';
+import { battleForecast, hostileViews, lootForecast, planetThreat } from './views';
 import type { GameState, Report } from './state';
 
 const DAY = 86_400;
@@ -33,6 +33,18 @@ function untilWarning(start: GameState): GameState {
 }
 
 describe('pirate raids on the player', () => {
+  it('target a planet once its unprotected stock passes a quarter of its storage, at any speed', () => {
+    // Storage 1.1M of each (6.06M as value): the line is about 1.5M of unprotected value. No mines,
+    // so the stock stays where it is set.
+    const buildings = { solarArray: 10, metalDepot: 8, crystalDepot: 8, fuelTank: 8 };
+    for (const gameSpeed of ['x1', 'x20']) {
+      const lean = withBuildings(buildings, 200_000, { gameSpeed });
+      expect(reports(advance(lean, 8 * DAY, content), 'raidWarning')).toEqual([]);
+      const full = withBuildings(buildings, 1_000_000, { gameSpeed });
+      expect(reports(untilWarning(full), 'raidWarning')).toHaveLength(1);
+    }
+  });
+
   it('warn at least ten hours ahead, take only unprotected stock, and never touch buildings', () => {
     let s = untilWarning(richTarget());
     const warning = reports(s, 'raidWarning')[0];
@@ -107,6 +119,23 @@ describe('pirate raids on the player', () => {
 });
 
 describe('raiding pirate bases', () => {
+  it('a yard holds its tier stock, or four hours of the empire output when that is more', () => {
+    const poor = cloneState(peaceful(withBuildings({})));
+    const base = Object.values(poor.pirates.bases).find((b) => b.tier === 1);
+    if (!base) throw new Error('no tier 1 base');
+    expect(baseStock(poor, base, content)).toEqual(base.stock);
+
+    const rich = cloneState(
+      peaceful(withBuildings({ metalMine: 30, crystalMine: 28, fuelRefinery: 25, solarArray: 35 })),
+    );
+    const stock = baseStock(rich, base, content);
+    const value = stock.metal + stock.crystal * 1.5 + stock.fuel * 3;
+    const fourHours = (empireDayValue(rich, content) * 4) / 24;
+    expect(value).toBeGreaterThan(base.stock.metal * 10);
+    expect(value).toBeGreaterThan(fourHours - 10);
+    expect(value).toBeLessThanOrEqual(fourHours);
+  });
+
   it('a won raid loots, leaves debris, destroys the base, and it returns a tier higher', () => {
     let s = cloneState(peaceful(withBuildings({}, 200_000, { research: { sensors: 2 } })));
     const base = Object.values(s.pirates.bases).find((b) => b.tier === 1);
@@ -129,6 +158,10 @@ describe('raiding pirate bases', () => {
     expect(battle.outcome).toBe('attacker');
     expect(battle.baseDestroyed).toBe(true);
     expect(battle.loot.metal).toBe(Math.floor(base.stock.metal / 2));
+    // The broken yard's cradles hold a keel with this world's own closed charter.
+    expect(s.inbox.filter((r) => r.kind === 'letter' && r.letter === 'yardBroken')).toMatchObject([
+      { sender: 'log', planetId: 'p1' },
+    ]);
     expect(s.pirates.bases[base.id]?.destroyedAt).toBe(s.time);
     expect(s.debris[`${String(base.system)}:${String(base.slot)}`]).toBeDefined();
 
@@ -136,6 +169,44 @@ describe('raiding pirate bases', () => {
     expect(reports(s, 'fleetReturned')[0]).toMatchObject({ cargo: battle.loot });
     s = advance(s, s.time + 5 * DAY, content);
     expect(s.pirates.bases[base.id]).toMatchObject({ tier: 2, generation: 2, destroyedAt: null });
+    // A yard in a surveyed system coming back is noted once.
+    const returned = s.inbox.some((r) => r.kind === 'letter' && r.letter === 'yardReturned');
+    expect(returned).toBe(s.discovered.includes(base.system));
+  });
+
+  it('a fleet that nobody survives is logged, and a survey that finds a yard explains breakers', () => {
+    let s = cloneState(
+      peaceful(
+        withBuildings({}, 200_000, { research: { sensors: 2, shallowDrive: 2, logistics: 1 } }),
+      ),
+    );
+    const base = Object.values(s.pirates.bases).find((b) => b.tier === 1);
+    if (!base) throw new Error('no tier 1 base');
+    s.discovered = s.discovered.filter((n) => n !== base.system);
+    home(s).ships = { interceptor: 1, probe: 1 };
+    const target = { system: base.system, slot: base.slot };
+    s = must(s, {
+      type: 'sendFleet',
+      origin: 'p1',
+      mission: 'probe',
+      target,
+      ships: { probe: 1 },
+      cargo: none,
+      throttle: 100,
+    });
+    s = must(s, {
+      type: 'sendFleet',
+      origin: 'p1',
+      mission: 'raid',
+      target,
+      ships: { interceptor: 1 },
+      cargo: none,
+      throttle: 100,
+    });
+    s = advance(s, s.time + DAY, content);
+    const log = s.inbox.flatMap((r) => (r.kind === 'letter' && r.sender === 'log' ? [r] : []));
+    expect(log.find((l) => l.letter === 'firstYard')).toMatchObject({ target });
+    expect(log.find((l) => l.letter === 'fleetLost')).toMatchObject({ target });
   });
 
   it('salvagers collect a debris field up to their cargo', () => {
@@ -179,6 +250,29 @@ describe('raiding pirate bases', () => {
       research: 0,
     };
     expect(battleForecast(s, { cruiser: 40 }, target, content)?.outcome).toBe('attacker');
+  });
+
+  it('the loot forecast is half the reported stock, cut to the cargo space', () => {
+    const s = cloneState(peaceful(withBuildings({})));
+    const target = { system: 9, slot: 9 };
+    expect(lootForecast(s, target, 1000, content)).toBeNull();
+    s.intel['9:9'] = {
+      time: 0,
+      target,
+      detail: 0,
+      stock: { metal: 6000, crystal: 2400, fuel: 800 },
+      ships: null,
+      defences: null,
+      research: null,
+    };
+    expect(lootForecast(s, target, 10_000, content)).toEqual({
+      loot: { metal: 3000, crystal: 1200, fuel: 400 },
+      capped: false,
+    });
+    expect(lootForecast(s, target, 2300, content)).toEqual({
+      loot: { metal: 1500, crystal: 600, fuel: 200 },
+      capped: true,
+    });
   });
 });
 

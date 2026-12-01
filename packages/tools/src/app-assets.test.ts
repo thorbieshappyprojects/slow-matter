@@ -64,6 +64,9 @@ it('the icons the app names exist', () => {
     ].map((n) => `ui/${n}`),
   );
   names.push(
+    'action/explore',
+    'mission/probe',
+    'ui/forecast',
     'ui/colony_limit',
     'ui/tribute',
     'mission/raid',

@@ -1,11 +1,12 @@
 import type { GameState, Report } from '@slow-matter/core';
 import { formatAmounts, formatCoords, formatDuration, formatNumber, formatUnits } from '../format';
-import { buildingName, t } from '../i18n';
+import { buildingName, t, unitName } from '../i18n';
 
 const planetName = (state: GameState | null, id: string | null) => {
   const p = id ? state?.planets[id] : undefined;
   if (!p) return id ? t('planet.lost') : t('planet.homeworld');
-  return p.homeworld ? t('planet.homeworld') : t('planet.colony', { coords: formatCoords(p) });
+  if (p.name) return p.name;
+  return p.nameKey ? t(p.nameKey) : t('planet.colony', { coords: formatCoords(p) });
 };
 
 export const houseName = (id: string) => t(`house.${id}.name`);
@@ -30,7 +31,7 @@ export function reportText(report: Report, state: GameState | null = null): stri
     case 'unitsBuilt':
       return t('report.unitsBuilt', {
         count: formatNumber(report.count),
-        unit: t(`unit.${report.unit}.name`),
+        unit: unitName(report.unit, report.count),
         planet: planetName(state, report.planetId),
       });
     case 'fleetArrived':
@@ -91,7 +92,22 @@ export function reportText(report: Report, state: GameState | null = null): stri
       });
     case 'colonyFounded': {
       const found = report.find.metal + report.find.crystal + report.find.fuel > 0;
-      return `${t('report.colonyFounded', { planet: planetName(state, report.planetId) })}${
+      const landed = report.landed
+        ? ` ${t('report.colonyFounded.landed', { landed: formatAmounts(report.landed) })}`
+        : '';
+      // Reports from before the cargo was recorded say nothing about it.
+      const cargo = report.cargo;
+      const unloaded = cargo
+        ? ` ${t('report.colonyFounded.cargo', {
+            cargo: formatAmounts(cargo),
+            stock: formatAmounts({
+              metal: cargo.metal + report.find.metal + (report.landed?.metal ?? 0),
+              crystal: cargo.crystal + report.find.crystal + (report.landed?.crystal ?? 0),
+              fuel: cargo.fuel + report.find.fuel + (report.landed?.fuel ?? 0),
+            }),
+          })}`
+        : '';
+      return `${t('report.colonyFounded', { planet: planetName(state, report.planetId) })}${landed}${unloaded}${
         found ? ` ${t('report.colonyFounded.ruins', { find: formatAmounts(report.find) })}` : ''
       }`;
     }
@@ -99,6 +115,7 @@ export function reportText(report: Report, state: GameState | null = null): stri
       return t(`report.coloniseFailed.${report.reason}`, { target: formatCoords(report.target) });
     case 'convoyArrived':
       return t('report.convoyArrived', {
+        convoy: t(report.convoy),
         planet: planetName(state, report.planetId),
         offers: report.offers,
         time: formatDuration(report.leaveAt - report.time),
@@ -156,6 +173,15 @@ export function reportText(report: Report, state: GameState | null = null): stri
         planet: planetName(state, report.planetId),
         level: report.level,
       });
+    case 'letter': {
+      const at = report.planetId ? state?.planets[report.planetId] : undefined;
+      const coords = at ? formatCoords(at) : report.target ? formatCoords(report.target) : '';
+      const body = t(`letter.${report.sender}.${report.letter}`, {
+        coords,
+        period: report.period ?? 0,
+      });
+      return `${t(`letter.from.${report.sender}`)}: ${body}`;
+    }
     case 'mercenariesLeft':
       return t('report.mercenariesLeft', {
         planet: planetName(state, report.planetId),

@@ -1,45 +1,53 @@
 import { useEffect, useRef, useState } from 'react';
-import { systemView, type GameState, type SlotView } from '@slow-matter/core';
-import { houseName, planetName } from '../components/reportText';
+import { systemView } from '@slow-matter/core';
+import { SlotActions, SlotHints } from '../components/SlotInfo';
+import { slotLabel } from '../components/slotLabel';
 import { Icon } from '../components/Icon';
 import { PlanetGlobe } from '../components/UnitImage';
 import { useGame } from '../game/hooks';
-import { formatAmounts, formatClock, formatNumber } from '../format';
 import { content, t } from '../i18n';
 import { hashFor } from './screens';
 
-function slotLabel(slot: SlotView, state: GameState): string {
-  if (slot.planetId && slot.occupiedBy)
-    return t('galaxy.occupied', {
-      planet: planetName(state, slot.planetId),
-      house: houseName(slot.occupiedBy),
-    });
-  if (slot.planetId) return planetName(state, slot.planetId);
-  if (slot.houseColony)
-    return t('galaxy.houseColony', {
-      house: houseName(slot.houseColony.house),
-      level: slot.houseColony.level,
-    });
-  if (slot.base)
-    return slot.base.destroyed
-      ? t('galaxy.baseDestroyed')
-      : t('galaxy.base', { tier: slot.base.tier });
-  if (slot.content.kind === 'planet') {
-    const trait = slot.content.trait ? ` · ${t(`trait.${slot.content.trait}.name`)}` : '';
-    return `${t('galaxy.planet', { fields: formatNumber(slot.content.fields) })}${trait}`;
-  }
-  return t('galaxy.empty');
-}
-
 function SystemDetail({ system }: { system: number }) {
-  const { state, homeworld, planet, store } = useGame();
+  const { state, homeworld } = useGame();
   const view = systemView(state, system, content);
   const contracts = state.traders.contracts.filter((c) => c.target.system === system);
-  const link = (mission: string, slot: number) => hashFor('fleet', { mission, system, slot });
+  // Only slots with something in them: an empty orbit is not worth a line.
+  const shown = view.slots.filter(
+    (s) =>
+      s.content.kind === 'planet' ||
+      s.planetId !== null ||
+      s.base !== null ||
+      s.houseColony !== null ||
+      s.debris !== null ||
+      s.intel !== null ||
+      contracts.some((c) => c.target.slot === s.slot),
+  );
+
+  if (!view.discovered && shown.length === 0) {
+    // Nothing known yet: one line with the way to find out.
+    return (
+      <ol className="slots">
+        <li>
+          <span className="globe empty-slot" />
+          <div className="slot-body">
+            <span>{t('galaxy.unsurveyed')}</span>
+          </div>
+          <a
+            className="button quiet"
+            href={hashFor('fleet', { mission: 'probe', system, slot: 1 })}
+          >
+            {t('galaxy.probe')}
+          </a>
+        </li>
+      </ol>
+    );
+  }
+  if (shown.length === 0) return <p className="empty">{t('galaxy.noPlanets')}</p>;
 
   return (
     <ol className="slots">
-      {view.slots.map((s) => {
+      {shown.map((s) => {
         const known = view.discovered || s.planetId !== null;
         return (
           <li
@@ -60,84 +68,9 @@ function SystemDetail({ system }: { system: number }) {
             )}
             <div className="slot-body">
               <span>{known ? slotLabel(s, state) : t('galaxy.unsurveyed')}</span>
-              {s.debris && (
-                <span className="hint">
-                  {t('galaxy.debris', { debris: formatAmounts(s.debris) })}
-                </span>
-              )}
-              {s.intel && (
-                <span className="hint">
-                  {t('galaxy.intel', { time: formatClock(s.intel.time) })}
-                </span>
-              )}
-              {contracts
-                .filter((c) => c.target.slot === s.slot)
-                .map((c) => (
-                  <span key={c.id} className="hint">
-                    {t('galaxy.contract', {
-                      amount: formatNumber(c.amount),
-                      resource: t(`resource.${c.resource}`).toLowerCase(),
-                    })}
-                  </span>
-                ))}
+              <SlotHints system={system} s={s} />
             </div>
-            <div className="slot-actions">
-              {s.planetId && s.planetId !== planet.id && !s.occupiedBy && (
-                <button
-                  type="button"
-                  className="quiet"
-                  onClick={() => {
-                    if (s.planetId) store.selectPlanet(s.planetId);
-                  }}
-                >
-                  {t('galaxy.select')}
-                </button>
-              )}
-              {s.planetId === null &&
-                view.discovered &&
-                s.content.kind === 'planet' &&
-                !s.base &&
-                !s.houseColony && (
-                  <a className="button quiet" href={link('colonise', s.slot)}>
-                    {t('galaxy.colonise')}
-                  </a>
-                )}
-              {contracts.some((c) => c.target.slot === s.slot) && (
-                <a className="button quiet" href={link('deliver', s.slot)}>
-                  {t('galaxy.deliver')}
-                </a>
-              )}
-              {s.planetId === null && (
-                <a className="button quiet" href={link('probe', s.slot)}>
-                  {t('galaxy.probe')}
-                </a>
-              )}
-              {(s.houseColony ?? s.occupiedBy) && (
-                <a className="button quiet" href={link('occupy', s.slot)}>
-                  {t(s.occupiedBy ? 'galaxy.retake' : 'galaxy.occupy')}
-                </a>
-              )}
-              {s.houseColony && (
-                <a className="button quiet" href={link('raid', s.slot)}>
-                  {t('galaxy.raid')}
-                </a>
-              )}
-              {s.occupiedBy && (
-                <a className="button quiet" href={link('probe', s.slot)}>
-                  {t('galaxy.probe')}
-                </a>
-              )}
-              {s.base && !s.base.destroyed && (
-                <a className="button quiet" href={link('raid', s.slot)}>
-                  {t('galaxy.raid')}
-                </a>
-              )}
-              {s.debris && (
-                <a className="button quiet" href={link('salvage', s.slot)}>
-                  {t('galaxy.salvage')}
-                </a>
-              )}
-            </div>
+            <SlotActions system={system} s={s} discovered={view.discovered} />
           </li>
         );
       })}
@@ -172,7 +105,9 @@ export function Galaxy({ params }: { params: URLSearchParams }) {
       </header>
       {regions.map((region) => (
         <section key={region}>
-          <h2 className="section-title">{t('galaxy.region', { region })}</h2>
+          <h2 className="section-title">
+            {t('galaxy.region', { region, name: t(`region.${String(region)}.name`) })}
+          </h2>
           <ul className="systems">
             {Array.from(
               { length: planets.systemsPerRegion },

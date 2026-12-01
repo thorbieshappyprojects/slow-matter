@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { isUnpaid } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatDuration } from '../format';
 import { t } from '../i18n';
 import { ONE_HUNDRED_PERCENT, refundPercent } from '../refund';
 import { Icon } from './Icon';
 import { researchIcon } from './researchIcon';
+import { unpaidText } from './waitText';
 
 export function ResearchQueue() {
   const { state, store } = useGame();
@@ -19,6 +21,7 @@ export function ResearchQueue() {
         const left = active ? (item.endsAt ?? 0) - state.time : 0;
         const progress = total > 0 ? Math.min(1, (total - left) / total) : 0;
         const cancellable = !queue.slice(index + 1).some((q) => q.research === item.research);
+        const percent = isUnpaid(item) ? 0 : active ? refundPercent() : ONE_HUNDRED_PERCENT;
         return (
           <li key={item.id} className={active ? 'active' : undefined}>
             <span className="thumb icon-thumb">
@@ -35,6 +38,8 @@ export function ResearchQueue() {
                       <Icon name="ui/timer" />
                       {formatDuration(left)}
                     </>
+                  ) : isUnpaid(item) ? (
+                    unpaidText(state, state.planets[item.planetId], item.id)
                   ) : (
                     t('queue.waiting')
                   )}
@@ -57,9 +62,7 @@ export function ResearchQueue() {
                           setConfirming(null);
                         }}
                       >
-                        {t('queue.confirmCancel', {
-                          percent: active ? refundPercent() : ONE_HUNDRED_PERCENT,
-                        })}
+                        {t('queue.confirmCancel', { percent })}
                       </button>
                       <button
                         type="button"

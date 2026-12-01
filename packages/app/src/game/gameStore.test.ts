@@ -63,6 +63,7 @@ describe('game store', () => {
       loadError: null,
       planetId: 'p1',
       saveFailed: false,
+      away: null,
     });
   });
 
@@ -103,6 +104,47 @@ describe('game store', () => {
     reopened.clock.now += 1000;
     reopened.store.tick();
     expect(stateOf(reopened.store).time).toBe(3601);
+  });
+
+  it('opens with a summary of the time away, after long enough', () => {
+    const { clock, store, storage } = setup();
+    store.newGame({});
+    store.dispatch({ type: 'queueBuilding', planetId: HOMEWORLD_ID, building: 'metalMine' });
+    store.persist();
+    // A short absence: no summary.
+    const brief = setup(storage);
+    brief.clock.now = clock.now + 2 * 60_000;
+    brief.store.start();
+    expect(brief.store.getSnapshot().away).toBeNull();
+    // Two hours: the build completed and the stock grew.
+    const later = setup(storage);
+    later.clock.now = clock.now + 2 * HOUR;
+    later.store.start();
+    const away = later.store.getSnapshot().away;
+    const home = away?.planets.find((p) => p.planetId === HOMEWORLD_ID);
+    expect(home?.reports.some((r) => r.kind === 'buildComplete')).toBe(true);
+    expect(home?.gained.metal).toBeGreaterThan(0);
+    later.store.dismissAway();
+    expect(later.store.getSnapshot().away).toBeNull();
+  });
+
+  it('summarises a long time in the background too', () => {
+    const { clock, store } = setup();
+    store.newGame({});
+    store.leave();
+    clock.now += HOUR;
+    store.comeBack();
+    expect(store.getSnapshot().away?.to).toBe(3600);
+  });
+
+  it('fast-forwards by moving the clock, and not while paused', () => {
+    const { store } = setup();
+    store.newGame({});
+    store.fastForward(60_000);
+    expect(stateOf(store).time).toBe(60);
+    store.dispatch({ type: 'pause' });
+    store.fastForward(60_000);
+    expect(stateOf(store).time).toBe(60);
   });
 
   it('brings the game to now before a command and saves after it', () => {

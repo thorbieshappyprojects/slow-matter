@@ -1,8 +1,10 @@
+import { isUnpaid } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatDuration } from '../format';
 import { t } from '../i18n';
 import { Icon } from './Icon';
 import { UnitImage } from './UnitImage';
+import { unpaidText } from './waitText';
 
 export function ShipyardQueue() {
   const { state, planet, store } = useGame();
@@ -12,9 +14,12 @@ export function ShipyardQueue() {
     <ol className="queue">
       {orders.map((o) => {
         const active = o.nextAt !== null && o.unitSeconds !== null;
-        const left = active ? (o.nextAt ?? 0) - state.time : 0;
+        const per = o.unitSeconds ?? 0;
+        // The unit in progress, then the ones after it: the whole order, not one unit at a time.
+        const unitLeft = active ? (o.nextAt ?? 0) - state.time : 0;
+        const left = active ? unitLeft + (o.total - o.built - 1) * per : 0;
         const progress =
-          active && o.unitSeconds ? Math.min(1, (o.unitSeconds - left) / o.unitSeconds) : 0;
+          active && per > 0 ? Math.min(1, (o.built + (per - unitLeft) / per) / o.total) : 0;
         return (
           <li key={o.id} className={active ? 'active' : undefined}>
             <UnitImage id={o.unit} className="thumb" />
@@ -32,6 +37,8 @@ export function ShipyardQueue() {
                       <Icon name="ui/timer" />
                       {formatDuration(left)}
                     </>
+                  ) : isUnpaid(o) ? (
+                    unpaidText(state, planet, o.id)
                   ) : (
                     t('queue.waiting')
                   )}

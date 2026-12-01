@@ -12,7 +12,7 @@
   "startBuildings": {
     "anchorStation": 1
   },
-  "buildQueueBaseSlots": 4,
+  "buildQueueBaseSlots": 9,
   "buildRatePerHour": 5000,
   "minBuildSeconds": 5,
   "cancelRefundStarted": "0.5",
@@ -23,5 +23,7 @@
   },
   "researchQueueSlots": 3,
   "shipBuildRatePerHour": 20000,
-  "minUnitSeconds": 1
+  "minUnitSeconds": 1,
+  "historyIntervalHours": 1,
+  "historySamples": 168
 }

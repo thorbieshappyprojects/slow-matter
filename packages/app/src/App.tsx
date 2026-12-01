@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './components/Icon';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { Intro } from './components/Intro';
+import { AwaySummary } from './components/AwaySummary';
+import { Dispatches } from './components/Dispatches';
+import { FastForward } from './components/FastForward';
 import { HostileBanner } from './components/HostileBanner';
 import { ResourceBar } from './components/ResourceBar';
 import { useGame, useSnapshot, useStore } from './game/hooks';
@@ -13,12 +17,28 @@ import { Planet } from './screens/Planet';
 import { Fleet } from './screens/Fleet';
 import { Galaxy } from './screens/Galaxy';
 import { Research } from './screens/Research';
-import { SCREENS, routeFromHash, type Route, type ScreenId } from './screens/screens';
+import {
+  HIDDEN_SCREENS,
+  SCREENS,
+  routeFromHash,
+  type Route,
+  type ScreenId,
+} from './screens/screens';
 import { Shipyard } from './screens/Shipyard';
 import { Settings } from './screens/Settings';
+import { Dashboard } from './screens/Dashboard';
+import { System } from './screens/System';
+import { Admin } from './screens/Admin';
+import { Changes } from './screens/Changes';
 import { Trade } from './screens/Trade';
 import { planetName } from './components/reportText';
 import { planetList } from '@slow-matter/core';
+
+/** Screens without their own nav icon in visuals/icons/nav. */
+const NAV_ICON: Partial<Record<ScreenId, string>> = {
+  system: 'action/explore',
+  dashboard: 'ui/forecast',
+};
 
 function useRoute(): [Route, (screen: ScreenId) => void] {
   const [route, setRoute] = useState(() => routeFromHash(window.location.hash));
@@ -81,7 +101,7 @@ function PlanetSwitcher() {
   );
 }
 
-function Shell({ onNewGame }: { onNewGame: () => void }) {
+function Shell({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => void }) {
   const { state, store } = useGame();
   const header = useHeaderHeight();
   const [route, go] = useRoute();
@@ -92,7 +112,10 @@ function Shell({ onNewGame }: { onNewGame: () => void }) {
         <div className="top-line">
           <span className="brand">{t('game.title')}</span>
           <PlanetSwitcher />
-          <span className="clock">{formatClock(state.time)}</span>
+          <span className="clock">
+            <FastForward />
+            {formatClock(state.time)}
+          </span>
         </div>
         <ResourceBar />
         <HostileBanner />
@@ -109,7 +132,9 @@ function Shell({ onNewGame }: { onNewGame: () => void }) {
 
       <main>
         <ErrorBoundary key={screen}>
+          {screen === 'system' && <System key={window.location.hash} params={params} />}
           {screen === 'overview' && <Overview go={go} />}
+          {screen === 'dashboard' && <Dashboard />}
           {screen === 'planet' && <Planet />}
           {screen === 'research' && <Research />}
           {screen === 'shipyard' && <Shipyard />}
@@ -117,14 +142,16 @@ function Shell({ onNewGame }: { onNewGame: () => void }) {
           {screen === 'galaxy' && <Galaxy key={window.location.hash} params={params} />}
           {screen === 'trade' && <Trade />}
           {screen === 'inbox' && <Inbox />}
-          {screen === 'settings' && <Settings onNewGame={onNewGame} />}
+          {screen === 'settings' && <Settings onNewGame={onNewGame} onIntro={onIntro} />}
+          {screen === 'admin' && <Admin />}
+          {screen === 'changes' && <Changes />}
         </ErrorBoundary>
       </main>
 
       <nav className="tabs" aria-label="Main">
-        {SCREENS.map((id) => (
+        {SCREENS.filter((id) => !HIDDEN_SCREENS.includes(id)).map((id) => (
           <a key={id} href={`#${id}`} aria-current={id === screen ? 'page' : undefined}>
-            <Icon name={`nav/${id}`} />
+            <Icon name={NAV_ICON[id] ?? `nav/${id}`} />
             <span>{t(`nav.${id}`)}</span>
           </a>
         ))}
@@ -135,8 +162,9 @@ function Shell({ onNewGame }: { onNewGame: () => void }) {
 
 export function App() {
   const store = useStore();
-  const { state, loadError } = useSnapshot();
+  const { state, loadError, away } = useSnapshot();
   const [creating, setCreating] = useState(false);
+  const [intro, setIntro] = useState(false);
 
   if (state === null || creating) {
     return (
@@ -145,7 +173,8 @@ export function App() {
         onStart={(options) => {
           store.newGame(options);
           setCreating(false);
-          window.location.hash = 'overview';
+          setIntro(true);
+          window.location.hash = 'system';
         }}
         {...(state === null
           ? {}
@@ -158,10 +187,25 @@ export function App() {
     );
   }
   return (
-    <Shell
-      onNewGame={() => {
-        setCreating(true);
-      }}
-    />
+    <>
+      <Shell
+        onNewGame={() => {
+          setCreating(true);
+        }}
+        onIntro={() => {
+          setIntro(true);
+        }}
+      />
+      {!intro && <AwaySummary />}
+      {/* Keyed by seed: a new game or an imported save starts from its own inbox. */}
+      <Dispatches key={state.seed} blocked={intro || away !== null} />
+      {intro && (
+        <Intro
+          onDone={() => {
+            setIntro(false);
+          }}
+        />
+      )}
+    </>
   );
 }

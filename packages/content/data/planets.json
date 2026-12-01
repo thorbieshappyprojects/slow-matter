@@ -3,24 +3,142 @@
   "slotsPerSystem": 9,
   "systemsPerRegion": 8,
   "homeRegion": 3,
-  "homeworld": { "slot": 5, "fields": 230, "sunFactor": "1.00", "coldFactor": "1.00" },
+  "homeworld": {
+    "slot": 5,
+    "fields": 230,
+    "sunFactor": "1.00",
+    "coldFactor": "1.00"
+  },
   "slots": [
-    { "slot": 1, "sunFactor": "1.40", "coldFactor": "0.60", "fieldsMin": 130, "fieldsMax": 170 },
-    { "slot": 2, "sunFactor": "1.30", "coldFactor": "0.70", "fieldsMin": 150, "fieldsMax": 190 },
-    { "slot": 3, "sunFactor": "1.20", "coldFactor": "0.80", "fieldsMin": 170, "fieldsMax": 220 },
-    { "slot": 4, "sunFactor": "1.10", "coldFactor": "0.90", "fieldsMin": 200, "fieldsMax": 250 },
-    { "slot": 5, "sunFactor": "1.00", "coldFactor": "1.00", "fieldsMin": 210, "fieldsMax": 260 },
-    { "slot": 6, "sunFactor": "0.90", "coldFactor": "1.10", "fieldsMin": 200, "fieldsMax": 250 },
-    { "slot": 7, "sunFactor": "0.80", "coldFactor": "1.20", "fieldsMin": 170, "fieldsMax": 220 },
-    { "slot": 8, "sunFactor": "0.70", "coldFactor": "1.30", "fieldsMin": 150, "fieldsMax": 190 },
-    { "slot": 9, "sunFactor": "0.60", "coldFactor": "1.40", "fieldsMin": 130, "fieldsMax": 170 }
+    {
+      "slot": 1,
+      "sunFactor": "1.40",
+      "coldFactor": "0.60",
+      "fieldsMin": 130,
+      "fieldsMax": 170
+    },
+    {
+      "slot": 2,
+      "sunFactor": "1.30",
+      "coldFactor": "0.70",
+      "fieldsMin": 150,
+      "fieldsMax": 190
+    },
+    {
+      "slot": 3,
+      "sunFactor": "1.20",
+      "coldFactor": "0.80",
+      "fieldsMin": 170,
+      "fieldsMax": 220
+    },
+    {
+      "slot": 4,
+      "sunFactor": "1.10",
+      "coldFactor": "0.90",
+      "fieldsMin": 200,
+      "fieldsMax": 250
+    },
+    {
+      "slot": 5,
+      "sunFactor": "1.00",
+      "coldFactor": "1.00",
+      "fieldsMin": 210,
+      "fieldsMax": 260
+    },
+    {
+      "slot": 6,
+      "sunFactor": "0.90",
+      "coldFactor": "1.10",
+      "fieldsMin": 200,
+      "fieldsMax": 250
+    },
+    {
+      "slot": 7,
+      "sunFactor": "0.80",
+      "coldFactor": "1.20",
+      "fieldsMin": 170,
+      "fieldsMax": 220
+    },
+    {
+      "slot": 8,
+      "sunFactor": "0.70",
+      "coldFactor": "1.30",
+      "fieldsMin": 150,
+      "fieldsMax": 190
+    },
+    {
+      "slot": 9,
+      "sunFactor": "0.60",
+      "coldFactor": "1.40",
+      "fieldsMin": 130,
+      "fieldsMax": 170
+    }
   ],
   "traits": [
-    { "id": "oreRich", "production": { "metal": "1.15" }, "fields": 0 },
-    { "id": "crystalline", "production": { "crystal": "1.15" }, "fields": 0 },
-    { "id": "cryogenic", "production": { "fuel": "1.15" }, "fields": 0 },
-    { "id": "dense", "production": {}, "fields": 30 },
-    { "id": "barren", "production": { "metal": "1.20" }, "fields": -30 },
-    { "id": "ruins", "production": {}, "fields": 0 }
-  ]
+    {
+      "id": "oreRich",
+      "production": {
+        "metal": "1.15"
+      },
+      "fields": 0
+    },
+    {
+      "id": "crystalline",
+      "production": {
+        "crystal": "1.15"
+      },
+      "fields": 0
+    },
+    {
+      "id": "cryogenic",
+      "production": {
+        "fuel": "1.15"
+      },
+      "fields": 0
+    },
+    {
+      "id": "dense",
+      "production": {},
+      "fields": 30
+    },
+    {
+      "id": "barren",
+      "production": {
+        "metal": "1.20"
+      },
+      "fields": -30
+    },
+    {
+      "id": "ruins",
+      "production": {},
+      "fields": 0
+    }
+  ],
+  "colonyNames": [
+    "rime",
+    "lantern",
+    "hoarfrost",
+    "landfall",
+    "firn",
+    "longDawn",
+    "polynya",
+    "secondLight",
+    "verglas",
+    "lowSun",
+    "sastrugi",
+    "farLamp",
+    "graupel",
+    "stillwater",
+    "moraine",
+    "quietHarbour",
+    "serac",
+    "waymark",
+    "nunatak",
+    "morningWatch",
+    "tarn",
+    "goodAnchor",
+    "cirque",
+    "patience"
+  ],
+  "colonyShipSalvage": "0.25"
 }

@@ -35,6 +35,7 @@ export const COMMAND_ERROR_CODES = [
   'insufficientFuel',
   'invalidThrottle',
   'noDebris',
+  'nothingToProbe',
   'systemNotSurveyed',
   'notAPlanet',
   'slotOccupied',
@@ -51,6 +52,8 @@ export const COMMAND_ERROR_CODES = [
   'missionNeedsGarrisonShip',
   'unknownHostile',
   'noTributeYet',
+  'invalidName',
+  'unknownGameSpeed',
 ] as const;
 export type CommandErrorCode = (typeof COMMAND_ERROR_CODES)[number];
 

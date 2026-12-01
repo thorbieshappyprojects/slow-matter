@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { NewGameOptions } from '@slow-matter/core';
 import { Icon } from '../components/Icon';
+import { offeredSpeeds, readAdmin } from '../admin';
 import { content, t } from '../i18n';
 import heroTall from '../assets/hero_tall.jpg';
 import heroWide from '../assets/hero_wide.jpg';
@@ -13,6 +14,7 @@ interface Props {
 
 export function NewGame({ loadError, onStart, onBack }: Props) {
   const { settings } = content;
+  const offered = offeredSpeeds(content, readAdmin());
   const [difficulty, setDifficulty] = useState(settings.defaultDifficulty);
   const [gameSpeed, setGameSpeed] = useState(settings.defaultGameSpeed);
 
@@ -55,20 +57,23 @@ export function NewGame({ loadError, onStart, onBack }: Props) {
         <fieldset>
           <legend>{t('newGame.speed')}</legend>
           <div className="segmented">
-            {settings.gameSpeeds.map((s) => (
-              <label key={s.id} className={s.id === gameSpeed ? 'selected' : undefined}>
-                <input
-                  type="radio"
-                  name="speed"
-                  value={s.id}
-                  checked={s.id === gameSpeed}
-                  onChange={() => {
-                    setGameSpeed(s.id);
-                  }}
-                />
-                {s.id}
-              </label>
-            ))}
+            {settings.gameSpeeds
+              .filter((s) => offered.includes(s.id))
+              .map((s) => (
+                <label key={s.id} className={s.id === gameSpeed ? 'selected' : undefined}>
+                  <input
+                    type="radio"
+                    name="speed"
+                    value={s.id}
+                    checked={s.id === gameSpeed}
+                    onChange={() => {
+                      setGameSpeed(s.id);
+                    }}
+                  />
+                  {s.id}
+                  {s.test && <span className="tag">{t('newGame.test')}</span>}
+                </label>
+              ))}
           </div>
           <p className="hint">{t('newGame.speedNote')}</p>
         </fieldset>

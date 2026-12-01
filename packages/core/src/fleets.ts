@@ -15,8 +15,9 @@ import {
   uniformCombatResearch,
 } from './modifiers';
 import { colonySensors, garrisonAt, occupyArrives, raidHouseColony } from './houses';
-import { respawnBaseLater } from './pirates';
+import { baseStock, respawnBaseLater } from './pirates';
 import { contractAt, deliverArrives } from './traders';
+import { charterWorld, logOnce } from './letters';
 import {
   coordKey,
   type Coordinates,
@@ -135,6 +136,7 @@ export function fleetBlocker(
       break;
     case 'probe':
       if (!ships.every(([id]) => id === 'probe')) return 'probesOnly';
+      if (probePurpose(state, cmd.target, content) === null) return 'nothingToProbe';
       break;
     case 'raid': {
       const base = baseAt(state, cmd.target);
@@ -250,6 +252,8 @@ function unload(draft: GameState, planet: Planet, cargo: ResourceAmounts, conten
 
 interface ProbeTarget {
   sensors: number;
+  /** A yard's tier or a holding's level, read at detail 3. */
+  level?: number;
   stock: ResourceAmounts;
   ships: UnitCounts;
   defences: UnitCounts;
@@ -265,7 +269,8 @@ function probeTargetAt(
   if (base && base.destroyedAt === null) {
     return {
       sensors: content.pirates.baseTiers[base.tier - 1]?.sensors ?? 0,
-      stock: base.stock,
+      level: base.tier,
+      stock: baseStock(draft, base, content),
       ships: base.ships,
       defences: base.defences,
     };
@@ -282,6 +287,20 @@ function probeTargetAt(
     };
   }
   return undefined;
+}
+
+/**
+ * What a probe to these coordinates would bring back: a survey of an unsurveyed system, a sensor
+ * reading of something worth reading, or nothing at all.
+ */
+export function probePurpose(
+  state: GameState,
+  c: Coordinates,
+  content: Content,
+): 'survey' | 'intel' | null {
+  if (probeTargetAt(state, c, content)) return 'intel';
+  if (!state.discovered.includes(c.system)) return 'survey';
+  return null;
 }
 
 function probeIntel(
@@ -304,6 +323,7 @@ function probeIntel(
     ships: detail >= 1 ? { ...target.ships } : null,
     defences: detail >= 2 ? { ...target.defences } : null,
     research: detail >= 4 ? enemyLevel : null,
+    level: detail >= 3 ? (target.level ?? null) : null,
   };
 }
 
@@ -343,14 +363,11 @@ function raidBase(draft: GameState, fleet: Fleet, base: PirateBase, content: Con
   const won = outcome.outcome === 'attacker';
   if (won) {
     loot = takeLoot(
-      base.stock,
+      baseStock(draft, base, content),
       content.combat.playerRaidLootShare,
       cargoCapacity(draft, content, fleet.ships),
     );
-    for (const r of RESOURCES) {
-      base.stock[r] -= loot[r];
-      fleet.cargo[r] += loot[r];
-    }
+    for (const r of RESOURCES) fleet.cargo[r] += loot[r];
     respawnBaseLater(draft, base, content);
   }
   draft.inbox.push({
@@ -377,6 +394,17 @@ function raidBase(draft: GameState, fleet: Fleet, base: PirateBase, content: Con
     rebuilt: outcome.rebuilt,
     baseDestroyed: won,
   });
+  if (won) {
+    // The keel in the cradles carries this world's own closed charter (STORY.md, the charter world).
+    const home = charterWorld(draft);
+    logOnce(draft, content, 'yardBroken', home ? { planetId: home.id } : {});
+  }
+}
+
+/** Nobody came back: the log says so once, and what to do next time. */
+function logIfFleetLost(draft: GameState, fleet: Fleet, content: Content): void {
+  if (Object.values(fleet.ships).some((n) => n > 0)) return;
+  logOnce(draft, content, 'fleetLost', { target: fleet.target });
 }
 
 export function fleetArrives(
@@ -412,12 +440,23 @@ export function fleetArrives(
     case 'probe': {
       if (discover(draft, fleet.target.system)) {
         draft.inbox.push({ ...report(draft), kind: 'systemSurveyed', system: fleet.target.system });
+        logOnce(draft, content, 'firstSurvey', { target: fleet.target });
+        // The first breaker yard a survey turns up is where the log explains who breakers are.
+        const yard = Object.values(draft.pirates.bases).find(
+          (b) => b.system === fleet.target.system && b.destroyedAt === null,
+        );
+        if (yard)
+          logOnce(draft, content, 'firstYard', {
+            target: { system: yard.system, slot: yard.slot },
+          });
       }
       const seen = probeTargetAt(draft, fleet.target, content);
       if (seen) {
         const intel = probeIntel(draft, fleet, seen, content);
         draft.intel[coordKey(fleet.target)] = intel;
         draft.inbox.push({ ...report(draft), kind: 'probeReport', intel });
+        if (baseAt(draft, fleet.target))
+          logOnce(draft, content, 'breakers', { target: fleet.target });
       }
       break;
     }
@@ -426,6 +465,7 @@ export function fleetArrives(
       const colony = houseColonyAt(draft, fleet.target);
       if (base && base.destroyedAt === null) raidBase(draft, fleet, base, content);
       else if (colony) raidHouseColony(draft, fleet, colony, content);
+      logIfFleetLost(draft, fleet, content);
       break;
     }
     case 'occupy':

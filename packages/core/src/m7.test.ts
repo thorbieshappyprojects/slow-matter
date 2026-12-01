@@ -84,8 +84,12 @@ describe('house colonies', () => {
     for (const house of content.houses.houses) {
       const colonies = Object.values(s.houses.colonies).filter((c) => c.house === house.id);
       expect(colonies.map((c) => c.level).sort((a, b) => a - b)).toEqual(
-        [...house.colonyLevels].sort((a, b) => a - b),
+        house.colonies.map((c) => c.level).sort((a, b) => a - b),
       );
+      for (const c of colonies) {
+        const name = house.colonies.find((x) => x.level === c.level)?.name;
+        expect(c.nameKey).toBe(`houseColony.${name ?? ''}`);
+      }
       for (const c of colonies) {
         expect(regionOf(c.system, content)).toBe(house.region);
         expect(mapSlot(s.seed, content, c).kind).toBe('planet');

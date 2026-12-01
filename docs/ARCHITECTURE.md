@@ -166,6 +166,7 @@ There is no server, so the phone must be told in advance what will happen.
 - Notifications use Capacitor's local notifications plugin. Timing does not need to be exact to the second.
 - Ask for notification permission when the player first becomes raidable, not at first launch. If permission is refused, the game rules are unchanged: warnings still appear in the inbox, and the UI shows a standing notice that the player will not be alerted while away.
 - While paused, schedule nothing.
+- On the web, until the iOS build: urgent reports (battles, raid warnings and call-offs, conquest stages, planets changing hands) appear as a dispatch pop-up to acknowledge, and as a browser notification while the tab is hidden and the player has allowed it. The web cannot schedule notifications without a server, so these arrive only while the page is open. Permission is asked from a click: the first dispatch offers it, and Settings can turn alerts on or off.
 
 ## 11. Hostile-action invariants
 
@@ -233,7 +234,6 @@ Enforce these in one place in `core` and cover each with property tests.
 
 Ask before deciding any of these.
 
-- What is behind the Seam (see `STORY.md`). This blocks the late-game threat and the endings, not version 1.
-- Names of houses and trading houses.
+- How version 1 is won, and the other points marked OPEN in `STORY.md`.
 - Whether any art beyond icons is needed for version 1. The asset list is in `visuals/ASSET_PROMPTS.md`.
 - The open points listed at the end of `GAME_DESIGN.md`.

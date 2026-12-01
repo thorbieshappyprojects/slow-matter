@@ -8,11 +8,15 @@ import {
   recomputeAll,
   researchSeconds,
   resourcesAt,
+  scheduleAffordable,
   settle,
   recompute,
 } from './economy';
 import { researchLevel, researchNetworkLevel } from './modifiers';
-import type { EventOf, GameState, Planet, ResourceAmounts } from './state';
+import { hasReadyWaiting, isNextToPay, researchIndex, toFront } from './payments';
+import { payWaiting } from './commands';
+import { charterWorld, logOnce } from './letters';
+import { isUnpaid, type EventOf, type GameState, type Planet, type ResourceAmounts } from './state';
 
 /** One research runs at a time for the whole empire. Research applies everywhere at once. */
 
@@ -60,17 +64,52 @@ export function researchBlocker(
     if (researchLevel(state, req) < min) return 'requirementsNotMet';
   }
   if (state.research.queue.length >= content.economy.researchQueueSlots) return 'researchQueueFull';
-  const cost = researchCost(content, id, level);
-  const have = resourcesAt(planet, state.time);
-  if (RESOURCES.some((res) => have[res] < cost[res])) return 'insufficientResources';
+  // Resources are not a blocker: research the stock does not cover waits in the queue, unpaid.
   return null;
 }
 
-/** Starts the head of the research queue if nothing is under way. Mutates the draft. */
+/** Whether queued research would be paid at once: the stock covers it and nothing waits ahead. */
+export function researchPaysNow(state: GameState, planet: Planet, id: string, content: Content) {
+  const cost = researchCost(content, id, nextResearchLevel(state, id));
+  const have = resourcesAt(planet, state.time);
+  return (
+    RESOURCES.every((r) => have[r] >= cost[r]) &&
+    !state.research.queue.some((q) => isUnpaid(q)) &&
+    !hasReadyWaiting(state, planet)
+  );
+}
+
+/**
+ * Starts the head of the research queue if nothing is under way. An unpaid head is paid by its
+ * planet first, or waits until that stock covers it; recompute schedules the moment. Mutates the draft.
+ */
 export function startNextResearch(draft: GameState, content: Content): void {
+  startResearchHead(draft, content);
+  // The shared queue decides which research item is ready to pay, and so what each planet pays
+  // next: every planet's alarm is set anew.
+  for (const id of Object.keys(draft.planets).sort()) {
+    const p = draft.planets[id];
+    if (p) scheduleAffordable(draft, p);
+  }
+}
+
+function startResearchHead(draft: GameState, content: Content): void {
+  const index = researchIndex(draft);
+  if (index < 0) return;
+  toFront(draft.research.queue, index);
   const head = draft.research.queue[0];
-  if (!head || head.startedAt !== null) return;
+  if (!head) return;
   const planet = draft.planets[head.planetId];
+  if (isUnpaid(head)) {
+    if (!planet || planet.occupation) return;
+    if (!isNextToPay(draft, planet.id, head.id)) return;
+    const have = resourcesAt(planet, draft.time);
+    if (RESOURCES.some((r) => have[r] < head.cost[r])) return;
+    settle(planet, draft.time);
+    for (const r of RESOURCES) planet.stocks[r].amount -= head.cost[r];
+    head.paid = true;
+    recompute(draft, planet, content);
+  }
   const labs = planet ? labLevels(draft, planet, content) : 0;
   head.startedAt = draft.time;
   head.endsAt = draft.time + researchSeconds(draft, labs, head.cost, content);
@@ -97,6 +136,9 @@ export function completeResearch(
     research: head.research,
     level: head.level,
   });
+  logOnce(draft, content, 'firstResearch', {
+    ...(charterWorld(draft) ? { planetId: charterWorld(draft)?.id } : {}),
+  });
   startNextResearch(draft, content);
 }
 
@@ -112,20 +154,26 @@ export function queueResearch(
   if (blocker) return fail(blocker);
   const draft = cloneState(state);
   const p = draft.planets[planetId] as Planet;
+  // Anything waiting on this planet that has become affordable goes first, so it pays in order.
+  payWaiting(draft, p, content);
   const level = nextResearchLevel(draft, id);
   const cost = researchCost(content, id, level);
-  settle(p, draft.time);
-  for (const r of RESOURCES) p.stocks[r].amount -= cost[r];
-  recompute(draft, p, content);
+  const paid = researchPaysNow(draft, p, id, content);
+  if (paid) {
+    settle(p, draft.time);
+    for (const r of RESOURCES) p.stocks[r].amount -= cost[r];
+  }
   draft.research.queue.push({
     id: `s${String(draft.nextId++)}`,
     research: id,
     level,
     cost,
     planetId,
+    paid,
     startedAt: null,
     endsAt: null,
   });
+  recompute(draft, p, content);
   startNextResearch(draft, content);
   return { ok: true, state: draft };
 }
@@ -139,7 +187,7 @@ export function cancelResearch(state: GameState, itemId: string, content: Conten
   }
   const draft = cloneState(state);
   const planet = draft.planets[item.planetId];
-  if (planet) {
+  if (planet && !isUnpaid(item)) {
     const share = item.startedAt === null ? ONE : content.economy.cancelRefundStarted;
     settle(planet, draft.time);
     for (const r of RESOURCES)
@@ -150,5 +198,13 @@ export function cancelResearch(state: GameState, itemId: string, content: Conten
   if (item.startedAt !== null)
     unschedule(draft, (e) => e.kind === 'researchComplete' && e.itemId === itemId);
   startNextResearch(draft, content);
+  // The head may have changed: when its planet, and the cancelled item's, can pay is scheduled anew.
+  const touched = new Set([item.planetId, draft.research.queue[0]?.planetId]);
+  for (const id of [...touched].sort()) {
+    const p = id === undefined ? undefined : draft.planets[id];
+    if (!p) continue;
+    settle(p, draft.time);
+    recompute(draft, p, content);
+  }
   return { ok: true, state: draft };
 }

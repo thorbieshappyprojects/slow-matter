@@ -1,6 +1,8 @@
 export const SCREENS = [
-  'overview',
+  'system',
   'planet',
+  'overview',
+  'dashboard',
   'research',
   'shipyard',
   'fleet',
@@ -8,7 +10,12 @@ export const SCREENS = [
   'trade',
   'inbox',
   'settings',
+  'admin',
+  'changes',
 ] as const;
+
+/** Screens reached by link only, not shown in the navigation. */
+export const HIDDEN_SCREENS: readonly string[] = ['admin', 'changes'];
 export type ScreenId = (typeof SCREENS)[number];
 
 export interface Route {
@@ -19,7 +26,7 @@ export interface Route {
 /** "#fleet?mission=raid&system=12&slot=4" */
 export function routeFromHash(hash: string): Route {
   const [path = '', query = ''] = hash.replace(/^#/, '').split('?');
-  const screen = (SCREENS as readonly string[]).includes(path) ? (path as ScreenId) : 'overview';
+  const screen = (SCREENS as readonly string[]).includes(path) ? (path as ScreenId) : 'system';
   return { screen, params: new URLSearchParams(query) };
 }
 

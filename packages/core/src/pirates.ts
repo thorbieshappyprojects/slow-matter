@@ -3,7 +3,8 @@ import { addDebris, fight, takeLoot } from './battle';
 import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
 import { dayValue, difficultyOf, planetEconomy, recompute, settle, unprotectedAt } from './economy';
-import { compose, equipBase, regionOf } from './map';
+import { charterHouse, logOnce, sendOnce } from './letters';
+import { compose, equipBase, regionOf, splitStockValue } from './map';
 import { averageCombatLevel, playerCombatResearch, uniformCombatResearch } from './modifiers';
 import type {
   EventOf,
@@ -67,6 +68,8 @@ export function respawnBase(
   base.generation += 1;
   equipBase(base, content);
   Reflect.deleteProperty(draft.intel, `${String(base.system)}:${String(base.slot)}`);
+  if (draft.discovered.includes(base.system))
+    logOnce(draft, content, 'yardReturned', { target: { system: base.system, slot: base.slot } });
 }
 
 /** The player's planets in id order, without occupied ones: those produce nothing and hold nothing. */
@@ -81,6 +84,31 @@ export function empireDayValue(state: GameState, content: Content): number {
   return playerPlanets(state).reduce(
     (sum, p) => sum + dayValue(planetEconomy(state, p, content).ratePerHour, content),
     0,
+  );
+}
+
+/**
+ * What a breaker yard holds: its tier stock, or some hours of the empire's output if that is more.
+ * Read when probed or raided, so a yard keeps pace with the empire that robs it.
+ */
+export function baseStock(state: GameState, base: PirateBase, content: Content): ResourceAmounts {
+  const tier = content.pirates.baseTiers[Math.min(base.tier, content.pirates.baseTiers.length) - 1];
+  const tierValue = tier?.stock ?? 0;
+  const empireValue = floorToNumber(
+    product(empireDayValue(state, content), { num: content.pirates.baseStockHours, den: 24 }),
+  );
+  return splitStockValue(Math.max(tierValue, empireValue), content);
+}
+
+/** What the planet's depots and tanks can hold, as value. */
+export function storageValue(planet: Planet, content: Content): number {
+  return valueOf(
+    {
+      metal: planet.stocks.metal.capacity,
+      crystal: planet.stocks.crystal.capacity,
+      fuel: planet.stocks.fuel.capacity,
+    },
+    content,
   );
 }
 
@@ -233,6 +261,7 @@ export function createHostileArrival(
       arriveAt: hostile.arriveAt,
       ships: null,
     });
+    logOnce(draft, content, 'breakers', { planetId: hostile.target });
   }
   schedule(draft, { kind: 'hostileArrive', time: hostile.arriveAt, hostileId: hostile.id });
   return hostile;
@@ -262,9 +291,10 @@ export function pirateCheck(
   let best: { planet: Planet; value: number; defence: number } | null = null;
   for (const planet of playerPlanets(draft)) {
     if (regionOf(planet.system, content) !== region) continue;
-    const econ = planetEconomy(draft, planet, content);
     const value = unprotectedValue(draft, planet, content, draft.time);
-    const greed = floorToNumber(product(d.pirateGreed, dayValue(econ.ratePerHour, content)));
+    // Worth the trip once the unprotected stock fills a share of what the planet can hold. Storage,
+    // not production, so the rule reads the same at every game speed.
+    const greed = floorToNumber(product(d.raidStockShare, storageValue(planet, content)));
     if (value < Math.max(greed, p.minUnprotectedValue)) continue;
     const defence = defenceValue(planet, content);
     // Strength must be at least deterrenceFactor x defence.
@@ -442,4 +472,11 @@ export function hostileArrives(draft: GameState, hostile: HostileFleet, content:
     recompute(draft, planet, content);
   }
   planetBattleReport(draft, planet, battle, attacker, loot, content);
+  if (outcome.outcome === 'defender') {
+    sendOnce(draft, content, 'raidSurvived', charterHouse(content), 'raidSurvived', {
+      planetId: planet.id,
+    });
+    logOnce(draft, content, 'raidRepelled', { planetId: planet.id });
+  }
+  if (outcome.outcome === 'attacker') logOnce(draft, content, 'raidLost', { planetId: planet.id });
 }

@@ -1,7 +1,14 @@
-import type { Content } from '@slow-matter/content';
+import { RESOURCES, type Content } from '@slow-matter/content';
 import { floorToNumber, product } from './fraction';
 import { drawInt, randomUint32 } from './rng';
-import type { Coordinates, GameState, HouseColony, PirateBase, UnitCounts } from './state';
+import type {
+  Coordinates,
+  GameState,
+  HouseColony,
+  PirateBase,
+  ResourceAmounts,
+  UnitCounts,
+} from './state';
 import { unitValue } from './units';
 
 /**
@@ -64,6 +71,17 @@ function baseTier(content: Content, tier: number) {
   return found;
 }
 
+/** A base's stock value as resources, split by the tier split and the value weights. */
+export function splitStockValue(value: number, content: Content): ResourceAmounts {
+  const w = content.economy.valueWeights;
+  const split = content.pirates.baseStockSplit;
+  const out = { metal: 0, crystal: 0, fuel: 0 };
+  for (const r of RESOURCES) {
+    out[r] = floorToNumber(product(value, split[r], { num: w[r].den, den: w[r].num }));
+  }
+  return out;
+}
+
 /** Fills a base's forces and stock from its tier. Deterministic, so a base is the same until it changes. */
 export function equipBase(base: PirateBase, content: Content): void {
   const t = baseTier(content, base.tier);
@@ -72,18 +90,7 @@ export function equipBase(base: PirateBase, content: Content): void {
   const composition = pirates.raidTiers[t.shipComposition - 1]?.composition ?? {};
   base.defences = compose(t.defences, defenceValue, content);
   base.ships = compose(composition, t.value - defenceValue, content);
-  const w = content.economy.valueWeights;
-  base.stock = {
-    metal: floorToNumber(
-      product(t.stock, pirates.baseStockSplit.metal, { num: w.metal.den, den: w.metal.num }),
-    ),
-    crystal: floorToNumber(
-      product(t.stock, pirates.baseStockSplit.crystal, { num: w.crystal.den, den: w.crystal.num }),
-    ),
-    fuel: floorToNumber(
-      product(t.stock, pirates.baseStockSplit.fuel, { num: w.fuel.den, den: w.fuel.num }),
-    ),
-  };
+  base.stock = splitStockValue(t.stock, content);
   base.destroyedAt = null;
 }
 

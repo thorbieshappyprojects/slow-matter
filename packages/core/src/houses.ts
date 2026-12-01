@@ -21,6 +21,7 @@ import {
   pirateCombatLevel,
   planetBattleReport,
 } from './pirates';
+import { charterHouse, sendLetter, sendOnce } from './letters';
 import { drawInt } from './rng';
 import { cargoCapacity } from './travel';
 import {
@@ -114,7 +115,7 @@ export function placeHouseColonies(draft: GameState, content: Content, homeSyste
       }
     }
     const chosen: Coordinates[] = [];
-    while (chosen.length < house.colonyLevels.length && free.length > 0) {
+    while (chosen.length < house.colonies.length && free.length > 0) {
       const i = drawInt(draft, 'houses', 0, free.length - 1);
       chosen.push(...free.splice(i, 1));
     }
@@ -122,12 +123,14 @@ export function placeHouseColonies(draft: GameState, content: Content, homeSyste
       (a, b) =>
         Math.abs(a.system - homeSystem) - Math.abs(b.system - homeSystem) || a.slot - b.slot,
     );
-    const levels = [...house.colonyLevels].sort((a, b) => a - b);
+    const named = [...house.colonies].sort((a, b) => a.level - b.level);
     chosen.forEach((c, i) => {
+      const entry = named[i];
       const colony: HouseColony = {
         id: `hc${String(next++)}`,
         house: house.id,
-        level: levels[i] ?? 1,
+        level: entry?.level ?? 1,
+        nameKey: `houseColony.${entry?.name ?? ''}`,
         system: c.system,
         slot: c.slot,
         ships: {},
@@ -168,7 +171,12 @@ export function belowThreshold(state: GameState, planet: Planet, content: Conten
 export function updateExposure(draft: GameState, content: Content): void {
   for (const planet of Object.values(draft.planets)) {
     if (!belowThreshold(draft, planet, content)) planet.exposedSince = null;
-    else planet.exposedSince ??= draft.time;
+    else if (planet.exposedSince === null) {
+      planet.exposedSince = draft.time;
+      // Only once conquest is a real prospect: before that, every new colony would draw a letter.
+      if (draft.time >= difficultyOf(draft, content).conquestStartDay * DAY - 3 * DAY)
+        sendLetter(draft, content, charterHouse(content), 'exposed', { planetId: planet.id });
+    }
   }
 }
 
@@ -210,6 +218,7 @@ export function houseCheck(draft: GameState, event: EventOf<'houseCheck'>, conte
   });
   const house = draft.houses.houses[event.house];
   if (!house) return;
+  sendOnce(draft, content, `conquestBegins:${house.id}`, house.id, 'conquestBegins');
   if (conquests(draft).some((c) => c.house === house.id)) return;
   const hostile = draft.time < house.hostileUntil;
   if (
@@ -238,6 +247,7 @@ export function houseCheck(draft: GameState, event: EventOf<'houseCheck'>, conte
     content.settings.conquestWarningFloorHours,
     d.conquestWarningHours + planetEconomy(draft, best.planet, content).warningHours,
   );
+  sendLetter(draft, content, house.id, 'scouts', { planetId: best.planet.id });
   createHostileArrival(
     draft,
     content,
@@ -302,6 +312,7 @@ export function conquestStage(
         planetId: planet.id,
         reason: 'defended',
       });
+      sendLetter(draft, content, house, 'closed', { planetId: planet.id });
       return;
     }
     hostile.stage = 'ultimatum';
@@ -314,6 +325,7 @@ export function conquestStage(
       planetId: planet.id,
       tribute: { ...hostile.tribute },
     });
+    sendLetter(draft, content, house, 'ultimatum', { planetId: planet.id });
     return;
   }
   const h = content.houses;
@@ -339,6 +351,7 @@ export function conquestStage(
     arriveAt: hostile.arriveAt,
     tribute: { ...hostile.tribute },
   });
+  sendLetter(draft, content, house, 'launched', { planetId: planet.id });
 }
 
 /** Pays the house from the colony's own stock. The colony is then safe from that house for a while. */
@@ -367,6 +380,7 @@ export function payTribute(state: GameState, hostileId: string, content: Content
     planetId: p.id,
     reason: 'tribute',
   });
+  sendLetter(draft, content, h.house ?? '', 'paid', { planetId: p.id });
   return { ok: true, state: draft };
 }
 
@@ -421,7 +435,10 @@ export function conquestArrives(draft: GameState, hostile: HostileFleet, content
   };
   const battle = defendPlanet(draft, planet, attacker, content);
   planetBattleReport(draft, planet, battle, attacker, { metal: 0, crystal: 0, fuel: 0 }, content);
-  if (battle.outcome.outcome !== 'attacker') return;
+  if (battle.outcome.outcome !== 'attacker') {
+    sendLetter(draft, content, hostile.house ?? '', 'defeated', { planetId: planet.id });
+    return;
+  }
   const survivors = { ...hostile.ships };
   subtractCounts(survivors, battle.outcome.attackerLost);
   occupy(draft, planet, hostile.house ?? '', survivors, content);
@@ -431,6 +448,7 @@ export function conquestArrives(draft: GameState, hostile: HostileFleet, content
     house: hostile.house ?? '',
     planetId: planet.id,
   });
+  sendLetter(draft, content, hostile.house ?? '', 'occupied', { planetId: planet.id });
 }
 
 /** The garrison grows by a share of its original counts per day, up to a ceiling, less its losses. */
@@ -558,6 +576,9 @@ export function raidHouseColony(
   push(loot, null);
   makeHostile(draft, colony.house, content);
   refitLater(draft, colony, content);
+  sendLetter(draft, content, colony.house, 'colonyRaided', {
+    target: { system: colony.system, slot: colony.slot },
+  });
 }
 
 /**
@@ -615,6 +636,7 @@ export function occupyArrives(draft: GameState, fleet: Fleet, content: Content):
     draft.time,
     content,
     colony.stock,
+    colony.nameKey,
   );
   const mines = h.capturedMineBase + h.capturedMinePerLevel * colony.level;
   for (const b of h.capturedBuildings) planet.buildings[b] = mines;
@@ -632,5 +654,6 @@ export function occupyArrives(draft: GameState, fleet: Fleet, content: Content):
     planetId: planet.id,
     level: colony.level,
   });
+  sendLetter(draft, content, colony.house, 'colonyTaken', { planetId: planet.id });
   return true;
 }

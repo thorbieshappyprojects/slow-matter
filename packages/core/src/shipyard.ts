@@ -3,9 +3,18 @@ import { cloneState } from './clone';
 import { fail, type CommandErrorCode, type CommandResult } from './errors';
 import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
-import { levelOf, recompute, resourcesAt, settle, unitSeconds } from './economy';
+import {
+  levelOf,
+  recompute,
+  resourcesAt,
+  scheduleAffordable,
+  settle,
+  unitSeconds,
+} from './economy';
 import { researchLevel } from './modifiers';
-import type { EventOf, GameState, Planet } from './state';
+import { isUnpaid, type EventOf, type GameState, type Planet } from './state';
+import { hasReadyWaiting, isNextToPay, orderCost, orderIndex, toFront } from './payments';
+import { payWaiting } from './commands';
 import { totalCost, unitOf } from './units';
 
 /** Ships and defences: one shipyard queue per planet, worked in sequence, one unit at a time. */
@@ -58,10 +67,25 @@ export function orderBlocker(
     if (researchLevel(state, r) < min) return 'requirementsNotMet';
   const allowed = unitsAllowed(state, planet, unit, content);
   if (allowed !== null && count > allowed) return 'limitReached';
-  const cost = totalCost(u.cost, count);
-  const have = resourcesAt(planet, state.time);
-  if (RESOURCES.some((r) => have[r] < cost[r])) return 'insufficientResources';
+  // Resources are not a blocker: an order the stock does not cover waits in the queue, unpaid.
   return null;
+}
+
+/** Whether an order would be paid at once: the stock covers it and nothing on the planet waits. */
+export function orderPaysNow(
+  state: GameState,
+  planet: Planet,
+  unit: string,
+  count: number,
+  content: Content,
+): boolean {
+  const cost = totalCost(unitOf(content, unit).cost, count);
+  const have = resourcesAt(planet, state.time);
+  return (
+    RESOURCES.every((r) => have[r] >= cost[r]) &&
+    !planet.shipyard.some(isUnpaid) &&
+    !hasReadyWaiting(state, planet)
+  );
 }
 
 /** The most units of this type the planet can order right now. */
@@ -81,8 +105,25 @@ export function maxAffordable(
 }
 
 export function startNextOrder(draft: GameState, planet: Planet, content: Content): void {
+  const index = orderIndex(planet);
+  if (index < 0) return;
+  toFront(planet.shipyard, index);
   const head = planet.shipyard[0];
-  if (!head || head.unitSeconds !== null) return;
+  if (!head) return;
+  if (isUnpaid(head)) {
+    // Not yet: something queued earlier pays first, or the stock does not cover the order.
+    const cost = orderCost(head);
+    const have = resourcesAt(planet, draft.time);
+    if (!isNextToPay(draft, planet.id, head.id) || RESOURCES.some((r) => have[r] < cost[r])) {
+      // The head may have just changed: the alarm is set for whatever the planet pays next.
+      scheduleAffordable(draft, planet);
+      return;
+    }
+    settle(planet, draft.time);
+    for (const r of RESOURCES) planet.stocks[r].amount -= cost[r];
+    head.paid = true;
+    recompute(draft, planet, content);
+  }
   head.unitSeconds = unitSeconds(draft, planet, head.unitCost, content);
   head.nextAt = draft.time + head.unitSeconds;
   schedule(draft, { kind: 'unitBuilt', time: head.nextAt, planetId: planet.id, orderId: head.id });
@@ -138,9 +179,10 @@ export function orderUnits(
   const p = draft.planets[planetId] as Planet;
   const u = unitOf(content, unit);
   const cost = totalCost(u.cost, count);
+  payWaiting(draft, p, content);
+  const paid = orderPaysNow(draft, p, unit, count, content);
   settle(p, draft.time);
-  for (const r of RESOURCES) p.stocks[r].amount -= cost[r];
-  recompute(draft, p, content);
+  if (paid) for (const r of RESOURCES) p.stocks[r].amount -= cost[r];
   p.shipyard.push({
     id: `o${String(draft.nextId++)}`,
     unit,
@@ -148,9 +190,11 @@ export function orderUnits(
     total: count,
     built: 0,
     unitCost: { ...u.cost },
+    paid,
     unitSeconds: null,
     nextAt: null,
   });
+  recompute(draft, p, content);
   startNextOrder(draft, p, content);
   return { ok: true, state: draft };
 }
@@ -172,7 +216,8 @@ export function cancelOrder(
   const remaining = order.total - order.built;
   const started = order.unitSeconds !== null ? 1 : 0;
   settle(p, draft.time);
-  for (const r of RESOURCES) {
+  // An unpaid order took nothing, so it gives nothing back.
+  for (const r of isUnpaid(order) ? [] : RESOURCES) {
     p.stocks[r].amount +=
       order.unitCost[r] * (remaining - started) +
       floorToNumber(product(order.unitCost[r] * started, content.economy.cancelRefundStarted));
@@ -180,6 +225,7 @@ export function cancelOrder(
   recompute(draft, p, content);
   p.shipyard.splice(index, 1);
   unschedule(draft, (e) => e.kind === 'unitBuilt' && e.orderId === orderId);
+  recompute(draft, p, content);
   startNextOrder(draft, p, content);
   return { ok: true, state: draft };
 }

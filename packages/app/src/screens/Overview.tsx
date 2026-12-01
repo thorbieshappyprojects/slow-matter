@@ -12,6 +12,7 @@ import { Queue } from '../components/Queue';
 import { ResearchQueue } from '../components/ResearchQueue';
 import { ShipyardQueue } from '../components/ShipyardQueue';
 import { ReportList } from '../components/ReportList';
+import { WaitingList } from '../components/WaitingList';
 import { houseName, planetName } from '../components/reportText';
 import { useGame } from '../game/hooks';
 import { formatCoords, formatDuration, formatNumber } from '../format';
@@ -28,7 +29,10 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
   const econ = planetEconomy(state, planet, content);
   const have = resourcesAt(planet, state.time);
   const shortage = econ.energyDemand > econ.energySupply;
-  const latest = state.inbox.slice(-3).reverse();
+  const latest = state.inbox
+    .filter((r) => r.kind !== 'letter')
+    .slice(-3)
+    .reverse();
   const threat = planetThreat(state, planet, content);
   const fleets = Object.values(state.fleets);
 
@@ -49,6 +53,7 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
         <p className="hint">
           <Icon name="nav/trade" />
           {t('overview.convoy', {
+            convoy: t(convoy.nameKey),
             planet: planetName(state, convoy.planetId),
             time: formatDuration(convoy.leaveAt - state.time),
           })}{' '}
@@ -149,8 +154,14 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
         <p className={`energy ${shortage ? 'warning' : ''}`}>
           <Icon name="resource/energy" />
           {shortage
-            ? t('overview.energyShortage', {
-                percent: Math.floor((econ.energySupply * 100) / econ.energyDemand),
+            ? t('overview.energyShortageLoss', {
+                percent: Math.floor(econ.energyFactorPermille / 10),
+                lost: RESOURCES.filter((r) => econ.potentialPerHour[r] > econ.ratePerHour[r])
+                  .map(
+                    (r) =>
+                      `${formatNumber(econ.potentialPerHour[r] - econ.ratePerHour[r])} ${t(`resource.${r}`).toLowerCase()}`,
+                  )
+                  .join(', '),
               })
             : t('overview.energy', {
                 supply: formatNumber(econ.energySupply),
@@ -253,6 +264,8 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
           </ul>
         </section>
       )}
+
+      <WaitingList />
 
       <section>
         <h2 className="section-title">{t('overview.construction')}</h2>

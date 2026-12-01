@@ -8,13 +8,15 @@ export { advance } from './advance';
 export { applyCommand, type Command } from './commands';
 export { COMMAND_ERROR_CODES, type CommandErrorCode, type CommandResult } from './errors';
 export { forecast, notificationPlan, isHostileReport, type ForecastItem } from './forecast';
-export { planFleet, fleetBlocker, type FleetPlan, type SendFleet } from './fleets';
+export { planFleet, fleetBlocker, probePurpose, type FleetPlan, type SendFleet } from './fleets';
 export {
   affordableAt,
   battleForecast,
+  lootForecast,
   buildOptions,
   colonyLimit,
   convoyRaidForecast,
+  energyBreakdown,
   exposureView,
   garrisonView,
   houseStrength,
@@ -26,9 +28,12 @@ export {
   researchOptions,
   resourcesAt,
   systemView,
+  siteEffects,
+  type SiteEffects,
   unitOptions,
   type BuildOption,
   type ColonyLimit,
+  type EnergyLine,
   type ExposureView,
   type HostileView,
   type PlanetEconomy,
@@ -36,7 +41,11 @@ export {
   type ResearchOption,
   type SlotView,
   type UnitOption,
+  waitingView,
+  type WaitingView,
 } from './views';
+export { orderPaysNow } from './shipyard';
+export { fitsStorage, orderCost, type Waiting } from './payments';
 export { levelCost } from './economy';
 export { regionOf, mapSlot, type SlotContent } from './map';
 export { fleetSlots, sensorsLevel } from './modifiers';
@@ -45,5 +54,7 @@ export { countsValue, unitValue, valueOf } from './units';
 export { randomUint32 } from './rng';
 export { exchangeQuote, feePercent, shiftAt, offerCount, type ExchangeQuote } from './traders';
 export { defendingShips } from './units';
+export { PLANET_NAME_MAX } from './commands';
 export { decodeSave, encodeSave, SaveError, type SaveFile } from './save';
 export type { Content } from '@slow-matter/content';
+export { awaySummary, type AwaySummary, type PlanetAway } from './away';

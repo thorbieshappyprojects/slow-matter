@@ -1,7 +1,7 @@
-import { RESOURCES, type Content } from '@slow-matter/content';
-import { nextLevel, queueBlocker, type CommandErrorCode } from './commands';
+import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
+import { canAfford, nextLevel, queueBlocker, type CommandErrorCode } from './commands';
 import {
-  amountAt,
+  affordableAt,
   buildSeconds,
   levelCost,
   levelOf,
@@ -12,6 +12,7 @@ import {
   type PlanetEconomy,
 } from './economy';
 import { resolveBattle, type BattleResult } from './combat';
+import { takeLoot } from './battle';
 import { coloniesPlanned, colonyCount } from './colonies';
 import { baseAt, houseColonyAt, mapSlot, planetAt, regionOf, type SlotContent } from './map';
 import {
@@ -22,9 +23,17 @@ import {
 } from './modifiers';
 import { defenceValue, deterrenceLine, pirateStrength, unprotectedValue } from './pirates';
 import { conquestThreshold, garrisonAt, houseStrength, isExposed } from './houses';
-import { labLevels, nextResearchLevel, researchBlocker, researchCost } from './research';
-import { maxAffordable, orderBlocker } from './shipyard';
 import {
+  labLevels,
+  nextResearchLevel,
+  researchBlocker,
+  researchCost,
+  researchPaysNow,
+} from './research';
+import { maxAffordable, orderBlocker, unitsAllowed } from './shipyard';
+import { hasReadyWaiting, nextToPay, waitingOn, type Waiting } from './payments';
+import {
+  isUnpaid,
   coordKey,
   type ConquestStage,
   type Coordinates,
@@ -50,6 +59,28 @@ export interface BuildOption {
   /** Estimated with the current Assembly Works level. Fixed when construction starts. */
   seconds: number;
   blocker: CommandErrorCode | null;
+  /** Whether the stock covers the cost now. If not, the item can still be queued and waits. */
+  affordable: boolean;
+  /** Something this planet pays for is still waiting, so a new item waits its turn. */
+  behindUnpaid: boolean;
+  /** Change in energy drawn and supplied by this level, compared with the level before it. */
+  energyDrawn: number;
+  energySupplied: number;
+  /** Change in fuel burned per hour by this level: Fusion Plants only. */
+  fuelBurned: number;
+}
+
+/** Energy drawn and supplied by one building at a level, on this planet. */
+function buildingEnergy(
+  state: GameState,
+  planet: Planet,
+  building: string,
+  level: number,
+  content: Content,
+): { drawn: number; supplied: number; burned: number } {
+  const only = { ...planet, buildings: { [building]: level }, fusionThrottle: null };
+  const econ = planetEconomy(state, only, content, null);
+  return { drawn: econ.energyDemand, supplied: econ.energySupply, burned: econ.fuelBurnPerHour };
 }
 
 export function buildOptions(state: GameState, planet: Planet, content: Content): BuildOption[] {
@@ -63,6 +94,20 @@ export function buildOptions(state: GameState, planet: Planet, content: Content)
       cost,
       seconds: buildSeconds(state, planet, cost, content),
       blocker: queueBlocker(state, planet, b.id, content),
+      affordable:
+        canAfford(planet, cost, state.time) &&
+        !planet.queue.some(isUnpaid) &&
+        !hasReadyWaiting(state, planet),
+      behindUnpaid: planet.queue.some(isUnpaid) || hasReadyWaiting(state, planet),
+      ...(() => {
+        const before = buildingEnergy(state, planet, b.id, next - 1, content);
+        const after = buildingEnergy(state, planet, b.id, next, content);
+        return {
+          energyDrawn: after.drawn - before.drawn,
+          energySupplied: after.supplied - before.supplied,
+          fuelBurned: after.burned - before.burned,
+        };
+      })(),
     };
   });
 }
@@ -78,23 +123,7 @@ export function nextEventTime(state: GameState): GameTime | null {
   return state.events[0]?.time ?? null;
 }
 
-/**
- * The earliest game time at which the planet's stock covers `cost` at current rates, or null if it
- * never will: the cost exceeds capacity, or a missing resource is not being produced.
- */
-export function affordableAt(planet: Planet, cost: ResourceAmounts, t: GameTime): GameTime | null {
-  let latest = t;
-  for (const r of RESOURCES) {
-    const stock = planet.stocks[r];
-    const need = cost[r];
-    if (amountAt(stock, t) >= need) continue;
-    if (need > stock.capacity || stock.ratePerHour <= 0) return null;
-    // amount + floor(rate * (T - since) / 3600) >= need
-    const at = stock.since + Math.ceil(((need - stock.amount) * 3600) / stock.ratePerHour);
-    latest = Math.max(latest, at);
-  }
-  return latest;
-}
+export { affordableAt };
 
 // --- Milestones 4 and 5 -------------------------------------------------------------------------
 
@@ -105,6 +134,10 @@ export interface ResearchOption {
   cost: ResourceAmounts;
   seconds: number;
   blocker: CommandErrorCode | null;
+  /** Paid at once if queued now; otherwise it waits in the queue, unpaid. */
+  affordable: boolean;
+  /** Something ahead in the research queue is still waiting for resources. */
+  behindUnpaid: boolean;
 }
 
 export function researchOptions(
@@ -123,6 +156,8 @@ export function researchOptions(
       cost,
       seconds: researchSeconds(state, labs, cost, content),
       blocker: researchBlocker(state, planet, r.id, content),
+      affordable: researchPaysNow(state, planet, r.id, content),
+      behindUnpaid: state.research.queue.some(isUnpaid) || hasReadyWaiting(state, planet),
     };
   });
 }
@@ -135,8 +170,12 @@ export interface UnitOption {
   onOrder: number;
   cost: ResourceAmounts;
   seconds: number;
-  /** Most that can be ordered now, by resources and limits. */
+  /** Most that the stock covers now, within the limits. */
   max: number;
+  /** Most that the limits allow, or null for no limit. Orders beyond the stock wait unpaid. */
+  allowed: number | null;
+  /** Something this planet pays for is still waiting, so a new order waits its turn. */
+  behindUnpaid: boolean;
   /** Why one cannot be ordered, or null. */
   blocker: CommandErrorCode | null;
 }
@@ -158,6 +197,8 @@ export function unitOptions(
     cost: { ...u.cost },
     seconds: unitSeconds(state, planet, u.cost, content),
     max: maxAffordable(state, planet, u.id, content),
+    allowed: unitsAllowed(state, planet, u.id, content),
+    behindUnpaid: planet.shipyard.some(isUnpaid) || hasReadyWaiting(state, planet),
     blocker: orderBlocker(state, planet, u.id, 1, content),
   }));
 }
@@ -167,7 +208,7 @@ export interface SlotView {
   content: SlotContent;
   planetId: string | null;
   base: { id: string; tier: number; destroyed: boolean } | null;
-  houseColony: { id: string; house: string; level: number } | null;
+  houseColony: { id: string; house: string; level: number; nameKey: string } | null;
   /** One of the player's planets held by a house. */
   occupiedBy: string | null;
   debris: Debris | null;
@@ -175,6 +216,35 @@ export interface SlotView {
 }
 
 /** One system as the player knows it. Undiscovered systems show nothing but the player's own planets. */
+/** How a planet's place in its system changes output, as percentages against the reference 100. */
+export interface SiteEffects {
+  /** Solar Array output: higher nearer the star. */
+  solar: number;
+  /** Fuel Refinery output: higher in the cold. */
+  refinery: number;
+  /** Trait bonuses to mine and refinery output. */
+  trait: Partial<Record<ResourceId, number>>;
+}
+
+const percentOf = (r: { num: number; den: number }) => Math.round((r.num * 100) / r.den) - 100;
+
+export function siteEffects(
+  content: Content,
+  slot: number,
+  trait: string | null,
+  homeworld = false,
+): SiteEffects | null {
+  const site = homeworld ? content.planets.homeworld : content.planets.slots[slot - 1];
+  if (!site) return null;
+  const traitDef = trait === null ? undefined : content.planets.traits.find((x) => x.id === trait);
+  const bonus: Partial<Record<ResourceId, number>> = {};
+  for (const r of RESOURCES) {
+    const f = traitDef?.production[r];
+    if (f) bonus[r] = percentOf(f);
+  }
+  return { solar: percentOf(site.sunFactor), refinery: percentOf(site.coldFactor), trait: bonus };
+}
+
 export function systemView(
   state: GameState,
   system: number,
@@ -192,7 +262,7 @@ export function systemView(
       planetId: planet?.id ?? null,
       houseColony: (() => {
         const hc = discovered ? houseColonyAt(state, c) : undefined;
-        return hc ? { id: hc.id, house: hc.house, level: hc.level } : null;
+        return hc ? { id: hc.id, house: hc.house, level: hc.level, nameKey: hc.nameKey } : null;
       })(),
       occupiedBy: planet?.occupation?.house ?? null,
       base:
@@ -266,6 +336,23 @@ export function battleForecast(
     content,
     () => 1000,
   );
+}
+
+/**
+ * What a won raid would carry home, by the latest probe report: the loot share of the stock it
+ * read, cut to the cargo space. Null without a report that read the stock.
+ */
+export function lootForecast(
+  state: GameState,
+  target: Coordinates,
+  cargoCapacity: number,
+  content: Content,
+): { loot: ResourceAmounts; capped: boolean } | null {
+  const stock = state.intel[coordKey(target)]?.stock;
+  if (!stock) return null;
+  const full = takeLoot(stock, content.combat.playerRaidLootShare, Number.MAX_SAFE_INTEGER);
+  const loot = takeLoot(stock, content.combat.playerRaidLootShare, cargoCapacity);
+  return { loot, capped: RESOURCES.some((r) => loot[r] < full[r]) };
 }
 
 export interface PlanetThreat {
@@ -361,3 +448,40 @@ export function garrisonView(
 }
 
 export { houseStrength };
+
+// --- Dashboard ----------------------------------------------------------------------------------
+
+export interface EnergyLine {
+  building: string;
+  level: number;
+  drawn: number;
+  supplied: number;
+}
+
+/** Each building's share of the planet's energy balance, largest first. */
+export function energyBreakdown(state: GameState, planet: Planet, content: Content): EnergyLine[] {
+  const lines: EnergyLine[] = [];
+  for (const b of content.buildings) {
+    const level = levelOf(planet, b.id);
+    if (level === 0) continue;
+    const e = buildingEnergy(state, planet, b.id, level, content);
+    if (e.drawn === 0 && e.supplied === 0) continue;
+    lines.push({ building: b.id, level, drawn: e.drawn, supplied: e.supplied });
+  }
+  return lines.sort((a, b) => b.drawn + b.supplied - (a.drawn + a.supplied));
+}
+
+/** Everything a planet is waiting to pay for, in payment order, with when the next one starts. */
+export interface WaitingView {
+  waiting: Waiting[];
+  /** The id of the item paid next, and when the stock covers it (null: storage too small or no income). */
+  next: { id: string; at: GameTime | null } | null;
+}
+
+export function waitingView(state: GameState, planet: Planet): WaitingView {
+  const next = nextToPay(state, planet);
+  return {
+    waiting: waitingOn(state, planet),
+    next: next ? { id: next.item.id, at: affordableAt(planet, next.cost, state.time) } : null,
+  };
+}

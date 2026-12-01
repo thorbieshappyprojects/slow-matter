@@ -123,13 +123,13 @@
       "crystal": 0,
       "fuel": 0
     },
-    "growth": "2.0",
+    "growth": "1.75",
     "effects": [
       {
         "type": "storage",
         "resource": "metal",
         "coefficient": 10000,
-        "growth": "1.65"
+        "growth": "1.8"
       }
     ]
   },
@@ -141,13 +141,13 @@
       "crystal": 400,
       "fuel": 0
     },
-    "growth": "2.0",
+    "growth": "1.75",
     "effects": [
       {
         "type": "storage",
         "resource": "crystal",
         "coefficient": 10000,
-        "growth": "1.65"
+        "growth": "1.8"
       }
     ]
   },
@@ -159,13 +159,13 @@
       "crystal": 800,
       "fuel": 0
     },
-    "growth": "2.0",
+    "growth": "1.75",
     "effects": [
       {
         "type": "storage",
         "resource": "fuel",
         "coefficient": 10000,
-        "growth": "1.65"
+        "growth": "1.8"
       }
     ]
   },

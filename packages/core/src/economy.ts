@@ -7,9 +7,16 @@ import {
 } from '@slow-matter/content';
 import { schedule, unschedule } from './events';
 import { ONE, floorToNumber, invert, power, product, type Fraction } from './fraction';
-import { fusionBonusPercent, productionBonusPercent } from './modifiers';
+import { fusionBonusPercent, productionBonusPercent, solarBonusPercent } from './modifiers';
 import { valueOf } from './units';
-import type { GameState, GameTime, Planet, ResourceAmounts, Stock } from './state';
+import { nextToPay } from './payments';
+import {
+  type GameState,
+  type GameTime,
+  type Planet,
+  type ResourceAmounts,
+  type Stock,
+} from './state';
 
 export function zeroAmounts(): ResourceAmounts {
   return { metal: 0, crystal: 0, fuel: 0 };
@@ -53,6 +60,10 @@ export interface PlanetEconomy {
   energyDemand: number;
   /** Fuel per hour may be negative while a Fusion Plant burns more than the planet makes. */
   ratePerHour: ResourceAmounts;
+  /** What the planet would make with enough energy. Equal to ratePerHour without a shortage. */
+  potentialPerHour: ResourceAmounts;
+  /** Share of mine and refinery output the energy supply allows, in per mille (1000 = full). */
+  energyFactorPermille: number;
   capacity: ResourceAmounts;
   /** Stock that raids can never take. */
   protected: ResourceAmounts;
@@ -68,6 +79,8 @@ export interface PlanetEconomy {
   tradePortLevel: number;
   /** Fusion output in per mille: 1000 unless the fuel stock is empty. */
   fusionThrottle: number;
+  /** Fuel the Fusion Plants burn per hour, already taken out of ratePerHour.fuel. */
+  fuelBurnPerHour: number;
 }
 
 /**
@@ -93,6 +106,7 @@ export function planetEconomy(
     f === 'sun' ? site.sunFactor : f === 'cold' ? site.coldFactor : ONE;
   const extraction: Ratio = { num: 100 + productionBonusPercent(state, content), den: 100 };
   const fusionBonus: Ratio = { num: 100 + fusionBonusPercent(state, content), den: 100 };
+  const solarBonus: Ratio = { num: 100 + solarBonusPercent(state, content), den: 100 };
   const fusionShare: Ratio = { num: throttle ?? 1000, den: 1000 };
 
   let energySupply = 0;
@@ -100,7 +114,10 @@ export function planetEconomy(
   let fuelBurn = 0;
   let vault = 0;
   let fieldsBonus = 0;
-  let queueSlots = content.economy.buildQueueBaseSlots;
+  let queueSlots = Math.max(
+    content.economy.buildQueueBaseSlots,
+    gameSpeedOf(state, content).buildQueueBaseSlots ?? 0,
+  );
   let assemblyLevel = 0;
   let nanoforgeLevel = 0;
   let shipyardLevel = 0;
@@ -138,6 +155,7 @@ export function planetEconomy(
             product(
               perLevel(effect.coefficient, effect.growth, level),
               siteFactor(effect.planetFactor),
+              solarBonus,
             ),
           );
           break;
@@ -193,13 +211,18 @@ export function planetEconomy(
   for (const r of RESOURCES) {
     ratePerHour[r] = floorToNumber(product(content.economy.baseIncomePerHour[r], speed));
   }
+  const potentialPerHour = { ...ratePerHour };
   for (const { resource, amount } of nominal) {
+    potentialPerHour[resource] += amount;
     ratePerHour[resource] +=
       energyDemand > energySupply
         ? floorToNumber(product(amount, { num: energySupply, den: energyDemand }))
         : amount;
   }
   ratePerHour.fuel -= fuelBurn;
+  potentialPerHour.fuel -= fuelBurn;
+  const energyFactorPermille =
+    energyDemand > energySupply ? Math.floor((energySupply * 1000) / energyDemand) : 1000;
 
   const protectedAmounts = zeroAmounts();
   for (const r of RESOURCES) {
@@ -214,6 +237,8 @@ export function planetEconomy(
     energySupply,
     energyDemand,
     ratePerHour,
+    potentialPerHour,
+    energyFactorPermille,
     capacity,
     protected: protectedAmounts,
     fieldsTotal: planet.fields + fieldsBonus,
@@ -227,6 +252,7 @@ export function planetEconomy(
     salvageYardLevel,
     tradePortLevel,
     fusionThrottle: throttle ?? 1000,
+    fuelBurnPerHour: fuelBurn,
   };
 }
 
@@ -338,6 +364,7 @@ export function settle(planet: Planet, t: GameTime): void {
  * sustain. Mutates the draft.
  */
 export function recompute(draft: GameState, planet: Planet, content: Content): void {
+  unschedule(draft, (e) => e.kind === 'queueAffordable' && e.planetId === planet.id);
   if (planet.occupation) {
     // The anchor is dark: nothing is produced until the planet is retaken.
     planet.fusionThrottle = null;
@@ -369,6 +396,20 @@ export function recompute(draft: GameState, planet: Planet, content: Content): v
     const at = fuel.since + Math.ceil((fuel.amount * 3600) / -fuel.ratePerHour);
     schedule(draft, { kind: 'fuelDepleted', time: Math.max(at, draft.time), planetId: planet.id });
   }
+  scheduleAffordable(draft, planet);
+}
+
+/**
+ * Sets the planet's one alarm for the moment its stock covers the item it pays next, across its
+ * build queue, research, and shipyard. Call it whenever what the planet pays next may have changed,
+ * including from another planet's side (the research queue is shared). Mutates the draft.
+ */
+export function scheduleAffordable(draft: GameState, planet: Planet): void {
+  unschedule(draft, (e) => e.kind === 'queueAffordable' && e.planetId === planet.id);
+  if (planet.occupation) return;
+  const next = nextToPay(draft, planet);
+  const at = next ? affordableAt(planet, next.cost, draft.time) : null;
+  if (at !== null) schedule(draft, { kind: 'queueAffordable', time: at, planetId: planet.id });
 }
 
 export function recomputeAll(draft: GameState, content: Content): void {
@@ -406,4 +447,22 @@ export function unprotectedAt(
     crystal: Math.max(0, have.crystal - safe.crystal),
     fuel: Math.max(0, have.fuel - safe.fuel),
   };
+}
+
+/**
+ * The earliest game time at which the planet's stock covers `cost` at current rates, or null if it
+ * never will: the cost exceeds capacity, or a missing resource is not being produced.
+ */
+export function affordableAt(planet: Planet, cost: ResourceAmounts, t: GameTime): GameTime | null {
+  let latest = t;
+  for (const r of RESOURCES) {
+    const stock = planet.stocks[r];
+    const need = cost[r];
+    if (amountAt(stock, t) >= need) continue;
+    if (need > stock.capacity || stock.ratePerHour <= 0) return null;
+    // amount + floor(rate * (T - since) / 3600) >= need
+    const at = stock.since + Math.ceil(((need - stock.amount) * 3600) / stock.ratePerHour);
+    latest = Math.max(latest, at);
+  }
+  return latest;
 }

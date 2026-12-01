@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import type { Report } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { formatAmounts, formatClock, formatUnits } from '../format';
+import { formatClock, formatUnits } from '../format';
+import { IntelSummary } from './IntelSummary';
+import { dispatchFor, isUrgent } from './dispatch';
 import { t } from '../i18n';
 import { reportText } from './reportText';
 
@@ -9,7 +11,7 @@ function BattleDetail({ report }: { report: Extract<Report, { kind: 'battle' }> 
   const side = (label: string, s: typeof report.attacker) => (
     <div className="battle-side">
       <h4>
-        {label}: {t(s.owner === 'player' ? 'battle.player' : 'battle.pirates')}
+        {label}: {t(`battle.${s.owner}`)}
       </h4>
       <p>
         {t('battle.start')}: {formatUnits(s.start)}
@@ -31,19 +33,9 @@ function BattleDetail({ report }: { report: Extract<Report, { kind: 'battle' }> 
 }
 
 function ProbeDetail({ report }: { report: Extract<Report, { kind: 'probeReport' }> }) {
-  const { intel } = report;
   return (
     <div className="report-detail">
-      <p>
-        {t('intel.stock')}: {intel.stock ? formatAmounts(intel.stock) : t('intel.hidden')}
-      </p>
-      <p>
-        {t('intel.ships')}: {intel.ships ? formatUnits(intel.ships) : t('intel.hidden')}
-      </p>
-      <p>
-        {t('intel.defences')}: {intel.defences ? formatUnits(intel.defences) : t('intel.hidden')}
-      </p>
-      {intel.research !== null && <p>{t('intel.research', { level: intel.research })}</p>}
+      <IntelSummary intel={report.intel} />
     </div>
   );
 }
@@ -54,7 +46,8 @@ export function ReportList({ reports }: { reports: readonly Report[] }) {
   return (
     <ol className="reports">
       {reports.map((r) => {
-        const expandable = r.kind === 'battle' || r.kind === 'probeReport';
+        const told = isUrgent(r) ? dispatchFor(r, state) : null;
+        const expandable = r.kind === 'battle' || r.kind === 'probeReport' || told !== null;
         const hostile =
           r.kind === 'raidWarning' || (r.kind === 'battle' && r.attacker.owner === 'pirates');
         return (
@@ -74,6 +67,12 @@ export function ReportList({ reports }: { reports: readonly Report[] }) {
                 </button>
               ) : (
                 <span>{reportText(r, state)}</span>
+              )}
+              {open === r.id && told && (
+                <div className="report-detail">
+                  <p className="hint">{told.from}</p>
+                  <p>{told.body}</p>
+                </div>
               )}
               {open === r.id && r.kind === 'battle' && <BattleDetail report={r} />}
               {open === r.id && r.kind === 'probeReport' && <ProbeDetail report={r} />}

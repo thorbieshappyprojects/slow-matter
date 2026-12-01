@@ -1,5 +1,10 @@
 import type { Content } from '@slow-matter/content';
+import { nextColonyNameKey } from './colonies';
+import { payWaiting } from './commands';
+import { recompute, settle } from './economy';
+import { scheduleSample, takeSample } from './history';
 import { initialHouses, updateExposure } from './houses';
+import { initialCorrespondence, scheduleStatement } from './letters';
 import { setUpHouses, setUpSeam } from './newGame';
 import { initialTraders, scheduleTraders } from './traders';
 import { SCHEMA_VERSION, type GameState, type HostileFleet, type Planet } from './state';
@@ -71,10 +76,110 @@ const MIGRATIONS: readonly Migration[] = [
     state.houses = initialHouses(content);
     const home = Object.values(state.planets).find((p) => p.homeworld);
     if (home) setUpHouses(state, content, home.system);
+    // Correspondence arrives in schema 5; exposure may already want to write.
+    state.correspondence = initialCorrespondence();
     updateExposure(state, content);
     return state as unknown as Record<string, unknown>;
   },
+  // 4 -> 5: names from STORY.md, house ids, correspondence.
+  (raw, content) => {
+    const state = raw as unknown as GameState;
+    const ids: Record<string, string> = { first: 'lambda', far: 'quench' };
+    const rename = (id: string) => ids[id] ?? id;
+    // House ids appear wherever a house is named: rewrite them all in one pass.
+    const walk = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(walk);
+      if (value === null || typeof value !== 'object') return value;
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(value)) {
+        out[k] = k === 'house' && typeof v === 'string' ? rename(v) : walk(v);
+      }
+      return out;
+    };
+    const s = walk(state) as GameState;
+    const houses: GameState['houses']['houses'] = {};
+    for (const [id, record] of Object.entries(s.houses.houses)) {
+      houses[rename(id)] = { ...record, id: rename(id) };
+    }
+    s.houses.houses = houses;
+    for (const colony of Object.values(s.houses.colonies)) {
+      const entry = content.houses.houses
+        .find((h) => h.id === colony.house)
+        ?.colonies.find((c) => c.level === colony.level);
+      colony.nameKey = `houseColony.${entry?.name ?? ''}`;
+    }
+    s.nextColonyName = 0;
+    for (const planet of Object.values(s.planets).sort(
+      (a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)),
+    )) {
+      planet.name = null;
+      planet.nameKey = planet.homeworld ? 'planet.homeworld' : nextColonyNameKey(s, content);
+    }
+    if (s.traders.convoy)
+      s.traders.convoy.nameKey = `convoy.${content.traders.convoyNames[0] ?? ''}`;
+    for (const r of s.inbox)
+      if (r.kind === 'convoyArrived') r.convoy = `convoy.${content.traders.convoyNames[0] ?? ''}`;
+    s.correspondence = initialCorrespondence();
+    s.correspondence.occasions = ['charter'];
+    const days = content.correspondence.statementDays * 86_400;
+    scheduleStatement(s, content, Math.floor(s.time / days) + 1);
+    return s as unknown as Record<string, unknown>;
+  },
+  // 5 -> 6: production history for the dashboard.
+  (raw, content) => {
+    const state = raw as unknown as GameState;
+    state.history = [];
+    takeSample(state, content);
+    scheduleSample(state, content);
+    return state as unknown as Record<string, unknown>;
+  },
+  // 6 -> 7: queue items may wait unpaid. Everything queued before was paid.
+  (raw) => {
+    const state = raw as unknown as GameState;
+    for (const planet of Object.values(state.planets))
+      for (const item of planet.queue as Partial<GameState['planets'][string]['queue'][number]>[])
+        item.paid ??= true;
+    return state as unknown as Record<string, unknown>;
+  },
+  // 7 -> 8: research may wait unpaid too. Everything queued before was paid.
+  (raw) => {
+    const state = raw as unknown as GameState;
+    for (const item of state.research.queue as Partial<GameState['research']['queue'][number]>[])
+      item.paid ??= true;
+    return state as unknown as Record<string, unknown>;
+  },
+  // 8 -> 9: shipyard orders may wait unpaid. Every order placed before was paid.
+  (raw) => {
+    const state = raw as unknown as GameState;
+    for (const planet of Object.values(state.planets))
+      for (const order of planet.shipyard as Partial<
+        GameState['planets'][string]['shipyard'][number]
+      >[])
+        order.paid ??= true;
+    return state as unknown as Record<string, unknown>;
+  },
+  // 9 -> 10: an item too big for storage no longer holds its queue. Queues stuck behind one before
+  // this rule start moving at once.
+  nudgeQueues,
+  // 10 -> 11: a planet's payment alarm could be lost when the shared research queue moved, leaving
+  // an affordable item waiting for good. Queues stuck that way start moving at once.
+  nudgeQueues,
+  // 11 -> 12: depots and tanks hold more (10,000 x 1.8^L). Capacity is rewritten from the buildings,
+  // and anything that now fits is paid.
+  nudgeQueues,
 ];
+
+function nudgeQueues(raw: Record<string, unknown>, content: Content): Record<string, unknown> {
+  const state = raw as unknown as GameState;
+  for (const id of Object.keys(state.planets).sort()) {
+    const planet = state.planets[id];
+    if (!planet || planet.occupation) continue;
+    settle(planet, state.time);
+    recompute(state, planet, content);
+    payWaiting(state, planet, content);
+  }
+  return state as unknown as Record<string, unknown>;
+}
 
 export function encodeSave(file: SaveFile): string {
   return JSON.stringify(file);

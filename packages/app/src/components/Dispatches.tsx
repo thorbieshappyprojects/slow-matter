@@ -1,0 +1,113 @@
+import { useEffect, useRef, useState } from 'react';
+import type { GameState, Report } from '@slow-matter/core';
+import { alert, alertState, enableAlerts, type AlertState } from '../game/alerts';
+import { useGame } from '../game/hooks';
+import { formatClock } from '../format';
+import { t } from '../i18n';
+import { dispatchFor, isUrgent } from './dispatch';
+
+const SEEN_KEY = 'slow-matter.dispatchSeen';
+/** At most this many dispatches are shown after a long absence; the rest wait in the inbox. */
+const SHOWN = 3;
+
+const seq = (r: Report) => Number(r.id.slice(1));
+
+/** The newest report the player has acknowledged, per game. A new game starts from its own inbox. */
+function readSeen(state: GameState): number {
+  try {
+    const raw = localStorage.getItem(SEEN_KEY);
+    const saved = raw ? (JSON.parse(raw) as { seed?: number; seq?: number }) : null;
+    if (saved?.seed === state.seed && typeof saved.seq === 'number') return saved.seq;
+  } catch {
+    // Unreadable: start from now.
+  }
+  const latest = Math.max(0, ...state.inbox.map(seq));
+  writeSeen(state, latest);
+  return latest;
+}
+
+function writeSeen(state: GameState, value: number): void {
+  try {
+    localStorage.setItem(SEEN_KEY, JSON.stringify({ seed: state.seed, seq: value }));
+  } catch {
+    // Storage off: dispatches are acknowledged for this visit only.
+  }
+}
+
+/**
+ * Battles, raid warnings, and changes of hand arrive as dispatches: one at a time, in order, until
+ * acknowledged. While the tab is hidden they also go out as browser alerts.
+ */
+export function Dispatches({ blocked }: { blocked: boolean }) {
+  const { state } = useGame();
+  const [seen, setSeen] = useState(() => readSeen(state));
+  const [alerts, setAlerts] = useState<AlertState>(alertState);
+  const alerted = useRef(seen);
+  const button = useRef<HTMLButtonElement>(null);
+
+  const waiting = state.inbox.filter((r) => seq(r) > seen && isUrgent(r));
+
+  useEffect(() => {
+    for (const r of state.inbox) {
+      if (seq(r) <= alerted.current || !isUrgent(r)) continue;
+      alerted.current = seq(r);
+      const d = dispatchFor(r, state);
+      if (d) alert(d.title, d.body, r.id);
+    }
+  }, [state]);
+
+  const shown = waiting.slice(-SHOWN);
+  const earlier = waiting.length - shown.length;
+  const current = shown[0];
+  const dispatch = current ? dispatchFor(current, state) : null;
+
+  useEffect(() => {
+    if (!blocked && dispatch) button.current?.focus();
+  }, [blocked, dispatch]);
+
+  if (blocked || !current || !dispatch) return null;
+
+  const acknowledge = () => {
+    // Acknowledging the first one shown also files any earlier ones left in the inbox.
+    setSeen(seq(current));
+    writeSeen(state, seq(current));
+  };
+  const more = shown.length - 1;
+
+  return (
+    <div
+      className="away dispatch"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="dispatch-title"
+    >
+      <article className="away-card dispatch-card">
+        <p className="intro-log away-log">
+          {t('dispatch.label')} · {formatClock(current.time)} · {dispatch.from}
+        </p>
+        <h2 id="dispatch-title">{dispatch.title}</h2>
+        <p className="dispatch-body">{dispatch.body}</p>
+        {earlier > 0 && <p className="hint">{t('dispatch.earlier', { count: earlier })}</p>}
+        {alerts === 'unasked' && (
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => {
+              void enableAlerts().then(setAlerts);
+            }}
+          >
+            {t('dispatch.alerts.offer')}
+          </button>
+        )}
+        <div className="intro-actions">
+          <a className="button quiet" href="#inbox" onClick={acknowledge}>
+            {t('dispatch.inbox')}
+          </a>
+          <button ref={button} type="button" className="primary" onClick={acknowledge}>
+            {more > 0 ? t('dispatch.next', { count: more }) : t('dispatch.acknowledge')}
+          </button>
+        </div>
+      </article>
+    </div>
+  );
+}

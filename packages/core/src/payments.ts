@@ -1,0 +1,136 @@
+import { RESOURCES } from '@slow-matter/content';
+import {
+  isUnpaid,
+  type GameState,
+  type Planet,
+  type PlanetId,
+  type QueueItem,
+  type ResearchItem,
+  type ResourceAmounts,
+  type ShipyardOrder,
+} from './state';
+
+/**
+ * One payment order per planet. The build queue, the research the planet pays for, and its shipyard
+ * run side by side, but unpaid items are paid in the order they were queued: whatever waited
+ * longest gets the stock first. An item can only be paid at the head of its own queue ("ready"); an
+ * earlier item that is not ready yet does not hold back a ready one behind it.
+ */
+
+export type Waiting =
+  | { kind: 'building'; item: QueueItem; cost: ResourceAmounts; ready: boolean }
+  | { kind: 'research'; item: ResearchItem; cost: ResourceAmounts; ready: boolean }
+  | { kind: 'order'; item: ShipyardOrder; cost: ResourceAmounts; ready: boolean };
+
+/** Queue order. Every queue takes its ids from the same counter, so the number orders them. */
+export function queuedSeq(id: string): number {
+  return Number(id.slice(1));
+}
+
+export function orderCost(order: ShipyardOrder): ResourceAmounts {
+  const n = order.total - order.built;
+  return {
+    metal: order.unitCost.metal * n,
+    crystal: order.unitCost.crystal * n,
+    fuel: order.unitCost.fuel * n,
+  };
+}
+
+/** Whether the planet's storage could ever hold the cost: if not, waiting will never pay it. */
+export function fitsStorage(planet: Planet, cost: ResourceAmounts): boolean {
+  return RESOURCES.every((r) => cost[r] <= planet.stocks[r].capacity);
+}
+
+/**
+ * The item a queue takes up next, or -1 while its head is under way or nothing can go. Normally the
+ * head. An unpaid item its planet's storage can never hold is passed over, so the depot queued
+ * behind it can go first; levels of the same building or research keep their order.
+ */
+function workIndex<T>(
+  items: readonly T[],
+  started: (item: T) => boolean,
+  canEverPay: (item: T) => boolean,
+  key: (item: T) => string | null,
+): number {
+  const head = items[0];
+  if (head === undefined || started(head)) return -1;
+  return items.findIndex((item, i) => {
+    const k = key(item);
+    if (k !== null && items.slice(0, i).some((e) => key(e) === k)) return false;
+    return canEverPay(item);
+  });
+}
+
+export function buildIndex(planet: Planet): number {
+  return workIndex(
+    planet.queue,
+    (q) => q.startedAt !== null,
+    (q) => !isUnpaid(q) || fitsStorage(planet, q.cost),
+    (q) => q.building,
+  );
+}
+
+export function researchIndex(state: GameState): number {
+  return workIndex(
+    state.research.queue,
+    (r) => r.startedAt !== null,
+    (r) => {
+      const payer = state.planets[r.planetId];
+      return !isUnpaid(r) || (payer !== undefined && fitsStorage(payer, r.cost));
+    },
+    (r) => r.research,
+  );
+}
+
+export function orderIndex(planet: Planet): number {
+  return workIndex(
+    planet.shipyard,
+    (o) => o.unitSeconds !== null,
+    (o) => !isUnpaid(o) || fitsStorage(planet, orderCost(o)),
+    () => null,
+  );
+}
+
+/** Moves the item at `index` to the front, where the queue works. Mutates. */
+export function toFront(items: unknown[], index: number): void {
+  if (index <= 0) return;
+  const [item] = items.splice(index, 1);
+  if (item !== undefined) items.unshift(item);
+}
+
+/** Every unpaid item this planet pays for, in the order it was queued. */
+export function waitingOn(state: GameState, planet: Planet): Waiting[] {
+  const out: Waiting[] = [];
+  const building = buildIndex(planet);
+  const research = researchIndex(state);
+  const order = orderIndex(planet);
+  planet.queue.forEach((item, i) => {
+    if (isUnpaid(item))
+      out.push({ kind: 'building', item, cost: item.cost, ready: i === building });
+  });
+  state.research.queue.forEach((item, i) => {
+    if (isUnpaid(item) && item.planetId === planet.id)
+      out.push({ kind: 'research', item, cost: item.cost, ready: i === research });
+  });
+  planet.shipyard.forEach((item, i) => {
+    if (isUnpaid(item))
+      out.push({ kind: 'order', item, cost: orderCost(item), ready: i === order });
+  });
+  return out.sort((a, b) => queuedSeq(a.item.id) - queuedSeq(b.item.id));
+}
+
+/** The item this planet pays next, once the stock covers it. */
+export function nextToPay(state: GameState, planet: Planet): Waiting | undefined {
+  return waitingOn(state, planet).find((w) => w.ready);
+}
+
+/** Whether `itemId` is the one this planet pays next. */
+export function isNextToPay(state: GameState, planetId: PlanetId, itemId: string): boolean {
+  const planet = state.planets[planetId];
+  return planet !== undefined && nextToPay(state, planet)?.item.id === itemId;
+}
+
+/** Whether anything this planet pays for is waiting at the head of its queue. */
+export function hasReadyWaiting(state: GameState, planet: Planet): boolean {
+  return nextToPay(state, planet) !== undefined;
+}

@@ -1,0 +1,11 @@
+{
+  "minDaysBetween": 3,
+  "statementDays": 7,
+  "statementVariants": 3,
+  "clockDriftDays": 2,
+  "fieldsTightPercent": 60,
+  "conquestNotices": [
+    { "house": "quench", "daysBefore": 7 },
+    { "house": "lambda", "daysBefore": 3 }
+  ]
+}

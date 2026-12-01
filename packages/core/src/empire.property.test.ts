@@ -4,7 +4,15 @@ import { RESOURCES } from '@slow-matter/content';
 import { advance } from './advance';
 import { cloneState } from './clone';
 import { applyCommand, type Command } from './commands';
-import { difficultyOf, planetEconomy, recompute, resourcesAt, settle } from './economy';
+import {
+  affordableAt,
+  difficultyOf,
+  planetEconomy,
+  recompute,
+  resourcesAt,
+  settle,
+} from './economy';
+import { nextToPay } from './payments';
 import { forecast } from './forecast';
 import { colonyCount, makePlanet } from './colonies';
 import { updateExposure } from './houses';
@@ -196,13 +204,16 @@ function toCommand(state: GameState, s: Step): Command | null {
   if (!p) return null;
   switch (s.kind) {
     case 'research': {
+      // Paid from either planet: the shared research queue then decides what each planet pays.
       const r = pick(content.research, s.index);
-      return r ? { type: 'queueResearch', planetId: 'p1', research: r.id } : null;
+      const planetId = s.index % 3 === 0 && state.planets.p2 ? 'p2' : 'p1';
+      return r ? { type: 'queueResearch', planetId, research: r.id } : null;
     }
     case 'order': {
       const units = [...content.ships, ...content.defences];
       const u = pick(units, s.index);
-      return u ? { type: 'orderUnits', planetId: 'p1', unit: u.id, count: s.count } : null;
+      const planetId = s.count % 2 === 0 && state.planets.p2 ? 'p2' : 'p1';
+      return u ? { type: 'orderUnits', planetId, unit: u.id, count: s.count } : null;
     }
     case 'cancelOrder': {
       const o = p.shipyard.at(-1);
@@ -348,7 +359,21 @@ function checkInvariants(before: GameState, state: GameState): void {
     for (const [b, level] of Object.entries(old?.buildings ?? {}))
       expect(planet.buildings[b]).toBeGreaterThanOrEqual(level);
     const econ = planetEconomy(state, planet, content);
-    expect(econ.fieldsUsed).toBeLessThanOrEqual(econ.fieldsTotal);
+    // A queued field-adding building may go past full: it gives back more than it uses.
+    const adders = planet.queue.filter((q) =>
+      content.buildingsById[q.building]?.effects.some((e) => e.type === 'fields'),
+    ).length;
+    expect(econ.fieldsUsed - adders).toBeLessThanOrEqual(econ.fieldsTotal);
+    // Whatever the planet pays next has its alarm set, no later than the stock covers it.
+    const next = planet.occupation ? undefined : nextToPay(state, planet);
+    const due = next ? affordableAt(planet, next.cost, state.time) : null;
+    if (due !== null) {
+      const alarm = state.events.find(
+        (e) => e.kind === 'queueAffordable' && e.planetId === planet.id,
+      );
+      expect(alarm, `payment alarm on ${planet.id}`).toBeDefined();
+      expect(alarm?.time ?? Infinity).toBeLessThanOrEqual(due);
+    }
   }
   for (const planet of Object.values(state.planets)) {
     if (planet.homeworld) expect(planet.occupation).toBeNull();

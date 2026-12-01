@@ -7,7 +7,7 @@ export type GameTime = number;
 export type PlanetId = string;
 export type ResourceAmounts = Record<ResourceId, number>;
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 12;
 
 export interface Coordinates {
   system: number;
@@ -31,8 +31,9 @@ export interface QueueItem {
   building: string;
   /** The level this item will reach. */
   level: number;
-  /** Paid when queued. */
+  /** Taken when queued if the stock covers it, otherwise when the item reaches the head and can be afforded. */
   cost: ResourceAmounts;
+  paid: boolean;
   startedAt: GameTime | null;
   endsAt: GameTime | null;
 }
@@ -40,6 +41,10 @@ export interface QueueItem {
 export interface Planet {
   id: PlanetId;
   homeworld: boolean;
+  /** A name the player gave it, or null for the default. */
+  name: string | null;
+  /** Locale key of the default name, or null to show the coordinates. */
+  nameKey: string | null;
   system: number;
   slot: number;
   /** Building fields, including any trait bonus. Terraformer fields are added on top. */
@@ -79,6 +84,8 @@ export interface HouseColony {
   id: string;
   house: string;
   level: number;
+  /** Locale key of its fixed name. */
+  nameKey: string;
   system: number;
   slot: number;
   ships: UnitCounts;
@@ -109,6 +116,14 @@ export interface MercenaryGroup {
   leaveAt: GameTime;
 }
 
+/**
+ * True for an item queued without payment. Items from saves before schema 7 have no flag and were
+ * all paid, so only an explicit false counts.
+ */
+export function isUnpaid(item: { paid?: boolean }): boolean {
+  return item.paid === false;
+}
+
 export interface ShipyardOrder {
   id: string;
   unit: string;
@@ -116,6 +131,8 @@ export interface ShipyardOrder {
   total: number;
   built: number;
   unitCost: ResourceAmounts;
+  /** False while it waits for the stock to cover the whole order. Paid when it is reached. */
+  paid: boolean;
   /** Fixed when the order starts. */
   unitSeconds: number | null;
   nextAt: GameTime | null;
@@ -128,6 +145,8 @@ export interface ResearchItem {
   cost: ResourceAmounts;
   /** Where it was started: its lab sets the speed and it paid the cost. */
   planetId: PlanetId;
+  /** False while it waits in the queue for the stock to cover it. Paid when it is reached. */
+  paid: boolean;
   startedAt: GameTime | null;
   endsAt: GameTime | null;
 }
@@ -212,6 +231,8 @@ export type ConvoyOffer =
 
 export interface Convoy {
   id: string;
+  /** Locale key of the convoy's name. */
+  nameKey: string;
   planetId: PlanetId;
   arrivedAt: GameTime;
   leaveAt: GameTime;
@@ -255,6 +276,8 @@ export interface ProbeIntel {
   ships: UnitCounts | null;
   defences: UnitCounts | null;
   research: number | null;
+  /** Detail 3: a breaker yard's tier or a holding's level. Absent in reports from before 2026-12. */
+  level?: number | null;
 }
 
 interface EventBase {
@@ -282,6 +305,10 @@ export type ScheduledEvent = EventBase &
     | { kind: 'houseCheck'; house: string }
     | { kind: 'conquestStage'; hostileId: string; stage: 'ultimatum' | 'launched' }
     | { kind: 'colonyRefit'; colonyId: string }
+    | { kind: 'statement'; period: number }
+    | { kind: 'sample' }
+    /** The planet's stock now covers an unpaid head: of its build queue, or of the research queue. */
+    | { kind: 'queueAffordable'; planetId: PlanetId }
   );
 
 export type EventKind = ScheduledEvent['kind'];
@@ -342,9 +369,24 @@ export type Report = ReportBase &
       }
     | { kind: 'raidCalledOff'; planetId: PlanetId }
     | { kind: 'salvaged'; target: Coordinates; collected: Debris }
-    | { kind: 'colonyFounded'; planetId: PlanetId; find: ResourceAmounts }
+    | {
+        kind: 'colonyFounded';
+        planetId: PlanetId;
+        find: ResourceAmounts;
+        /** What the broken-down Colony Ship gave. Absent in reports from before schema 9. */
+        landed?: ResourceAmounts;
+        /** The cargo the fleet unloaded. Absent in reports from before schema 12. */
+        cargo?: ResourceAmounts;
+      }
     | { kind: 'coloniseFailed'; target: Coordinates; reason: 'occupied' | 'colonyLimit' }
-    | { kind: 'convoyArrived'; planetId: PlanetId; leaveAt: GameTime; offers: number }
+    | {
+        kind: 'convoyArrived';
+        planetId: PlanetId;
+        leaveAt: GameTime;
+        offers: number;
+        /** Locale key of the convoy's name. */
+        convoy: string;
+      }
     | { kind: 'contractOffered'; contract: Contract }
     | { kind: 'contractFulfilled'; contract: Contract }
     | { kind: 'contractMissed'; target: Coordinates }
@@ -380,6 +422,16 @@ export type Report = ReportBase &
     | { kind: 'planetOccupied'; house: string; planetId: PlanetId }
     | { kind: 'planetRetaken'; planetId: PlanetId }
     | { kind: 'colonyCaptured'; house: string; planetId: PlanetId; level: number }
+    | {
+        kind: 'letter';
+        /** A house id, or "assay". */
+        sender: string;
+        /** Locale key suffix: letter.<sender>.<letter>. */
+        letter: string;
+        planetId: PlanetId | null;
+        target: Coordinates | null;
+        period: number | null;
+      }
   );
 
 export type ReportKind = Report['kind'];
@@ -422,6 +474,36 @@ export interface GameState {
   intel: Record<string, ProbeIntel>;
   traders: TraderState;
   houses: HouseState;
+  correspondence: CorrespondenceState;
+  /** How many default colony names have been used. */
+  nextColonyName: number;
+  /** Recent production samples, oldest first, for the dashboard. */
+  history: HistorySample[];
+}
+
+/** Per resource in RESOURCES order: metal, crystal, fuel. Arrays keep the save small. */
+export type Triple = [number, number, number];
+
+export interface PlanetSample {
+  stock: Triple;
+  rate: Triple;
+  /** Rate with enough energy. */
+  potential: Triple;
+  capacity: Triple;
+  /** Supply, demand. */
+  energy: [number, number];
+}
+
+export interface HistorySample {
+  time: GameTime;
+  planets: Record<string, PlanetSample>;
+}
+
+export interface CorrespondenceState {
+  /** Sender to the time of its last letter. */
+  lastSent: Record<string, GameTime>;
+  /** One-time occasions already marked. */
+  occasions: string[];
 }
 
 export function coordKey(c: Coordinates): string {

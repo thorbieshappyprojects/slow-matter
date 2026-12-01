@@ -12,6 +12,7 @@ import combatJson from '../data/combat.json';
 import piratesJson from '../data/pirates.json';
 import tradersJson from '../data/traders.json';
 import housesJson from '../data/houses.json';
+import correspondenceJson from '../data/correspondence.json';
 import {
   buildingSchema,
   combatSchema,
@@ -20,6 +21,7 @@ import {
   piratesSchema,
   tradersSchema,
   housesSchema,
+  correspondenceSchema,
   researchSchema,
   shipSchema,
   travelSchema,
@@ -33,6 +35,7 @@ import {
   type Pirates,
   type Traders,
   type Houses,
+  type Correspondence,
   type Research,
   type Ship,
   type Travel,
@@ -64,6 +67,7 @@ export interface Content {
   readonly pirates: Pirates;
   readonly traders: Traders;
   readonly houses: Houses;
+  readonly correspondence: Correspondence;
 }
 
 export interface RawContent {
@@ -80,6 +84,7 @@ export interface RawContent {
   pirates: unknown;
   traders: unknown;
   houses: unknown;
+  correspondence: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -96,6 +101,7 @@ export const bundledContent: RawContent = {
   pirates: piratesJson,
   traders: tradersJson,
   houses: housesJson,
+  correspondence: correspondenceJson,
 };
 
 export class ContentError extends Error {
@@ -135,6 +141,12 @@ export function validateContent(raw: RawContent): Content {
   const pirates = parse(problems, 'data/pirates.json', piratesSchema, raw.pirates);
   const traders = parse(problems, 'data/traders.json', tradersSchema, raw.traders);
   const houses = parse(problems, 'data/houses.json', housesSchema, raw.houses);
+  const correspondence = parse(
+    problems,
+    'data/correspondence.json',
+    correspondenceSchema,
+    raw.correspondence,
+  );
   if (
     !locale ||
     !buildings ||
@@ -148,7 +160,8 @@ export function validateContent(raw: RawContent): Content {
     !combat ||
     !pirates ||
     !traders ||
-    !houses
+    !houses ||
+    !correspondence
   ) {
     throw new ContentError(problems);
   }
@@ -228,11 +241,23 @@ export function validateContent(raw: RawContent): Content {
   if (houses.colonyLevels.some((l, i) => l.level !== i + 1))
     problems.push('data/houses.json: colony levels must be listed 1, 2, 3, ...');
   for (const h of houses.houses) {
-    if (h.colonyLevels.some((l) => l > maxLevel))
+    for (const c of h.colonies)
+      if (!(`houseColony.${c.name}` in locale))
+        problems.push(`locales/en.json: missing "houseColony.${c.name}"`);
+    if (h.colonies.some((c) => c.level > maxLevel))
       problems.push(`data/houses.json: house ${h.id} has a colony level above ${String(maxLevel)}`);
     if (!(`house.${h.id}.name` in locale))
       problems.push(`locales/en.json: missing "house.${h.id}.name"`);
   }
+  for (const n of planets.colonyNames)
+    if (!(`colonyName.${n}` in locale)) problems.push(`locales/en.json: missing "colonyName.${n}"`);
+  for (const n of traders.convoyNames)
+    if (!(`convoy.${n}` in locale)) problems.push(`locales/en.json: missing "convoy.${n}"`);
+  for (let r = 1; r <= planets.systems / Math.max(1, planets.systemsPerRegion); r++)
+    if (!(`region.${String(r)}.name` in locale))
+      problems.push(`locales/en.json: missing "region.${String(r)}.name"`);
+  if (!houses.houses.some((h) => h.id === houses.charterHouse))
+    problems.push(`data/houses.json: unknown charter house "${houses.charterHouse}"`);
   if (!('garrisonShip' in shipsById)) problems.push('data/ships.json: no garrisonShip');
   if (pirates.baseTiers.some((t, i) => t.tier !== i + 1))
     problems.push('data/pirates.json: base tiers must be listed 1, 2, 3, ...');
@@ -278,6 +303,7 @@ export function validateContent(raw: RawContent): Content {
     pirates,
     traders,
     houses,
+    correspondence,
   };
 }
 

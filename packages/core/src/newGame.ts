@@ -4,6 +4,8 @@ import { discover, placePirateBases } from './map';
 import { schedulePirateChecks } from './pirates';
 import { drawInt } from './rng';
 import { makePlanet } from './colonies';
+import { scheduleSample, takeSample } from './history';
+import { initialCorrespondence, startCorrespondence } from './letters';
 import { initialHouses, placeHouseColonies, scheduleHouseChecks } from './houses';
 import { SCHEMA_VERSION, type GameState } from './state';
 import { initialTraders, scheduleTraders } from './traders';
@@ -45,6 +47,9 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
     intel: {},
     traders: initialTraders(),
     houses: initialHouses(content),
+    correspondence: initialCorrespondence(),
+    nextColonyName: 0,
+    history: [],
   };
 
   const { planets, economy } = content;
@@ -66,12 +71,16 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
     0,
     content,
     economy.startStock,
+    'planet.homeworld',
   );
   state.planets[homeworld.id] = homeworld;
   recompute(state, homeworld, content);
   setUpSeam(state, content, homeworld.system);
   scheduleTraders(state, content);
   setUpHouses(state, content, homeworld.system);
+  startCorrespondence(state, content);
+  takeSample(state, content);
+  scheduleSample(state, content);
   return state;
 }
 

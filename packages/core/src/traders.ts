@@ -285,6 +285,7 @@ export function convoyArrives(
     offers.push(drawOffer(draft, planet, dayValue, content));
   const convoy: Convoy = {
     id: `c${String(draft.nextId++)}`,
+    nameKey: `convoy.${pick(draft, tr.convoyNames) ?? ''}`,
     planetId: planet.id,
     arrivedAt: draft.time,
     leaveAt: draft.time + tr.convoyStayHours * HOUR,
@@ -301,6 +302,7 @@ export function convoyArrives(
     planetId: planet.id,
     leaveAt: convoy.leaveAt,
     offers: offers.length,
+    convoy: convoy.nameKey,
   });
 }
 

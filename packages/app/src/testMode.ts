@@ -1,0 +1,6 @@
+/**
+ * Test mode offers the x10 and x20 game speeds for playtesting. They are flagged "test" in
+ * packages/content/data/settings.json. To hide them, build with VITE_TEST_MODE=false, or change
+ * the default here before a release.
+ */
+export const TEST_MODE = import.meta.env.VITE_TEST_MODE !== 'false';

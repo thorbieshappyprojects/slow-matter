@@ -8,7 +8,9 @@ import {
   levelOf,
   planetEconomy,
   recompute,
+  recomputeAll,
   resourcesAt,
+  scheduleAffordable,
   settle,
 } from './economy';
 import { COMMAND_ERROR_CODES, fail, type CommandErrorCode, type CommandResult } from './errors';
@@ -17,7 +19,11 @@ import { cancelResearch, queueResearch } from './research';
 import { cancelOrder, orderUnits } from './shipyard';
 import { acceptOffer, exchange, raidConvoy } from './traders';
 import { payTribute, updateExposure } from './houses';
-import type { EventOf, GameState, Planet } from './state';
+import { isUnpaid, type EventOf, type GameState, type Planet, type ResourceAmounts } from './state';
+import { buildIndex, hasReadyWaiting, isNextToPay, nextToPay, toFront } from './payments';
+import { logOnce } from './letters';
+import { startNextResearch } from './research';
+import { startNextOrder } from './shipyard';
 
 export type Command =
   | { type: 'queueBuilding'; planetId: string; building: string }
@@ -32,6 +38,10 @@ export type Command =
   | { type: 'acceptOffer'; offerId: string; amount: number }
   | { type: 'raidConvoy' }
   | { type: 'payTribute'; hostileId: string }
+  /** 1 to 24 characters after trimming, or null to restore the default name. */
+  | { type: 'renamePlanet'; planetId: string; name: string | null }
+  /** Admin and playtesting only: change the running game's speed. Times already fixed stay as they are. */
+  | { type: 'setGameSpeed'; gameSpeed: string }
   | { type: 'pause' }
   | { type: 'unpause' };
 
@@ -61,17 +71,44 @@ export function queueBlocker(
   }
   const econ = planetEconomy(state, planet, content);
   if (planet.queue.length >= econ.queueSlots) return 'queueFull';
-  if (econ.fieldsUsed >= econ.fieldsTotal) return 'noFreeFields';
-  const cost = levelCost(content, building, level);
-  const have = resourcesAt(planet, state.time);
-  if (RESOURCES.some((r) => have[r] < cost[r])) return 'insufficientResources';
+  // A building that adds fields (the Terraformer) may take the last field, or go past it: once
+  // built it gives back more than it uses.
+  const addsFields = b.effects.some((e) => e.type === 'fields');
+  if (!addsFields && econ.fieldsUsed >= econ.fieldsTotal) return 'noFreeFields';
+  // Resources are not a blocker: an item the stock does not cover waits in the queue.
   return null;
 }
 
-/** Starts the head of the queue if nothing is under construction. Mutates the draft. */
+/** Whether the planet's stock covers a cost right now. */
+export function canAfford(planet: Planet, cost: ResourceAmounts, t: number): boolean {
+  const have = resourcesAt(planet, t);
+  return RESOURCES.every((r) => have[r] >= cost[r]);
+}
+
+/**
+ * Starts the head of the queue if nothing is under construction. An unpaid head is paid first, or
+ * waits until the stock covers it; recompute schedules the moment. Mutates the draft.
+ */
 export function startNextIfIdle(draft: GameState, planet: Planet, content: Content): void {
+  // An item the storage can never hold is passed over: the next one that fits moves up.
+  const index = buildIndex(planet);
+  if (index < 0) return;
+  toFront(planet.queue, index);
   const head = planet.queue[0];
-  if (!head || head.startedAt !== null) return;
+  if (!head) return;
+  if (isUnpaid(head)) {
+    // Not yet: something queued earlier pays first, or the stock does not cover it. Recompute has
+    // scheduled queueAffordable for the moment it does.
+    if (!isNextToPay(draft, planet.id, head.id) || !canAfford(planet, head.cost, draft.time)) {
+      // The head may have just changed: the alarm is set for whatever the planet pays next.
+      scheduleAffordable(draft, planet);
+      return;
+    }
+    settle(planet, draft.time);
+    for (const r of RESOURCES) planet.stocks[r].amount -= head.cost[r];
+    head.paid = true;
+    recompute(draft, planet, content);
+  }
   head.startedAt = draft.time;
   head.endsAt = draft.time + buildSeconds(draft, planet, head.cost, content);
   schedule(draft, {
@@ -80,6 +117,26 @@ export function startNextIfIdle(draft: GameState, planet: Planet, content: Conte
     planetId: planet.id,
     itemId: head.id,
   });
+}
+
+/**
+ * Pays and starts what this planet has waiting, in queue order, for as long as the stock covers the
+ * next item. Mutates the draft.
+ */
+export function payWaiting(draft: GameState, planet: Planet, content: Content): void {
+  for (;;) {
+    const next = nextToPay(draft, planet);
+    if (!next || !canAfford(planet, next.cost, draft.time)) {
+      // Waiting again: what comes next may not be what the alarm was set for, so set it anew.
+      scheduleAffordable(draft, planet);
+      return;
+    }
+    if (next.kind === 'building') startNextIfIdle(draft, planet, content);
+    else if (next.kind === 'research') startNextResearch(draft, content);
+    else startNextOrder(draft, planet, content);
+    // Each pass pays one item or stops: nothing is paid twice and the loop ends.
+    if (isUnpaid(next.item)) return;
+  }
 }
 
 /** Event handler. Mutates the draft. */
@@ -105,6 +162,12 @@ export function completeBuild(
     building: head.building,
     level: head.level,
   });
+  if (planet.homeworld) {
+    logOnce(draft, content, 'firstBuild', { planetId: planet.id });
+    const econ = planetEconomy(draft, planet, content);
+    if (econ.fieldsUsed * 100 >= econ.fieldsTotal * content.correspondence.fieldsTightPercent)
+      logOnce(draft, content, 'fieldsTight', { planetId: planet.id });
+  }
   startNextIfIdle(draft, planet, content);
 }
 
@@ -123,17 +186,24 @@ function queueBuilding(
   const p = draft.planets[planetId] as Planet;
   const level = nextLevel(p, building);
   const cost = levelCost(content, building, level);
+  // Anything waiting that has just become affordable pays first, so it is not counted as waiting.
+  payWaiting(draft, p, content);
+  // Pay now if the stock covers it and nothing is still waiting: the planet pays in queue order, so
+  // a later item never spends what an earlier one is waiting for.
+  const paid =
+    canAfford(p, cost, draft.time) && !p.queue.some(isUnpaid) && !hasReadyWaiting(draft, p);
   settle(p, draft.time);
-  for (const r of RESOURCES) p.stocks[r].amount -= cost[r];
-  recompute(draft, p, content);
+  if (paid) for (const r of RESOURCES) p.stocks[r].amount -= cost[r];
   p.queue.push({
     id: `q${String(draft.nextId++)}`,
     building,
     level,
     cost,
+    paid,
     startedAt: null,
     endsAt: null,
   });
+  recompute(draft, p, content);
   startNextIfIdle(draft, p, content);
   return { ok: true, state: draft };
 }
@@ -160,13 +230,27 @@ function cancelBuilding(
   const p = draft.planets[planetId] as Planet;
   const share = item.startedAt === null ? ONE : content.economy.cancelRefundStarted;
   settle(p, draft.time);
-  for (const r of RESOURCES) p.stocks[r].amount += floorToNumber(product(item.cost[r], share));
-  recompute(draft, p, content);
+  // An unpaid item has nothing to refund.
+  if (!isUnpaid(item))
+    for (const r of RESOURCES) p.stocks[r].amount += floorToNumber(product(item.cost[r], share));
   p.queue.splice(index, 1);
+  recompute(draft, p, content);
   if (item.startedAt !== null) {
     unschedule(draft, (e) => e.kind === 'buildComplete' && e.itemId === itemId);
   }
   startNextIfIdle(draft, p, content);
+  return { ok: true, state: draft };
+}
+
+export const PLANET_NAME_MAX = 24;
+
+function renamePlanet(state: GameState, planetId: string, name: string | null): CommandResult {
+  if (!state.planets[planetId]) return fail('unknownPlanet');
+  const trimmed = name === null ? null : name.replace(/\s+/g, ' ').trim();
+  if (trimmed !== null && (trimmed.length < 1 || trimmed.length > PLANET_NAME_MAX))
+    return fail('invalidName');
+  const draft = cloneState(state);
+  (draft.planets[planetId] as Planet).name = trimmed;
   return { ok: true, state: draft };
 }
 
@@ -213,6 +297,18 @@ function dispatch(state: GameState, command: Command, content: Content): Command
       return raidConvoy(state, content);
     case 'payTribute':
       return payTribute(state, command.hostileId, content);
+    case 'renamePlanet':
+      return renamePlanet(state, command.planetId, command.name);
+    case 'setGameSpeed': {
+      if (!content.settings.gameSpeeds.some((s) => s.id === command.gameSpeed))
+        return fail('unknownGameSpeed');
+      const draft = cloneState(state);
+      // Bring every stock to now at the old rates, then switch.
+      for (const p of Object.values(draft.planets)) settle(p, draft.time);
+      draft.settings.gameSpeed = command.gameSpeed;
+      recomputeAll(draft, content);
+      return { ok: true, state: draft };
+    }
     case 'pause':
     case 'unpause': {
       if (command.type === 'unpause' && !state.settings.paused) return fail('notPaused');

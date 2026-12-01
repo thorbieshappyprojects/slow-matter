@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Defence, Ship } from '@slow-matter/content';
 import {
+  orderPaysNow,
   resourcesAt,
   unitOptions,
   type CommandErrorCode,
@@ -10,9 +11,11 @@ import { Cost } from '../components/Cost';
 import { Icon } from '../components/Icon';
 import { ShipyardQueue } from '../components/ShipyardQueue';
 import { UnitImage } from '../components/UnitImage';
+import { waitText } from '../components/waitText';
 import { useGame } from '../game/hooks';
 import { formatDuration, formatNumber } from '../format';
 import { buildingName, content, t } from '../i18n';
+import { NumberInput } from '../components/NumberInput';
 
 function Stats({ unit }: { unit: Ship | Defence }) {
   const ship = 'speed' in unit ? unit : null;
@@ -97,6 +100,7 @@ function UnitCard({
     crystal: unit.cost.crystal * count,
     fuel: unit.cost.fuel * count,
   };
+  const affordable = orderPaysNow(state, planet, option.unit, count, content);
   return (
     <li className={`building unit ${locked ? 'locked' : ''}`}>
       <UnitImage id={option.unit} className="thumb wide" />
@@ -123,41 +127,41 @@ function UnitCard({
           </span>
           {limit && <span className="duration">{limit}</span>}
         </div>
-        {option.blocker === null || option.blocker === 'insufficientResources' ? (
-          <div className="order-row">
-            <label className="quantity">
-              <span className="visually-hidden">{t('shipyard.quantity')}</span>
-              <input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                value={count}
-                onChange={(e) => {
-                  setCount(Math.max(1, Math.floor(Number(e.target.value) || 1)));
+        {option.blocker === null ? (
+          <>
+            <div className="order-row">
+              <label className="quantity">
+                <span className="visually-hidden">{t('shipyard.quantity')}</span>
+                <NumberInput min={1} value={count} onValue={setCount} />
+              </label>
+              <button
+                type="button"
+                className="quiet"
+                disabled={option.max < 1}
+                onClick={() => {
+                  setCount(Math.max(1, option.max));
                 }}
-              />
-            </label>
-            <button
-              type="button"
-              className="quiet"
-              disabled={option.max < 1}
-              onClick={() => {
-                setCount(Math.max(1, option.max));
-              }}
-            >
-              {t('shipyard.max')}
-            </button>
-            <button
-              type="button"
-              className="primary"
-              disabled={count > option.max}
-              onClick={() => {
-                onOrder(option.unit, count);
-              }}
-            >
-              {t('shipyard.order', { count: formatNumber(count) })}
-            </button>
-          </div>
+              >
+                {t('shipyard.max')}
+              </button>
+              <button
+                type="button"
+                className={affordable ? 'primary' : undefined}
+                disabled={option.allowed !== null && count > option.allowed}
+                onClick={() => {
+                  onOrder(option.unit, count);
+                }}
+              >
+                <Icon name={affordable ? 'ui/confirm' : 'ui/queue'} />
+                {t(affordable ? 'shipyard.order' : 'shipyard.queueOrder', {
+                  count: formatNumber(count),
+                })}
+              </button>
+            </div>
+            {!affordable && (
+              <p className="hint">{waitText(planet, cost, state.time, option.behindUnpaid)}</p>
+            )}
+          </>
         ) : (
           <p className="blocked">
             <Icon name="ui/locked" />

@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { RESOURCES, type Research as ResearchData } from '@slow-matter/content';
+import type { Research as ResearchData } from '@slow-matter/content';
 import {
-  affordableAt,
   planetEconomy,
   researchOptions,
   resourcesAt,
@@ -12,6 +11,7 @@ import {
 } from '@slow-matter/core';
 import { Cost } from '../components/Cost';
 import { Icon } from '../components/Icon';
+import { waitText } from '../components/waitText';
 import { ResearchQueue } from '../components/ResearchQueue';
 import { researchIcon } from '../components/researchIcon';
 import { useGame } from '../game/hooks';
@@ -37,15 +37,6 @@ function blockerText(
           unmet.push(`${t(`research.${id}.name`)} ${String(level)}`);
       }
       return t('planet.requires', { list: unmet.join(', ') });
-    }
-    case 'insufficientResources': {
-      const at = affordableAt(planet, option.cost, state.time);
-      if (at !== null) return t('planet.affordableIn', { time: formatDuration(at - state.time) });
-      return t(
-        RESOURCES.some((r) => option.cost[r] > planet.stocks[r].capacity)
-          ? 'planet.exceedsStorage'
-          : 'planet.notProduced',
-      );
     }
     default:
       return t(`error.${option.blocker}`);
@@ -111,22 +102,29 @@ export function Research() {
                   </span>
                 </div>
                 {blocked === null ? (
-                  <button
-                    type="button"
-                    className="primary"
-                    onClick={() => {
-                      setError(
-                        store.dispatch({
-                          type: 'queueResearch',
-                          planetId: planet.id,
-                          research: o.research,
-                        }),
-                      );
-                    }}
-                  >
-                    <Icon name="ui/confirm" />
-                    {t('research.start', { level: o.nextLevel })}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      className={o.affordable ? 'primary' : undefined}
+                      onClick={() => {
+                        setError(
+                          store.dispatch({
+                            type: 'queueResearch',
+                            planetId: planet.id,
+                            research: o.research,
+                          }),
+                        );
+                      }}
+                    >
+                      <Icon name={o.affordable ? 'ui/confirm' : 'ui/queue'} />
+                      {t(o.affordable ? 'research.start' : 'planet.queueUnpaid', {
+                        level: o.nextLevel,
+                      })}
+                    </button>
+                    {!o.affordable && (
+                      <p className="hint">{waitText(planet, o.cost, state.time, o.behindUnpaid)}</p>
+                    )}
+                  </>
                 ) : (
                   <p className="blocked">
                     {locked && <Icon name="ui/locked" />}

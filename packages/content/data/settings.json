@@ -8,7 +8,7 @@
       "raidFreeDays": 7,
       "pirateStrength": "0.2",
       "pirateFullStrengthDay": 21,
-      "pirateGreed": "1",
+      "raidStockShare": "0.5",
       "raidPauseHours": 48,
       "lootShare": "0.3",
       "pirateWarningHours": 16,
@@ -30,7 +30,7 @@
       "raidFreeDays": 3,
       "pirateStrength": "0.35",
       "pirateFullStrengthDay": 14,
-      "pirateGreed": "0.5",
+      "raidStockShare": "0.25",
       "raidPauseHours": 24,
       "lootShare": "0.5",
       "pirateWarningHours": 12,
@@ -52,7 +52,7 @@
       "raidFreeDays": 2,
       "pirateStrength": "0.5",
       "pirateFullStrengthDay": 10,
-      "pirateGreed": "0.35",
+      "raidStockShare": "0.175",
       "raidPauseHours": 16,
       "lootShare": "0.6",
       "pirateWarningHours": 10,
@@ -74,7 +74,7 @@
       "raidFreeDays": 1,
       "pirateStrength": "0.75",
       "pirateFullStrengthDay": 7,
-      "pirateGreed": "0.25",
+      "raidStockShare": "0.125",
       "raidPauseHours": 10,
       "lootShare": "0.75",
       "pirateWarningHours": 10,
@@ -106,9 +106,23 @@
     {
       "id": "x4",
       "multiplier": "4"
+    },
+    {
+      "id": "x10",
+      "multiplier": "10",
+      "test": true,
+      "buildQueueBaseSlots": 19
+    },
+    {
+      "id": "x20",
+      "multiplier": "20",
+      "test": true,
+      "buildQueueBaseSlots": 19
     }
   ],
   "defaultGameSpeed": "x1",
   "pirateWarningFloorHours": 10,
-  "conquestWarningFloorHours": 24
+  "conquestWarningFloorHours": 24,
+  "awaySummaryMinutes": 10,
+  "testBoostMultipliers": [100, 1000]
 }

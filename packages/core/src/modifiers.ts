@@ -28,6 +28,8 @@ function sum<T extends ResearchEffect['type']>(
 
 export const fusionBonusPercent = (s: GameState, c: Content) =>
   sum(s, c, 'fusionOutput', (e) => e.percentPerLevel);
+export const solarBonusPercent = (s: GameState, c: Content) =>
+  sum(s, c, 'solarOutput', (e) => e.percentPerLevel);
 export const productionBonusPercent = (s: GameState, c: Content) =>
   sum(s, c, 'production', (e) => e.percentPerLevel);
 export const cargoBonusPercent = (s: GameState, c: Content) =>

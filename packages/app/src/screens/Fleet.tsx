@@ -1,13 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RESOURCES } from '@slow-matter/content';
 import {
   MISSIONS,
   battleForecast,
+  coordKey,
+  lootForecast,
   countsValue,
   fleetBlocker,
   fleetSlots,
   planFleet,
   planetList,
+  resourcesAt,
   type GameState,
   type Mission,
   type ResourceAmounts,
@@ -15,6 +18,7 @@ import {
   type UnitCounts,
 } from '@slow-matter/core';
 import { Icon } from '../components/Icon';
+import { IntelSummary } from '../components/IntelSummary';
 import { UnitImage } from '../components/UnitImage';
 import { planetName } from '../components/reportText';
 import { useGame } from '../game/hooks';
@@ -27,6 +31,7 @@ import {
   formatUnits,
 } from '../format';
 import { content, t } from '../i18n';
+import { NumberInput } from '../components/NumberInput';
 
 const MISSION_ICON: Record<Mission, string> = {
   transport: 'ui/cargo',
@@ -115,32 +120,77 @@ function InFlight() {
   );
 }
 
+/** The mission form as last filled in, so a reload of the page does not empty it. */
+interface Draft {
+  origin: string;
+  mission: Mission;
+  system: number;
+  slot: number;
+  ships: UnitCounts;
+  cargo: ResourceAmounts;
+  throttle: number;
+}
+const DRAFT_KEY = 'slow-matter.fleetDraft';
+
+function readDraft(): Draft | null {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    return raw ? (JSON.parse(raw) as Draft) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function Fleet({ params }: { params: URLSearchParams }) {
   const { state, planet, store } = useGame();
   const { planets } = content;
   const initialMission = (MISSIONS as readonly string[]).includes(params.get('mission') ?? '')
     ? (params.get('mission') as Mission)
     : 'probe';
-  const [mission, setMission] = useState<Mission>(initialMission);
-  const [system, setSystem] = useState(
-    intParam(params, 'system', planet.system, 1, planets.systems),
+  const initialSystem = intParam(params, 'system', planet.system, 1, planets.systems);
+  const initialSlot = intParam(
+    params,
+    'slot',
+    planet.slot === 1 ? 2 : 1,
+    1,
+    planets.slotsPerSystem,
   );
-  const [slot, setSlot] = useState(
-    intParam(params, 'slot', planet.slot === 1 ? 2 : 1, 1, planets.slotsPerSystem),
-  );
+  // A draft for this planet comes back unless a link asks for a different mission or target.
+  const [draft] = useState(() => {
+    const d = readDraft();
+    if (d?.origin !== planet.id) return null;
+    if (!params.has('mission')) return d;
+    return d.mission === initialMission && d.system === initialSystem && d.slot === initialSlot
+      ? d
+      : null;
+  });
+  const [mission, setMission] = useState<Mission>(draft?.mission ?? initialMission);
+  const [system, setSystem] = useState(draft?.system ?? initialSystem);
+  const [slot, setSlot] = useState(draft?.slot ?? initialSlot);
   const [ships, setShips] = useState<UnitCounts>((): UnitCounts =>
-    initialMission === 'probe' && planet.ships.probe
-      ? { probe: 1 }
-      : initialMission === 'colonise' && planet.ships.colonyShip
-        ? { colonyShip: 1 }
-        : {},
+    draft
+      ? draft.ships
+      : initialMission === 'probe' && planet.ships.probe
+        ? { probe: 1 }
+        : initialMission === 'colonise' && planet.ships.colonyShip
+          ? { colonyShip: 1 }
+          : {},
   );
   const [cargo, setCargo] = useState<ResourceAmounts>(() => {
+    if (draft) return draft.cargo;
     const c = contractAt(state, system, slot);
     const empty = { metal: 0, crystal: 0, fuel: 0 };
     return initialMission === 'deliver' && c ? { ...empty, [c.resource]: c.amount } : empty;
   });
-  const [throttle, setThrottle] = useState(100);
+  const [throttle, setThrottle] = useState(draft?.throttle ?? 100);
+  useEffect(() => {
+    const next: Draft = { origin: planet.id, mission, system, slot, ships, cargo, throttle };
+    try {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(next));
+    } catch {
+      // Without session storage the form simply starts empty after a reload.
+    }
+  }, [planet.id, mission, system, slot, ships, cargo, throttle]);
   const [message, setMessage] = useState<string | null>(null);
 
   const stationed = Object.entries(planet.ships).filter(([, n]) => n > 0);
@@ -162,10 +212,68 @@ export function Fleet({ params }: { params: URLSearchParams }) {
   const blocker = fleetBlocker(state, content, cmd);
   const hasShips = Object.keys(chosen).length > 0;
   const plan = hasShips ? planFleet(state, content, planet, cmd) : null;
+  // Cargo space: what is loaded, what the chosen ships hold, and what one resource can still fill.
+  const capacity = plan?.cargoCapacity ?? 0;
+  const loaded = cargo.metal + cargo.crystal + cargo.fuel;
+  const stock = resourcesAt(planet, state.time);
+  const fillable = (r: (typeof RESOURCES)[number]) => {
+    // Fuel for the flight itself comes out of the same tank.
+    const spare = stock[r] - cargo[r] - (r === 'fuel' ? (plan?.fuel ?? 0) : 0);
+    return Math.max(0, Math.min(capacity - loaded, Math.floor(spare)));
+  };
+  const targetIntel = state.intel[coordKey(cmd.target)];
+  const loot =
+    mission === 'raid' && plan
+      ? lootForecast(state, cmd.target, plan.cargoCapacity, content)
+      : null;
   const forecast =
     (mission === 'raid' || mission === 'occupy') && hasShips
       ? battleForecast(state, chosen, cmd.target, content)
       : null;
+
+  // Why the mission cannot launch, always in words: a disabled button alone explains nothing.
+  const reason = (() => {
+    if (blocker === null) return null;
+    if (blocker !== 'fleetSlotsFull') return t(`error.${blocker}`);
+    // A slot frees when a fleet is home, or when a one-way fleet arrives.
+    const free = Math.min(
+      ...Object.values(state.fleets).map(
+        (f) =>
+          f.returnAt ??
+          (f.mission === 'station' || f.mission === 'colonise'
+            ? f.arriveAt
+            : 2 * f.arriveAt - f.departAt),
+      ),
+    );
+    return t('fleet.slotsFullUntil', { time: formatDuration(Math.max(0, free - state.time)) });
+  })();
+  const launch = () => {
+    const error = store.dispatch(cmd);
+    if (error) {
+      setMessage(t(`error.${error}`));
+      return;
+    }
+    setShips({});
+    setCargo({ metal: 0, crystal: 0, fuel: 0 });
+    const carried = cmd.cargo.metal + cmd.cargo.crystal + cmd.cargo.fuel;
+    setMessage(
+      carried > 0
+        ? t('fleet.launchedWith', { cargo: formatAmounts(cmd.cargo) })
+        : t('fleet.launchedEmpty'),
+    );
+  };
+  const launchButton = (
+    <button
+      type="button"
+      className="launch"
+      disabled={blocker !== null}
+      title={reason ?? undefined}
+      onClick={launch}
+    >
+      <Icon name="nav/fleet" />
+      {t('fleet.launch')}
+    </button>
+  );
 
   return (
     <div className="screen">
@@ -207,7 +315,20 @@ export function Fleet({ params }: { params: URLSearchParams }) {
       </section>
 
       <section className="panel mission-form">
-        <h3>{t('fleet.newMission')}</h3>
+        {/* A second launch at the top, so a ready mission needs no scrolling. */}
+        <div className="mission-head">
+          <h3>{t('fleet.newMission')}</h3>
+          <div className="mission-head-launch">
+            {reason ? (
+              <span className="blocked">{reason}</span>
+            ) : (
+              <span className="hint">
+                {message ?? `${t(`mission.${mission}.name`)} → ${formatCoords({ system, slot })}`}
+              </span>
+            )}
+            {launchButton}
+          </div>
+        </div>
         <fieldset>
           <legend>{t('fleet.mission')}</legend>
           <div className="mission-choices">
@@ -235,27 +356,11 @@ export function Fleet({ params }: { params: URLSearchParams }) {
           <div className="inline-fields">
             <label>
               {t('fleet.system')}
-              <input
-                type="number"
-                min={1}
-                max={planets.systems}
-                value={system}
-                onChange={(e) => {
-                  setSystem(Number(e.target.value) || 1);
-                }}
-              />
+              <NumberInput min={1} max={planets.systems} value={system} onValue={setSystem} />
             </label>
             <label>
               {t('fleet.slot')}
-              <input
-                type="number"
-                min={1}
-                max={planets.slotsPerSystem}
-                value={slot}
-                onChange={(e) => {
-                  setSlot(Number(e.target.value) || 1);
-                }}
-              />
+              <NumberInput min={1} max={planets.slotsPerSystem} value={slot} onValue={setSlot} />
             </label>
           </div>
           {ownTargets.length > 0 && (
@@ -296,17 +401,12 @@ export function Fleet({ params }: { params: URLSearchParams }) {
               <li key={id}>
                 <span>{t(`unit.${id}.name`)}</span>
                 <span className="level">/ {formatNumber(n)}</span>
-                <input
-                  type="number"
-                  min={0}
+                <NumberInput
                   max={n}
                   value={ships[id] ?? 0}
                   aria-label={t(`unit.${id}.name`)}
-                  onChange={(e) => {
-                    setShips({
-                      ...ships,
-                      [id]: Math.min(n, Math.max(0, Math.floor(Number(e.target.value) || 0))),
-                    });
+                  onValue={(v) => {
+                    setShips({ ...ships, [id]: v });
                   }}
                 />
                 <button
@@ -330,19 +430,51 @@ export function Fleet({ params }: { params: URLSearchParams }) {
               {RESOURCES.map((r) => (
                 <label key={r}>
                   <Icon name={`resource/${r}`} label={t(`resource.${r}`)} />
-                  <input
-                    type="number"
-                    min={0}
+                  <NumberInput
                     value={cargo[r]}
-                    onChange={(e) => {
-                      setCargo({
-                        ...cargo,
-                        [r]: Math.max(0, Math.floor(Number(e.target.value) || 0)),
-                      });
+                    onValue={(v) => {
+                      setCargo({ ...cargo, [r]: v });
                     }}
                   />
+                  {capacity > 0 && (
+                    <button
+                      type="button"
+                      className="quiet fill"
+                      disabled={fillable(r) <= 0}
+                      title={t('fleet.fillTitle', { resource: t(`resource.${r}`) })}
+                      onClick={() => {
+                        setCargo({ ...cargo, [r]: cargo[r] + fillable(r) });
+                      }}
+                    >
+                      {t('fleet.fill')}
+                    </button>
+                  )}
                 </label>
               ))}
+            </div>
+            <div className={`cargo-space ${loaded > capacity ? 'over' : ''}`}>
+              <div className="meter" aria-hidden>
+                <div
+                  style={{
+                    width: `${String(capacity > 0 ? Math.min(100, (loaded / capacity) * 100) : 0)}%`,
+                  }}
+                />
+              </div>
+              <span>
+                {capacity === 0
+                  ? t('fleet.noCargoSpace')
+                  : loaded > capacity
+                    ? t('fleet.cargoOver', {
+                        loaded: formatNumber(loaded),
+                        capacity: formatNumber(capacity),
+                        over: formatNumber(loaded - capacity),
+                      })
+                    : t('fleet.cargoSpace', {
+                        loaded: formatNumber(loaded),
+                        capacity: formatNumber(capacity),
+                        left: formatNumber(capacity - loaded),
+                      })}
+              </span>
             </div>
           </fieldset>
         )}
@@ -376,6 +508,24 @@ export function Fleet({ params }: { params: URLSearchParams }) {
           </dl>
         )}
 
+        {(mission === 'raid' || mission === 'occupy') && (
+          <div className="target-intel">
+            <strong>{t('fleet.intel')}</strong>
+            {targetIntel ? (
+              <IntelSummary intel={targetIntel} dated />
+            ) : (
+              <p className="hint">{t('fleet.noIntel')}</p>
+            )}
+            {loot && (
+              <p className="hint">
+                {t(loot.capped ? 'fleet.lootCapped' : 'fleet.loot', {
+                  loot: formatAmounts(loot.loot),
+                })}
+              </p>
+            )}
+          </div>
+        )}
+
         {(mission === 'raid' || mission === 'occupy') && hasShips && (
           <p className="hint">
             <strong>{t('fleet.forecast')}: </strong>
@@ -389,29 +539,17 @@ export function Fleet({ params }: { params: URLSearchParams }) {
           </p>
         )}
 
-        {blocker && hasShips && <p className="blocked">{t(`error.${blocker}`)}</p>}
-        {message && <p className="hint">{message}</p>}
-        <button
-          type="button"
-          className="primary"
-          disabled={blocker !== null}
-          onClick={() => {
-            const error = store.dispatch(cmd);
-            if (error) {
-              setMessage(t(`error.${error}`));
-              return;
-            }
-            setShips({});
-            setCargo({ metal: 0, crystal: 0, fuel: 0 });
-            setMessage(t('fleet.launched'));
-          }}
-        >
-          <Icon name="nav/fleet" />
-          {t('fleet.launch')}
-        </button>
-        <p className="hint">
-          {planetName(state, planet.id)} → {formatCoords({ system, slot })}
-        </p>
+        {/* The one control that commits: set apart, on the right, after everything that can change. */}
+        <div className="launch-row">
+          <div className="launch-summary">
+            {reason && <p className="blocked">{reason}</p>}
+            {message && <p className="hint">{message}</p>}
+            <p className="hint">
+              {planetName(state, planet.id)} → {formatCoords({ system, slot })}
+            </p>
+          </div>
+          {launchButton}
+        </div>
       </section>
     </div>
   );

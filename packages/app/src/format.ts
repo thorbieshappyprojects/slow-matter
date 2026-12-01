@@ -1,8 +1,17 @@
-import { t } from './i18n';
+import { t, unitName } from './i18n';
 
 export function formatNumber(value: number): string {
   if (value >= 10_000_000) return `${(value / 1_000_000).toFixed(value >= 100_000_000 ? 0 : 1)}M`;
   return value.toLocaleString('en-US');
+}
+
+/** Short form for tight spaces: 950, 12.5k, 201k, 1.5M. */
+export function formatCompact(value: number): string {
+  const abs = Math.abs(value);
+  if (abs >= 1_000_000) return `${(value / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 1)}M`;
+  if (abs >= 10_000) return `${String(Math.round(value / 1000))}k`;
+  if (abs >= 1000) return `${(value / 1000).toFixed(1)}k`;
+  return String(value);
 }
 
 /** "45s", "4m 12s", "2h 05m", "3d 4h". Two units at most. */
@@ -43,11 +52,11 @@ export function formatAmounts(
   return parts.length > 0 ? parts.join(', ') : t('list.none');
 }
 
-/** "12 Interceptor, 2 Freighter", or "nothing". */
+/** "12 Interceptors, 1 Freighter", or "nothing". */
 export function formatUnits(counts: Readonly<Record<string, number>>): string {
   const parts = Object.entries(counts)
     .filter(([, n]) => n > 0)
-    .map(([id, n]) => `${formatNumber(n)} ${t(`unit.${id}.name`)}`);
+    .map(([id, n]) => `${formatNumber(n)} ${unitName(id, n)}`);
   return parts.length > 0 ? parts.join(', ') : t('list.none');
 }
 

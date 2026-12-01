@@ -9,6 +9,8 @@ import {
   type Content,
   type GameState,
   type NewGameOptions,
+  awaySummary,
+  type AwaySummary,
 } from '@slow-matter/core';
 import { catchUp, type Clocked } from './clock';
 import type { SaveStore } from './saveStore';
@@ -20,6 +22,8 @@ export interface Snapshot {
   saveFailed: boolean;
   /** The planet the screens show and command. A view choice, not game state. */
   planetId: string;
+  /** What happened while the player was away long enough to be told, until dismissed. */
+  away: AwaySummary | null;
 }
 
 /**
@@ -29,7 +33,15 @@ export interface Snapshot {
  */
 export class GameStore {
   private clocked: Clocked | null = null;
-  private snapshot: Snapshot = { state: null, loadError: null, saveFailed: false, planetId: 'p1' };
+  private snapshot: Snapshot = {
+    state: null,
+    loadError: null,
+    saveFailed: false,
+    planetId: 'p1',
+    away: null,
+  };
+  /** The game as it was when the page went to the background, and the wall time then. */
+  private leftAt: { state: GameState; wall: number } | null = null;
   private readonly listeners = new Set<() => void>();
 
   constructor(
@@ -54,12 +66,9 @@ export class GameStore {
       if (text === null) continue;
       try {
         const file = decodeSave(text, this.content);
-        this.clocked = catchUp(
-          { state: file.state, anchor: file.wall?.anchor ?? this.wallNow() },
-          this.wallNow(),
-          this.content,
-        );
-        this.emit({ loadError: null });
+        const anchor = file.wall?.anchor ?? this.wallNow();
+        this.clocked = catchUp({ state: file.state, anchor }, this.wallNow(), this.content);
+        this.emit({ loadError: null, away: this.summarise(file.state, anchor) });
         return;
       } catch (err) {
         error ??= err instanceof Error ? err.message : String(err);
@@ -73,13 +82,51 @@ export class GameStore {
   }
 
   newGame(options: NewGameOptions): void {
-    this.snapshot = { ...this.snapshot, planetId: 'p1' };
+    this.snapshot = { ...this.snapshot, planetId: 'p1', away: null };
     this.clocked = {
       state: newGame(this.randomSeed(), this.content, options),
       anchor: this.wallNow(),
     };
     this.persist();
     this.emit({ loadError: null });
+  }
+
+  /** A summary of the time since `before`, if the player was gone long enough and time moved. */
+  private summarise(before: GameState, since: number): AwaySummary | null {
+    const after = this.clocked?.state;
+    if (!after || after.time <= before.time) return null;
+    if (this.wallNow() - since < this.content.settings.awaySummaryMinutes * 60_000) return null;
+    return awaySummary(before, after);
+  }
+
+  /** The page went to the background: remember where the game stood. */
+  leave(): void {
+    if (this.clocked) this.leftAt = { state: this.clocked.state, wall: this.wallNow() };
+    this.persist();
+  }
+
+  /** The page is back: catch up, and summarise if the player was gone long enough. */
+  comeBack(): void {
+    const left = this.leftAt;
+    this.leftAt = null;
+    this.tick();
+    if (!left) return;
+    const away = this.summarise(left.state, left.wall);
+    if (away) this.emit({ away });
+  }
+
+  dismissAway(): void {
+    this.emit({ away: null });
+  }
+
+  /**
+   * Test mode: let `extraMs` more wall time pass than really did, by moving the anchor back, then
+   * catch up. Everything runs off the one clock, so builds, flights, and warnings all speed up.
+   */
+  fastForward(extraMs: number): void {
+    if (!this.clocked || this.clocked.state.settings.paused || extraMs <= 0) return;
+    this.clocked = { ...this.clocked, anchor: this.clocked.anchor - extraMs };
+    this.tick();
   }
 
   /** Called every second. Advances game time; renders only when it moved. */
@@ -130,7 +177,7 @@ export class GameStore {
   /** Replaces the game with an imported save. Throws SaveError if the text is not a save. */
   importSave(text: string): void {
     const file = decodeSave(text, this.content);
-    this.snapshot = { ...this.snapshot, planetId: 'p1' };
+    this.snapshot = { ...this.snapshot, planetId: 'p1', away: null };
     this.clocked = catchUp(
       { state: file.state, anchor: file.wall?.anchor ?? this.wallNow() },
       this.wallNow(),

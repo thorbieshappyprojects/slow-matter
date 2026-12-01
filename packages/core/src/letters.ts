@@ -1,0 +1,121 @@
+import type { Content } from '@slow-matter/content';
+import { schedule } from './events';
+import type { Coordinates, CorrespondenceState, EventOf, GameState, PlanetId } from './state';
+
+/**
+ * Correspondence (STORY.md): letters from the Chairs and the Assay. They add character and have no
+ * mechanical effect. At most one per sender every few days; a letter that would come sooner is
+ * not sent.
+ */
+
+const DAY = 86_400;
+
+export function initialCorrespondence(): CorrespondenceState {
+  return { lastSent: {}, occasions: [] };
+}
+
+export interface LetterDetail {
+  planetId?: PlanetId;
+  target?: Coordinates;
+  period?: number;
+}
+
+/** The founder's own instruments. They are not a correspondent and keep no polite intervals. */
+export const LOG_SENDER = 'log';
+
+/** Sends a letter unless the sender wrote too recently. Returns whether it was sent. Mutates. */
+export function sendLetter(
+  draft: GameState,
+  content: Content,
+  sender: string,
+  letter: string,
+  detail: LetterDetail = {},
+): boolean {
+  const last = draft.correspondence.lastSent[sender];
+  if (
+    sender !== LOG_SENDER &&
+    last !== undefined &&
+    draft.time < last + content.correspondence.minDaysBetween * DAY
+  )
+    return false;
+  draft.correspondence.lastSent[sender] = draft.time;
+  draft.inbox.push({
+    id: `r${String(draft.nextId++)}`,
+    time: draft.time,
+    kind: 'letter',
+    sender,
+    letter,
+    planetId: detail.planetId ?? null,
+    target: detail.target ? { ...detail.target } : null,
+    period: detail.period ?? null,
+  });
+  return true;
+}
+
+/** A letter for an occasion that happens once per game, such as the first colony. Mutates. */
+export function sendOnce(
+  draft: GameState,
+  content: Content,
+  occasion: string,
+  sender: string,
+  letter: string,
+  detail: LetterDetail = {},
+): void {
+  if (draft.correspondence.occasions.includes(occasion)) return;
+  draft.correspondence.occasions = [...draft.correspondence.occasions, occasion];
+  sendLetter(draft, content, sender, letter, detail);
+}
+
+/**
+ * A story beat in the founder's log: once per game, the first time something happens. These pick
+ * up the threads of the briefing (STORY.md, "Story in play"). Mutates.
+ */
+export function logOnce(
+  draft: GameState,
+  content: Content,
+  beat: string,
+  detail: LetterDetail = {},
+): void {
+  sendOnce(draft, content, `log:${beat}`, LOG_SENDER, beat, detail);
+}
+
+/** The charter world, where most beats are logged. */
+export function charterWorld(draft: GameState) {
+  return Object.values(draft.planets).find((p) => p.homeworld);
+}
+
+/** The house that holds the charter writes the statements. */
+export function charterHouse(content: Content): string {
+  return content.houses.charterHouse;
+}
+
+/** The charter letter now and the first statement a week later. */
+export function startCorrespondence(draft: GameState, content: Content): void {
+  const home = Object.values(draft.planets).find((p) => p.homeworld);
+  sendOnce(draft, content, 'charter', charterHouse(content), 'charter', {
+    ...(home ? { planetId: home.id } : {}),
+  });
+  scheduleStatement(draft, content, 1);
+}
+
+export function scheduleStatement(draft: GameState, content: Content, period: number): void {
+  schedule(draft, {
+    kind: 'statement',
+    time: period * content.correspondence.statementDays * DAY,
+    period,
+  });
+}
+
+export function statement(draft: GameState, event: EventOf<'statement'>, content: Content): void {
+  scheduleStatement(draft, content, event.period + 1);
+  // The first statements each say a little more plainly why one world will not do.
+  const letter =
+    event.period <= content.correspondence.statementVariants
+      ? `statement${String(event.period)}`
+      : 'statement';
+  const home = charterWorld(draft);
+  sendLetter(draft, content, charterHouse(content), letter, {
+    period: event.period,
+    ...(home ? { planetId: home.id } : {}),
+  });
+}

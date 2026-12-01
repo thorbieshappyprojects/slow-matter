@@ -118,14 +118,20 @@ function checkInvariants(before: GameState, state: GameState): void {
     expect(econ.fieldsUsed).toBeLessThanOrEqual(econ.fieldsTotal);
     expect(planet.queue.length).toBeLessThanOrEqual(econ.queueSlots);
 
-    // Exactly the head of a non-empty queue is under construction, with one matching event.
+    // The head of a non-empty queue is under construction with one matching event, or it is
+    // unpaid and waits because the stock does not cover it yet.
     const [head, ...rest] = planet.queue;
     const own = state.events.filter((e) => e.kind === 'buildComplete' && e.planetId === planet.id);
-    if (head) {
-      expect(head.startedAt).not.toBeNull();
+    if (head && head.startedAt !== null) {
+      expect(head.paid).toBe(true);
       expect(own).toEqual([expect.objectContaining({ itemId: head.id, time: head.endsAt })]);
     } else {
       expect(own).toEqual([]);
+      if (head) {
+        expect(head.paid).toBe(false);
+        const have = resourcesAt(planet, state.time);
+        expect(RESOURCES.some((r) => have[r] < head.cost[r])).toBe(true);
+      }
     }
     for (const item of rest) expect(item.startedAt).toBeNull();
 

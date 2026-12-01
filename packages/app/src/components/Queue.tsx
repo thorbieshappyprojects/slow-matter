@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { isUnpaid } from '@slow-matter/core';
 import { ONE_HUNDRED_PERCENT, refundPercent } from '../refund';
 import { useGame } from '../game/hooks';
 import { formatDuration } from '../format';
 import { buildingName, t } from '../i18n';
 import { BuildingImage } from './BuildingImage';
 import { Icon } from './Icon';
+import { unpaidText } from './waitText';
 
 export function Queue() {
   const { state, planet, store } = useGame();
@@ -20,8 +22,10 @@ export function Queue() {
         const left = active ? (item.endsAt ?? 0) - state.time : 0;
         const progress = total > 0 ? Math.min(1, (total - left) / total) : 0;
         // Only the highest queued level of a building can be cancelled.
-        const cancellable = !queue.slice(index + 1).some((q) => q.building === item.building);
-        const percent = active ? refundPercent() : ONE_HUNDRED_PERCENT;
+        // Only the highest queued level can be cancelled on its own; a lower one goes with the
+        // levels queued after it, highest first, so later costs stay correct.
+        const later = queue.slice(index + 1).filter((q) => q.building === item.building);
+        const percent = isUnpaid(item) ? 0 : active ? refundPercent() : ONE_HUNDRED_PERCENT;
         return (
           <li key={item.id} className={active ? 'active' : undefined}>
             <BuildingImage id={item.building} className="thumb" />
@@ -36,6 +40,8 @@ export function Queue() {
                       <Icon name="ui/timer" />
                       {formatDuration(left)}
                     </>
+                  ) : isUnpaid(item) ? (
+                    unpaidText(state, planet, item.id)
                   ) : (
                     t('queue.waiting')
                   )}
@@ -52,7 +58,7 @@ export function Queue() {
                   <div style={{ width: `${String(progress * 100)}%` }} />
                 </div>
               )}
-              {cancellable && (
+              {
                 <div className="queue-actions">
                   {confirming === item.id ? (
                     <>
@@ -60,15 +66,18 @@ export function Queue() {
                         type="button"
                         className="danger"
                         onClick={() => {
-                          store.dispatch({
-                            type: 'cancelBuilding',
-                            planetId: planet.id,
-                            itemId: item.id,
-                          });
+                          for (const q of [...later].reverse().concat(item))
+                            store.dispatch({
+                              type: 'cancelBuilding',
+                              planetId: planet.id,
+                              itemId: q.id,
+                            });
                           setConfirming(null);
                         }}
                       >
-                        {t('queue.confirmCancel', { percent })}
+                        {later.length > 0
+                          ? t('queue.confirmCancelLevels', { count: later.length + 1 })
+                          : t('queue.confirmCancel', { percent })}
                       </button>
                       <button
                         type="button"
@@ -89,11 +98,13 @@ export function Queue() {
                       }}
                     >
                       <Icon name="ui/cancel" />
-                      {t('queue.cancel')}
+                      {later.length > 0
+                        ? t('queue.cancelWithLater', { count: later.length })
+                        : t('queue.cancel')}
                     </button>
                   )}
                 </div>
-              )}
+              }
             </div>
           </li>
         );

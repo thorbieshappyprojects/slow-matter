@@ -1,0 +1,158 @@
+import type { GameState, Report } from '@slow-matter/core';
+import { formatAmounts, formatCoords, formatDuration, formatUnits } from '../format';
+import { t } from '../i18n';
+import { houseName, planetName } from './reportText';
+
+/** A report told at length, by whoever was there: a fleet commander, a station, or the instruments. */
+export interface Dispatch {
+  from: string;
+  title: string;
+  body: string;
+}
+
+const URGENT: ReadonlySet<Report['kind']> = new Set([
+  'battle',
+  'raidWarning',
+  'raidCalledOff',
+  'conquestScouts',
+  'conquestUltimatum',
+  'conquestLaunched',
+  'conquestStoodDown',
+  'planetOccupied',
+  'planetRetaken',
+  'colonyCaptured',
+]);
+
+/** Reports the player is told about at once: a pop-up, and an alert while the tab is hidden. */
+export function isUrgent(report: Report): boolean {
+  return URGENT.has(report.kind);
+}
+
+const total = (counts: Readonly<Record<string, number>>) =>
+  Object.values(counts).reduce((a, b) => a + b, 0);
+
+const hasAny = (amounts: object) =>
+  Object.values(amounts).some((n) => typeof n === 'number' && n > 0);
+
+function battleDispatch(report: Extract<Report, { kind: 'battle' }>, state: GameState | null) {
+  const ours = report.attacker.owner === 'player' ? report.attacker : report.defender;
+  const theirs = report.attacker.owner === 'player' ? report.defender : report.attacker;
+  const attacking = report.attacker.owner === 'player';
+  const kind =
+    report.defender.owner === 'traders'
+      ? 'convoy'
+      : report.defender.owner === 'house'
+        ? 'houseRaid'
+        : report.attacker.owner === 'house'
+          ? 'conquest'
+          : attacking
+            ? 'raid'
+            : 'defence';
+  const won = report.outcome === (attacking ? 'attacker' : 'defender');
+  const survivors = total(ours.start) - total(ours.lost);
+  const target = formatCoords(report.location);
+  const planet = planetName(state, report.planetId);
+  const params = {
+    target,
+    planet,
+    rounds: report.rounds,
+    loot: formatAmounts(report.loot),
+    debris: formatAmounts(report.debris),
+    house: '',
+  };
+  const losses =
+    total(ours.lost) === 0
+      ? t('dispatch.losses.none', { theirs: formatUnits(theirs.lost) })
+      : t('dispatch.losses', { ours: formatUnits(ours.lost), theirs: formatUnits(theirs.lost) });
+  const extra = [
+    hasAny(report.loot) ? t(won ? 'dispatch.loot' : 'dispatch.taken', params) : '',
+    hasAny(report.debris) ? t('dispatch.debris', params) : '',
+  ].filter(Boolean);
+
+  // Nobody came back: the instruments tell what they saw, and a probe has to find out the rest.
+  if (attacking && !won && survivors === 0) {
+    return {
+      from: t('dispatch.from.instruments'),
+      title: t('dispatch.wiped.title', params),
+      body: t('dispatch.wiped.body', { ...params, count: total(ours.start) }),
+    };
+  }
+  // A planet that fell has no station left to report.
+  const fell = !attacking && report.outcome === 'attacker' && kind === 'conquest';
+  const from = fell
+    ? t('dispatch.from.instruments')
+    : attacking
+      ? t('dispatch.from.fleet', { target })
+      : t('dispatch.from.station', { planet });
+  return {
+    from,
+    title: t(`dispatch.${kind}.${report.outcome}.title`, params),
+    // Loot and wreckage follow the losses, before the commander signs off.
+    body: t(`dispatch.${kind}.${report.outcome}.body`, {
+      ...params,
+      losses: [losses, ...extra].join(' '),
+    }),
+  };
+}
+
+/** The long telling of an urgent report, or null for a report that is only a log line. */
+export function dispatchFor(report: Report, state: GameState | null): Dispatch | null {
+  const instruments = t('dispatch.from.instruments');
+  const tell = (key: string, params: Readonly<Record<string, string | number>>) => ({
+    from: instruments,
+    title: t(`dispatch.${key}.title`, params),
+    body: t(`dispatch.${key}.body`, params),
+  });
+  switch (report.kind) {
+    case 'battle':
+      return battleDispatch(report, state);
+    case 'raidWarning':
+      return tell('raidWarning', {
+        planet: planetName(state, report.planetId),
+        time: formatDuration(report.arriveAt - report.time),
+        reading: report.ships
+          ? t('dispatch.raidWarning.ships', { ships: formatUnits(report.ships) })
+          : t('dispatch.raidWarning.far'),
+      });
+    case 'raidCalledOff':
+      return tell('raidCalledOff', { planet: planetName(state, report.planetId) });
+    case 'conquestScouts':
+      return tell('conquestScouts', {
+        planet: planetName(state, report.planetId),
+        house: houseName(report.house),
+        time: formatDuration(report.arriveAt - report.time),
+      });
+    case 'conquestUltimatum':
+      return tell('conquestUltimatum', {
+        planet: planetName(state, report.planetId),
+        house: houseName(report.house),
+        tribute: formatAmounts(report.tribute),
+      });
+    case 'conquestLaunched':
+      return tell('conquestLaunched', {
+        planet: planetName(state, report.planetId),
+        house: houseName(report.house),
+        time: formatDuration(report.arriveAt - report.time),
+        tribute: formatAmounts(report.tribute),
+      });
+    case 'conquestStoodDown':
+      return tell(`conquestStoodDown.${report.reason}`, {
+        planet: planetName(state, report.planetId),
+        house: houseName(report.house),
+      });
+    case 'planetOccupied':
+      return tell('planetOccupied', {
+        planet: planetName(state, report.planetId),
+        house: houseName(report.house),
+      });
+    case 'planetRetaken':
+      return tell('planetRetaken', { planet: planetName(state, report.planetId) });
+    case 'colonyCaptured':
+      return tell('colonyCaptured', {
+        planet: planetName(state, report.planetId),
+        house: houseName(report.house),
+      });
+    default:
+      return null;
+  }
+}

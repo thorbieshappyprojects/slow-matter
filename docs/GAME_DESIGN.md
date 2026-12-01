@@ -60,13 +60,13 @@ Energy is a capacity, not a stockpile. If a planet's mines and refinery need mor
 
 ### Storage and protection
 
-- Capacity per resource per planet: `10,000 x 1.65^L` for the matching depot or tank.
+- Capacity per resource per planet: `10,000 x 1.8^L` for the matching depot or tank.
 - Production stops at capacity. Deliveries and loot can exceed it.
 - Protected from raids, per resource: Cold Vault amount plus a share of depot capacity set by difficulty (10% at Standard).
 
 | Level | 0 | 2 | 4 | 6 | 8 | 10 | 12 | 14 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Depot capacity | 10k | 27k | 74k | 202k | 549k | 1.5M | 4.1M | 11.1M |
+| Depot capacity | 10k | 32k | 105k | 340k | 1.1M | 3.6M | 11.6M | 37.5M |
 | Cold Vault protects | 0 | 10k | 26k | 67k | 172k | 440k | 1.1M | 2.9M |
 
 ## 4. The Seam: map and planets
@@ -131,8 +131,11 @@ Any two points in the Seam are within about six hours of each other, so reinforc
 ### Rules
 
 - `build seconds = 3600 x (metal + crystal) / (5,000 x (1 + Assembly Works level) x 2^Nanoforge level)`, minimum 5 seconds, times the difficulty factor.
-- Each planet builds one thing at a time and has a queue of `4 + Anchor Station level` slots.
-- Resources are taken when an item is queued. Cancelling refunds 100% if work has not started and 50% if it has.
+- Each planet builds one thing at a time and has a queue of `9 + Anchor Station level` slots, so 10 at the start. The x10 and x20 test speeds use a base of 19, so 20 at the start.
+- Resources are taken when an item is queued, if the stock covers them. Otherwise the item is queued unpaid: it is paid and started as soon as it reaches the head of the queue and the stock covers it. The queue works in order, so an unpaid head holds the items behind it. Cancelling refunds 100% if work has not started and 50% if it has. An unpaid item refunds nothing, since nothing was paid.
+- An unpaid item whose cost is larger than the planet can store never gets paid, so it does not hold its queue: the next item that fits (a depot, typically) goes first, and the large one follows once storage has grown. Levels of the same building or research keep their order. The same applies to research and shipyard orders.
+- Only the highest queued level of a building can be cancelled on its own; a lower level is cancelled together with the levels queued after it.
+- **One payment order per planet.** The build queue, the research a planet pays for, and its shipyard run side by side, but a planet pays its unpaid items in the order they were queued, across all three. An item can only be paid at the head of its own queue; among the items that are, the one queued first is paid first, and the others wait for it even if the stock would cover them. A new item is paid at once only if the stock covers it and nothing on the planet is waiting.
 - Buildings cannot be demolished in version 1.
 - A new game starts with Anchor Station 1 on the homeworld, the start stock, and nothing else.
 - The queue limit counts the item under construction.
@@ -148,11 +151,11 @@ Any two points in the Seam are within about six hours of each other, so reinforc
 | Metal Mine | 80 / 20 / 0 | 1.35 | - | - | Metal per hour = 60 x L x 1.1^L. Uses energy 12 x L x 1.1^L. |
 | Crystal Mine | 60 / 35 / 0 | 1.4 | - | - | Crystal per hour = 38 x L x 1.1^L. Uses energy 12 x L x 1.1^L. |
 | Fuel Refinery | 250 / 90 / 0 | 1.35 | - | - | Fuel per hour = 22 x L x 1.1^L x cold factor. Uses energy 24 x L x 1.1^L. |
-| Solar Array | 90 / 40 / 0 | 1.35 | - | - | Energy = 28 x L x 1.1^L x sun factor. |
+| Solar Array | 90 / 40 / 0 | 1.35 | - | - | Energy = 28 x L x 1.1^L x sun factor x (1 + 1% x Energy Systems). |
 | Fusion Plant | 1,000 / 450 / 200 | 1.6 | - | Fuel Refinery 5, Energy Systems 3 | Energy = 45 x L x 1.1^L x (1 + 3% x Energy Systems). Burns fuel 6 x L x 1.1^L per hour. |
-| Metal Depot | 800 / 0 / 0 | 2.0 | - | - | Metal capacity = 10,000 x 1.65^L. |
-| Crystal Depot | 800 / 400 / 0 | 2.0 | - | - | Crystal capacity = 10,000 x 1.65^L. |
-| Fuel Tank | 800 / 800 / 0 | 2.0 | - | - | Fuel capacity = 10,000 x 1.65^L. |
+| Metal Depot | 800 / 0 / 0 | 1.75 | - | - | Metal capacity = 10,000 x 1.8^L. |
+| Crystal Depot | 800 / 400 / 0 | 1.75 | - | - | Crystal capacity = 10,000 x 1.8^L. |
+| Fuel Tank | 800 / 800 / 0 | 1.75 | - | - | Fuel capacity = 10,000 x 1.8^L. |
 | Cold Vault | 1,500 / 1,000 / 0 | 1.9 | - | Metal Depot 2 | Protects 4,000 x 1.6^L of each resource from raids. |
 
 ### Industry
@@ -168,11 +171,11 @@ Any two points in the Seam are within about six hours of each other, so reinforc
 
 | Building | Base cost | Growth | Max level | Requires | Effect |
 |---|---:|---:|---:|---|---|
-| Anchor Station | 4,000 / 8,000 / 2,000 | 2.5 | 5 | - | Level 1 comes with every planet. Build queue slots = 4 + L. |
+| Anchor Station | 4,000 / 8,000 / 2,000 | 2.5 | 5 | - | Level 1 comes with every planet. Build queue slots = 9 + L. |
 | Sensor Array | 15,000 / 30,000 / 5,000 | 2.0 | 6 | Sensors 3 | +1 hour of raid warning per level. Reveals incoming fleets: size (1), ship types (3), exact numbers (5). |
 | Trade Port | 10,000 / 5,000 / 0 | 1.8 | 10 | - | Trader fee -1 point per level. Extra convoy offer at levels 3, 6, 9. |
 | Salvage Yard | 20,000 / 10,000 / 5,000 | 1.9 | 10 | Shipyard 4 | Defence rebuild +3 points per level. Recovers 3% per level of own ships lost in orbit. |
-| Terraformer | 30,000 / 60,000 / 30,000 | 1.9 | - | Energy Systems 6 | +6 building fields per level (uses 1). |
+| Terraformer | 30,000 / 60,000 / 30,000 | 1.9 | - | Energy Systems 6 | +6 building fields per level (uses 1). Can be queued when every field is taken. |
 
 ### Reference curve: mines
 
@@ -194,11 +197,12 @@ Production figures are before planet factors, traits, Extraction research, and d
 
 - `research seconds = 3600 x (metal + crystal) / (5,000 x (1 + lab levels))`, times the difficulty factor. Lab levels are the lab on the planet where the research is started, plus the next-highest labs on other planets, one per Research Network level.
 - One research runs at a time for the whole empire, with a queue of 3.
+- The planet where research is queued pays for it, by the same rule as the build queue, in the planet's payment order (section 5): at once if its stock covers the cost and nothing waits, otherwise unpaid until it reaches the head of the queue, its turn comes, and the stock covers it. Unpaid research refunds nothing when cancelled.
 - Research applies everywhere at once.
 
 | Research | Base cost | Growth | Requires | Effect |
 |---|---:|---:|---|---|
-| Energy Systems | 0 / 800 / 200 | 2.0 | Lab 1 | +3% Fusion Plant output per level. Gate for other research. |
+| Energy Systems | 0 / 800 / 200 | 2.0 | Lab 1 | +3% Fusion Plant output and +1% Solar Array output per level. Gate for other research. |
 | Shallow Drive | 400 / 0 / 300 | 2.0 | Lab 1, Energy Systems 1 | +10% speed per level for shallow-drive ships. |
 | Deep Drive | 2,000 / 4,000 / 500 | 2.0 | Lab 2, Energy Systems 1 | +20% speed per level for deep-drive ships. |
 | Abyssal Drive | 10,000 / 20,000 / 6,000 | 2.0 | Lab 7, Energy Systems 5, Cooling Systems 5 | +30% speed per level for abyssal-drive ships. |
@@ -212,7 +216,7 @@ Production figures are before planet factors, traits, Extraction research, and d
 | Salvage Techniques | 3,000 / 1,500 / 500 | 2.0 | Lab 4 | +5% debris left by battles in your favour per level. Unlocks the Salvager. |
 | Extraction | 3,000 / 6,000 / 1,500 | 2.0 | Lab 5, Energy Systems 4 | +2% metal, crystal and fuel production per level. |
 | Cryogenics | 2,000 / 4,000 / 2,000 | 2.0 | Lab 5, Energy Systems 3 | -3% fleet fuel use per level, to a floor of -45%. |
-| Research Network | 240,000 / 400,000 / 160,000 | 2.0 | Lab 10, Sensors 6 | Each level adds one more planet's lab to research speed. |
+| Research Network | 240,000 / 400,000 / 160,000 | 2.0 | Lab 10, Sensors 6 | Each level adds one more planet's lab to research speed. Maximum level 8, one per colony. |
 | Fortification | 1,500 / 1,000 / 0 | 2.0 | Lab 4, Hull Capacity 2 | +5% heat capacity for defences and +2 points defence rebuild per level. |
 
 ## 7. Ships
@@ -221,6 +225,7 @@ Production figures are before planet factors, traits, Extraction research, and d
 
 - `build seconds = 3600 x (metal + crystal) / (20,000 x (1 + Shipyard level) x 2^Nanoforge level)` per unit, times the difficulty factor. The same formula applies to defences.
 - A shipyard works through its orders in sequence. Orders can be for any number of units.
+- An order is paid in full when placed if the stock covers it. Otherwise it waits unpaid, by the payment order in section 5, and is paid when it reaches the head of the shipyard queue and the stock covers it. Cancelling an unpaid order refunds nothing.
 - Fleets in flight are limited by fleet slots: `1 + Logistics level`.
 - Unarmed ships can be destroyed in battle but cannot hold the field (section 9).
 
@@ -364,15 +369,15 @@ Ships attacking a single defence type of equal value:
 | Mission | Needs | Result |
 |---|---|---|
 | Transport | Any cargo ship | Delivers resources to one of your planets and returns. |
-| Station | Any ship | Moves ships to one of your planets. They stay and count toward its defence. |
+| Station | Any ship | Moves ships, and any cargo, to one of your planets. The cargo is unloaded; the ships stay and count toward its defence. |
 | Probe | Probe | Reveals a system, or reports on a target. Detail depends on Sensors against the target's Sensors. |
-| Colonise | Colony Ship | Founds a colony on a free planet if the colony limit allows. The ship is consumed. |
+| Colonise | Colony Ship | Founds a colony on a free planet if the colony limit allows. The ship is broken down on landing: 25% of its cost (2,000 / 3,000 / 750) becomes the colony's first stock, together with the cargo. |
 | Raid | Armed ships | Battle at the target. On a win, loot is carried home. |
 | Occupy | Armed ships and a Garrison Ship | Battle, then the planet is taken or retaken. The Garrison Ship is consumed. |
 | Salvage | Salvager | Collects a debris field. |
 | Deliver | Any cargo ship | Fulfils a trader contract. |
 
-Probe report detail: `own Sensors - target Sensors`, plus 1 for every 2 probes sent. At 0 or more the report shows resources, at 1 fleets, at 2 defences, at 3 buildings, at 4 research.
+Probe report detail: `own Sensors - target Sensors`, plus 1 for every 2 probes sent. At 0 or more the report shows resources, at 1 fleets, at 2 defences, at 3 the yard's tier or the holding's level, at 4 research. The report states its depth and what one step deeper would add.
 
 ### Rules
 
@@ -393,7 +398,7 @@ All opponents use the ships and defences from sections 7 and 8 and the combat ru
 
 **When they raid.** Every 6 hours, per region, if no raid is under way there and the pause since the last one has passed (24 hours at Standard):
 
-1. A planet is a candidate if its unprotected stock is worth at least the greed threshold (half a day of that planet's production at Standard) and at least 20,000.
+1. A planet is a candidate if its unprotected stock is worth at least the greed threshold (25% of what the planet's depots and tanks can hold, as value, at Standard) and at least 20,000. Storage, not production, so the rule reads the same at every game speed.
 2. Its defence value is the value of its defences plus armed ships stationed there.
 3. Pirates only come if their strength is at least 1.5 times the defence value. A planet with defence above `pirate strength / 1.5` is never raided. This is the deterrence line and it is shown to the player.
 4. They pick the candidate with the most unprotected stock.
@@ -428,13 +433,13 @@ All opponents use the ships and defences from sections 7 and 8 and the combat ru
 Destroying a base lowers pirate strength in its region as described above. A destroyed base returns after 5 days, one tier higher, up to tier 8. Bases near the homeworld start at tier 1. Tier rises by one for every region further away.
 
 - Two bases per region, on empty slots, never in the homeworld's system.
-- Each tier has a fixed defence mix and ship mix (`data/pirates.json`). A base's Sensors level is its tier minus 1. Its stock value is split 50% metal, 30% crystal, 20% fuel.
+- Each tier has a fixed defence mix and ship mix (`data/pirates.json`). A base's Sensors level is its tier minus 1. Its stock value is the tier stock in the table, or 4 hours of empire production as value if that is more, read when the base is probed or raided. It is split 50% metal, 30% crystal, 20% fuel.
 - A won raid on a base destroys it. The player's old probe report on it is cleared when it returns.
 - The pause between raids in a region counts from the end of the last raid.
 
 ### 11.2 The Tenured (houses)
 
-Two houses in version 1, one at each end of the Seam. Names are open (`STORY.md`).
+Two houses in version 1, one at each end of the Seam: the Lambda Chair in region 1 and the Quench Chair in region 5 (`STORY.md`).
 
 **Strength.** `house strength = house factor x empire production per day` (0.6 at Standard). It is the ceiling on any single conquest fleet.
 
@@ -566,7 +571,7 @@ Difficulty is chosen when a game is created and cannot be changed afterwards. Th
 | Raid-free days at start | days | 7 | 3 | 2 | 1 | No hostile fleets before this. |
 | Pirate strength | days of empire production | 0.2 | 0.35 | 0.5 | 0.75 | Value of the strongest raid fleet. |
 | Pirates at full strength from | day | 21 | 14 | 10 | 7 | Strength rises linearly from the end of the raid-free days. |
-| Stock that attracts pirates | days of planet production | 1 | 0.5 | 0.35 | 0.25 | Unprotected stock above this makes a planet a target. |
+| Stock that attracts pirates | share of planet storage, as value | 50% | 25% | 17.5% | 12.5% | Unprotected stock above this makes a planet a target. |
 | Pause between raids per region | hours | 48 | 24 | 16 | 10 |  |
 | Loot share of unprotected stock |  | 30% | 50% | 60% | 75% | For raids on the player. The player's own raids always take 50%. |
 | Depot share that is always protected |  | 20% | 10% | 10% | 5% | Added to Cold Vault protection. |
@@ -581,7 +586,7 @@ Difficulty is chosen when a game is created and cannot be changed afterwards. Th
 | Trader fee |  | 10% | 15% | 20% | 25% | Before Trade Port reduction. Floor 5. |
 | Hazard event frequency |  | x0.5 | x1 | x1.5 | x2 |  |
 | Enemy combat research | levels vs player | -2 | -1 | 0 | 1 | Relative to the player's average of the three combat fields. |
-| Homeworld can be conquered |  | no | no | no | optional | Off by default even on Brutal. |
+| Homeworld can be conquered |  | no | no | no | no | The charter world is inviolable (`STORY.md`). |
 
 Fixed for every preset and every custom game:
 
@@ -613,7 +618,6 @@ Ask before deciding these.
 
 - Whether Standard pirate strength (0.35 days of empire production) is the right pressure. It is the single most sensitive number in this file.
 - Whether the Dreadnought should stay the most efficient ship per value, or be brought level with the Battleship.
-- Names for the two houses and for trader groups.
 - Whether the first colony should come earlier than day 4 or 5 for an efficient player.
 - Whether the homeworld should start with an Assembly Works and a Research Lab at level 1 to shorten the first session.
 

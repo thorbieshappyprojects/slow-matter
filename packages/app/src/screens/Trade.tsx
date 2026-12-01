@@ -14,8 +14,9 @@ import { Icon } from '../components/Icon';
 import { planetName } from '../components/reportText';
 import { useGame } from '../game/hooks';
 import { formatCoords, formatDuration, formatNumber, formatUnits } from '../format';
-import { content, t } from '../i18n';
+import { content, t, unitName } from '../i18n';
 import { hashFor } from './screens';
+import { NumberInput } from '../components/NumberInput';
 
 const resourceName = (r: ResourceId) => t(`resource.${r}`);
 
@@ -69,15 +70,7 @@ function Exchange() {
         </label>
         <label>
           {t('trade.amount')}
-          <input
-            type="number"
-            min={1}
-            max={have[sell]}
-            value={amount}
-            onChange={(e) => {
-              setAmount(Math.max(0, Math.floor(Number(e.target.value) || 0)));
-            }}
-          />
+          <NumberInput max={have[sell]} value={amount} onValue={setAmount} />
         </label>
         <label>
           {t('trade.buy')}
@@ -174,7 +167,7 @@ function Offer({ offer }: { offer: ConvoyOffer }) {
           <p className="description">
             {t('trade.offer.batchText', {
               count: formatNumber(offer.count),
-              unit: t(`unit.${offer.unit}.name`),
+              unit: unitName(offer.unit, offer.count),
             })}
           </p>
           <Cost cost={offer.cost} have={have} />
@@ -222,6 +215,7 @@ function ConvoyPanel() {
     <>
       <p className="hint">
         {t('trade.convoyAt', {
+          convoy: t(convoy.nameKey),
           planet: planetName(state, convoy.planetId),
           time: formatDuration(convoy.leaveAt - state.time),
         })}

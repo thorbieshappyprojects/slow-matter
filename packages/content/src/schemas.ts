@@ -108,10 +108,14 @@ export const economySchema = z.strictObject({
   researchQueueSlots: count,
   shipBuildRatePerHour: count,
   minUnitSeconds: count,
+  historyIntervalHours: count.min(1),
+  historySamples: count.min(1),
 });
 export type Economy = z.infer<typeof economySchema>;
 
 export const planetsSchema = z.strictObject({
+  /** Share of the Colony Ship's cost recovered on landing, as the colony's first stock. */
+  colonyShipSalvage: decimal,
   systems: count,
   slotsPerSystem: count,
   systemsPerRegion: count,
@@ -138,6 +142,7 @@ export const planetsSchema = z.strictObject({
       fields: z.number().int(),
     }),
   ),
+  colonyNames: z.array(id),
 });
 export type Planets = z.infer<typeof planetsSchema>;
 
@@ -151,7 +156,8 @@ export const settingsSchema = z.strictObject({
       raidFreeDays: count,
       pirateStrength: decimal,
       pirateFullStrengthDay: count,
-      pirateGreed: decimal,
+      /** A planet is a raid target once its unprotected stock passes this share of its storage, as value. */
+      raidStockShare: decimal,
       raidPauseHours: count,
       lootShare: decimal,
       pirateWarningHours: count,
@@ -168,9 +174,22 @@ export const settingsSchema = z.strictObject({
   ),
   pirateWarningFloorHours: count,
   conquestWarningFloorHours: count,
+  /** Real minutes away after which the game opens with a summary of what happened. */
+  awaySummaryMinutes: count,
   defaultDifficulty: id,
-  gameSpeeds: z.array(z.strictObject({ id: z.string().regex(/^x[0-9.]+$/), multiplier: decimal })),
+  gameSpeeds: z.array(
+    z.strictObject({
+      id: z.string().regex(/^x[0-9.]+$/),
+      multiplier: decimal,
+      /** Test speeds are offered only while the client's test mode is on. */
+      test: z.boolean().default(false),
+      /** Fast speeds fill a queue quickly: their own base, used when larger than the economy's. */
+      buildQueueBaseSlots: count.optional(),
+    }),
+  ),
   defaultGameSpeed: z.string(),
+  /** Test speeds only: the overall speeds the fast-forward switch offers besides the game's own. */
+  testBoostMultipliers: z.array(count.min(2)),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 export type Difficulty = Settings['difficulties'][number];
@@ -213,6 +232,7 @@ export type Defence = z.infer<typeof defenceSchema>;
 
 const researchEffect = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('fusionOutput'), percentPerLevel: count }),
+  z.strictObject({ type: z.literal('solarOutput'), percentPerLevel: count }),
   z.strictObject({ type: z.literal('driveSpeed'), drive: z.enum(DRIVES), percentPerLevel: count }),
   z.strictObject({
     type: z.literal('combatStat'),
@@ -298,6 +318,8 @@ export const piratesSchema = z.strictObject({
     )
     .min(1),
   baseDefenceShare: decimal,
+  /** A yard's stock is at least this many hours of the empire's output, as value. */
+  baseStockHours: count,
   baseStockSplit: z.strictObject({ metal: decimal, crystal: decimal, fuel: decimal }),
 });
 export type Pirates = z.infer<typeof piratesSchema>;
@@ -325,6 +347,7 @@ export const tradersSchema = z.strictObject({
   convoyEscortDays: decimal,
   convoyGoodsDays: decimal,
   convoyGoodsSplit: split,
+  convoyNames: z.array(id).min(1),
   convoyRaidFeeMultiplier: count.min(1),
   convoyRaidFeeDays: count,
   convoyRaidStopDays: count,
@@ -341,8 +364,16 @@ export const tradersSchema = z.strictObject({
 export type Traders = z.infer<typeof tradersSchema>;
 
 export const housesSchema = z.strictObject({
+  /** The house that issued the founder's charter and holds the debt. */
+  charterHouse: id,
   houses: z
-    .array(z.strictObject({ id, region: count.min(1), colonyLevels: z.array(count.min(1)) }))
+    .array(
+      z.strictObject({
+        id,
+        region: count.min(1),
+        colonies: z.array(z.strictObject({ level: count.min(1), name: id })),
+      }),
+    )
     .min(1),
   checkHours: count.min(1),
   pauseDays: count,
@@ -368,5 +399,19 @@ export const housesSchema = z.strictObject({
   capturedBuildings: z.array(id),
 });
 export type Houses = z.infer<typeof housesSchema>;
+
+export const correspondenceSchema = z.strictObject({
+  minDaysBetween: count,
+  statementDays: count.min(1),
+  /** The first statements have their own text (statement1, statement2, ...). */
+  statementVariants: count,
+  /** Day on which the log notes the charter world's clock running slow. */
+  clockDriftDays: count,
+  /** Share of the charter world's fields built at which the log notes the ground running out. */
+  fieldsTightPercent: count.max(100),
+  /** Houses that write ahead of conquest reviews, and how many days before they begin. */
+  conquestNotices: z.array(z.strictObject({ house: id, daysBefore: count })),
+});
+export type Correspondence = z.infer<typeof correspondenceSchema>;
 
 export const localeSchema = z.record(z.string(), z.string().trim().min(1));

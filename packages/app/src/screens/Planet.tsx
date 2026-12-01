@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { RESOURCES, type Building } from '@slow-matter/content';
+import type { Building } from '@slow-matter/content';
 import {
-  affordableAt,
   buildOptions,
   planetEconomy,
   resourcesAt,
@@ -13,10 +12,11 @@ import {
 import { BuildingImage } from '../components/BuildingImage';
 import { Cost } from '../components/Cost';
 import { Icon } from '../components/Icon';
+import { waitText } from '../components/waitText';
 import { Queue } from '../components/Queue';
-import { planetName } from '../components/reportText';
+import { PlanetTitle } from '../components/RenamePlanet';
 import { useGame } from '../game/hooks';
-import { formatDuration } from '../format';
+import { formatDuration, formatNumber } from '../format';
 import { buildingName, content, t } from '../i18n';
 
 const CATEGORIES = ['economy', 'industry', 'colony'] as const;
@@ -43,13 +43,35 @@ function blockerText(
   const blocker: CommandErrorCode | null = option.blocker;
   if (blocker === null) return null;
   if (blocker === 'requirementsNotMet') return requirementText(state, planet, building);
-  if (blocker === 'insufficientResources') {
-    const at = affordableAt(planet, option.cost, state.time);
-    if (at !== null) return t('planet.affordableIn', { time: formatDuration(at - state.time) });
-    const exceeds = RESOURCES.some((r) => option.cost[r] > planet.stocks[r].capacity);
-    return t(exceeds ? 'planet.exceedsStorage' : 'planet.notProduced');
-  }
   return t(`error.${blocker}`);
+}
+
+/** What the next level adds to the planet's energy balance. */
+function EnergyChange({ drawn, supplied }: { drawn: number; supplied: number }) {
+  if (drawn === 0 && supplied === 0) return null;
+  const draws = drawn > 0;
+  return (
+    <span
+      className={`energy-change ${draws ? 'draws' : 'supplies'}`}
+      title={t(draws ? 'planet.energyDrawnTitle' : 'planet.energySuppliedTitle')}
+    >
+      <Icon name="resource/energy" label={t('resource.energy')} />
+      {draws
+        ? t('planet.energyDrawn', { amount: formatNumber(drawn) })
+        : t('planet.energySupplied', { amount: formatNumber(supplied) })}
+    </span>
+  );
+}
+
+/** What the next level adds to the fuel the planet burns, for Fusion Plants. */
+function FuelBurn({ burned }: { burned: number }) {
+  if (burned <= 0) return null;
+  return (
+    <span className="energy-change draws" title={t('planet.fuelBurnedTitle')}>
+      <Icon name="resource/fuel" label={t('resource.fuel')} />
+      {t('planet.fuelBurned', { amount: formatNumber(burned) })}
+    </span>
+  );
 }
 
 function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: string) => void }) {
@@ -74,22 +96,33 @@ function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: 
         <p className="description">{t(`building.${building.id}.description`)}</p>
         <div className="building-meta">
           <Cost cost={option.cost} have={resourcesAt(planet, state.time)} />
+          <EnergyChange drawn={option.energyDrawn} supplied={option.energySupplied} />
+          <FuelBurn burned={option.fuelBurned} />
           <span className="duration">
             <Icon name="ui/timer" />
             {formatDuration(option.seconds)}
           </span>
         </div>
         {blocked === null ? (
-          <button
-            type="button"
-            className="primary"
-            onClick={() => {
-              onBuild(building.id);
-            }}
-          >
-            <Icon name="ui/confirm" />
-            {t('planet.build', { level: option.nextLevel })}
-          </button>
+          <>
+            <button
+              type="button"
+              className={option.affordable ? 'primary' : undefined}
+              onClick={() => {
+                onBuild(building.id);
+              }}
+            >
+              <Icon name={option.affordable ? 'ui/confirm' : 'ui/queue'} />
+              {t(option.affordable ? 'planet.build' : 'planet.queueUnpaid', {
+                level: option.nextLevel,
+              })}
+            </button>
+            {!option.affordable && (
+              <p className="hint">
+                {waitText(planet, option.cost, state.time, option.behindUnpaid)}
+              </p>
+            )}
+          </>
         ) : (
           <p className="blocked">
             {locked && <Icon name="ui/locked" />}
@@ -113,7 +146,7 @@ export function Planet() {
   return (
     <div className="screen">
       <header className="screen-header">
-        <h2>{planetName(state, planet.id)}</h2>
+        <PlanetTitle />
         <p className="stats">
           <span>
             <Icon name="ui/fields" />

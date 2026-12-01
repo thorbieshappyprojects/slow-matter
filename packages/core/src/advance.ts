@@ -1,8 +1,10 @@
 import type { Content } from '@slow-matter/content';
 import { cloneState } from './clone';
-import { completeBuild } from './commands';
+import { completeBuild, payWaiting } from './commands';
 import { recompute, settle } from './economy';
 import { fleetArrives, fleetReturns } from './fleets';
+import { statement } from './letters';
+import { sample } from './history';
 import { colonyRefit, conquestArrives, conquestStage, houseCheck, updateExposure } from './houses';
 import { hostileArrives, hostileReview, pirateCheck, respawnBase } from './pirates';
 import { completeResearch } from './research';
@@ -61,6 +63,17 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
     case 'colonyRefit':
       colonyRefit(draft, event, content);
       return;
+    case 'statement':
+      statement(draft, event, content);
+      return;
+    case 'sample':
+      sample(draft, event, content);
+      return;
+    case 'queueAffordable': {
+      const planet = draft.planets[event.planetId];
+      if (planet) payWaiting(draft, planet, content);
+      return;
+    }
     case 'baseRespawn':
       respawnBase(draft, event, content);
       return;

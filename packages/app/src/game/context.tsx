@@ -9,8 +9,8 @@ export function GameProvider({ store, children }: { store: GameStore; children: 
       store.tick();
     }, 1000);
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') store.persist();
-      else store.tick();
+      if (document.visibilityState === 'hidden') store.leave();
+      else store.comeBack();
     };
     const onPageHide = () => {
       store.persist();

@@ -3,14 +3,16 @@ import { Icon } from '../components/Icon';
 import { useGame, useSnapshot } from '../game/hooks';
 import { formatDuration } from '../format';
 import { t } from '../i18n';
+import { alertState, disableAlerts, enableAlerts, type AlertState } from '../game/alerts';
 
-export function Settings({ onNewGame }: { onNewGame: () => void }) {
+export function Settings({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => void }) {
   const { state, store } = useGame();
   const { saveFailed } = useSnapshot();
   const [message, setMessage] = useState<string | null>(null);
   const [confirmNew, setConfirmNew] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const paused = state.settings.paused;
+  const [alerts, setAlerts] = useState<AlertState>(alertState);
 
   const exportSave = () => {
     const blob = new Blob([store.exportSave()], { type: 'application/json' });
@@ -54,6 +56,31 @@ export function Settings({ onNewGame }: { onNewGame: () => void }) {
           <Icon name="ui/vacation" />
           {t(paused ? 'settings.resume.action' : 'settings.pause.action')}
         </button>
+      </section>
+
+      <section className="panel">
+        <h3>{t('settings.alerts.title')}</h3>
+        <p>{t('settings.alerts.body')}</p>
+        {alerts === 'unsupported' && <p className="hint">{t('settings.alerts.unsupported')}</p>}
+        {alerts === 'denied' && <p className="hint">{t('dispatch.alerts.denied')}</p>}
+        {(alerts === 'on' || alerts === 'off' || alerts === 'unasked') && (
+          <>
+            <p className="hint">
+              {t(alerts === 'on' ? 'settings.alerts.on' : 'settings.alerts.off')}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                if (alerts === 'on') {
+                  disableAlerts();
+                  setAlerts(alertState());
+                } else void enableAlerts().then(setAlerts);
+              }}
+            >
+              {t(alerts === 'on' ? 'settings.alerts.disable' : 'settings.alerts.enable')}
+            </button>
+          </>
+        )}
       </section>
 
       <section className="panel">
@@ -106,6 +133,16 @@ export function Settings({ onNewGame }: { onNewGame: () => void }) {
       </section>
 
       <section className="panel">
+        <h3>{t('intro.label')}</h3>
+        <p>{t('intro.replayHint')}</p>
+        <div className="actions">
+          <button type="button" onClick={onIntro}>
+            {t('intro.replay')}
+          </button>
+        </div>
+      </section>
+
+      <section className="panel">
         <h3>{t('settings.newGame.title')}</h3>
         <p>{t('settings.newGame.body')}</p>
         <div className="actions">
@@ -135,6 +172,13 @@ export function Settings({ onNewGame }: { onNewGame: () => void }) {
             </button>
           )}
         </div>
+      </section>
+      <section className="panel">
+        <h3>{t('admin.title')}</h3>
+        <p className="hint">{t('admin.link')}</p>
+        <a className="button" href="#admin">
+          {t('admin.open')}
+        </a>
       </section>
     </div>
   );

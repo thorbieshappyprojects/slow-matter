@@ -3,7 +3,9 @@ import { recompute } from './economy';
 import { floorToNumber, product } from './fraction';
 import { houseColonyAt, mapSlot, planetAt } from './map';
 import { coloniesAllowed } from './modifiers';
+import { charterHouse, logOnce, sendOnce } from './letters';
 import { empireDayValue } from './pirates';
+import { randomUint32 } from './rng';
 import type {
   Coordinates,
   EventOf,
@@ -31,11 +33,14 @@ export function makePlanet(
   time: GameTime,
   content: Content,
   stock: ResourceAmounts = { metal: 0, crystal: 0, fuel: 0 },
+  nameKey: string | null = null,
 ): Planet {
   const s = (amount: number): Stock => ({ amount, since: time, ratePerHour: 0, capacity: 0 });
   return {
     id,
     homeworld,
+    name: null,
+    nameKey,
     system: site.system,
     slot: site.slot,
     fields: site.fields,
@@ -69,6 +74,20 @@ export function coloniesPlanned(state: GameState): number {
           (f.mission === 'occupy' && houseColonyAt(state, f.target) !== undefined)),
     ).length
   );
+}
+
+/**
+ * The next default colony name: the list from content in an order set by the seed. When the list
+ * runs out, colonies are known by their coordinates (null). Mutates the counter.
+ */
+export function nextColonyNameKey(draft: GameState, content: Content): string | null {
+  const names = content.planets.colonyNames;
+  const order = names
+    .map((n, i) => ({ n, key: randomUint32(draft.seed, 'colonyNames', i) }))
+    .sort((a, b) => a.key - b.key || a.n.localeCompare(b.n));
+  const pickedName = order[draft.nextColonyName]?.n;
+  draft.nextColonyName += 1;
+  return pickedName === undefined ? null : `colonyName.${pickedName}`;
 }
 
 /** Planet ids are p1, p2, ... in founding order. */
@@ -127,8 +146,13 @@ export function coloniseArrives(
   }
   const find =
     site.trait === 'ruins' ? ruinsFind(draft, content) : { metal: 0, crystal: 0, fuel: 0 };
+  // The Colony Ship is broken down on landing: part of what it cost becomes the colony's first stock.
+  const shipCost = content.shipsById.colonyShip?.cost ?? { metal: 0, crystal: 0, fuel: 0 };
+  const landed = { metal: 0, crystal: 0, fuel: 0 };
+  for (const r of RESOURCES)
+    landed[r] = floorToNumber(product(shipCost[r], content.planets.colonyShipSalvage));
   const stock = { metal: 0, crystal: 0, fuel: 0 };
-  for (const r of RESOURCES) stock[r] = fleet.cargo[r] + find[r];
+  for (const r of RESOURCES) stock[r] = fleet.cargo[r] + find[r] + landed[r];
   const planet = makePlanet(
     nextPlanetId(draft),
     { ...fleet.target, fields: site.fields, trait: site.trait },
@@ -136,11 +160,23 @@ export function coloniseArrives(
     draft.time,
     content,
     stock,
+    nextColonyNameKey(draft, content),
   );
   subtractCounts(fleet.ships, { colonyShip: 1 });
   addCounts(planet.ships, fleet.ships);
   draft.planets[planet.id] = planet;
   recompute(draft, planet, content);
-  draft.inbox.push({ ...report, kind: 'colonyFounded', planetId: planet.id, find });
+  draft.inbox.push({
+    ...report,
+    kind: 'colonyFounded',
+    planetId: planet.id,
+    find,
+    landed,
+    cargo: { ...fleet.cargo },
+  });
+  sendOnce(draft, content, 'firstColony', charterHouse(content), 'firstColony', {
+    planetId: planet.id,
+  });
+  logOnce(draft, content, 'firstColony', { planetId: planet.id });
   return true;
 }
