@@ -19,7 +19,14 @@ import { cancelResearch, nextResearchLevel, queueResearch } from './research';
 import { cancelOrder, orderUnits } from './shipyard';
 import { acceptOffer, exchange, raidConvoy } from './traders';
 import { payTribute, updateExposure } from './houses';
-import { isUnpaid, type EventOf, type GameState, type Planet, type ResourceAmounts } from './state';
+import {
+  isUnpaid,
+  type Ending,
+  type EventOf,
+  type GameState,
+  type Planet,
+  type ResourceAmounts,
+} from './state';
 import { buildIndex, hasReadyWaiting, isNextToPay, nextToPay, toFront } from './payments';
 import { logOnce } from './letters';
 import { startNextResearch } from './research';
@@ -27,6 +34,7 @@ import { startNextOrder } from './shipyard';
 import { endRoute, startRoute, updateRoute, type StartRoute } from './routes';
 import { seeChapter, storyCheck } from './story';
 import { moveQueueItem, type MoveQueueItem } from './reorder';
+import { chooseEnding, finaleCheck, finaleDue } from './finale';
 
 export type Command =
   | { type: 'queueBuilding'; planetId: string; building: string }
@@ -47,6 +55,8 @@ export type Command =
   | MoveQueueItem
   /** The player has seen an act's chapter card. */
   | { type: 'seenChapter'; act: number }
+  /** The finale's choice: one entry, once, never changed (CAMPAIGN.md section 9). */
+  | { type: 'chooseEnding'; ending: Ending }
   | { type: 'exchange'; planetId: string; sell: ResourceId; buy: ResourceId; amount: number }
   | { type: 'acceptOffer'; offerId: string; amount: number }
   | { type: 'raidConvoy' }
@@ -330,6 +340,11 @@ export function applyCommand(state: GameState, command: Command, content: Conten
   if (!result.ok) return result;
   updateExposure(result.state, content);
   storyCheck(result.state, content);
+  if (finaleDue(result.state)) {
+    const draft = cloneState(result.state);
+    finaleCheck(draft, content);
+    return { ok: true, state: draft };
+  }
   return result;
 }
 
@@ -366,6 +381,8 @@ function dispatch(state: GameState, command: Command, content: Content): Command
       return endRoute(state, command.fleetId, content);
     case 'moveQueueItem':
       return moveQueueItem(state, command, content, startNextIfIdle);
+    case 'chooseEnding':
+      return chooseEnding(state, command.ending, content);
     case 'seenChapter':
       return { ok: true, state: seeChapter(state, command.act) };
     case 'exchange':

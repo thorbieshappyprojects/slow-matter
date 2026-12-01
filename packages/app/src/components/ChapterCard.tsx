@@ -1,11 +1,24 @@
 import { useEffect, useState } from 'react';
 import { useGame } from '../game/hooks';
 import { t } from '../i18n';
-import chapterOne from '../assets/story/chapter_1.jpg';
-import chapterTwo from '../assets/story/chapter_2.jpg';
+import chapter1 from '../assets/story/chapter_1.jpg';
+import chapter2 from '../assets/story/chapter_2.jpg';
+import chapter3 from '../assets/story/chapter_3.jpg';
+import chapter4 from '../assets/story/chapter_4.jpg';
+import chapter5 from '../assets/story/chapter_5.jpg';
+import chapter6 from '../assets/story/chapter_6.jpg';
+import chapter7 from '../assets/story/chapter_7.jpg';
 
-/** Art behind each act's card. Acts without art yet show the frame alone. */
-const ART: Partial<Record<number, string>> = { 1: chapterOne, 2: chapterTwo };
+/** Art behind each act's card. */
+const ART: Partial<Record<number, string>> = {
+  1: chapter1,
+  2: chapter2,
+  3: chapter3,
+  4: chapter4,
+  5: chapter5,
+  6: chapter6,
+  7: chapter7,
+};
 
 /**
  * One full-screen card when an act begins (CAMPAIGN.md section 2): numeral, title, one line.

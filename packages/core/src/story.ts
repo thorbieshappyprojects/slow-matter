@@ -4,6 +4,7 @@ import { floorToNumber, product } from './fraction';
 import { mapSlot } from './map';
 import { schedule } from './events';
 import { randomUint32 } from './rng';
+import { sandboxOf } from './state';
 import type { Contract, Coordinates, EventOf, GameState, PlanetId, StoryState } from './state';
 
 /**
@@ -21,6 +22,8 @@ const FIRST_ENTRY = 200;
 export interface BeatDetail {
   planetId?: PlanetId;
   target?: Coordinates;
+  /** A number the text shows, such as a percentage. */
+  figure?: number;
 }
 
 export function initialStory(): StoryState {
@@ -47,8 +50,12 @@ function beatOf(content: Content, id: string) {
 function nextEntry(draft: GameState, content: Content, skip = false): number {
   const s = content.correspondence.story.logSkip;
   let n = draft.story.entry + 1;
+  // In the Open Seam the numbers stop skipping (CAMPAIGN.md section 12).
+  const open = sandboxOf(draft) === 'raise';
   const skips =
-    skip || (draft.time >= s.fromDay * DAY && randomUint32(draft.seed, 'story', n) % s.oneIn === 0);
+    !open &&
+    (skip ||
+      (draft.time >= s.fromDay * DAY && randomUint32(draft.seed, 'story', n) % s.oneIn === 0));
   if (skips) n += 1;
   draft.story.entry = n;
   return n;
@@ -69,7 +76,7 @@ function deliver(draft: GameState, content: Content, id: string, detail: BeatDet
     target: detail.target ? { ...detail.target } : null,
     period: null,
     entry,
-    figure: null,
+    figure: detail.figure ?? null,
   });
   for (const n of beat.opens)
     if (draft.story.openItems[n] !== 'closed') draft.story.openItems[n] = 'open';
@@ -161,6 +168,11 @@ function placeFor(draft: GameState, content: Content, beat: string): BeatDetail 
   return home ? { planetId: home.id } : {};
 }
 
+/** When the first strike came, if it has. A save being migrated may not have the Vigil yet. */
+function firstStrike(state: { vigil?: { firstStrikeAt: number | null } }): number | null {
+  return state.vigil?.firstStrikeAt ?? null;
+}
+
 /** The act the gates allow now, one step past the current at most per call (CAMPAIGN.md section 3). */
 function gatedAct(draft: GameState, content: Content): number {
   const story = content.correspondence.story;
@@ -178,13 +190,19 @@ function gatedAct(draft: GameState, content: Content): number {
       return draft.time >= d.conquestStartDay * DAY ? 4 : 3;
     case 4:
       // The first strike launched at the player, or two days after the first-strikes day without one.
-      return draft.vigil.firstStrikeAt !== null ||
+      return firstStrike(draft) !== null ||
         draft.time >=
           (d.conquestStartDay + d.firstStrikeDays + story.act5AfterFirstStrikesDays) * DAY
         ? 5
         : 4;
+    case 5:
+      // The four lower Lambda records, and the floor after conquest start.
+      return ['tally', 'proof', 'seal', 'standard'].every((r) => draft.story.records.includes(r)) &&
+        draft.time >= (d.conquestStartDay + d.commitmentFloorDays) * DAY
+        ? 6
+        : 5;
     default:
-      // Act 6 and after need records and the finale (steps 7a part 2 and 7c).
+      // After: set when an ending is played out.
       return act;
   }
 }

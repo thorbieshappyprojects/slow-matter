@@ -41,8 +41,53 @@
     }
   ],
   "compositions": {
-    "strikes": { "lesserStill": "0.6", "still": "0.4" },
-    "commitmentEarly": { "lesserStill": "0.4", "still": "0.6" },
-    "commitmentLate": { "lesserStill": "0.25", "still": "0.55", "greatStill": "0.2" }
+    "strikes": {
+      "lesserStill": "0.6",
+      "still": "0.4"
+    },
+    "commitmentEarly": {
+      "lesserStill": "0.4",
+      "still": "0.6"
+    },
+    "commitmentLate": {
+      "lesserStill": "0.25",
+      "still": "0.55",
+      "greatStill": "0.2"
+    }
+  },
+  "commitment": {
+    "stepHours": 24,
+    "steps": 5,
+    "stillLineDropPerStep": "0.1",
+    "stageFactorPerStep": "0.1",
+    "shortPauseFromStep": 3,
+    "shortPauseHours": 24,
+    "lateCompositionFromStep": 3,
+    "faceRegion": 5
+  },
+  "operations": {
+    "warningHours": 12,
+    "retryHours": 24,
+    "capSecondShare": "0.5",
+    "raiseShares": ["1.5", "1.25", "1"],
+    "floorValue": "2",
+    "floorSensors": 6
+  },
+  "sandbox": {
+    "capShipCostPercent": 15,
+    "raiseProductionPercent": 10,
+    "sailProductionPercent": 5,
+    "sailPayoutDays": 3,
+    "sailPayoutSplit": {
+      "metal": "0.5",
+      "crystal": "0.3",
+      "fuel": "0.2"
+    },
+    "quenchStrength": "1.25",
+    "raiseQuenchPauseDays": 3,
+    "capBreakerStrength": "0.75",
+    "sailBreakerStrength": "1.25",
+    "sailFasterRaidsRegion": 3,
+    "sailRaidPauseShare": "0.5"
   }
 }

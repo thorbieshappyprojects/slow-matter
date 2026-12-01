@@ -16,6 +16,7 @@ import type {
   ResourceAmounts,
   Stock,
 } from './state';
+import { seatOf } from './state';
 import { addCounts, subtractCounts } from './units';
 
 /** Colonisation, GAME_DESIGN.md sections 4 and 10. */
@@ -59,8 +60,16 @@ export function makePlanet(
   };
 }
 
+/** Colonies, without the two seats: those never count toward the limit (CAMPAIGN.md section 9). */
 export function colonyCount(state: GameState): number {
-  return Object.values(state.planets).filter((p) => !p.homeworld).length;
+  return Object.values(state.planets).filter((p) => !p.homeworld && seatOf(p.nameKey) === null)
+    .length;
+}
+
+/** An Occupy at a house holding that would count as a colony: every holding but the seats. */
+function takesColonyPlace(state: GameState, target: { system: number; slot: number }): boolean {
+  const colony = houseColonyAt(state, target);
+  return colony !== undefined && seatOf(colony.nameKey) === null;
 }
 
 /** Colonies plus colony fleets on their way, so two ships cannot claim the last place. */
@@ -70,8 +79,7 @@ export function coloniesPlanned(state: GameState): number {
     Object.values(state.fleets).filter(
       (f) =>
         f.phase === 'outbound' &&
-        (f.mission === 'colonise' ||
-          (f.mission === 'occupy' && houseColonyAt(state, f.target) !== undefined)),
+        (f.mission === 'colonise' || (f.mission === 'occupy' && takesColonyPlace(state, f.target))),
     ).length
   );
 }

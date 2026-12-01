@@ -27,7 +27,16 @@ const HOUR = 3600;
 const DAY = 86_400;
 
 export function initialVigil(): VigilState {
-  return { firstStrikeAt: null, lastStrikeEnd: null, worldEvents: 0 };
+  return {
+    firstStrikeAt: null,
+    lastStrikeEnd: null,
+    worldEvents: 0,
+    commitmentStep: 0,
+    ending: null,
+    operation: null,
+    floor: null,
+    operationDone: false,
+  };
 }
 
 /** Conquest start, in seconds: the clock the Vigil's stages run on. */
@@ -74,15 +83,54 @@ export function gatheredValue(planet: Planet, content: Content): number {
 /** Ships gathered above this at one planet draw a strike. */
 export function stillLine(state: GameState, content: Content): number {
   const d = difficultyOf(state, content);
+  const c = content.vigil.commitment;
+  // Each Commitment step lowers the line by a tenth of its base.
+  const drop = c.stillLineDropPerStep;
+  const step = state.vigil.commitmentStep;
+  const share = { num: drop.den - step * drop.num, den: drop.den };
   return Math.max(
     content.vigil.stillLineMin,
-    floorToNumber(product(empireDayValue(state, content), d.stillLine)),
+    floorToNumber(product(empireDayValue(state, content), d.stillLine, share)),
   );
+}
+
+/** Strike compositions: the first strikes, Commitment steps 1 and 2, then from step 3. */
+export function stillComposition(
+  state: GameState,
+  content: Content,
+  value: number,
+  late = false,
+): Record<string, Ratio> {
+  const v = content.vigil;
+  const step = state.vigil.commitmentStep;
+  if (!late && step === 0) return v.compositions.strikes;
+  if (!late && step < v.commitment.lateCompositionFromStep) return v.compositions.commitmentEarly;
+  const mix = v.compositions.commitmentLate;
+  // A Great Still only if the budget covers one; otherwise its share goes to Stills.
+  const great = v.units.find((u) => u.class === 'capital');
+  const greatShare = great ? mix[great.id] : undefined;
+  if (!great || !greatShare || floorToNumber(product(value, greatShare)) >= great.value) return mix;
+  const out: Record<string, Ratio> = {};
+  for (const [id, r] of Object.entries(mix)) if (id !== great.id) out[id] = r;
+  const still = v.units.find((u) => u.class === 'heavy');
+  const base = still ? out[still.id] : undefined;
+  if (still && base)
+    out[still.id] = {
+      num: base.num * greatShare.den + greatShare.num * base.den,
+      den: base.den * greatShare.den,
+    };
+  return out;
 }
 
 /** 0.6 at the first strikes, rising evenly to 1.0 over the ramp, then flat. */
 function stageFactor(state: GameState, content: Content): Ratio {
   const v = content.vigil;
+  // During the Commitment: 1.0 plus a tenth per step.
+  const step = state.vigil.commitmentStep;
+  if (step > 0) {
+    const per = v.commitment.stageFactorPerStep;
+    return { num: per.den + step * per.num, den: per.den };
+  }
   const ramp = v.stageRampDays * DAY;
   const elapsed = Math.min(ramp, Math.max(0, state.time - firstStrikesAt(state, content)));
   const a = v.stageFactorStart;
@@ -107,7 +155,7 @@ export function vigilView(
   planet: Planet,
   content: Content,
 ): { line: number; gathered: number; over: boolean } | null {
-  if (!state.story.records.includes('standard')) return null;
+  if (!state.story.records.includes('standard') || state.vigil.operationDone) return null;
   const line = stillLine(state, content);
   const gathered = gatheredValue(planet, content);
   return { line, gathered, over: gathered > line };
@@ -126,10 +174,16 @@ export function vigilCheck(
 ): void {
   const v = content.vigil;
   const d = difficultyOf(draft, content);
+  if (draft.vigil.operationDone) return;
   schedule(draft, { kind: 'vigilCheck', time: draft.time + v.checkHours * HOUR });
   if (Object.values(draft.hostiles).some((h) => h.kind === 'vigil')) return;
+  // While Cap it or Raise the anchors runs, nothing else is struck.
+  if (draft.vigil.ending === 'cap' || draft.vigil.ending === 'raise') return;
+  const step = draft.vigil.commitmentStep;
+  const pause =
+    step >= v.commitment.shortPauseFromStep ? v.commitment.shortPauseHours : d.strikePauseHours;
   const last = draft.vigil.lastStrikeEnd;
-  if (last !== null && draft.time < last + d.strikePauseHours * HOUR) return;
+  if (last !== null && draft.time < last + pause * HOUR) return;
 
   const line = stillLine(draft, content);
   let best: { planet: Planet; gathered: number } | null = null;
@@ -144,7 +198,7 @@ export function vigilCheck(
     vigilStrength(draft, content),
     floorToNumber(product(best.gathered, v.strikeShareOfGathered)),
   );
-  const ships = compose(v.compositions.strikes, value, content);
+  const ships = compose(stillComposition(draft, content, value), value, content);
   if (Object.keys(ships).length === 0) ships[v.units[0]?.id ?? 'lesserStill'] = 1;
   const notice = Math.max(v.warningFloorHours, d.strikeWarningHours) * HOUR;
   createHostileArrival(
@@ -167,6 +221,8 @@ export function vigilCheck(
 
 /** An hour before contact the Vigil looks again, and turns back if the ships are under the line. */
 export function vigilReview(draft: GameState, hostile: HostileFleet, content: Content): void {
+  // The last operation does not turn back.
+  if (hostile.operation) return;
   const planet = draft.planets[hostile.target];
   if (planet && !planet.occupation && gatheredValue(planet, content) > stillLine(draft, content))
     return;
@@ -180,11 +236,18 @@ export function vigilReview(draft: GameState, hostile: HostileFleet, content: Co
   });
 }
 
-/** Contact: the stills fight everything at the planet. Nothing is taken and nothing is left. */
-export function vigilArrives(draft: GameState, hostile: HostileFleet, content: Content): void {
+/**
+ * Contact: the stills fight everything at the planet. Nothing is taken and nothing is left.
+ * Returns the outcome, or null if there was nobody to fight.
+ */
+export function vigilArrives(
+  draft: GameState,
+  hostile: HostileFleet,
+  content: Content,
+): 'attacker' | 'defender' | 'draw' | null {
   const planet = draft.planets[hostile.target];
   endStrike(draft, hostile);
-  if (!planet || planet.occupation) return;
+  if (!planet || planet.occupation) return null;
   const attacker = {
     owner: 'vigil' as const,
     ships: hostile.ships,
@@ -196,6 +259,7 @@ export function vigilArrives(draft: GameState, hostile: HostileFleet, content: C
     storyBeat(draft, content, 'stillSeen', { planetId: planet.id });
     storyBeatAt(draft, content, 'secondNote', draft.time + content.vigil.secondNoteHours * HOUR);
   }
+  return battle.outcome.outcome;
 }
 
 /**
@@ -208,6 +272,7 @@ export function vigilWorld(
   content: Content,
 ): void {
   const v = content.vigil;
+  if (draft.vigil.operationDone) return;
   const n = draft.vigil.worldEvents;
   draft.vigil.worldEvents = n + 1;
   const next =

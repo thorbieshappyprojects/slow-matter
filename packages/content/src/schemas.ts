@@ -536,5 +536,41 @@ export const vigilSchema = z.strictObject({
     commitmentEarly: stillComposition,
     commitmentLate: stillComposition,
   }),
+  /** The finale phase (CAMPAIGN.md section 8). */
+  commitment: z.strictObject({
+    stepHours: count.min(1),
+    steps: count.min(1),
+    stillLineDropPerStep: decimal,
+    stageFactorPerStep: decimal,
+    shortPauseFromStep: count,
+    shortPauseHours: count,
+    lateCompositionFromStep: count,
+    /** Convoys keep away from this region during the Commitment. */
+    faceRegion: count.min(1),
+  }),
+  /** The last operations (CAMPAIGN.md section 9). Warnings never below 12 hours. */
+  operations: z.strictObject({
+    warningHours: count.min(12),
+    retryHours: count.min(1),
+    capSecondShare: decimal,
+    /** Raise the anchors: the strike's size by attempt, the last one repeating. */
+    raiseShares: z.array(decimal).min(1),
+    floorValue: decimal,
+    floorSensors: count,
+  }),
+  /** The rules of the Seam after an ending (CAMPAIGN.md section 11). */
+  sandbox: z.strictObject({
+    capShipCostPercent: count,
+    raiseProductionPercent: count,
+    sailProductionPercent: count,
+    sailPayoutDays: count,
+    sailPayoutSplit: z.strictObject({ metal: decimal, crystal: decimal, fuel: decimal }),
+    quenchStrength: decimal,
+    raiseQuenchPauseDays: count,
+    capBreakerStrength: decimal,
+    sailBreakerStrength: decimal,
+    sailFasterRaidsRegion: count.min(1),
+    sailRaidPauseShare: decimal,
+  }),
 });
 export type Vigil = z.infer<typeof vigilSchema>;

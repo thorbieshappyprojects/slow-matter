@@ -7,6 +7,7 @@ import { statement } from './letters';
 import { sample } from './history';
 import { colonyRefit, conquestArrives, conquestStage, houseCheck, updateExposure } from './houses';
 import { hostileArrives, hostileReview, pirateCheck, respawnBase } from './pirates';
+import { commitmentStep, finaleCheck, operationResult, operationStrike } from './finale';
 import { vigilArrives, vigilCheck, vigilReview, vigilWorld, yardRefilled } from './vigil';
 import { completeResearch } from './research';
 import { completeUnit } from './shipyard';
@@ -57,7 +58,8 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
     case 'hostileArrive': {
       const hostile = draft.hostiles[event.hostileId];
       if (hostile?.kind === 'conquest') conquestArrives(draft, hostile, content);
-      else if (hostile?.kind === 'vigil') vigilArrives(draft, hostile, content);
+      else if (hostile?.kind === 'vigil')
+        operationResult(draft, hostile, vigilArrives(draft, hostile, content), content);
       else if (hostile) hostileArrives(draft, hostile, content);
       return;
     }
@@ -69,6 +71,12 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
       return;
     case 'yardRefilled':
       yardRefilled(draft, event, content);
+      return;
+    case 'commitmentStep':
+      commitmentStep(draft, event, content);
+      return;
+    case 'operationStrike':
+      operationStrike(draft, event, content);
       return;
     case 'houseCheck':
       houseCheck(draft, event, content);
@@ -139,6 +147,7 @@ export function advance(state: GameState, t: GameTime, content: Content): GameSt
     handle(draft, event, content);
     updateExposure(draft, content);
     storyCheck(draft, content);
+    finaleCheck(draft, content);
   }
   draft.time = t;
   return draft;

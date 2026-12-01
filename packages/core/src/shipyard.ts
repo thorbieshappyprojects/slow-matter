@@ -16,7 +16,7 @@ import { researchLevel } from './modifiers';
 import { isUnpaid, type EventOf, type GameState, type Planet } from './state';
 import { hasReadyWaiting, isNextToPay, orderCost, orderIndex, toFront } from './payments';
 import { payWaiting } from './commands';
-import { totalCost, unitOf } from './units';
+import { orderUnitCost, totalCost, unitOf } from './units';
 
 /** Ships and defences: one shipyard queue per planet, worked in sequence, one unit at a time. */
 
@@ -80,7 +80,7 @@ export function orderPaysNow(
   count: number,
   content: Content,
 ): boolean {
-  const cost = totalCost(unitOf(content, unit).cost, count);
+  const cost = totalCost(orderUnitCost(state, content, unit), count);
   const have = resourcesAt(planet, state.time);
   return (
     RESOURCES.every((r) => have[r] >= cost[r]) &&
@@ -96,10 +96,10 @@ export function maxAffordable(
   unit: string,
   content: Content,
 ): number {
-  const u = unitOf(content, unit);
+  const cost = orderUnitCost(state, content, unit);
   const have = resourcesAt(planet, state.time);
   let n = Infinity;
-  for (const r of RESOURCES) if (u.cost[r] > 0) n = Math.min(n, Math.floor(have[r] / u.cost[r]));
+  for (const r of RESOURCES) if (cost[r] > 0) n = Math.min(n, Math.floor(have[r] / cost[r]));
   const allowed = unitsAllowed(state, planet, unit, content);
   if (allowed !== null) n = Math.min(n, allowed);
   return Number.isFinite(n) ? n : 0;
@@ -180,7 +180,8 @@ export function orderUnits(
   const draft = cloneState(state);
   const p = draft.planets[planetId] as Planet;
   const u = unitOf(content, unit);
-  const cost = totalCost(u.cost, count);
+  const each = orderUnitCost(draft, content, unit);
+  const cost = totalCost(each, count);
   payWaiting(draft, p, content);
   const paid = orderPaysNow(draft, p, unit, count, content);
   settle(p, draft.time);
@@ -191,7 +192,7 @@ export function orderUnits(
     kind: u.kind,
     total: count,
     built: 0,
-    unitCost: { ...u.cost },
+    unitCost: each,
     paid,
     unitSeconds: null,
     nextAt: null,

@@ -4,6 +4,7 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-01
 
+- Story layer, last part: the arc now has an ending. Late in the game a final phase begins, a choice opens, and what you choose is played out and changes the rules of the Seam afterwards. Every chapter card has its art. Save schema 16.
 - Story layer, third part: the later game gains a new kind of threat, with its own warnings, reports, and entries. Strikes always come with at least ten hours of warning. Save schema 15.
 - Trends on Home open with a storage forecast for the active planet: each resource's stock as a share of its storage, hour by hour for the next 24 hours, and which store fills first.
 - Several levels at once: "Several levels" on a building or research card picks a target level and queues every level up to it that fits in the queue, and says from which level on it does not fit and why.

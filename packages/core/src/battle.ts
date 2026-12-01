@@ -22,7 +22,7 @@ export interface BattleInput {
     research: CombatResearch;
   };
   defender: {
-    owner: 'player' | 'pirates' | 'traders' | 'house';
+    owner: 'player' | 'pirates' | 'traders' | 'house' | 'vigil';
     ships: UnitCounts;
     defences: UnitCounts;
     research: CombatResearch;

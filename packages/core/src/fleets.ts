@@ -15,12 +15,14 @@ import {
   uniformCombatResearch,
 } from './modifiers';
 import { colonySensors, garrisonAt, occupyArrives, raidHouseColony } from './houses';
-import { baseStock, respawnBaseLater } from './pirates';
+import { baseStock, pirateCombatLevel, respawnBaseLater } from './pirates';
 import { contractAt, deliverArrives } from './traders';
 import { charterWorld, logOnce } from './letters';
 import { routeArrives, routeReturns } from './routes';
 import { noteYardBroken, storyBeat } from './story';
 import { coldContactFrom } from './vigil';
+import { floorBroken } from './finale';
+import { seatOf } from './state';
 import {
   coordKey,
   type Coordinates,
@@ -132,6 +134,7 @@ export function targetBlocker(
     case 'raid': {
       const base = baseAt(state, c);
       const colony = houseColonyAt(state, c);
+      if (floorAt(state, c)) return null;
       return !colony && (!base || base.destroyedAt !== null) ? 'invalidTarget' : null;
     }
     case 'salvage':
@@ -145,7 +148,12 @@ export function targetBlocker(
     case 'occupy': {
       const colony = houseColonyAt(state, c);
       if (!target?.occupation && !colony) return 'invalidTarget';
-      if (colony && coloniesPlanned(state) >= coloniesAllowed(state, content))
+      // The seats never count toward the limit: taking one is always allowed.
+      if (
+        colony &&
+        seatOf(colony.nameKey) === null &&
+        coloniesPlanned(state) >= coloniesAllowed(state, content)
+      )
         return 'colonyLimitReached';
       return null;
     }
@@ -405,6 +413,15 @@ function probeTargetAt(
   }
   const colony = houseColonyAt(draft, c);
   if (colony) return { sensors: colonySensors(colony.level), ...colony };
+  const floor = floorAt(draft, c);
+  if (floor) {
+    return {
+      sensors: content.vigil.operations.floorSensors,
+      stock: { metal: 0, crystal: 0, fuel: 0 },
+      ships: floor.ships,
+      defences: {},
+    };
+  }
   const occupied = planetAt(draft, c)?.occupation;
   if (occupied) {
     return {
@@ -453,6 +470,66 @@ function probeIntel(
     research: detail >= 4 ? enemyLevel : null,
     level: detail >= 3 ? (target.level ?? null) : null,
   };
+}
+
+/** The Sail target, if it stands at these coordinates. */
+export function floorAt(state: GameState, c: Coordinates) {
+  const floor = state.vigil.floor;
+  return floor && floor.system === c.system && floor.slot === c.slot ? floor : null;
+}
+
+/**
+ * A raid on the Floor: all stills, no loot, nothing left behind. It does not refit; its losses
+ * stay. A won battle ends the last operation.
+ */
+function raidFloor(draft: GameState, fleet: Fleet, content: Content): void {
+  const floor = draft.vigil.floor;
+  if (!floor) return;
+  const level = pirateCombatLevel(draft, content);
+  const before = { ...fleet.ships };
+  const start = { ...floor.ships };
+  const outcome = fight(
+    draft,
+    {
+      location: fleet.target,
+      attacker: {
+        owner: 'player',
+        ships: fleet.ships,
+        research: playerCombatResearch(draft, content),
+      },
+      defender: {
+        owner: 'vigil',
+        ships: floor.ships,
+        defences: {},
+        research: uniformCombatResearch(level, content),
+        rebuildPoints: 0,
+        recoveryPercent: 0,
+      },
+    },
+    content,
+  );
+  subtractCounts(fleet.ships, outcome.attackerLost);
+  subtractCounts(floor.ships, outcome.defenderShipsLost);
+  draft.inbox.push({
+    ...report(draft),
+    kind: 'battle',
+    location: { ...fleet.target },
+    planetId: null,
+    attacker: {
+      owner: 'player',
+      start: before,
+      lost: outcome.attackerLost,
+      research: averageCombatLevel(draft, content),
+    },
+    defender: { owner: 'vigil', start, lost: outcome.defenderShipsLost, research: level },
+    outcome: outcome.outcome,
+    rounds: outcome.rounds,
+    loot: zeroAmounts(),
+    debris: { metal: 0, crystal: 0 },
+    rebuilt: {},
+    baseDestroyed: false,
+  });
+  if (outcome.outcome === 'attacker') floorBroken(draft, content);
 }
 
 function raidBase(draft: GameState, fleet: Fleet, base: PirateBase, content: Content): void {
@@ -597,7 +674,8 @@ export function fleetArrives(
     case 'raid': {
       const base = baseAt(draft, fleet.target);
       const colony = houseColonyAt(draft, fleet.target);
-      if (base && base.destroyedAt === null) raidBase(draft, fleet, base, content);
+      if (floorAt(draft, fleet.target)) raidFloor(draft, fleet, content);
+      else if (base && base.destroyedAt === null) raidBase(draft, fleet, base, content);
       else if (colony) raidHouseColony(draft, fleet, colony, content);
       logIfFleetLost(draft, fleet, content);
       // After Proof, the next battle report reads differently.

@@ -209,6 +209,12 @@ const MIGRATIONS: readonly Migration[] = [
     scheduleVigil(state, content);
     return state as unknown as Record<string, unknown>;
   },
+  // 15 -> 16: the finale (step 7c): the Commitment step, the choice, the last operation.
+  (raw) => {
+    const state = raw as unknown as GameState;
+    state.vigil = { ...initialVigil(), ...state.vigil };
+    return state as unknown as Record<string, unknown>;
+  },
 ];
 
 function nudgeQueues(raw: Record<string, unknown>, content: Content): Record<string, unknown> {

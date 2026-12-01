@@ -2,6 +2,7 @@ import { RESOURCES } from '@slow-matter/content';
 import { useState } from 'react';
 import {
   battleForecast,
+  forecastsStills,
   fleetBlocker,
   planetList,
   planFleet,
@@ -45,8 +46,11 @@ function SiteLine({ state, s }: { state: GameState; s: SlotView }) {
 }
 
 /** After a probe: the target's defence against the armed ships the active planet could send. */
-function Matchup({ system, slot }: { system: number; slot: number }) {
+function Matchup({ system, slot, floor }: { system: number; slot: number; floor: boolean }) {
   const { state, planet } = useGame();
+  // Against stills the tables match only once the Temper record is held.
+  if (floor && !forecastsStills(state))
+    return <span className="hint">{t('forecast.noTable')}</span>;
   const armed = Object.fromEntries(
     Object.entries(planet.ships).filter(([id, n]) => n > 0 && content.shipsById[id]?.armed),
   );
@@ -76,7 +80,9 @@ export function SlotHints({ system, s }: { system: number; s: SlotView }) {
       {s.debris && (
         <span className="hint">{t('galaxy.debris', { debris: formatAmounts(s.debris) })}</span>
       )}
-      {s.intel && (s.base || s.houseColony) && <Matchup system={system} slot={s.slot} />}
+      {s.intel && (s.base || s.houseColony || s.floor) && (
+        <Matchup system={system} slot={s.slot} floor={s.floor} />
+      )}
       {s.intel && (
         <span className="hint">
           {t('galaxy.intel', { time: formatClock(s.intel.time) })}
@@ -242,7 +248,7 @@ export function SlotActions({
           {t('galaxy.raid')}
         </button>
       )}
-      {s.base && !s.base.destroyed && (
+      {((s.base && !s.base.destroyed) || s.floor) && (
         <button
           type="button"
           className="quiet"

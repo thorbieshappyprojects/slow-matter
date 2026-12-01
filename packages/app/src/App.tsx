@@ -31,6 +31,7 @@ import { Settings } from './screens/Settings';
 import { System } from './screens/System';
 import { Admin } from './screens/Admin';
 import { Changes } from './screens/Changes';
+import { Choice } from './screens/Choice';
 import { Trade } from './screens/Trade';
 import { Sites } from './screens/Sites';
 import { planetName } from './components/reportText';
@@ -184,6 +185,7 @@ function Shell({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => v
           {screen === 'settings' && <Settings onNewGame={onNewGame} onIntro={onIntro} />}
           {screen === 'admin' && <Admin />}
           {screen === 'changes' && <Changes />}
+          {screen === 'choice' && <Choice />}
         </ErrorBoundary>
       </main>
 

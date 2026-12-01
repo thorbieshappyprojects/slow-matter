@@ -7,7 +7,7 @@ export type GameTime = number;
 export type PlanetId = string;
 export type ResourceAmounts = Record<ResourceId, number>;
 
-export const SCHEMA_VERSION = 15;
+export const SCHEMA_VERSION = 16;
 
 export interface Coordinates {
   system: number;
@@ -122,6 +122,30 @@ export interface MercenaryGroup {
  * True for an item queued without payment. Items from saves before schema 7 have no flag and were
  * all paid, so only an explicit false counts.
  */
+/** The two seats of the finale, by the holding's fixed name (CAMPAIGN.md section 9). */
+export function seatOf(nameKey: string | null): 'registry' | 'forge' | null {
+  if (nameKey === 'houseColony.registry') return 'registry';
+  if (nameKey === 'houseColony.forge') return 'forge';
+  return null;
+}
+
+/**
+ * The ending whose sandbox rules are in force, or null while the arc runs. Older saves read here
+ * during migration have no Vigil state yet.
+ */
+export function sandboxOf(state: {
+  vigil?: { operationDone?: boolean; ending?: Ending | null };
+}): Ending | null {
+  return state.vigil?.operationDone ? (state.vigil.ending ?? null) : null;
+}
+
+/** The Commitment is under way: from its first step until an ending is played out. */
+export function commitmentActive(state: {
+  vigil?: { commitmentStep?: number; operationDone?: boolean };
+}): boolean {
+  return (state.vigil?.commitmentStep ?? 0) > 0 && !state.vigil?.operationDone;
+}
+
 export function isUnpaid(item: { paid?: boolean }): boolean {
   return item.paid === false;
 }
@@ -220,6 +244,8 @@ export interface HostileFleet {
   warnedAt: GameTime;
   arriveAt: GameTime;
   launchStockValue: number;
+  /** A Vigil strike of the last operation: no turning back, and its result counts. */
+  operation?: boolean;
 }
 
 export interface PirateBase {
@@ -341,6 +367,9 @@ export type ScheduledEvent = EventBase &
     | { kind: 'vigilCheck' }
     | { kind: 'vigilWorld' }
     | { kind: 'yardRefilled'; baseId: string }
+    /** The finale: the next Commitment step, and a last-operation strike to launch. */
+    | { kind: 'commitmentStep' }
+    | { kind: 'operationStrike' }
   );
 
 export type EventKind = ScheduledEvent['kind'];
@@ -401,7 +430,14 @@ export type Report = ReportBase &
       }
     | { kind: 'raidCalledOff'; planetId: PlanetId }
     /** A falling thermal floor: a Vigil strike on its way. */
-    | { kind: 'vigilWarning'; hostileId: string; planetId: PlanetId; arriveAt: GameTime }
+    | {
+        kind: 'vigilWarning';
+        hostileId: string;
+        planetId: PlanetId;
+        arriveAt: GameTime;
+        /** A strike of the last operation: it is held, not avoided. Absent before schema 16. */
+        operation?: boolean;
+      }
     /** The floor at the planet recovered: the strike turned back. */
     | { kind: 'vigilWithdrawn'; planetId: PlanetId }
     | { kind: 'salvaged'; target: Coordinates; collected: Debris }
@@ -561,7 +597,19 @@ export interface VigilState {
   lastStrikeEnd: GameTime | null;
   /** World events so far. They alternate: an emptied yard, then a lost convoy. */
   worldEvents: number;
+  /** The Commitment (CAMPAIGN.md section 8): 0 before it, then 1 to 5. Cleared after an ending. */
+  commitmentStep: number;
+  /** The player's entry, once chosen. Never changed. */
+  ending: Ending | null;
+  /** The last operation while it runs: attempts so far, and for Cap it the halves lowered. */
+  operation: { attempt: number; halves: number } | null;
+  /** The Sail target while it stands: its place and what is left of it. */
+  floor: { system: number; slot: number; ships: UnitCounts } | null;
+  /** The ending is played out; the sandbox rules are in force. */
+  operationDone: boolean;
 }
+
+export type Ending = 'cap' | 'raise' | 'sail';
 
 export interface StoryState {
   /** 1 to 7; 7 is "After". */

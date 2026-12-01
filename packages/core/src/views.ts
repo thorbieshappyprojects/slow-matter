@@ -40,7 +40,8 @@ import {
   researchPaysNow,
 } from './research';
 import { maxAffordable, orderBlocker, unitsAllowed } from './shipyard';
-import { valueOf } from './units';
+import { orderUnitCost, valueOf } from './units';
+import { choiceOpen } from './finale';
 import { planFleet } from './fleets';
 import { hasReadyWaiting, nextToPay, waitingOn, type Waiting } from './payments';
 import {
@@ -48,6 +49,7 @@ import {
   coordKey,
   type ConquestStage,
   type Coordinates,
+  type Ending,
   type Debris,
   type HostileFleet,
   type GameState,
@@ -341,7 +343,7 @@ export function unitOptions(
     onOrder: planet.shipyard
       .filter((o) => o.unit === u.id)
       .reduce((n, o) => n + o.total - o.built, 0),
-    cost: { ...u.cost },
+    cost: orderUnitCost(state, content, u.id),
     seconds: unitSeconds(state, planet, u.cost, content),
     max: maxAffordable(state, planet, u.id, content),
     allowed: unitsAllowed(state, planet, u.id, content),
@@ -360,6 +362,8 @@ export interface SlotView {
   occupiedBy: string | null;
   debris: Debris | null;
   intel: ProbeIntel | null;
+  /** The Sail target, beyond the chart (CAMPAIGN.md section 9). */
+  floor: boolean;
 }
 
 /** One system as the player knows it. Undiscovered systems show nothing but the player's own planets. */
@@ -466,6 +470,7 @@ export function systemView(
           : null,
       debris: state.debris[coordKey(c)] ?? null,
       intel: state.intel[coordKey(c)] ?? null,
+      floor: state.vigil.floor?.system === system && state.vigil.floor.slot === slot,
     });
   }
   return { discovered, slots };
@@ -522,6 +527,10 @@ export function battleForecast(
 ): BattleResult | null {
   const intel = state.intel[coordKey(target)];
   if (!intel?.ships || !intel.defences) return null;
+  // Against stills the tables match only after the Temper record.
+  const floor = state.vigil.floor;
+  if (floor?.system === target.system && floor.slot === target.slot && !forecastsStills(state))
+    return null;
   return resolveBattle(
     { units: ships, research: playerCombatResearch(state, content) },
     {
@@ -622,7 +631,15 @@ export function planetMark(state: GameState, planet: Planet, content: Content): 
  * stores nothing and is never dismissed; a row goes when its cause does.
  */
 export type AttentionRow =
-  | { kind: 'hostile'; planetId: PlanetId; at: GameTime; conquest: boolean; cold: boolean }
+  | {
+      kind: 'hostile';
+      planetId: PlanetId;
+      at: GameTime;
+      conquest: boolean;
+      cold: boolean;
+      /** A strike of the last operation: to be held, not avoided. */
+      operation: boolean;
+    }
   | { kind: 'tribute'; planetId: PlanetId; at: GameTime; hostileId: string }
   | { kind: 'exposed'; planetId: PlanetId; to: 'breakers' | 'house' }
   | { kind: 'storage'; planetId: PlanetId; resource: ResourceId; at: GameTime }
@@ -631,9 +648,14 @@ export type AttentionRow =
   | { kind: 'energy'; planetId: PlanetId; percent: number }
   | { kind: 'idle'; planetId: PlanetId }
   | { kind: 'researchIdle' }
-  | { kind: 'shipsIdle'; planetId: PlanetId };
+  | { kind: 'shipsIdle'; planetId: PlanetId }
+  /** The finale: the choice is open, or the chosen entry's operation runs. */
+  | { kind: 'choice' }
+  | { kind: 'operation'; ending: Ending };
 
 const ATTENTION_ORDER: Record<AttentionRow['kind'], number> = {
+  choice: 0,
+  operation: 0,
   hostile: 1,
   tribute: 2,
   exposed: 3,
@@ -648,6 +670,9 @@ const ATTENTION_ORDER: Record<AttentionRow['kind'], number> = {
 
 export function attentionList(state: GameState, content: Content): AttentionRow[] {
   const rows: AttentionRow[] = [];
+  if (choiceOpen(state)) rows.push({ kind: 'choice' });
+  const v = state.vigil;
+  if (v.ending !== null && !v.operationDone) rows.push({ kind: 'operation', ending: v.ending });
   const a = content.settings.attention;
   for (const h of Object.values(state.hostiles)) {
     rows.push({
@@ -656,6 +681,7 @@ export function attentionList(state: GameState, content: Content): AttentionRow[
       at: h.arriveAt,
       conquest: h.kind === 'conquest',
       cold: h.kind === 'vigil',
+      operation: h.operation === true,
     });
     if (h.kind === 'conquest' && h.tribute)
       rows.push({ kind: 'tribute', planetId: h.target, at: h.arriveAt, hostileId: h.id });
@@ -885,4 +911,33 @@ export function storageForecast(state: GameState, planet: Planet, hours = 24): S
           : null;
   }
   return { hours: steps, percent, fullIn };
+}
+
+/** Whether the battle forecast can read stills: once the Temper record is held. */
+export function forecastsStills(state: GameState): boolean {
+  return state.story.records.includes('temper');
+}
+
+export interface FinaleView {
+  /** 0 before the Commitment, 1 to 5 during it. */
+  step: number;
+  choiceOpen: boolean;
+  ending: Ending | null;
+  /** Cap it: halves lowered so far. */
+  halves: number;
+  /** Sail it: where the Floor stands. */
+  floor: Coordinates | null;
+  done: boolean;
+}
+
+export function finaleView(state: GameState): FinaleView {
+  const v = state.vigil;
+  return {
+    step: v.commitmentStep,
+    choiceOpen: choiceOpen(state),
+    ending: v.ending,
+    halves: v.operation?.halves ?? 0,
+    floor: v.floor ? { system: v.floor.system, slot: v.floor.slot } : null,
+    done: v.operationDone,
+  };
 }

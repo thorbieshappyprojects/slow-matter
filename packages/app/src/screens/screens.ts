@@ -14,10 +14,11 @@ export const SCREENS = [
   'settings',
   'admin',
   'changes',
+  'choice',
 ] as const;
 
 /** Screens reached by link only, not shown in the navigation. */
-export const HIDDEN_SCREENS: readonly string[] = ['admin', 'changes'];
+export const HIDDEN_SCREENS: readonly string[] = ['admin', 'changes', 'choice'];
 export type ScreenId = (typeof SCREENS)[number];
 
 /**
@@ -25,7 +26,7 @@ export type ScreenId = (typeof SCREENS)[number];
  * screens it holds. Old links keep working because every old screen lives under one of them.
  */
 export const DESTINATIONS: readonly { id: string; icon: string; screens: readonly ScreenId[] }[] = [
-  { id: 'home', icon: 'nav/overview', screens: ['home', 'overview', 'dashboard'] },
+  { id: 'home', icon: 'nav/overview', screens: ['home', 'overview', 'dashboard', 'choice'] },
   { id: 'planet', icon: 'nav/planet', screens: ['planet', 'shipyard', 'research', 'trade'] },
   { id: 'map', icon: 'nav/galaxy', screens: ['system', 'galaxy', 'sites'] },
   { id: 'fleet', icon: 'nav/fleet', screens: ['fleet'] },

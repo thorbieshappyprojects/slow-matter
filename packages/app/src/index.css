@@ -2944,3 +2944,39 @@ button.launch:disabled {
   font-family: ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 0.84rem;
 }
+
+/* Disposal of the Seam: three entries in a fixed order, none marked (CAMPAIGN.md section 9). */
+.disposal {
+  display: block;
+  max-width: 720px;
+}
+.disposal h2 {
+  letter-spacing: 0.04em;
+  margin-bottom: 16px;
+}
+.choice-entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.choice-entries li {
+  border: 1px solid var(--line, rgb(108 183 201 / 20%));
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+.choice-entries li.picked {
+  border-color: var(--text-muted);
+}
+.choice-entries h3 {
+  margin: 0 0 6px;
+}
+.choice-entries button {
+  min-height: 44px;
+}
+.choice-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

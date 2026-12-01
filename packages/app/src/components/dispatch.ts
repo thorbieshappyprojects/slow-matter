@@ -48,15 +48,17 @@ function battleDispatch(report: Extract<Report, { kind: 'battle' }>, state: Game
   const kind =
     report.attacker.owner === 'vigil'
       ? 'cold'
-      : report.defender.owner === 'traders'
-        ? 'convoy'
-        : report.defender.owner === 'house'
-          ? 'houseRaid'
-          : report.attacker.owner === 'house'
-            ? 'conquest'
-            : attacking
-              ? 'raid'
-              : 'defence';
+      : report.defender.owner === 'vigil'
+        ? 'floor'
+        : report.defender.owner === 'traders'
+          ? 'convoy'
+          : report.defender.owner === 'house'
+            ? 'houseRaid'
+            : report.attacker.owner === 'house'
+              ? 'conquest'
+              : attacking
+                ? 'raid'
+                : 'defence';
   const won = report.outcome === (attacking ? 'attacker' : 'defender');
   const survivors = total(ours.start) - total(ours.lost);
   const target = formatCoords(report.location);
@@ -126,7 +128,7 @@ export function dispatchFor(report: Report, state: GameState | null): Dispatch |
     case 'raidCalledOff':
       return tell('raidCalledOff', { planet: planetName(state, report.planetId) });
     case 'vigilWarning':
-      return tell('vigilWarning', {
+      return tell(report.operation ? 'vigilOperation' : 'vigilWarning', {
         planet: planetName(state, report.planetId),
         time: formatDuration(report.arriveAt - report.time),
       });

@@ -1,8 +1,8 @@
-import { attentionList, type AttentionRow, type PlanetId } from '@slow-matter/core';
+import { attentionList, finaleView, type AttentionRow, type PlanetId } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { useUnread } from '../game/unread';
 import { exportDue } from '../game/exported';
-import { formatAmounts, formatNumber, formatWhen } from '../format';
+import { formatAmounts, formatCoords, formatNumber, formatWhen } from '../format';
 import { content, t } from '../i18n';
 import { Icon } from './Icon';
 import { placeLabel, planetName } from './reportText';
@@ -29,6 +29,21 @@ export function Attention() {
   const line = (r: AttentionRow, i: number): Line => {
     const key = `${r.kind}-${String(i)}`;
     switch (r.kind) {
+      case 'choice':
+        return { key, text: t('choice.open'), action: t('choice.openScreen'), hash: 'choice' };
+      case 'operation': {
+        const f = finaleView(state);
+        return {
+          key,
+          text: t(`operation.${r.ending}`, {
+            done: f.halves,
+            coords: f.floor ? formatCoords(f.floor) : '',
+          }),
+          action: t(r.ending === 'sail' ? 'choice.openFloor' : 'choice.openScreen'),
+          hash:
+            r.ending === 'sail' && f.floor ? `system?system=${String(f.floor.system)}` : 'choice',
+        };
+      }
       case 'hostile':
         return {
           key,
@@ -37,8 +52,8 @@ export function Attention() {
             { planet: planetName(state, r.planetId), when: when(r.at) },
           ),
           // Cold contact keys on the hulls gathered there: the answer starts in the Fleet form.
-          action: t(r.cold ? 'attention.moveShips' : 'attention.openDefence'),
-          hash: r.cold ? 'fleet' : 'shipyard',
+          action: t(r.cold && !r.operation ? 'attention.moveShips' : 'attention.openDefence'),
+          hash: r.cold && !r.operation ? 'fleet' : 'shipyard',
           planetId: r.planetId,
           hostile: true,
         };

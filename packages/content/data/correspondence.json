@@ -207,6 +207,147 @@
         "id": "secondNote",
         "sender": "note",
         "trigger": "action"
+      },
+      {
+        "id": "commitmentQuench",
+        "sender": "quench",
+        "trigger": "action"
+      },
+      {
+        "id": "commitmentLambda",
+        "sender": "lambda",
+        "trigger": "action"
+      },
+      {
+        "id": "commitmentAssay",
+        "sender": "assay",
+        "trigger": "action"
+      },
+      {
+        "id": "commitmentLog",
+        "sender": "log",
+        "trigger": "action"
+      },
+      {
+        "id": "rising1",
+        "sender": "log",
+        "trigger": "action"
+      },
+      {
+        "id": "rising2",
+        "sender": "log",
+        "trigger": "action"
+      },
+      {
+        "id": "rising3",
+        "sender": "log",
+        "trigger": "action"
+      },
+      {
+        "id": "rising4",
+        "sender": "log",
+        "trigger": "action"
+      },
+      {
+        "id": "rising5",
+        "sender": "log",
+        "trigger": "action"
+      },
+      {
+        "id": "registryAssay",
+        "sender": "assay",
+        "trigger": "action"
+      },
+      {
+        "id": "registryLog",
+        "sender": "log",
+        "trigger": "action"
+      },
+      {
+        "id": "forge",
+        "sender": "log",
+        "trigger": "action",
+        "closes": [9]
+      },
+      {
+        "id": "beforeChoice",
+        "sender": "note",
+        "trigger": "action"
+      },
+      {
+        "id": "epilogueCapLog",
+        "sender": "log",
+        "trigger": "action"
+      },
+      {
+        "id": "epilogueCapQuench",
+        "sender": "quench",
+        "trigger": "action"
+      },
+      {
+        "id": "epilogueCapAssay",
+        "sender": "assay",
+        "trigger": "action"
+      },
+      {
+        "id": "epilogueCapNote",
+        "sender": "note",
+        "trigger": "action"
+      },
+      {
+        "id": "epilogueCapChair",
+        "sender": "chair",
+        "trigger": "action"
+      },
+      {
+        "id": "epilogueRaiseLog",
+        "sender": "log",
+        "trigger": "action"
+      },
+      {
+        "id": "epilogueRaiseQuench",
+        "sender": "quench",
+        "trigger": "action"
+      },
+      {
+        "id": "epilogueRaiseAssay",
+        "sender": "assay",
+        "trigger": "action"
+      },
+      {
+        "id": "epilogueRaiseNote",
+        "sender": "note",
+        "trigger": "action"
+      },
+      {
+        "id": "epilogueRaiseChair",
+        "sender": "chair",
+        "trigger": "action"
+      },
+      {
+        "id": "epilogueSailLog",
+        "sender": "log",
+        "trigger": "action"
+      },
+      {
+        "id": "epilogueSailQuench",
+        "sender": "quench",
+        "trigger": "action"
+      },
+      {
+        "id": "epilogueSailAssay",
+        "sender": "assay",
+        "trigger": "action"
+      },
+      {
+        "id": "epilogueSailNote",
+        "sender": "note",
+        "trigger": "action"
+      },
+      {
+        "id": "epilogueSailChair",
+        "sender": "chair",
+        "trigger": "action"
       }
     ],
     "records": [

@@ -1,3 +1,4 @@
+import { commitmentActive, sandboxOf, seatOf } from './state';
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { addDebris, fight, takeLoot } from './battle';
 import { cloneState } from './clone';
@@ -191,8 +192,14 @@ export function isExposed(state: GameState, planet: Planet, content: Content): b
 // --- Conquest -----------------------------------------------------------------------------------
 
 export function houseStrength(state: GameState, content: Content): number {
+  // The Open Seam and the Third Chair: the Quench Chair presses harder (CAMPAIGN.md section 11).
+  const ending = sandboxOf(state);
+  const after =
+    ending === 'raise' || ending === 'sail'
+      ? content.vigil.sandbox.quenchStrength
+      : { num: 1, den: 1 };
   return floorToNumber(
-    product(difficultyOf(state, content).houseStrength, empireDayValue(state, content)),
+    product(difficultyOf(state, content).houseStrength, empireDayValue(state, content), after),
   );
 }
 
@@ -221,13 +228,19 @@ export function houseCheck(draft: GameState, event: EventOf<'houseCheck'>, conte
   if (!house) return;
   // Registry: the Lambda Chair starts no more conquests.
   if (house.id === content.houses.charterHouse && draft.story.records.includes('registry')) return;
+  // Neither Chair starts one during the Commitment; the Quiet Seam has no Quench conquest at all.
+  if (commitmentActive(draft)) return;
+  const ending = sandboxOf(draft);
+  if (ending === 'cap') return;
   sendOnce(draft, content, `conquestBegins:${house.id}`, house.id, 'conquestBegins');
   if (conquests(draft).some((c) => c.house === house.id)) return;
   const hostile = draft.time < house.hostileUntil;
   if (
     !hostile &&
     house.lastConquestEnd !== null &&
-    draft.time < house.lastConquestEnd + h.pauseDays * DAY
+    draft.time <
+      house.lastConquestEnd +
+        (ending === 'raise' ? content.vigil.sandbox.raiseQuenchPauseDays : h.pauseDays) * DAY
   )
     return;
   if (houseStrength(draft, content) <= 0) return;
@@ -500,6 +513,9 @@ export function colonyRefit(
 ): void {
   const colony = draft.houses.colonies[event.colonyId];
   if (!colony) return;
+  // The seats do not refit during the Commitment; in the Quiet Seam no Quench holding refits.
+  if (commitmentActive(draft) && seatOf(colony.nameKey) !== null) return;
+  if (sandboxOf(draft) === 'cap' && colony.house !== content.houses.charterHouse) return;
   equipColony(colony, content);
   Reflect.deleteProperty(draft.intel, coordKey(colony));
 }

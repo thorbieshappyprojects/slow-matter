@@ -134,3 +134,23 @@ export function applyShipLosses(planet: Planet, lost: UnitCounts): void {
     if (left > 0) subtractCounts(planet.ships, { [id]: left });
   }
 }
+
+/**
+ * What one unit costs to order now. In the Quiet Seam ships cost more metal and crystal: keels are
+ * foundry-made and carried in (CAMPAIGN.md section 11). Defences are unchanged.
+ */
+export function orderUnitCost(
+  state: { vigil?: { operationDone?: boolean; ending?: 'cap' | 'raise' | 'sail' | null } },
+  content: Content,
+  id: string,
+): ResourceAmounts {
+  const u = unitOf(content, id);
+  if (u.kind !== 'ship' || !state.vigil?.operationDone || state.vigil.ending !== 'cap')
+    return { ...u.cost };
+  const up = { num: 100 + content.vigil.sandbox.capShipCostPercent, den: 100 };
+  return {
+    metal: floorToNumber(product(u.cost.metal, up)),
+    crystal: floorToNumber(product(u.cost.crystal, up)),
+    fuel: u.cost.fuel,
+  };
+}

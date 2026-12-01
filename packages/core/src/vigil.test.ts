@@ -118,7 +118,11 @@ describe('the Vigil', () => {
     s.events = s.events.filter((e) => e.kind !== 'vigilCheck' && e.kind !== 'vigilWorld');
     s.schemaVersion = 14;
     const loaded = decodeSave(encodeSave({ format: 'slow-matter-save', state: s }), content).state;
-    expect(loaded.vigil).toEqual({ firstStrikeAt: null, lastStrikeEnd: null, worldEvents: 0 });
+    expect(loaded.vigil).toMatchObject({
+      firstStrikeAt: null,
+      lastStrikeEnd: null,
+      worldEvents: 0,
+    });
     expect(loaded.events.some((e) => e.kind === 'vigilCheck')).toBe(true);
     expect(loaded.events.some((e) => e.kind === 'vigilWorld')).toBe(true);
   });

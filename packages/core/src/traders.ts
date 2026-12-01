@@ -5,7 +5,7 @@ import { levelOf, planetEconomy, recompute, resourcesAt, settle } from './econom
 import { fail, type CommandResult } from './errors';
 import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
-import { compose, houseColonyAt, mapSlot, planetAt } from './map';
+import { compose, houseColonyAt, mapSlot, planetAt, regionOf } from './map';
 import {
   averageCombatLevel,
   playerCombatResearch,
@@ -15,6 +15,7 @@ import {
 import { difficultyOf } from './economy';
 import { empireDayValue, pirateCombatLevel, playerPlanets, raidComposition } from './pirates';
 import { drawInt } from './rng';
+import { commitmentActive } from './state';
 import { logOnce } from './letters';
 import { meetingHeld } from './story';
 import {
@@ -377,7 +378,14 @@ export function convoyArrives(
   const next = Math.max(draft.time + gap * HOUR, draft.traders.convoysStoppedUntil);
   schedule(draft, { kind: 'convoyArrive', time: next });
   if (draft.time < draft.traders.convoysStoppedUntil || draft.traders.convoy) return;
-  const planet = pick(draft, playerPlanets(draft));
+  // During the Commitment convoys keep away from the Face (CAMPAIGN.md section 8).
+  const face = content.vigil.commitment.faceRegion;
+  const planet = pick(
+    draft,
+    playerPlanets(draft).filter(
+      (p) => !commitmentActive(draft) || regionOf(p.system, content) !== face,
+    ),
+  );
   if (!planet) return;
   const dayValue = empireDayValue(draft, content);
   const offers: ConvoyOffer[] = [];

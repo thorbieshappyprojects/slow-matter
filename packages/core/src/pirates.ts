@@ -5,6 +5,7 @@ import { floorToNumber, product } from './fraction';
 import { dayValue, difficultyOf, planetEconomy, recompute, settle, unprotectedAt } from './economy';
 import { charterHouse, logOnce, sendOnce } from './letters';
 import { storyBeat } from './story';
+import { sandboxOf } from './state';
 import { compose, equipBase, regionOf, splitStockValue } from './map';
 import { averageCombatLevel, playerCombatResearch, uniformCombatResearch } from './modifiers';
 import type {
@@ -171,7 +172,18 @@ export function pirateStrength(
   const floor = p.destroyedBaseFloor;
   let factor = { num: cut.den - cut.num * recent, den: cut.den };
   if (factor.num * floor.den < floor.num * factor.den) factor = floor;
-  return floorToNumber(product(d.pirateStrength, empireDayValue(state, content), ramp, factor));
+  // After an ending: fewer crews turn breaker in the Quiet Seam, more under the Third Chair.
+  const ending = sandboxOf(state);
+  const sb = content.vigil.sandbox;
+  const after =
+    ending === 'cap'
+      ? sb.capBreakerStrength
+      : ending === 'sail'
+        ? sb.sailBreakerStrength
+        : { num: 1, den: 1 };
+  return floorToNumber(
+    product(d.pirateStrength, empireDayValue(state, content), ramp, factor, after),
+  );
 }
 
 /** The composition tier for the current game day. */
@@ -212,6 +224,8 @@ export interface HostileArrival {
   value: number;
   combatResearch: number;
   launchStockValue: number;
+  /** A strike of the last operation. */
+  operation?: boolean;
 }
 
 /** The notice floor for a kind of hostile arrival, in seconds (ARCHITECTURE.md section 11). */
@@ -284,6 +298,7 @@ export function createHostileArrival(
       hostileId: hostile.id,
       planetId: hostile.target,
       arriveAt: hostile.arriveAt,
+      ...(arrival.operation ? { operation: true } : {}),
     });
     storyBeat(draft, content, 'floorDropping', { planetId: hostile.target });
   } else {
@@ -321,7 +336,12 @@ export function pirateCheck(
   if (Object.values(draft.hostiles).some((h) => h.kind === 'pirateRaid' && h.region === region))
     return;
   const last = draft.pirates.lastRaid[String(region)];
-  if (last !== undefined && draft.time < last + d.raidPauseHours * HOUR) return;
+  const sb = content.vigil.sandbox;
+  const pause =
+    sandboxOf(draft) === 'sail' && region === sb.sailFasterRaidsRegion
+      ? floorToNumber(product(d.raidPauseHours * HOUR, sb.sailRaidPauseShare))
+      : d.raidPauseHours * HOUR;
+  if (last !== undefined && draft.time < last + pause) return;
   const strength = pirateStrength(draft, region, content, draft.time);
   if (strength <= 0) return;
 

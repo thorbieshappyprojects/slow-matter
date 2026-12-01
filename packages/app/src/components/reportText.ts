@@ -77,22 +77,26 @@ export function reportText(report: Report, state: GameState | null = null): stri
       const kind =
         report.attacker.owner === 'vigil'
           ? 'cold'
-          : report.defender.owner === 'traders'
-            ? 'convoy'
-            : report.defender.owner === 'house'
-              ? 'houseRaid'
-              : report.attacker.owner === 'house'
-                ? 'conquest'
-                : raid
-                  ? 'raid'
-                  : 'defence';
+          : report.defender.owner === 'vigil'
+            ? 'floor'
+            : report.defender.owner === 'traders'
+              ? 'convoy'
+              : report.defender.owner === 'house'
+                ? 'houseRaid'
+                : report.attacker.owner === 'house'
+                  ? 'conquest'
+                  : raid
+                    ? 'raid'
+                    : 'defence';
       const head = t(`report.battle.${kind}.${report.outcome}`, {
         target: placeLabel(state, report.location),
         planet: planetName(state, report.planetId),
         loot: formatAmounts(report.loot),
       });
       const summary = t(
-        report.attacker.owner === 'vigil' ? 'report.battle.coldSummary' : 'report.battle.summary',
+        report.attacker.owner === 'vigil' || report.defender.owner === 'vigil'
+          ? 'report.battle.coldSummary'
+          : 'report.battle.summary',
         {
           rounds: report.rounds,
           ours: formatNumber(total(ours.lost)),
@@ -216,6 +220,7 @@ export function reportText(report: Report, state: GameState | null = null): stri
         home: charter ? formatCoords(charter) : '',
         period: report.period ?? 0,
         return: formatExact(report.figure ?? 0),
+        figure: formatNumber(report.figure ?? 0),
         entry: entry === null ? '' : String(entry).padStart(4, '0'),
         before: entry === null ? '' : String(entry - 2).padStart(4, '0'),
       });
