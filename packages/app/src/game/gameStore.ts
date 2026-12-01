@@ -20,6 +20,8 @@ export interface Snapshot {
   /** Set when a save exists but neither it nor its backup could be read. */
   loadError: string | null;
   saveFailed: boolean;
+  /** Wall time of the last good save on this device. */
+  savedAt: number | null;
   /** The planet the screens show and command. A view choice, not game state. */
   planetId: string;
   /** What happened while the player was away long enough to be told, until dismissed. */
@@ -37,6 +39,7 @@ export class GameStore {
     state: null,
     loadError: null,
     saveFailed: false,
+    savedAt: null,
     planetId: 'p1',
     away: null,
   };
@@ -159,6 +162,8 @@ export class GameStore {
     let saveFailed = false;
     try {
       this.saves.save(this.exportSave());
+      // Carried by the next emit; a save alone does not need a render.
+      this.snapshot = { ...this.snapshot, savedAt: this.wallNow() };
     } catch {
       saveFailed = true;
     }

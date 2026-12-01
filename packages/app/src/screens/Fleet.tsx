@@ -141,6 +141,16 @@ interface Draft {
   targets?: Partial<Record<Mission, { system: number; slot: number }>>;
 }
 const DRAFT_KEY = 'slow-matter.fleetDraft';
+const LAST_KEY = 'slow-matter.lastMission';
+
+function readLast(): SendFleet | null {
+  try {
+    const raw = localStorage.getItem(LAST_KEY);
+    return raw ? (JSON.parse(raw) as SendFleet) : null;
+  } catch {
+    return null;
+  }
+}
 
 function readDraft(): Draft | null {
   try {
@@ -329,11 +339,115 @@ export function Fleet({ params }: { params: URLSearchParams }) {
         ]
       : []),
   ].join(' · ');
+  // Presets fill a draft the player reviews (USABILITY_PLAN.md 3.1). They never launch.
+  const fill = (
+    m: Mission,
+    at: { system: number; slot: number },
+    sh: UnitCounts,
+    cg: ResourceAmounts,
+  ) => {
+    setMission(m);
+    setSystem(at.system);
+    setSlot(at.slot);
+    setShips(sh);
+    setCargo(cg);
+    const load = cg.metal + cg.crystal + cg.fuel;
+    setMessage(
+      t('preset.filled', {
+        mission: t(`mission.${m}.name`),
+        target: placeName(state, at),
+        ships: formatUnits(sh),
+        cargo: load > 0 ? t('preset.withCargo', { cargo: formatAmounts(cg) }) : '',
+      }),
+    );
+  };
+  const freight = Object.fromEntries(
+    Object.entries(planet.ships).filter(([id, n]) => {
+      const ship = content.shipsById[id];
+      return n > 0 && ship?.freight === true;
+    }),
+  );
+  const fullLoad = (sh: UnitCounts, keepFuel: number): ResourceAmounts => {
+    const space = planFleet(state, content, planet, { ...cmd, ships: sh }).cargoCapacity;
+    const load = { metal: 0, crystal: 0, fuel: 0 };
+    let left = space;
+    for (const r of RESOURCES) {
+      const spare = Math.max(0, Math.floor(stock[r] - (r === 'fuel' ? keepFuel : 0)));
+      load[r] = Math.min(left, spare);
+      left -= load[r];
+    }
+    return load;
+  };
+  const nearestProbe = defaultTarget(state, content, planet, 'probe');
+  const roomiest = defaultTarget(state, content, planet, 'transport');
+  const nextContract = [...state.traders.contracts].sort((a, b) => a.deadline - b.deadline)[0];
+  const last = readLast();
+  const presets = [
+    {
+      id: 'probe',
+      available: nearestProbe !== null && (planet.ships.probe ?? 0) > 0,
+      apply: () => {
+        if (nearestProbe)
+          fill('probe', nearestProbe, { probe: 1 }, { metal: 0, crystal: 0, fuel: 0 });
+      },
+    },
+    {
+      id: 'freight',
+      available: roomiest !== null && Object.keys(freight).length > 0,
+      apply: () => {
+        if (!roomiest) return;
+        const trip = planFleet(state, content, planet, {
+          ...cmd,
+          mission: 'transport',
+          target: roomiest,
+          ships: freight,
+        }).fuel;
+        fill('transport', roomiest, freight, fullLoad(freight, trip));
+      },
+    },
+    {
+      id: 'repeat',
+      available: last !== null && last.origin === planet.id,
+      apply: () => {
+        if (!last) return;
+        // Ships and cargo are taken again from what is here now; anything short is cut down.
+        const sh = Object.fromEntries(
+          Object.entries(last.ships).map(([id, n]) => [id, Math.min(n, planet.ships[id] ?? 0)]),
+        );
+        const cg = { ...last.cargo };
+        for (const r of RESOURCES) cg[r] = Math.min(cg[r], Math.floor(stock[r]));
+        fill(last.mission, last.target, sh, cg);
+        const cut = Object.entries(last.ships).some(([id, n]) => (planet.ships[id] ?? 0) < n);
+        if (cut) setMessage((m) => `${m ?? ''} ${t('preset.cut')}`);
+      },
+    },
+    {
+      id: 'deliver',
+      available: nextContract !== undefined && Object.keys(freight).length > 0,
+      apply: () => {
+        if (!nextContract) return;
+        fill('deliver', nextContract.target, freight, {
+          metal: 0,
+          crystal: 0,
+          fuel: 0,
+          [nextContract.resource]: Math.min(
+            nextContract.amount,
+            Math.floor(stock[nextContract.resource]),
+          ),
+        });
+      },
+    },
+  ];
   const launch = () => {
     const error = store.dispatch(cmd);
     if (error) {
       setMessage(t(`error.${error}`));
       return;
+    }
+    try {
+      localStorage.setItem(LAST_KEY, JSON.stringify(cmd));
+    } catch {
+      // Without storage there is no "repeat".
     }
     setShips({});
     setCargo({ metal: 0, crystal: 0, fuel: 0 });
@@ -391,6 +505,19 @@ export function Fleet({ params }: { params: URLSearchParams }) {
             )}
             {launchButton}
           </div>
+        </div>
+        <div className="chips presets" role="group" aria-label={t('preset.label')}>
+          {presets.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className="quiet"
+              disabled={!p.available}
+              onClick={p.apply}
+            >
+              {t(`preset.${p.id}`)}
+            </button>
+          ))}
         </div>
         <fieldset>
           <legend>{t('fleet.mission')}</legend>

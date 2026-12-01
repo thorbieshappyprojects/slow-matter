@@ -1,6 +1,7 @@
 import { attentionList, type AttentionRow, type PlanetId } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { useUnread } from '../game/unread';
+import { exportDue } from '../game/exported';
 import { formatAmounts, formatNumber, formatWhen } from '../format';
 import { content, t } from '../i18n';
 import { Icon } from './Icon';
@@ -143,6 +144,13 @@ export function Attention() {
     }
   };
   const lines = attentionList(state, content).map(line);
+  if (exportDue(content.settings.exportPromptHours))
+    lines.push({
+      key: 'export',
+      text: t('attention.export', { hours: content.settings.exportPromptHours }),
+      action: t('attention.openSaves'),
+      hash: 'settings',
+    });
   if (unread.letters > 0)
     lines.push({
       key: 'letters',

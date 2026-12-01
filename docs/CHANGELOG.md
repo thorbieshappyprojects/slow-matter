@@ -4,6 +4,10 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-01
 
+- Fleet presets: probe the nearest unsurveyed system, all freighters with full cargo, repeat the last mission, deliver the next consignment. A preset fills the form and says what it filled; it never launches.
+- Resource gauges: the bar marks the protected share; a tap on a tile shows the exact stock, time to full, and what is out of raiders' reach.
+- Save status in Settings: when the game was last saved on this device and when a copy was last exported. After 4 hours without an export, Home suggests one.
+- Courier and Freighter are marked as freight ships: freight choices no longer take the Colony Ship along.
 - Missions from the Map: a slot's mission buttons open a sheet with the missions valid for that target, sensible ships already chosen, cargo, arrival, return and fuel, and Launch. "Open in the Fleet form" carries it all over. Own planets get "Send ships here". On a phone the sheet rises from the bottom, and the Fleet form keeps its launch bar at the bottom of the screen.
 - Colony sites (Map, Sites): every free planet in surveyed systems with fields, solar and refinery factors, trait, Colony Ship time from the active planet, and yards in the system, sortable; Colonise opens the mission sheet.
 - Shipyard: each unit states its class and bonus in words and what it beats and loses to at equal value (from the matchup tables, now in content); the figures fold into a detail row.

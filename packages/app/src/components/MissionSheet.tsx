@@ -31,7 +31,7 @@ function startingShips(ships: UnitCounts, mission: Mission): UnitCounts {
   const armed = (id: string) => content.shipsById[id]?.armed === true;
   const freight = (id: string) => {
     const ship = content.shipsById[id];
-    return ship?.armed === false && ship.cargo >= content.settings.attention.idleCargoShipMin;
+    return ship?.freight === true;
   };
   switch (mission) {
     case 'probe':

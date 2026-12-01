@@ -63,6 +63,7 @@ describe('game store', () => {
       loadError: null,
       planetId: 'p1',
       saveFailed: false,
+      savedAt: null,
       away: null,
     });
   });

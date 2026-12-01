@@ -1086,5 +1086,19 @@
   "shipyard.beats": "At equal value, beats {units}.",
   "shipyard.losesTo": "Loses to {units}.",
   "shipyard.holds": "At equal value, holds against {units}.",
-  "shipyard.fallsTo": "Falls to {units}."
+  "shipyard.fallsTo": "Falls to {units}.",
+  "settings.saves.savedAt": "Saved on this device, {time}.",
+  "settings.saves.exportedAt": "Last exported copy: {time}.",
+  "attention.export": "No copy of this game has been exported for {hours} hours or more. The save lives only in this browser.",
+  "attention.openSaves": "Export a copy",
+  "resourceBar.protected": "{amount} out of raiders' reach",
+  "resourceBar.notFilling": "not filling",
+  "preset.label": "Presets",
+  "preset.probe": "Probe the nearest unsurveyed system",
+  "preset.freight": "All freighters, full cargo",
+  "preset.repeat": "Repeat the last mission",
+  "preset.deliver": "Deliver the next consignment",
+  "preset.filled": "Filled in: {mission} to {target} with {ships}{cargo}. Check it, then launch.",
+  "preset.withCargo": ", carrying {cargo}",
+  "preset.cut": "Fewer ships are here than last time: the count is cut to what there is."
 }

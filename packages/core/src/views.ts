@@ -693,7 +693,7 @@ export function attentionList(state: GameState, content: Content): AttentionRow[
       // Freight ships, not probes with a little hold space.
       const carriers = Object.entries(p.ships).some(([id, n]) => {
         const ship = content.shipsById[id];
-        return n > 0 && ship?.armed === false && ship.cargo >= a.idleCargoShipMin;
+        return n > 0 && ship?.freight === true;
       });
       if (carriers) {
         rows.push({ kind: 'shipsIdle', planetId: p.id });

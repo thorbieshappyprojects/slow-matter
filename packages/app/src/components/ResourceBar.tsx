@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { RESOURCES } from '@slow-matter/content';
 import { planetEconomy, resourcesAt, routeFuelPerHour } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { formatCompact, formatNumber } from '../format';
+import { formatCompact, formatDuration, formatExact, formatNumber } from '../format';
 import { content, t } from '../i18n';
 import { Icon } from './Icon';
 import { planetName } from './reportText';
@@ -12,6 +13,8 @@ export function ResourceBar() {
   const econ = planetEconomy(state, planet, content);
   const have = resourcesAt(planet, state.time);
   const shortage = econ.energyDemand > econ.energySupply;
+  // A tap on a tile shows the exact stock, time to full, and what is protected: no hover on a phone.
+  const [open, setOpen] = useState<string | null>(null);
   // Trade routes pay fuel per trip, not per hour: shown beside the rate as an average.
   const routeFuel = routeFuelPerHour(state, planet.id, content);
   return (
@@ -27,6 +30,15 @@ export function ResourceBar() {
             key={r}
             className={full ? 'full' : undefined}
             title={full ? t('planet.full') : undefined}
+            role="button"
+            tabIndex={0}
+            aria-expanded={open === r}
+            onClick={() => {
+              setOpen(open === r ? null : r);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') setOpen(open === r ? null : r);
+            }}
           >
             <dt>
               <Icon name={`resource/${r}`} label={t(`resource.${r}`)} />
@@ -49,9 +61,31 @@ export function ResourceBar() {
                   </span>
                 )}
               </span>
-              <span className="fill" aria-hidden>
+              {/* A gauge: the fill, and a mark where the protected share ends. */}
+              <span className="fill gauge" aria-hidden>
                 <span style={{ width: `${String(share * 100)}%` }} />
+                <i
+                  className="protected-mark"
+                  style={{
+                    left: `${String(Math.min(100, (econ.protected[r] * 100) / Math.max(1, econ.capacity[r])))}%`,
+                  }}
+                />
               </span>
+              {open === r && (
+                <span className="gauge-detail">
+                  {formatExact(have[r])} ·{' '}
+                  {full
+                    ? t('planet.full')
+                    : econ.ratePerHour[r] > 0
+                      ? t('home.fullIn', {
+                          time: formatDuration(
+                            ((econ.capacity[r] - have[r]) * 3600) / econ.ratePerHour[r],
+                          ),
+                        })
+                      : t('resourceBar.notFilling')}{' '}
+                  · {t('resourceBar.protected', { amount: formatNumber(econ.protected[r]) })}
+                </span>
+              )}
             </dd>
           </div>
         );

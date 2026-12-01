@@ -2791,3 +2791,30 @@ button.launch:disabled {
   color: var(--text-muted);
   font-size: 0.84rem;
 }
+
+/* Resource gauges: a fill with the protected share marked; tap for the detail. */
+.resource-bar .fill.gauge {
+  position: relative;
+  height: 5px;
+  overflow: visible;
+}
+.resource-bar .fill.gauge > span {
+  border-radius: 2px;
+}
+.protected-mark {
+  position: absolute;
+  top: -2px;
+  width: 2px;
+  height: 9px;
+  background: var(--starlight);
+  opacity: 0.7;
+}
+.resource-bar > div[role='button'] {
+  cursor: pointer;
+}
+.gauge-detail {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}

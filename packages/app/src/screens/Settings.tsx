@@ -3,11 +3,14 @@ import { Icon } from '../components/Icon';
 import { useGame, useSnapshot } from '../game/hooks';
 import { formatDuration } from '../format';
 import { t } from '../i18n';
+import { exportedAt, markExported } from '../game/exported';
 import { alertState, disableAlerts, enableAlerts, type AlertState } from '../game/alerts';
 
 export function Settings({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => void }) {
   const { state, store } = useGame();
-  const { saveFailed } = useSnapshot();
+  const { saveFailed, savedAt } = useSnapshot();
+  const clock = (ms: number) =>
+    new Date(ms).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
   const [message, setMessage] = useState<string | null>(null);
   const [confirmNew, setConfirmNew] = useState(false);
   // A chosen save file waits here until the player confirms it may replace this game.
@@ -24,6 +27,7 @@ export function Settings({ onNewGame, onIntro }: { onNewGame: () => void; onIntr
     link.download = `slow-matter-day-${String(Math.floor(state.time / 86_400))}.json`;
     link.click();
     URL.revokeObjectURL(url);
+    markExported();
   };
 
   const importSave = async (file: File) => {
@@ -105,6 +109,10 @@ export function Settings({ onNewGame, onIntro }: { onNewGame: () => void; onIntr
       <section className="panel">
         <h3>{t('settings.saves.title')}</h3>
         <p>{t('settings.saves.body')}</p>
+        <p className="hint">
+          {savedAt !== null && t('settings.saves.savedAt', { time: clock(savedAt) })}{' '}
+          {t('settings.saves.exportedAt', { time: clock(exportedAt()) })}
+        </p>
         {saveFailed && (
           <p className="notice" role="alert">
             {t('settings.saves.failed')}

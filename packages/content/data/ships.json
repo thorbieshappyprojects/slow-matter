@@ -28,6 +28,7 @@
   },
   {
     "id": "courier",
+    "freight": true,
     "class": "light",
     "armed": false,
     "cost": {
@@ -54,6 +55,7 @@
   },
   {
     "id": "freighter",
+    "freight": true,
     "class": "medium",
     "armed": false,
     "cost": {

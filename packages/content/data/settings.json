@@ -124,6 +124,7 @@
   "pirateWarningFloorHours": 10,
   "conquestWarningFloorHours": 24,
   "awaySummaryMinutes": 10,
-  "attention": { "storageFullHours": 8, "energyPercent": 95, "idleCargoShipMin": 1000 },
+  "exportPromptHours": 4,
+  "attention": { "storageFullHours": 8, "energyPercent": 95 },
   "testBoostMultipliers": [100, 1000]
 }

@@ -176,12 +176,12 @@ export const settingsSchema = z.strictObject({
   conquestWarningFloorHours: count,
   /** Real minutes away after which the game opens with a summary of what happened. */
   awaySummaryMinutes: count,
+  /** Home suggests exporting the save after this many hours without one. */
+  exportPromptHours: count.min(1),
   /** Home's attention list: storage full within this many hours, mines below this share. */
   attention: z.strictObject({
     storageFullHours: count,
     energyPercent: count.max(100),
-    /** Ships with at least this much cargo space count as freight ships left idle. */
-    idleCargoShipMin: count,
   }),
   defaultDifficulty: id,
   gameSpeeds: z.array(
@@ -227,6 +227,8 @@ export const shipSchema = z.strictObject({
   cargo: count,
   fuelUse: count,
   perEmpire: count.optional(),
+  /** A freight ship: offered first for transports, routes, and freight presets. */
+  freight: z.boolean().default(false),
 });
 export type Ship = z.infer<typeof shipSchema>;
 
