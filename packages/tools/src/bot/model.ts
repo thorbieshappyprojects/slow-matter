@@ -16,6 +16,8 @@ import {
   exposureView,
   countsValue,
   fleetSlots,
+  gatheredValue,
+  stillLine,
   newGame,
   planetEconomy,
   planetList,
@@ -122,6 +124,12 @@ export interface DayRow {
   /** Colonies occupied by houses, and retaken. */
   coloniesLost: number;
   coloniesRetaken: number;
+  /** Vigil strikes met, and those the stills won. */
+  strikes: number;
+  strikesLost: number;
+  /** The largest ship value gathered at one planet, against the Still Line. */
+  topGathered: number;
+  stillLine: number;
   act: number;
   records: number;
   storyEntries: number;
@@ -154,6 +162,8 @@ interface Tally {
   topHolding: number;
   coloniesLost: number;
   coloniesRetaken: number;
+  strikes: number;
+  strikesLost: number;
   contractsOffered: number;
   contractsFulfilled: number;
   contractsMissed: number;
@@ -174,6 +184,8 @@ export class Bot {
     topHolding: 0,
     coloniesLost: 0,
     coloniesRetaken: 0,
+    strikes: 0,
+    strikesLost: 0,
     contractsOffered: 0,
     contractsFulfilled: 0,
     contractsMissed: 0,
@@ -800,7 +812,10 @@ export class Bot {
   private count(r: Report, c: Content): void {
     switch (r.kind) {
       case 'battle':
-        if (r.defender.owner === 'player' && r.attacker.owner !== 'player') {
+        if (r.attacker.owner === 'vigil') {
+          this.tally.strikes++;
+          if (r.outcome === 'attacker') this.tally.strikesLost++;
+        } else if (r.defender.owner === 'player' && r.attacker.owner !== 'player') {
           this.tally.raidsSuffered++;
           if (r.outcome === 'attacker') this.tally.raidsLost++;
           this.tally.lostValue += countsValue(r.defender.lost, c) + valueOf(r.loot, c);
@@ -909,6 +924,10 @@ export class Bot {
       topHolding: this.tally.topHolding,
       coloniesLost: this.tally.coloniesLost,
       coloniesRetaken: this.tally.coloniesRetaken,
+      strikes: this.tally.strikes,
+      strikesLost: this.tally.strikesLost,
+      topGathered: Math.max(0, ...planets.map((p) => gatheredValue(p, c))),
+      stillLine: stillLine(this.state, c),
       act: this.state.story.act,
       records: this.state.story.records.length,
       storyEntries: this.state.story.sent.length,

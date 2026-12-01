@@ -1,0 +1,48 @@
+{
+  "coldContactBeforeConquestDays": 2,
+  "worldEventsAfterConquestDays": 3,
+  "firstConvoyLostAfterConquestDays": 5,
+  "worldEventEveryDays": 3,
+  "yardEmptyDays": 5,
+  "convoyPauseDays": 3,
+  "checkHours": 12,
+  "reviewHoursBefore": 1,
+  "stageRampDays": 7,
+  "stageFactorStart": "0.6",
+  "stageFactorEnd": "1",
+  "strikeShareOfGathered": "1.5",
+  "stillLineMin": 200000,
+  "warningFloorHours": 10,
+  "secondNoteHours": 12,
+  "units": [
+    {
+      "id": "lesserStill",
+      "class": "medium",
+      "value": 30000,
+      "heatOutput": 620,
+      "heatCapacity": 4800,
+      "cooling": 330
+    },
+    {
+      "id": "still",
+      "class": "heavy",
+      "value": 80000,
+      "heatOutput": 1600,
+      "heatCapacity": 13000,
+      "cooling": 900
+    },
+    {
+      "id": "greatStill",
+      "class": "capital",
+      "value": 3000000,
+      "heatOutput": 62000,
+      "heatCapacity": 520000,
+      "cooling": 36000
+    }
+  ],
+  "compositions": {
+    "strikes": { "lesserStill": "0.6", "still": "0.4" },
+    "commitmentEarly": { "lesserStill": "0.4", "still": "0.6" },
+    "commitmentLate": { "lesserStill": "0.25", "still": "0.55", "greatStill": "0.2" }
+  }
+}

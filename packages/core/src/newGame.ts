@@ -7,6 +7,7 @@ import { makePlanet } from './colonies';
 import { scheduleSample, takeSample } from './history';
 import { initialCorrespondence, startCorrespondence } from './letters';
 import { initialStory } from './story';
+import { initialVigil, scheduleVigil } from './vigil';
 import { initialHouses, placeHouseColonies, scheduleHouseChecks } from './houses';
 import { SCHEMA_VERSION, type GameState } from './state';
 import { initialTraders, scheduleTraders } from './traders';
@@ -50,6 +51,7 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
     houses: initialHouses(content),
     correspondence: initialCorrespondence(),
     story: initialStory(),
+    vigil: initialVigil(),
     nextColonyName: 0,
     history: [],
   };
@@ -83,6 +85,7 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
   startCorrespondence(state, content);
   takeSample(state, content);
   scheduleSample(state, content);
+  scheduleVigil(state, content);
   return state;
 }
 

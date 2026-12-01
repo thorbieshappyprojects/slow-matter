@@ -15,7 +15,9 @@ export interface ForecastItem {
 export function isHostileReport(report: Report): boolean {
   return (
     report.kind === 'raidWarning' ||
-    (report.kind === 'battle' && report.attacker.owner === 'pirates')
+    report.kind === 'vigilWarning' ||
+    (report.kind === 'battle' &&
+      (report.attacker.owner === 'pirates' || report.attacker.owner === 'vigil'))
   );
 }
 

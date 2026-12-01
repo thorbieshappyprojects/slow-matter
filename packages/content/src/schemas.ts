@@ -168,6 +168,17 @@ export const settingsSchema = z.strictObject({
       conquestStartDay: count,
       /** Days after conquest start when the first strikes come (CAMPAIGN.md section 10). */
       firstStrikeDays: count,
+      /** The Vigil (CAMPAIGN.md section 10): strength in days of empire production... */
+      vigilStrength: decimal,
+      /** ...the Still Line in days of empire production, in ships at one planet... */
+      stillLine: decimal,
+      /** ...hours of warning before a strike (never below the floor), and the pause after one. */
+      strikeWarningHours: count,
+      strikePauseHours: count,
+      /** Days after conquest start before the Commitment can begin (step 7c). */
+      commitmentFloorDays: count,
+      /** Share of their original defence the seats keep at step 5 (step 7c). */
+      seatsAtStep5: decimal,
       conquestDefenceDays: decimal,
       houseStrength: decimal,
       conquestWarningHours: count,
@@ -490,3 +501,40 @@ export const correspondenceSchema = z.strictObject({
 export type Correspondence = z.infer<typeof correspondenceSchema>;
 
 export const localeSchema = z.record(z.string(), z.string().trim().min(1));
+
+const stillComposition = z.record(id, decimal);
+
+/** The third opponent (CAMPAIGN.md section 7). Its units are not buildable. */
+export const vigilSchema = z.strictObject({
+  coldContactBeforeConquestDays: count,
+  worldEventsAfterConquestDays: count,
+  firstConvoyLostAfterConquestDays: count,
+  worldEventEveryDays: count.min(1),
+  yardEmptyDays: count.min(1),
+  convoyPauseDays: count.min(1),
+  checkHours: count.min(1),
+  reviewHoursBefore: count,
+  stageRampDays: count.min(1),
+  stageFactorStart: decimal,
+  stageFactorEnd: decimal,
+  strikeShareOfGathered: decimal,
+  stillLineMin: count,
+  warningFloorHours: count.min(10),
+  secondNoteHours: count,
+  units: z.array(
+    z.strictObject({
+      id,
+      class: z.enum(['light', 'medium', 'heavy', 'capital']),
+      value: count.min(1),
+      heatOutput: count,
+      heatCapacity: count.min(1),
+      cooling: count,
+    }),
+  ),
+  compositions: z.strictObject({
+    strikes: stillComposition,
+    commitmentEarly: stillComposition,
+    commitmentLate: stillComposition,
+  }),
+});
+export type Vigil = z.infer<typeof vigilSchema>;

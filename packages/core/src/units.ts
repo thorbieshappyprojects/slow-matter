@@ -17,6 +17,8 @@ export function unitOf(content: Content, id: string): Unit {
   if (ship) return { ...ship, kind: 'ship' };
   const defence = content.defencesById[id];
   if (defence) return { ...defence, kind: 'defence', class: 'structure' };
+  const still = content.stillsById[id];
+  if (still) return { ...still, kind: 'ship' };
   throw new Error(`unknown unit "${id}"`);
 }
 

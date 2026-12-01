@@ -7,7 +7,7 @@ export type GameTime = number;
 export type PlanetId = string;
 export type ResourceAmounts = Record<ResourceId, number>;
 
-export const SCHEMA_VERSION = 14;
+export const SCHEMA_VERSION = 15;
 
 export interface Coordinates {
   system: number;
@@ -205,7 +205,7 @@ export type ConquestStage = 'scouts' | 'ultimatum' | 'launched';
 
 export interface HostileFleet {
   id: string;
-  kind: 'pirateRaid' | 'conquest';
+  kind: 'pirateRaid' | 'conquest' | 'vigil';
   /** Conquest only. */
   house: string | null;
   stage: ConquestStage | null;
@@ -337,13 +337,17 @@ export type ScheduledEvent = EventBase &
     | { kind: 'queueAffordable'; planetId: PlanetId }
     | { kind: 'routeDepart'; fleetId: string }
     | { kind: 'storyBeat'; beat: string; planetId: PlanetId | null; target: Coordinates | null }
+    /** The Vigil (CAMPAIGN.md section 7): the strike check, a world event, an emptied yard refilled. */
+    | { kind: 'vigilCheck' }
+    | { kind: 'vigilWorld' }
+    | { kind: 'yardRefilled'; baseId: string }
   );
 
 export type EventKind = ScheduledEvent['kind'];
 export type EventOf<K extends EventKind> = Extract<ScheduledEvent, { kind: K }>;
 
 export interface BattleSide {
-  owner: 'player' | 'pirates' | 'traders' | 'house';
+  owner: 'player' | 'pirates' | 'traders' | 'house' | 'vigil';
   start: UnitCounts;
   lost: UnitCounts;
   research: number;
@@ -396,6 +400,10 @@ export type Report = ReportBase &
         ships: UnitCounts | null;
       }
     | { kind: 'raidCalledOff'; planetId: PlanetId }
+    /** A falling thermal floor: a Vigil strike on its way. */
+    | { kind: 'vigilWarning'; hostileId: string; planetId: PlanetId; arriveAt: GameTime }
+    /** The floor at the planet recovered: the strike turned back. */
+    | { kind: 'vigilWithdrawn'; planetId: PlanetId }
     | { kind: 'salvaged'; target: Coordinates; collected: Debris }
     | {
         kind: 'colonyFounded';
@@ -520,6 +528,8 @@ export interface GameState {
   correspondence: CorrespondenceState;
   /** The story layer: acts, beats sent, open items, terms, records (CAMPAIGN.md, step 7a). */
   story: StoryState;
+  /** The third opponent (CAMPAIGN.md section 7, step 7b). */
+  vigil: VigilState;
   /** How many default colony names have been used. */
   nextColonyName: number;
   /** Recent production samples, oldest first, for the dashboard. */
@@ -542,6 +552,15 @@ export interface PlanetSample {
 export interface HistorySample {
   time: GameTime;
   planets: Record<string, PlanetSample>;
+}
+
+export interface VigilState {
+  /** When the first strike was launched at the player, or null. */
+  firstStrikeAt: GameTime | null;
+  /** When the last strike ended (met, turned back, or called off), or null. */
+  lastStrikeEnd: GameTime | null;
+  /** World events so far. They alternate: an emptied yard, then a lost convoy. */
+  worldEvents: number;
 }
 
 export interface StoryState {

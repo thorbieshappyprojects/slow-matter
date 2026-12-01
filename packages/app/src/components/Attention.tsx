@@ -32,12 +32,13 @@ export function Attention() {
       case 'hostile':
         return {
           key,
-          text: t(r.conquest ? 'attention.conquest' : 'attention.hostile', {
-            planet: planetName(state, r.planetId),
-            when: when(r.at),
-          }),
-          action: t('attention.openDefence'),
-          hash: 'shipyard',
+          text: t(
+            r.conquest ? 'attention.conquest' : r.cold ? 'attention.cold' : 'attention.hostile',
+            { planet: planetName(state, r.planetId), when: when(r.at) },
+          ),
+          // Cold contact keys on the hulls gathered there: the answer starts in the Fleet form.
+          action: t(r.cold ? 'attention.moveShips' : 'attention.openDefence'),
+          hash: r.cold ? 'fleet' : 'shipyard',
           planetId: r.planetId,
           hostile: true,
         };

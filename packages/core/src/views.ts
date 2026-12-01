@@ -622,7 +622,7 @@ export function planetMark(state: GameState, planet: Planet, content: Content): 
  * stores nothing and is never dismissed; a row goes when its cause does.
  */
 export type AttentionRow =
-  | { kind: 'hostile'; planetId: PlanetId; at: GameTime; conquest: boolean }
+  | { kind: 'hostile'; planetId: PlanetId; at: GameTime; conquest: boolean; cold: boolean }
   | { kind: 'tribute'; planetId: PlanetId; at: GameTime; hostileId: string }
   | { kind: 'exposed'; planetId: PlanetId; to: 'breakers' | 'house' }
   | { kind: 'storage'; planetId: PlanetId; resource: ResourceId; at: GameTime }
@@ -655,6 +655,7 @@ export function attentionList(state: GameState, content: Content): AttentionRow[
       planetId: h.target,
       at: h.arriveAt,
       conquest: h.kind === 'conquest',
+      cold: h.kind === 'vigil',
     });
     if (h.kind === 'conquest' && h.tribute)
       rows.push({ kind: 'tribute', planetId: h.target, at: h.arriveAt, hostileId: h.id });

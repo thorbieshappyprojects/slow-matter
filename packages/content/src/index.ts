@@ -13,6 +13,7 @@ import piratesJson from '../data/pirates.json';
 import tradersJson from '../data/traders.json';
 import housesJson from '../data/houses.json';
 import correspondenceJson from '../data/correspondence.json';
+import vigilJson from '../data/vigil.json';
 import {
   buildingSchema,
   combatSchema,
@@ -22,6 +23,7 @@ import {
   tradersSchema,
   housesSchema,
   correspondenceSchema,
+  vigilSchema,
   researchSchema,
   shipSchema,
   travelSchema,
@@ -36,6 +38,7 @@ import {
   type Traders,
   type Houses,
   type Correspondence,
+  type Vigil,
   type Research,
   type Ship,
   type Travel,
@@ -68,6 +71,9 @@ export interface Content {
   readonly traders: Traders;
   readonly houses: Houses;
   readonly correspondence: Correspondence;
+  readonly vigil: Vigil;
+  /** The Vigil's units as ships for combat. Never built, never listed before they are met. */
+  readonly stillsById: Readonly<Record<string, Ship>>;
 }
 
 export interface RawContent {
@@ -85,6 +91,7 @@ export interface RawContent {
   traders: unknown;
   houses: unknown;
   correspondence: unknown;
+  vigil: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -102,6 +109,7 @@ export const bundledContent: RawContent = {
   traders: tradersJson,
   houses: housesJson,
   correspondence: correspondenceJson,
+  vigil: vigilJson,
 };
 
 export class ContentError extends Error {
@@ -147,6 +155,7 @@ export function validateContent(raw: RawContent): Content {
     correspondenceSchema,
     raw.correspondence,
   );
+  const vigil = parse(problems, 'data/vigil.json', vigilSchema, raw.vigil);
   if (
     !locale ||
     !buildings ||
@@ -161,7 +170,8 @@ export function validateContent(raw: RawContent): Content {
     !pirates ||
     !traders ||
     !houses ||
-    !correspondence
+    !correspondence ||
+    !vigil
   ) {
     throw new ContentError(problems);
   }
@@ -181,6 +191,32 @@ export function validateContent(raw: RawContent): Content {
   for (const id of Object.keys(shipsById)) {
     if (id in defencesById) problems.push(`data/ships.json: "${id}" is also a defence id`);
   }
+  const stillsById: Record<string, Ship> = {};
+  for (const u of vigil.units) {
+    if (u.id in shipsById || u.id in defencesById)
+      problems.push(`data/vigil.json: "${u.id}" is also a ship or defence id`);
+    stillsById[u.id] = {
+      id: u.id,
+      class: u.class,
+      // Value is metal at weight 1, so a still is worth exactly its value.
+      cost: { metal: u.value, crystal: 0, fuel: 0 },
+      armed: true,
+      heatOutput: u.heatOutput,
+      heatCapacity: u.heatCapacity,
+      cooling: u.cooling,
+      bonus: {},
+      requires: { buildings: {}, research: {} },
+      drive: 'shallow',
+      speed: 1,
+      cargo: 0,
+      fuelUse: 0,
+      freight: false,
+    };
+  }
+  for (const [phase, mix] of Object.entries(vigil.compositions))
+    for (const unit of Object.keys(mix))
+      if (!(unit in stillsById))
+        problems.push(`data/vigil.json: ${phase} uses unknown unit "${unit}"`);
 
   const checkRequirements = (
     file: string,
@@ -314,6 +350,8 @@ export function validateContent(raw: RawContent): Content {
     traders,
     houses,
     correspondence,
+    vigil,
+    stillsById,
   };
 }
 

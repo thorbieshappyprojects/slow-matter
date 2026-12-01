@@ -52,6 +52,8 @@ const COLUMNS: [string, (r: DayRow) => string | number][] = [
   ['yards', (r) => r.yardsBroken],
   ['holdings', (r) => `${String(r.holdingsWon)} (L${String(r.topHolding)})`],
   ['lost/retaken', (r) => `${String(r.coloniesLost)}/${String(r.coloniesRetaken)}`],
+  ['gathered/line', (r) => `${short(r.topGathered)}/${short(r.stillLine)}`],
+  ['strikes', (r) => `${String(r.strikes)}/${String(r.strikesLost)}`],
   ['act', (r) => r.act],
   ['records', (r) => r.records],
   ['contracts', (r) => `${String(r.contractsFulfilled)}/${String(r.contractsOffered)}`],
@@ -131,6 +133,12 @@ if (values.json) {
     spread('colonies lost', (r) => r.days[r.days.length - 1]?.coloniesLost);
     spread('raids suffered', (r) => r.days[r.days.length - 1]?.raidsSuffered);
     spread('raids lost', (r) => r.days[r.days.length - 1]?.raidsLost);
+    spread(
+      'first day over the Still Line',
+      (r) => r.days.find((d) => d.topGathered > d.stillLine)?.day,
+    );
+    spread('strikes met', (r) => r.days[r.days.length - 1]?.strikes);
+    spread('strikes lost', (r) => r.days[r.days.length - 1]?.strikesLost);
   }
 }
 console.error(`${String(runs.length)} run(s) in ${seconds.toFixed(1)} s`);

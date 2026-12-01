@@ -181,6 +181,7 @@ Enforce these in one place in `core` and cover each with property tests.
 5. A conquered planet keeps its record and buildings, is marked occupied, and is hidden from the player's management screens until retaken.
 6. Threat is evaluated on recurring events: every 6 hours per region for pirates, every 12 hours per house for conquest. Pirate raids key on stock above protected storage and on the deterrence line. Conquest raids key on a colony staying exposed for a sustained period. The exact rules are in section 11 of `GAME_DESIGN.md`.
 7. Difficulty settings can lengthen warnings but never shorten them below the floors in point 1.
+8. The third opponent's strikes (`CAMPAIGN.md` section 7) obey points 1 and 2 with a 10-hour floor, never change a planet's owner, never take stock, and leave no debris. Strikes are evaluated every 12 hours and key on the value of ships gathered at one planet.
 
 ## 12. Rivals in version 1
 

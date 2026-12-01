@@ -81,7 +81,10 @@ function Pinned() {
               when,
               tribute: h.tribute ? formatAmounts(h.tribute) : '',
             })
-          : t('pinned.raid', { planet: planetName(state, h.target), when }),
+          : t(h.kind === 'vigil' ? 'pinned.cold' : 'pinned.raid', {
+              planet: planetName(state, h.target),
+              when,
+            }),
       href: '#overview',
       action: t(h.kind === 'conquest' && h.tribute ? 'pinned.openTribute' : 'pinned.openDefence'),
     });

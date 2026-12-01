@@ -75,26 +75,31 @@ export function reportText(report: Report, state: GameState | null = null): stri
       const ours = raid ? report.attacker : report.defender;
       const theirs = raid ? report.defender : report.attacker;
       const kind =
-        report.defender.owner === 'traders'
-          ? 'convoy'
-          : report.defender.owner === 'house'
-            ? 'houseRaid'
-            : report.attacker.owner === 'house'
-              ? 'conquest'
-              : raid
-                ? 'raid'
-                : 'defence';
+        report.attacker.owner === 'vigil'
+          ? 'cold'
+          : report.defender.owner === 'traders'
+            ? 'convoy'
+            : report.defender.owner === 'house'
+              ? 'houseRaid'
+              : report.attacker.owner === 'house'
+                ? 'conquest'
+                : raid
+                  ? 'raid'
+                  : 'defence';
       const head = t(`report.battle.${kind}.${report.outcome}`, {
         target: placeLabel(state, report.location),
         planet: planetName(state, report.planetId),
         loot: formatAmounts(report.loot),
       });
-      const summary = t('report.battle.summary', {
-        rounds: report.rounds,
-        ours: formatNumber(total(ours.lost)),
-        theirs: formatNumber(total(theirs.lost)),
-        debris: formatAmounts(report.debris),
-      });
+      const summary = t(
+        report.attacker.owner === 'vigil' ? 'report.battle.coldSummary' : 'report.battle.summary',
+        {
+          rounds: report.rounds,
+          ours: formatNumber(total(ours.lost)),
+          theirs: formatNumber(total(theirs.lost)),
+          debris: formatAmounts(report.debris),
+        },
+      );
       return `${head} ${summary}`;
     }
     case 'raidWarning':
@@ -104,6 +109,13 @@ export function reportText(report: Report, state: GameState | null = null): stri
       });
     case 'raidCalledOff':
       return t('report.raidCalledOff', { planet: planetName(state, report.planetId) });
+    case 'vigilWarning':
+      return t('report.vigilWarning', {
+        planet: planetName(state, report.planetId),
+        time: formatDuration(report.arriveAt - report.time),
+      });
+    case 'vigilWithdrawn':
+      return t('report.vigilWithdrawn', { planet: planetName(state, report.planetId) });
     case 'salvaged':
       return t('report.salvaged', {
         target: placeLabel(state, report.target),

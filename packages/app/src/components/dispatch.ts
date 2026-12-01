@@ -14,6 +14,8 @@ const URGENT: ReadonlySet<Report['kind']> = new Set([
   'battle',
   'raidWarning',
   'raidCalledOff',
+  'vigilWarning',
+  'vigilWithdrawn',
   'conquestScouts',
   'conquestUltimatum',
   'conquestLaunched',
@@ -44,15 +46,17 @@ function battleDispatch(report: Extract<Report, { kind: 'battle' }>, state: Game
   const theirs = report.attacker.owner === 'player' ? report.defender : report.attacker;
   const attacking = report.attacker.owner === 'player';
   const kind =
-    report.defender.owner === 'traders'
-      ? 'convoy'
-      : report.defender.owner === 'house'
-        ? 'houseRaid'
-        : report.attacker.owner === 'house'
-          ? 'conquest'
-          : attacking
-            ? 'raid'
-            : 'defence';
+    report.attacker.owner === 'vigil'
+      ? 'cold'
+      : report.defender.owner === 'traders'
+        ? 'convoy'
+        : report.defender.owner === 'house'
+          ? 'houseRaid'
+          : report.attacker.owner === 'house'
+            ? 'conquest'
+            : attacking
+              ? 'raid'
+              : 'defence';
   const won = report.outcome === (attacking ? 'attacker' : 'defender');
   const survivors = total(ours.start) - total(ours.lost);
   const target = formatCoords(report.location);
@@ -121,6 +125,13 @@ export function dispatchFor(report: Report, state: GameState | null): Dispatch |
       });
     case 'raidCalledOff':
       return tell('raidCalledOff', { planet: planetName(state, report.planetId) });
+    case 'vigilWarning':
+      return tell('vigilWarning', {
+        planet: planetName(state, report.planetId),
+        time: formatDuration(report.arriveAt - report.time),
+      });
+    case 'vigilWithdrawn':
+      return tell('vigilWithdrawn', { planet: planetName(state, report.planetId) });
     case 'conquestScouts':
       return tell('conquestScouts', {
         planet: planetName(state, report.planetId),

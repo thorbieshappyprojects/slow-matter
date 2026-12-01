@@ -31,6 +31,7 @@ import { MISSIONS, type GameState } from './state';
 const HOUR = 3600;
 const WARNING_FLOOR = content.settings.pirateWarningFloorHours * HOUR;
 const CONQUEST_FLOOR = content.settings.conquestWarningFloorHours * HOUR;
+const VIGIL_FLOOR = content.vigil.warningFloorHours * HOUR;
 
 function midGame(seed: number, difficulty: string): GameState {
   const s = cloneState(newGame(seed, content, { difficulty }));
@@ -365,7 +366,7 @@ function checkInvariants(before: GameState, state: GameState): void {
   // Every hostile arrival was warned at least the floor in advance, with its arrival event scheduled.
   for (const h of Object.values(state.hostiles)) {
     expect(h.arriveAt - h.warnedAt).toBeGreaterThanOrEqual(
-      h.kind === 'conquest' ? CONQUEST_FLOOR : WARNING_FLOOR,
+      h.kind === 'conquest' ? CONQUEST_FLOOR : h.kind === 'vigil' ? VIGIL_FLOOR : WARNING_FLOOR,
     );
     if (h.kind === 'conquest') expect(state.planets[h.target]?.homeworld).toBe(false);
     expect(
@@ -378,8 +379,14 @@ function checkInvariants(before: GameState, state: GameState): void {
     if (r.kind === 'raidWarning') expect(r.arriveAt - r.time).toBeGreaterThanOrEqual(WARNING_FLOOR);
     if (r.kind === 'conquestScouts')
       expect(r.arriveAt - r.time).toBeGreaterThanOrEqual(CONQUEST_FLOOR);
+    if (r.kind === 'vigilWarning') expect(r.arriveAt - r.time).toBeGreaterThanOrEqual(VIGIL_FLOOR);
     if (r.kind === 'battle')
       for (const res of RESOURCES) expect(r.loot[res]).toBeGreaterThanOrEqual(0);
+    // Stills never take stock and leave nothing behind.
+    if (r.kind === 'battle' && r.attacker.owner === 'vigil') {
+      expect(r.loot).toEqual({ metal: 0, crystal: 0, fuel: 0 });
+      expect(r.debris).toEqual({ metal: 0, crystal: 0 });
+    }
   }
   expect(Object.keys(state.fleets).length).toBeLessThanOrEqual(fleetSlots(state, content));
   expect(colonyCount(state)).toBeLessThanOrEqual(coloniesAllowed(state, content));

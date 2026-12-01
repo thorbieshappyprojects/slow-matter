@@ -4,6 +4,7 @@ import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
 import { dayValue, difficultyOf, planetEconomy, recompute, settle, unprotectedAt } from './economy';
 import { charterHouse, logOnce, sendOnce } from './letters';
+import { storyBeat } from './story';
 import { compose, equipBase, regionOf, splitStockValue } from './map';
 import { averageCombatLevel, playerCombatResearch, uniformCombatResearch } from './modifiers';
 import type {
@@ -216,7 +217,13 @@ export interface HostileArrival {
 /** The notice floor for a kind of hostile arrival, in seconds (ARCHITECTURE.md section 11). */
 export function noticeFloor(kind: HostileFleet['kind'], content: Content): number {
   const s = content.settings;
-  return (kind === 'conquest' ? s.conquestWarningFloorHours : s.pirateWarningFloorHours) * HOUR;
+  const hours =
+    kind === 'conquest'
+      ? s.conquestWarningFloorHours
+      : kind === 'vigil'
+        ? content.vigil.warningFloorHours
+        : s.pirateWarningFloorHours;
+  return hours * HOUR;
 }
 
 /**
@@ -266,6 +273,19 @@ export function createHostileArrival(
       planetId: hostile.target,
       arriveAt: hostile.arriveAt,
     });
+  } else if (arrival.kind === 'vigil') {
+    // The warning reads as a falling thermal floor, not as a fleet.
+    const review = hostile.arriveAt - content.vigil.reviewHoursBefore * HOUR;
+    if (review > draft.time)
+      schedule(draft, { kind: 'hostileReview', time: review, hostileId: hostile.id });
+    draft.inbox.push({
+      ...report(draft),
+      kind: 'vigilWarning',
+      hostileId: hostile.id,
+      planetId: hostile.target,
+      arriveAt: hostile.arriveAt,
+    });
+    storyBeat(draft, content, 'floorDropping', { planetId: hostile.target });
   } else {
     const review = hostile.arriveAt - content.pirates.callOffHoursBefore * HOUR;
     if (review > draft.time)
@@ -386,9 +406,11 @@ export interface PlanetBattle {
 export function defendPlanet(
   draft: GameState,
   planet: Planet,
-  attacker: { owner: 'pirates' | 'house'; ships: UnitCounts; research: number },
+  attacker: { owner: 'pirates' | 'house' | 'vigil'; ships: UnitCounts; research: number },
   content: Content,
 ): PlanetBattle {
+  // Stills take keels: no debris, and the Salvage Yard recovers nothing from them.
+  const stills = attacker.owner === 'vigil';
   const econ = planetEconomy(draft, planet, content);
   const research = playerCombatResearch(draft, content);
   const shipsBefore = defendingShips(planet);
@@ -410,13 +432,16 @@ export function defendPlanet(
         rebuildPoints:
           econ.salvageYardLevel * content.combat.salvageYardRebuildPointsPerLevel +
           research.rebuildPoints,
-        recoveryPercent: econ.salvageYardLevel * content.combat.salvageYardRecoveryPercentPerLevel,
+        recoveryPercent: stills
+          ? 0
+          : econ.salvageYardLevel * content.combat.salvageYardRecoveryPercentPerLevel,
       },
     },
     content,
   );
   applyShipLosses(planet, outcome.defenderShipsLost);
   subtractCounts(planet.defences, outcome.defenderDefencesLost);
+  if (stills) outcome.debris = { metal: 0, crystal: 0 };
   addDebris(draft, { system: planet.system, slot: planet.slot }, outcome.debris);
   return { outcome, shipsBefore, defencesBefore };
 }
@@ -425,7 +450,7 @@ export function planetBattleReport(
   draft: GameState,
   planet: Planet,
   battle: PlanetBattle,
-  attacker: { owner: 'pirates' | 'house'; ships: UnitCounts; research: number },
+  attacker: { owner: 'pirates' | 'house' | 'vigil'; ships: UnitCounts; research: number },
   loot: ResourceAmounts,
   content: Content,
 ): void {

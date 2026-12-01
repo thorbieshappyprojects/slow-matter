@@ -19,7 +19,8 @@ import { baseStock, respawnBaseLater } from './pirates';
 import { contractAt, deliverArrives } from './traders';
 import { charterWorld, logOnce } from './letters';
 import { routeArrives, routeReturns } from './routes';
-import { noteYardBroken } from './story';
+import { noteYardBroken, storyBeat } from './story';
+import { coldContactFrom } from './vigil';
 import {
   coordKey,
   type Coordinates,
@@ -682,4 +683,8 @@ export function fleetReturns(
     ships: { ...fleet.ships },
     cargo: { ...fleet.cargo },
   });
+  // Two days before conquest start, the next fleet home reports an hour it did not have. Nothing is
+  // actually lost (CAMPAIGN.md section 12).
+  if (draft.time >= coldContactFrom(draft, content))
+    storyBeat(draft, content, 'coldContact', { planetId: home.id });
 }

@@ -4,6 +4,7 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-01
 
+- Story layer, third part: the later game gains a new kind of threat, with its own warnings, reports, and entries. Strikes always come with at least ten hours of warning. Save schema 15.
 - Trends on Home open with a storage forecast for the active planet: each resource's stock as a share of its storage, hour by hour for the next 24 hours, and which store fills first.
 - Several levels at once: "Several levels" on a building or research card picks a target level and queues every level up to it that fits in the queue, and says from which level on it does not fit and why.
 - Queues can be reordered: waiting items in the build queue, research, and shipyard have buttons to move up, down, or to the top. Levels of one building stay in order; a moved item that is not paid yet is paid where it now stands.

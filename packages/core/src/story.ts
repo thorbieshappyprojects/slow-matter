@@ -117,6 +117,25 @@ export function storyBeat(
   });
 }
 
+/** Sends a beat once at a set time, outside the spacing. Mutates. */
+export function storyBeatAt(
+  draft: GameState,
+  content: Content,
+  id: string,
+  at: number,
+  detail: BeatDetail = {},
+): void {
+  if (!beatOf(content, id) || draft.story.sent.includes(id)) return;
+  draft.story.sent = [...draft.story.sent, id];
+  schedule(draft, {
+    kind: 'storyBeat',
+    time: Math.max(draft.time, at),
+    beat: id,
+    planetId: detail.planetId ?? null,
+    target: detail.target ? { ...detail.target } : null,
+  });
+}
+
 /** Event handler: a spaced beat comes due. */
 export function storyBeatDue(
   draft: GameState,
@@ -158,8 +177,10 @@ function gatedAct(draft: GameState, content: Content): number {
     case 3:
       return draft.time >= d.conquestStartDay * DAY ? 4 : 3;
     case 4:
-      return draft.time >=
-        (d.conquestStartDay + d.firstStrikeDays + story.act5AfterFirstStrikesDays) * DAY
+      // The first strike launched at the player, or two days after the first-strikes day without one.
+      return draft.vigil.firstStrikeAt !== null ||
+        draft.time >=
+          (d.conquestStartDay + d.firstStrikeDays + story.act5AfterFirstStrikesDays) * DAY
         ? 5
         : 4;
     default:

@@ -228,6 +228,15 @@ From `USABILITY_PLAN.md` section 9. Nothing here is built until answered.
     **Answered 2026-12-01:** as proposed: Trends stay collapsed on Home, with a per-planet storage forecast as the first chart.
     **Done 2026-12-01:** view `storageForecast`, chart for the active planet at the top of Trends.
 
+## 10a. From building the third opponent (2026-12-01)
+
+70. **The third opponent's units against the player's, at equal value.** The design intends two specific player unit types (a heavy-hitting ship and a heavy battery) to beat them, the lightest ship to lose, and mixed defences to draw or win. With the values as designed, nearly every player unit draws within the six rounds, one mid-size ship loses, and nothing wins. A strike at 1.5 times a planet's ships, against ships plus an equal value of defences, ends as intended: a draw or a narrow hold. Lowering their heat capacity by 15% lets the two batteries win but not the ship; by 30%, a light ship wins as well.
+    Proposal: leave the values as designed until the bot plays far enough to meet them, then tune with real battles. A draw already means nothing is taken.
+    **Open.**
+71. **The bot does not reach the line that draws the third opponent.** By the design, the model player's main fleet should cross it around day 21. The bot's largest fleet at one planet is about a sixth of the line on day 21, because it spends too little on ships (the same finding as point 52). Strikes are tested in code, not yet in a full run.
+    Proposal: a third bot policy that keeps one main fleet, as the design's model player does, and measure again with point 52.
+    **Open.**
+
 ## 11. Standing conditions from the user
 
 These hold for all work until the user changes them.

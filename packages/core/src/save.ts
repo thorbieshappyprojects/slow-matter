@@ -8,6 +8,7 @@ import { initialCorrespondence, scheduleStatement } from './letters';
 import { setUpHouses, setUpSeam } from './newGame';
 import { initialTraders, scheduleTraders } from './traders';
 import { SCHEMA_VERSION, type GameState, type HostileFleet, type Planet } from './state';
+import { initialVigil, scheduleVigil } from './vigil';
 import { initialStory, storyCheck } from './story';
 
 /**
@@ -199,6 +200,13 @@ const MIGRATIONS: readonly Migration[] = [
       (r) => r.kind === 'battle' && r.baseDestroyed && r.attacker.owner === 'player',
     );
     if (first && state.story.yardBrokenAt === undefined) state.story.yardBrokenAt = first.time;
+    return state as unknown as Record<string, unknown>;
+  },
+  // 14 -> 15: the Vigil (step 7b). A save past its first times gets its events now.
+  (raw, content) => {
+    const state = raw as unknown as GameState;
+    state.vigil = initialVigil();
+    scheduleVigil(state, content);
     return state as unknown as Record<string, unknown>;
   },
 ];

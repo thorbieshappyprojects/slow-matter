@@ -98,7 +98,9 @@ export function ReportList({
         const told = isUrgent(r) ? dispatchFor(r, state) : null;
         const expandable = r.kind === 'battle' || r.kind === 'probeReport' || told !== null;
         const hostile =
-          r.kind === 'raidWarning' || (r.kind === 'battle' && r.attacker.owner === 'pirates');
+          r.kind === 'raidWarning' ||
+          r.kind === 'vigilWarning' ||
+          (r.kind === 'battle' && (r.attacker.owner === 'pirates' || r.attacker.owner === 'vigil'));
         return (
           <li
             key={r.id}

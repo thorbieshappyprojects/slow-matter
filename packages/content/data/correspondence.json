@@ -168,6 +168,45 @@
         "sender": "log",
         "trigger": "action",
         "terms": ["thaw"]
+      },
+      {
+        "id": "coldContact",
+        "sender": "field",
+        "trigger": "action"
+      },
+      {
+        "id": "emptyYard",
+        "sender": "log",
+        "trigger": "action",
+        "opens": [8]
+      },
+      {
+        "id": "convoyLost",
+        "sender": "assay",
+        "trigger": "action"
+      },
+      {
+        "id": "quenchWeather",
+        "sender": "quench",
+        "trigger": "day",
+        "opens": [9]
+      },
+      {
+        "id": "floorDropping",
+        "sender": "log",
+        "trigger": "action",
+        "terms": ["thermalFloor"]
+      },
+      {
+        "id": "stillSeen",
+        "sender": "field",
+        "trigger": "action",
+        "terms": ["still"]
+      },
+      {
+        "id": "secondNote",
+        "sender": "note",
+        "trigger": "action"
       }
     ],
     "records": [

@@ -7,6 +7,7 @@ import { statement } from './letters';
 import { sample } from './history';
 import { colonyRefit, conquestArrives, conquestStage, houseCheck, updateExposure } from './houses';
 import { hostileArrives, hostileReview, pirateCheck, respawnBase } from './pirates';
+import { vigilArrives, vigilCheck, vigilReview, vigilWorld, yardRefilled } from './vigil';
 import { completeResearch } from './research';
 import { completeUnit } from './shipyard';
 import {
@@ -47,15 +48,28 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
     case 'pirateCheck':
       pirateCheck(draft, event, content);
       return;
-    case 'hostileReview':
-      hostileReview(draft, event, content);
+    case 'hostileReview': {
+      const hostile = draft.hostiles[event.hostileId];
+      if (hostile?.kind === 'vigil') vigilReview(draft, hostile, content);
+      else hostileReview(draft, event, content);
       return;
+    }
     case 'hostileArrive': {
       const hostile = draft.hostiles[event.hostileId];
       if (hostile?.kind === 'conquest') conquestArrives(draft, hostile, content);
+      else if (hostile?.kind === 'vigil') vigilArrives(draft, hostile, content);
       else if (hostile) hostileArrives(draft, hostile, content);
       return;
     }
+    case 'vigilCheck':
+      vigilCheck(draft, event, content);
+      return;
+    case 'vigilWorld':
+      vigilWorld(draft, event, content);
+      return;
+    case 'yardRefilled':
+      yardRefilled(draft, event, content);
+      return;
     case 'houseCheck':
       houseCheck(draft, event, content);
       return;

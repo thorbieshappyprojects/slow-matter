@@ -2,6 +2,7 @@ import { RESOURCES } from '@slow-matter/content';
 import {
   colonyLimit,
   exposureView,
+  vigilView,
   planetEconomy,
   planetList,
   planetThreat,
@@ -37,6 +38,8 @@ export function Overview({
   const limit = colonyLimit(state, content);
   const convoy = state.traders.convoy;
   const exposure = exposureView(state, planet, content);
+  // Shown once the Standard record is held (CAMPAIGN.md section 5).
+  const vigil = vigilView(state, planet, content);
   const econ = planetEconomy(state, planet, content);
   const have = resourcesAt(planet, state.time);
   const shortage = econ.energyDemand > econ.energySupply;
@@ -253,6 +256,26 @@ export function Overview({
           { label: t('threat.row.stockLine'), value: threat.stockLine },
         ]}
       />
+
+      {vigil && (
+        <ThreatPanel
+          title={t('vigil.title')}
+          state={t(vigil.over ? 'vigil.over' : 'vigil.under')}
+          warn={vigil.over}
+          bars={[
+            {
+              label: t('vigil.bar', { percent: shareOf(vigil.gathered, vigil.line) }),
+              percent: shareOf(vigil.gathered, vigil.line),
+              goodAbove: false,
+            },
+          ]}
+          wayOut={vigil.over ? t('vigil.wayOut') : null}
+          rows={[
+            { label: t('vigil.gathered'), value: vigil.gathered },
+            { label: t('vigil.line'), value: vigil.line },
+          ]}
+        />
+      )}
 
       {fleets.length > 0 && (
         <section>

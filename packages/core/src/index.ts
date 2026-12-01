@@ -98,4 +98,5 @@ export { defendingShips } from './units';
 export { PLANET_NAME_MAX } from './commands';
 export { decodeSave, encodeSave, SaveError, type SaveFile } from './save';
 export type { Content } from '@slow-matter/content';
+export { gatheredValue, stillLine, vigilView } from './vigil';
 export { awaySummary, type AwaySummary, type PlanetAway } from './away';

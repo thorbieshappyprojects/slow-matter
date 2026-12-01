@@ -422,8 +422,9 @@ function occupy(
     unschedule(draft, (e) => e.kind === 'convoyLeave' && e.convoyId === id);
   }
   for (const h of Object.values(draft.hostiles)) {
-    if (h.target === planet.id && h.kind === 'pirateRaid') {
+    if (h.target === planet.id && h.kind !== 'conquest') {
       Reflect.deleteProperty(draft.hostiles, h.id);
+      if (h.kind === 'vigil') draft.vigil.lastStrikeEnd = draft.time;
       unschedule(
         draft,
         (e) => (e.kind === 'hostileArrive' || e.kind === 'hostileReview') && e.hostileId === h.id,
