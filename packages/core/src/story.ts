@@ -1,0 +1,194 @@
+import type { Content } from '@slow-matter/content';
+import { difficultyOf } from './economy';
+import { schedule } from './events';
+import { randomUint32 } from './rng';
+import type { Coordinates, EventOf, GameState, PlanetId, StoryState } from './state';
+
+/**
+ * The story layer (CAMPAIGN.md section 2): beats sent once per save, through the inbox. A beat that
+ * answers something the player did arrives at once; one that waits for a day is spaced at least
+ * the spacing apart from the last. Acts follow their gates. Nothing here touches play.
+ */
+
+const DAY = 86_400;
+const HOUR = 3600;
+const LOG = 'log';
+/** Entry numbers start here: the instruments were logging before the founder woke. */
+const FIRST_ENTRY = 200;
+
+export interface BeatDetail {
+  planetId?: PlanetId;
+  target?: Coordinates;
+}
+
+export function initialStory(): StoryState {
+  return {
+    act: 1,
+    sent: [],
+    // A day before the start, so the first spaced beat is not held back.
+    lastStoryDelivery: -DAY,
+    // Item 1 opens with the briefing.
+    openItems: { 1: 'open' },
+    closedBy: {},
+    terms: [],
+    records: [],
+    cardsShown: [],
+    entry: FIRST_ENTRY,
+  };
+}
+
+function beatOf(content: Content, id: string) {
+  return content.correspondence.story.beats.find((b) => b.id === id);
+}
+
+/** The next instrument entry number. From the skip day, one entry in so many takes two numbers. */
+function nextEntry(draft: GameState, content: Content, skip = false): number {
+  const s = content.correspondence.story.logSkip;
+  let n = draft.story.entry + 1;
+  const skips =
+    skip || (draft.time >= s.fromDay * DAY && randomUint32(draft.seed, 'story', n) % s.oneIn === 0);
+  if (skips) n += 1;
+  draft.story.entry = n;
+  return n;
+}
+
+/** Puts a beat in the inbox now, and opens, closes, and records what it names. Mutates. */
+function deliver(draft: GameState, content: Content, id: string, detail: BeatDetail): void {
+  const beat = beatOf(content, id);
+  if (!beat) return;
+  const entry = beat.sender === LOG ? nextEntry(draft, content, id === 'logGap') : null;
+  draft.inbox.push({
+    id: `r${String(draft.nextId++)}`,
+    time: draft.time,
+    kind: 'letter',
+    sender: beat.sender,
+    letter: id,
+    planetId: detail.planetId ?? null,
+    target: detail.target ? { ...detail.target } : null,
+    period: null,
+    entry,
+    figure: null,
+  });
+  for (const n of beat.opens)
+    if (draft.story.openItems[n] !== 'closed') draft.story.openItems[n] = 'open';
+  for (const n of beat.closes) closeItem(draft, n, id);
+  for (const term of beat.terms)
+    if (!draft.story.terms.includes(term)) draft.story.terms.push(term);
+}
+
+export function closeItem(draft: GameState, n: number, by: string): void {
+  if (draft.story.openItems[n] === 'closed') return;
+  draft.story.openItems[n] = 'closed';
+  draft.story.closedBy[n] = by;
+}
+
+/**
+ * Sends a story beat once. Returns quietly if it was sent, or is not a beat. Mutates.
+ * An "action" beat arrives at once and does not move the spacing clock.
+ */
+export function storyBeat(
+  draft: GameState,
+  content: Content,
+  id: string,
+  detail: BeatDetail = {},
+): void {
+  const beat = beatOf(content, id);
+  if (!beat || draft.story.sent.includes(id)) return;
+  draft.story.sent = [...draft.story.sent, id];
+  if (beat.trigger === 'action') {
+    deliver(draft, content, id, detail);
+    return;
+  }
+  const spacing = content.correspondence.story.spacingHours * HOUR;
+  const at = Math.max(draft.time, draft.story.lastStoryDelivery + spacing);
+  draft.story.lastStoryDelivery = at;
+  if (at <= draft.time) {
+    deliver(draft, content, id, detail);
+    return;
+  }
+  schedule(draft, {
+    kind: 'storyBeat',
+    time: at,
+    beat: id,
+    planetId: detail.planetId ?? null,
+    target: detail.target ? { ...detail.target } : null,
+  });
+}
+
+/** Event handler: a spaced beat comes due. */
+export function storyBeatDue(
+  draft: GameState,
+  event: EventOf<'storyBeat'>,
+  content: Content,
+): void {
+  deliver(draft, content, event.beat, {
+    ...(event.planetId ? { planetId: event.planetId } : {}),
+    ...(event.target ? { target: event.target } : {}),
+  });
+}
+
+/** Where a day beat happens: the charter world, or a place drawn from the story stream. */
+function placeFor(draft: GameState, content: Content, beat: string): BeatDetail {
+  const home = Object.values(draft.planets).find((p) => p.homeworld);
+  if (beat === 'stability') {
+    const { systemsPerRegion, slotsPerSystem } = content.planets;
+    // Somewhere in the Drift, the second region.
+    const system = systemsPerRegion + 1 + (randomUint32(draft.seed, 'story', 1) % systemsPerRegion);
+    const slot = 1 + (randomUint32(draft.seed, 'story', 2) % slotsPerSystem);
+    return { target: { system, slot } };
+  }
+  return home ? { planetId: home.id } : {};
+}
+
+/** The act the gates allow now, one step past the current at most per call (CAMPAIGN.md section 3). */
+function gatedAct(draft: GameState, content: Content): number {
+  const story = content.correspondence.story;
+  const d = difficultyOf(draft, content);
+  const colonies = Object.values(draft.planets).some((p) => !p.homeworld);
+  const act = draft.story.act;
+  switch (act) {
+    case 1:
+      return colonies || draft.story.sent.includes('firstColony') ? 2 : 1;
+    case 2:
+      return draft.story.sent.includes('carriedNote') || draft.time >= story.act3FallbackDay * DAY
+        ? 3
+        : 2;
+    case 3:
+      return draft.time >= d.conquestStartDay * DAY ? 4 : 3;
+    case 4:
+      return draft.time >=
+        (d.conquestStartDay + d.firstStrikeDays + story.act5AfterFirstStrikesDays) * DAY
+        ? 5
+        : 4;
+    default:
+      // Act 6 and after need records and the finale (steps 7a part 2 and 7c).
+      return act;
+  }
+}
+
+/**
+ * After every event and command: day beats that have come due, beats with several triggers, and
+ * the act gates. Mutates.
+ */
+export function storyCheck(draft: GameState, content: Content): void {
+  for (const beat of content.correspondence.story.beats) {
+    if (beat.trigger === 'day' && beat.day !== undefined && draft.time >= beat.day * DAY)
+      storyBeat(draft, content, beat.id, placeFor(draft, content, beat.id));
+  }
+  // The second Chair introduces itself on day 6, or with the second colony if that comes first.
+  if (Object.values(draft.planets).filter((p) => !p.homeworld).length >= 2)
+    storyBeat(draft, content, 'quenchHello');
+  for (let next = gatedAct(draft, content); next > draft.story.act; next = gatedAct(draft, content))
+    draft.story.act = next;
+}
+
+/** The return as value: so many days of the empire's production (CAMPAIGN.md section 4). */
+export function returnFigure(empireDayValue: number, content: Content): number {
+  return content.correspondence.story.returnDays * empireDayValue;
+}
+
+/** The player has seen an act's chapter card. */
+export function seeChapter(state: GameState, act: number): GameState {
+  if (state.story.cardsShown.includes(act)) return state;
+  return { ...state, story: { ...state.story, cardsShown: [...state.story.cardsShown, act] } };
+}

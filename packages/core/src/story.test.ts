@@ -181,3 +181,69 @@ describe('schema 5 migration', () => {
     expect(state.events.some((e) => e.kind === 'statement')).toBe(true);
   });
 });
+
+describe('the story layer', () => {
+  const entries = (s: GameState) => letters(s).filter((l) => l.sender === 'log');
+
+  it('sends an action beat at once, numbered, and opens its item', () => {
+    let s = peaceful(withBuildings({}, 100_000));
+    s = queue(s, 'metalMine');
+    s = advance(s, DAY / 2, content);
+    const first = entries(s).find((l) => l.letter === 'firstBuild');
+    expect(first?.entry).toBe(201);
+    expect(s.story.sent).toContain('firstBuild');
+    expect(s.story.openItems[2]).toBe('open');
+    expect(s.story.openItems[1]).toBe('open');
+  });
+
+  it('spaces day beats, keeps their order, and lets the log skip an entry on purpose', () => {
+    const s = advance(newGame(3, content), 3 * DAY + 3 * 3600, content);
+    const log = entries(s);
+    const drift = log.find((l) => l.letter === 'clockDrift');
+    const gap = log.find((l) => l.letter === 'logGap');
+    expect(drift && gap).toBeTruthy();
+    if (!drift || !gap) return;
+    expect(gap.time - drift.time).toBeGreaterThanOrEqual(2 * 3600);
+    // The gap entry takes two numbers: that is the gap.
+    expect((gap.entry ?? 0) - (drift.entry ?? 0)).toBeGreaterThanOrEqual(2);
+    expect(s.story.openItems[4]).toBe('open');
+  });
+
+  it('gives the first statement a figure, and opens the question of the return', () => {
+    // A new game as it stands: base income alone gives the return a figure.
+    const s = advance(newGame(3, content), 7 * DAY + 60, content);
+    const statement = letters(s).find((l) => l.letter === 'statement1');
+    expect(statement?.figure).toBeGreaterThan(0);
+    expect(s.story.openItems[6]).toBe('open');
+    expect(s.story.terms).toContain('return');
+  });
+
+  it('begins act 2 with the first colony and has the second Chair write by day 6', () => {
+    let s = cloneState(newGame(3, content));
+    expect(s.story.act).toBe(1);
+    s = advance(s, 6 * DAY + 3 * 3600, content);
+    expect(letters(s).some((l) => l.sender === 'quench' && l.letter === 'quenchHello')).toBe(true);
+    expect(s.story.openItems[7]).toBe('open');
+    const colony = cloneState(s);
+    const home = colony.planets.p1;
+    if (!home) throw new Error('no homeworld');
+    colony.planets.p2 = { ...home, id: 'p2', homeworld: false, slot: home.slot === 1 ? 2 : 1 };
+    expect(must(colony, { type: 'pause' }).story.act).toBe(2);
+  });
+
+  it('migrates a schema 12 save: sent log beats stay sent, past day beats are not delivered', () => {
+    const s = advance(newGame(3, content), 4 * DAY, content);
+    const old = JSON.parse(JSON.stringify(s)) as Record<string, unknown>;
+    old.schemaVersion = 12;
+    Reflect.deleteProperty(old, 'story');
+    (old.correspondence as { occasions: string[] }).occasions.push('log:firstBuild');
+    const file = JSON.stringify({ format: 'slow-matter-save', state: old });
+    const loaded = decodeSave(file, content).state;
+    expect(loaded.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(loaded.story.sent).toEqual(
+      expect.arrayContaining(['firstBuild', 'clockDrift', 'logGap']),
+    );
+    expect(loaded.story.openItems[2]).toBe('open');
+    expect(loaded.story.cardsShown).toEqual([]);
+  });
+});

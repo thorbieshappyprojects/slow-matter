@@ -1,11 +1,141 @@
 {
   "minDaysBetween": 3,
   "statementDays": 7,
-  "statementVariants": 3,
+  "statementVariants": 4,
   "clockDriftDays": 2,
   "fieldsTightPercent": 60,
   "conquestNotices": [
-    { "house": "quench", "daysBefore": 7 },
-    { "house": "lambda", "daysBefore": 3 }
-  ]
+    {
+      "house": "quench",
+      "daysBefore": 7
+    },
+    {
+      "house": "lambda",
+      "daysBefore": 3
+    }
+  ],
+  "story": {
+    "spacingHours": 2,
+    "returnDays": 30,
+    "logSkip": {
+      "fromDay": 3,
+      "oneIn": 20
+    },
+    "act3FallbackDay": 12,
+    "act5AfterFirstStrikesDays": 2,
+    "beats": [
+      {
+        "id": "firstBuild",
+        "sender": "log",
+        "trigger": "action",
+        "opens": [2]
+      },
+      {
+        "id": "firstResearch",
+        "sender": "log",
+        "trigger": "action",
+        "opens": [3]
+      },
+      {
+        "id": "firstShip",
+        "sender": "log",
+        "trigger": "action",
+        "terms": ["keel"]
+      },
+      {
+        "id": "clockDrift",
+        "sender": "log",
+        "trigger": "day",
+        "day": 2,
+        "opens": [4]
+      },
+      {
+        "id": "logGap",
+        "sender": "log",
+        "trigger": "day",
+        "day": 3
+      },
+      {
+        "id": "firstSurvey",
+        "sender": "log",
+        "trigger": "action",
+        "opens": [5],
+        "terms": ["slowMatter"]
+      },
+      {
+        "id": "assayFirst",
+        "sender": "assay",
+        "trigger": "action",
+        "terms": ["assay"]
+      },
+      {
+        "id": "fieldsTight",
+        "sender": "log",
+        "trigger": "action"
+      },
+      {
+        "id": "firstColony",
+        "sender": "log",
+        "trigger": "action",
+        "terms": ["holding"]
+      },
+      {
+        "id": "quenchHello",
+        "sender": "quench",
+        "trigger": "day",
+        "day": 6,
+        "opens": [7],
+        "terms": ["chair"]
+      },
+      {
+        "id": "breakers",
+        "sender": "log",
+        "trigger": "action",
+        "terms": ["breakers"]
+      },
+      {
+        "id": "firstYard",
+        "sender": "log",
+        "trigger": "action",
+        "terms": ["breakerYard"]
+      },
+      {
+        "id": "raidRepelled",
+        "sender": "log",
+        "trigger": "action"
+      },
+      {
+        "id": "raidLost",
+        "sender": "log",
+        "trigger": "action"
+      },
+      {
+        "id": "fleetLost",
+        "sender": "log",
+        "trigger": "action"
+      },
+      {
+        "id": "derelict",
+        "sender": "log",
+        "trigger": "action",
+        "terms": ["closed"]
+      },
+      {
+        "id": "yardBroken",
+        "sender": "log",
+        "trigger": "action"
+      },
+      {
+        "id": "yardReturned",
+        "sender": "log",
+        "trigger": "action"
+      },
+      {
+        "id": "stability",
+        "sender": "log",
+        "trigger": "day",
+        "day": 9
+      }
+    ]
+  }
 }

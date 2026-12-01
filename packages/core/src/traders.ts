@@ -15,6 +15,7 @@ import {
 import { difficultyOf } from './economy';
 import { empireDayValue, pirateCombatLevel, playerPlanets, raidComposition } from './pirates';
 import { drawInt } from './rng';
+import { logOnce } from './letters';
 import {
   coordKey,
   type Contract,
@@ -266,6 +267,7 @@ export function exchange(
   p.stocks[sell].amount -= amount;
   p.stocks[buy].amount += quote.receive;
   recompute(draft, p, content);
+  logOnce(draft, content, 'assayFirst', { planetId: p.id });
   for (const r of RESOURCES)
     draft.traders.shifts[r] = { permille: quote.shiftsAfter[r], since: draft.time };
   return { ok: true, state: draft };
@@ -393,6 +395,7 @@ export function convoyArrives(
   };
   draft.traders.convoy = convoy;
   schedule(draft, { kind: 'convoyLeave', time: convoy.leaveAt, convoyId: convoy.id });
+  logOnce(draft, content, 'assayFirst', { planetId: planet.id });
   draft.inbox.push({
     ...report(draft),
     kind: 'convoyArrived',

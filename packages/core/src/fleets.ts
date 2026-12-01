@@ -633,6 +633,7 @@ export function fleetArrives(
       }
       fleet.cargo.metal += collected.metal;
       fleet.cargo.crystal += collected.crystal;
+      logOnce(draft, content, 'derelict', { target: fleet.target });
       draft.inbox.push({
         ...report(draft),
         kind: 'salvaged',

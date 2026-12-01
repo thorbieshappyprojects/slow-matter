@@ -2818,3 +2818,74 @@ button.launch:disabled {
   color: var(--text-muted);
   font-size: 0.74rem;
 }
+
+/* Chapter cards: one full-screen card when an act begins. */
+.chapter-card {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: grid;
+  place-items: end start;
+  padding: 10vh 8vw;
+  background-color: #05070f;
+  background-position: center;
+  background-size: cover;
+  cursor: pointer;
+  animation: intro-fade 0.8s ease-out both;
+}
+.chapter-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(5 7 15 / 92%), rgb(5 7 15 / 30%) 60%, rgb(5 7 15 / 10%));
+}
+.chapter-text {
+  position: relative;
+  max-width: 560px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line-strong);
+}
+.chapter-numeral {
+  margin: 0;
+  color: var(--text-faint);
+  letter-spacing: 0.3em;
+}
+.chapter-text h2 {
+  margin: 6px 0 10px;
+  font-size: 2.2rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.chapter-line {
+  margin: 0 0 22px;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+}
+/* Open items and terms. */
+.open-items {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 22px;
+}
+.open-items li {
+  display: grid;
+  gap: 2px;
+}
+.open-items li.closed .open-item-question {
+  text-decoration: line-through;
+  color: var(--text-faint);
+}
+.terms {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.terms dt {
+  color: var(--text);
+}
+.terms dd {
+  margin: 0;
+  color: var(--text-muted);
+}

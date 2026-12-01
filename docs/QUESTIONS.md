@@ -4,7 +4,7 @@ Open points collected from `STORY.md`, `ARCHITECTURE.md`, and `GAME_DESIGN.md`, 
 
 This file is free of spoilers. Where an answer would give the story away, it points to the sealed part of `STORY.md` instead.
 
-**Still open at a glance:** 8 to 11 (balance), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 29 (not yet scheduled), 47 (playtest), 51 to 62 (story pass), 63 to 69 (usability plan).
+**Still open at a glance:** 8 to 11 (balance), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 29 (not yet scheduled), 47 (playtest). Points 52 and 65 wait for the balance bot.
 
 Placeholders live only in `packages/content/locales/en.json`, so a name changes in one edit.
 
@@ -161,28 +161,39 @@ The story is now one arc in six acts, taught in play from nothing, with a finale
 51. **Where the story goes in the build order.** `CAMPAIGN.md` splits it into three steps: 7a (story entries, the open items list, chapter cards, text and flags only), 7b (a late-game opponent), 7c (the finale and the sandbox). `ARCHITECTURE.md` currently has "campaign and endings" in milestone 10, after iOS and Android.
     Proposal: 7a now, so the running playtest tells its story from the first day. 7b and 7c before iOS, so the game that ships has an ending.
     Until answered: nothing is built.
+    **Answered 2026-12-01:** as proposed. 7a now; 7b and 7c before iOS.
 52. **Length of the arc.** The last steps of the arc lead through the upper house colonies. With the current defence values, the model player finishes around day 32, and a real player in five to six weeks. The four-week target in `GAME_DESIGN.md` section 2 would need lower values for house colonies at levels 7 to 10.
     Proposal: check with the balance bot first, then decide between a longer arc and lower values.
+    **Answered 2026-12-01:** build the balance bot first, then decide between a longer arc and lower values.
 53. **An "Open items" list in the inbox.** The founder's instruments keep a short list of unanswered questions, one line each, with a lead and coordinates for the next step. It is the quest log, in the world's voice. It never gives orders.
     Proposal: yes. It is the main tool for long-term motivation.
+    **Answered 2026-12-01:** yes.
 54. **Chapter cards.** One full-screen card when an act begins: an image, a title, one line. Seven in all. They are the only full-screen story moments apart from the briefing and the finale.
     Proposal: yes.
+    **Answered 2026-12-01:** yes.
 55. **A third opponent in the late game.** It adds three units the player cannot build, one threat check, and seven difficulty lines. It uses the existing combat, warning, and forecast code, and never gives less than 10 hours of warning. It is what makes the last third of the arc escalate.
     Proposal: yes. Details are sealed.
+    **Answered 2026-12-01:** yes.
 56. **The two seats and the colony limit.** Registry and Forge would not count toward the colony limit, so a player at the limit is never locked out of the finale. This is an exception to point 25.
     Proposal: yes.
+    **Answered 2026-12-01:** yes.
 57. **The shape of the ending.** The finale ends in one choice between three entries. It cannot be changed afterwards. Each entry is played out as a different kind of battle and leads to a different set of sandbox rules, from a quiet builder's game to a harder one. There is no way to lose the arc and no deadline: pressure rises until the player acts.
     Proposal: yes.
+    **Answered 2026-12-01:** yes.
 58. **Pacing of story entries.** At most one story entry every two hours, so that a busy session does not bury the player in text. Entries that answer something the player just did arrive at once.
     Proposal: yes.
+    **Answered 2026-12-01:** yes.
 59. **The return gets a figure.** The weekly statement shows the debt as a number. It cannot be paid for most of the game. Draft 2 gave it no figure.
     Proposal: yes.
+    **Answered 2026-12-01:** yes.
 60. **Deliberate oddities.** A few things in the instrument log will look like small bugs and are story. Claude Code has the list (`CAMPAIGN.md` section 12) and will not fix them. If something in the log looks wrong during a playtest, ask whether it is deliberate; the answer will be yes or no and nothing more.
     No decision needed. Listed so that it does not cost you a bug report.
 61. **Visuals.** `STORY_VISUALS.md` lists 64: 31 in an open part (frames, acts 1 and 2) and 33 in a sealed part (acts 3 to 6 and the endings). 38 are marked must-have. The sealed briefs are written to be pasted into a generator unread.
     Question: generate the sealed ones blind, generate them as you reach each act, or hand them to someone else?
+    **Answered 2026-12-01:** generated blind; the sealed images are in `visuals/story/part_b_sealed/`.
 62. **The founder's name.** Does the player enter a name at the start, or is the founder only "the holder of charter {home}"? The story works either way, and several texts need to know.
     Placeholder: no name. The charter number stands in for one.
+    **Answered 2026-12-01:** no name. The charter number stands in for one.
 
 ## 10. From the usability plan (2026-12-01)
 
@@ -190,18 +201,25 @@ From `USABILITY_PLAN.md` section 9. Nothing here is built until answered.
 
 63. **Queue reordering.** All three reviews want it. It is a rule, not a layout: the queue pays in the order items were queued, across build, research, and shipyard, and levels of one building keep their order (`GAME_DESIGN.md` section 5).
     Proposal: waiting items move up, down, or to the top with buttons; drag is an extra. Levels of the same building keep their order. A paid item keeps its payment. An unpaid item takes its new place in the payment order.
+    **Answered 2026-12-01:** as proposed.
 64. **"Build to level N" and "research to level N" orders.** Each level takes a queue slot.
     Proposal: one order fills as many slots as are free and says how many it could not place.
+    **Answered 2026-12-01:** as proposed.
 65. **Consignment size.** In the x20 save the consignments could not be met by any means. A consignment is worth 0.2 days of the whole empire's production, asked for in one resource.
     Proposal: decide after verify item 5 of the plan. If it holds at normal speed, size a consignment against the production of the resource asked and cap it at what the player's cargo ships can carry in the time.
+    **Answered 2026-12-01:** as proposed, after the balance bot check.
 66. **A planet header scene that changes as the colony grows.** It needs art. Placed buildings are not adopted.
     Proposal: one scene per planet type in three or four stages, chosen by total building levels.
+    **Answered 2026-12-01:** as proposed; needs art, later.
 67. **Research as a tree.**
     Proposal: later, or never.
+    **Answered 2026-12-01:** as proposed: later, or never.
 68. **How much desktop polish before iOS.** The reviews saw desktop only; the product is a phone game.
     Proposal: keep desktop usable through wave 2. Do wave 3 step 3.4 only if the browser stays a real way to play.
+    **Answered 2026-12-01:** as proposed: desktop kept usable; 3.4 only if the browser stays a real way to play.
 69. **Trends.** Two reviews would drop the production charts; one would keep them as a secondary view.
     Proposal: keep them collapsed at the bottom of Home. Add a per-planet storage forecast as the first chart.
+    **Answered 2026-12-01:** as proposed: Trends stay collapsed on Home, with a per-planet storage forecast as the first chart.
 
 ## 11. Standing conditions from the user
 

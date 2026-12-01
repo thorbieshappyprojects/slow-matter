@@ -256,6 +256,16 @@ export function validateContent(raw: RawContent): Content {
   for (let r = 1; r <= planets.systems / Math.max(1, planets.systemsPerRegion); r++)
     if (!(`region.${String(r)}.name` in locale))
       problems.push(`locales/en.json: missing "region.${String(r)}.name"`);
+  for (const b of correspondence.story.beats) {
+    if (!(`letter.${b.sender}.${b.id}` in locale))
+      problems.push(`locales/en.json: missing "letter.${b.sender}.${b.id}"`);
+    for (const term of b.terms)
+      if (!(`term.${term}.name` in locale) || !(`term.${term}.text` in locale))
+        problems.push(`locales/en.json: missing the term "${term}"`);
+    for (const n of [...b.opens, ...b.closes])
+      if (!(`openItem.${String(n)}.question` in locale))
+        problems.push(`locales/en.json: missing open item ${String(n)}`);
+  }
   if (!houses.houses.some((h) => h.id === houses.charterHouse))
     problems.push(`data/houses.json: unknown charter house "${houses.charterHouse}"`);
   if (!('garrisonShip' in shipsById)) problems.push('data/ships.json: no garrisonShip');

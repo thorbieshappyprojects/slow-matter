@@ -1,4 +1,4 @@
-import { charterWorld, logOnce, sendOnce } from './letters';
+import { sendOnce } from './letters';
 import type { Content } from '@slow-matter/content';
 import { difficultyOf, planetEconomy, resourcesAt } from './economy';
 import { schedule } from './events';
@@ -43,11 +43,6 @@ export function scheduleSample(draft: GameState, content: Content): void {
 export function sample(draft: GameState, _event: EventOf<'sample'>, content: Content): void {
   takeSample(draft, content);
   scheduleSample(draft, content);
-  // The hourly sample is also when the log notices slow time on the charter world.
-  if (draft.time >= content.correspondence.clockDriftDays * 86_400) {
-    const home = charterWorld(draft);
-    if (home) logOnce(draft, content, 'clockDrift', { planetId: home.id });
-  }
   // Ahead of conquest reviews the Chairs write, so the third clause of the Statute is no surprise:
   // the Quench Chair a week before, the Lambda Chair three days before.
   const start = difficultyOf(draft, content).conquestStartDay * 86_400;

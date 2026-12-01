@@ -18,6 +18,7 @@ import {
 } from './traders';
 import type { GameState, GameTime, ScheduledEvent } from './state';
 import { routeDepart } from './routes';
+import { storyBeatDue, storyCheck } from './story';
 
 function handle(draft: GameState, event: ScheduledEvent, content: Content): void {
   switch (event.kind) {
@@ -70,6 +71,9 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
     case 'sample':
       sample(draft, event, content);
       return;
+    case 'storyBeat':
+      storyBeatDue(draft, event, content);
+      return;
     case 'routeDepart':
       routeDepart(draft, event, content);
       return;
@@ -120,6 +124,7 @@ export function advance(state: GameState, t: GameTime, content: Content): GameSt
     draft.time = event.time;
     handle(draft, event, content);
     updateExposure(draft, content);
+    storyCheck(draft, content);
   }
   draft.time = t;
   return draft;

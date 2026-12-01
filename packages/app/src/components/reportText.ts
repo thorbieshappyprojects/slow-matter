@@ -1,5 +1,12 @@
 import type { GameState, Report } from '@slow-matter/core';
-import { formatAmounts, formatCoords, formatDuration, formatNumber, formatUnits } from '../format';
+import {
+  formatAmounts,
+  formatCoords,
+  formatDuration,
+  formatExact,
+  formatNumber,
+  formatUnits,
+} from '../format';
 import { buildingName, t, unitName } from '../i18n';
 
 const planetName = (state: GameState | null, id: string | null) => {
@@ -190,11 +197,18 @@ export function reportText(report: Report, state: GameState | null = null): stri
     case 'letter': {
       const at = report.planetId ? state?.planets[report.planetId] : undefined;
       const coords = at ? formatCoords(at) : report.target ? formatCoords(report.target) : '';
+      const entry = report.entry ?? null;
       const body = t(`letter.${report.sender}.${report.letter}`, {
         coords,
         period: report.period ?? 0,
+        return: formatExact(report.figure ?? 0),
+        entry: entry === null ? '' : String(entry).padStart(4, '0'),
+        before: entry === null ? '' : String(entry - 2).padStart(4, '0'),
       });
-      return `${t(`letter.from.${report.sender}`)}: ${body}`;
+      // Instrument entries carry their running number. It skips now and then: that is not a fault.
+      const numbered =
+        entry === null ? '' : `${t('letter.entry', { entry: String(entry).padStart(4, '0') })} `;
+      return `${t(`letter.from.${report.sender}`)}: ${numbered}${body}`;
     }
     case 'routeEnded':
       return t(`report.routeEnded.${report.reason}`, {

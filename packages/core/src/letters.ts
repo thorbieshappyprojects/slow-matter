@@ -1,5 +1,7 @@
 import type { Content } from '@slow-matter/content';
 import { schedule } from './events';
+import { dayValue, planetEconomy } from './economy';
+import { returnFigure, storyBeat } from './story';
 import type { Coordinates, CorrespondenceState, EventOf, GameState, PlanetId } from './state';
 
 /**
@@ -18,6 +20,8 @@ export interface LetterDetail {
   planetId?: PlanetId;
   target?: Coordinates;
   period?: number;
+  /** Statements: the return as value. */
+  figure?: number;
 }
 
 /** The founder's own instruments. They are not a correspondent and keep no polite intervals. */
@@ -48,6 +52,8 @@ export function sendLetter(
     planetId: detail.planetId ?? null,
     target: detail.target ? { ...detail.target } : null,
     period: detail.period ?? null,
+    entry: null,
+    figure: detail.figure ?? null,
   });
   return true;
 }
@@ -76,6 +82,14 @@ export function logOnce(
   beat: string,
   detail: LetterDetail = {},
 ): void {
+  // Beats in the story table go through the story layer: once per save, numbered, spaced.
+  if (content.correspondence.story.beats.some((b) => b.id === beat)) {
+    storyBeat(draft, content, beat, {
+      ...(detail.planetId ? { planetId: detail.planetId } : {}),
+      ...(detail.target ? { target: detail.target } : {}),
+    });
+    return;
+  }
   sendOnce(draft, content, `log:${beat}`, LOG_SENDER, beat, detail);
 }
 
@@ -114,8 +128,18 @@ export function statement(draft: GameState, event: EventOf<'statement'>, content
       ? `statement${String(event.period)}`
       : 'statement';
   const home = charterWorld(draft);
+  // The return has a figure: so many days of what the founder's holdings make, read now.
+  const perDay = Object.values(draft.planets)
+    .filter((p) => !p.occupation)
+    .reduce((sum, p) => sum + dayValue(planetEconomy(draft, p, content).ratePerHour, content), 0);
   sendLetter(draft, content, charterHouse(content), letter, {
     period: event.period,
+    figure: returnFigure(perDay, content),
     ...(home ? { planetId: home.id } : {}),
   });
+  // The first statement asks the question the rest of the game answers.
+  if (event.period === 1) {
+    if (draft.story.openItems[6] !== 'closed') draft.story.openItems[6] = 'open';
+    if (!draft.story.terms.includes('return')) draft.story.terms.push('return');
+  }
 }

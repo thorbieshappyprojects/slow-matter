@@ -166,6 +166,8 @@ export const settingsSchema = z.strictObject({
       enemyCombatResearch: z.number().int(),
       traderFeePercent: count,
       conquestStartDay: count,
+      /** Days after conquest start when the first strikes come (CAMPAIGN.md section 10). */
+      firstStrikeDays: count,
       conquestDefenceDays: decimal,
       houseStrength: decimal,
       conquestWarningHours: count,
@@ -429,6 +431,34 @@ export const correspondenceSchema = z.strictObject({
   fieldsTightPercent: count.max(100),
   /** Houses that write ahead of conquest reviews, and how many days before they begin. */
   conquestNotices: z.array(z.strictObject({ house: id, daysBefore: count })),
+  /** The story layer (step 7a): beats in the order of the beat table, sent once per save. */
+  story: z.strictObject({
+    /** A beat that waits is delivered no sooner than this after the last one. */
+    spacingHours: count,
+    /** The return shown in statements: this many days of empire production, as value. */
+    returnDays: count,
+    /** From this day, about one instrument entry in this many takes two numbers. */
+    logSkip: z.strictObject({ fromDay: count, oneIn: count.min(2) }),
+    /** Act 3 begins by this day even without a broken yard. */
+    act3FallbackDay: count,
+    /** Act 5 begins this many days after the first strikes day even without a strike. */
+    act5AfterFirstStrikesDays: count,
+    beats: z.array(
+      z.strictObject({
+        id,
+        /** "log" for the instruments, a house id, or "assay". */
+        sender: id,
+        /** "action": answers something the player did, sent at once. "day": waits for the day. */
+        trigger: z.enum(['action', 'day']),
+        day: count.optional(),
+        /** Open items this beat opens and closes, by number. */
+        opens: z.array(count.min(1)).default([]),
+        closes: z.array(count.min(1)).default([]),
+        /** Terms this beat uses for the first time. */
+        terms: z.array(id).default([]),
+      }),
+    ),
+  }),
 });
 export type Correspondence = z.infer<typeof correspondenceSchema>;
 

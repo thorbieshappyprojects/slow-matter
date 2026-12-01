@@ -6,6 +6,7 @@ import { drawInt } from './rng';
 import { makePlanet } from './colonies';
 import { scheduleSample, takeSample } from './history';
 import { initialCorrespondence, startCorrespondence } from './letters';
+import { initialStory } from './story';
 import { initialHouses, placeHouseColonies, scheduleHouseChecks } from './houses';
 import { SCHEMA_VERSION, type GameState } from './state';
 import { initialTraders, scheduleTraders } from './traders';
@@ -48,6 +49,7 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
     traders: initialTraders(),
     houses: initialHouses(content),
     correspondence: initialCorrespondence(),
+    story: initialStory(),
     nextColonyName: 0,
     history: [],
   };

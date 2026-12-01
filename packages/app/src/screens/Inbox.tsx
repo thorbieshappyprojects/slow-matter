@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { planetList, type Report } from '@slow-matter/core';
 import { ReportList } from '../components/ReportList';
+import { OpenItems, Terms } from '../components/StoryLists';
 import { planetName, placeLabel } from '../components/reportText';
 import { useGame } from '../game/hooks';
 import { markSeen, useUnread } from '../game/unread';
@@ -8,8 +9,18 @@ import { formatAmounts, formatNumber, formatWhen } from '../format';
 import { t } from '../i18n';
 import { hashFor } from './screens';
 
-type Filter = 'all' | 'combat' | 'fleet' | 'build' | 'trade' | 'correspondence';
-const FILTERS: readonly Filter[] = ['all', 'combat', 'fleet', 'build', 'trade', 'correspondence'];
+type Filter =
+  'all' | 'combat' | 'fleet' | 'build' | 'trade' | 'correspondence' | 'openItems' | 'terms';
+const FILTERS: readonly Filter[] = [
+  'all',
+  'combat',
+  'fleet',
+  'build',
+  'trade',
+  'correspondence',
+  'openItems',
+  'terms',
+];
 
 const CATEGORY: Partial<Record<Report['kind'], Filter>> = {
   battle: 'combat',
@@ -172,7 +183,11 @@ export function Inbox() {
           </select>
         </label>
       </div>
-      {shown.length === 0 ? (
+      {filter === 'openItems' ? (
+        <OpenItems />
+      ) : filter === 'terms' ? (
+        <Terms />
+      ) : shown.length === 0 ? (
         <p className="empty">
           {t(filter === 'correspondence' ? 'inbox.noLetters' : 'inbox.emptyFilter')}
         </p>

@@ -8,6 +8,7 @@ import { initialCorrespondence, scheduleStatement } from './letters';
 import { setUpHouses, setUpSeam } from './newGame';
 import { initialTraders, scheduleTraders } from './traders';
 import { SCHEMA_VERSION, type GameState, type HostileFleet, type Planet } from './state';
+import { initialStory, storyCheck } from './story';
 
 /**
  * One save is one JSON document: the game state plus the client's wall-clock bookkeeping
@@ -27,6 +28,8 @@ export class SaveError extends Error {
  * Migrations run in sequence: entry i upgrades a schema i + 1 state to schema i + 2.
  * An old save must always load, so entries are only ever appended.
  */
+const DAY = 86_400;
+
 type Migration = (state: Record<string, unknown>, content: Content) => Record<string, unknown>;
 
 const MIGRATIONS: readonly Migration[] = [
@@ -167,6 +170,27 @@ const MIGRATIONS: readonly Migration[] = [
   // 11 -> 12: depots and tanks hold more (10,000 x 1.8^L). Capacity is rewritten from the buildings,
   // and anything that now fits is paid.
   nudgeQueues,
+  // 12 -> 13: the story layer. Beats already sent as log entries count as sent; day beats whose day
+  // has passed are marked sent without being delivered; the act follows the gates, and only the
+  // current act's chapter card is still to be seen.
+  (raw, content) => {
+    const state = raw as unknown as GameState;
+    const story = initialStory();
+    const occasions = state.correspondence.occasions;
+    for (const beat of content.correspondence.story.beats) {
+      const past = beat.trigger === 'day' && beat.day !== undefined && state.time >= beat.day * DAY;
+      if (!occasions.includes(`log:${beat.id}`) && !past) continue;
+      story.sent.push(beat.id);
+      for (const n of beat.opens) story.openItems[n] = 'open';
+      for (const term of beat.terms) if (!story.terms.includes(term)) story.terms.push(term);
+    }
+    if (state.time >= content.correspondence.statementDays * DAY) story.openItems[6] = 'open';
+    story.entry += state.inbox.filter((r) => r.kind === 'letter' && r.sender === 'log').length;
+    state.story = story;
+    storyCheck(state, content);
+    state.story.cardsShown = Array.from({ length: state.story.act - 1 }, (_, i) => i + 1);
+    return state as unknown as Record<string, unknown>;
+  },
 ];
 
 function nudgeQueues(raw: Record<string, unknown>, content: Content): Record<string, unknown> {

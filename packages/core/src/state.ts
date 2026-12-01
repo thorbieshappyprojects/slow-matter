@@ -7,7 +7,7 @@ export type GameTime = number;
 export type PlanetId = string;
 export type ResourceAmounts = Record<ResourceId, number>;
 
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 
 export interface Coordinates {
   system: number;
@@ -328,6 +328,7 @@ export type ScheduledEvent = EventBase &
     /** The planet's stock now covers an unpaid head: of its build queue, or of the research queue. */
     | { kind: 'queueAffordable'; planetId: PlanetId }
     | { kind: 'routeDepart'; fleetId: string }
+    | { kind: 'storyBeat'; beat: string; planetId: PlanetId | null; target: Coordinates | null }
   );
 
 export type EventKind = ScheduledEvent['kind'];
@@ -459,6 +460,10 @@ export type Report = ReportBase &
         planetId: PlanetId | null;
         target: Coordinates | null;
         period: number | null;
+        /** Instruments only: the running entry number. Absent before schema 13. */
+        entry?: number | null;
+        /** Statements: the return as value, read when issued. Absent before schema 13. */
+        figure?: number | null;
       }
   );
 
@@ -503,6 +508,8 @@ export interface GameState {
   traders: TraderState;
   houses: HouseState;
   correspondence: CorrespondenceState;
+  /** The story layer: acts, beats sent, open items, terms, records (CAMPAIGN.md, step 7a). */
+  story: StoryState;
   /** How many default colony names have been used. */
   nextColonyName: number;
   /** Recent production samples, oldest first, for the dashboard. */
@@ -525,6 +532,25 @@ export interface PlanetSample {
 export interface HistorySample {
   time: GameTime;
   planets: Record<string, PlanetSample>;
+}
+
+export interface StoryState {
+  /** 1 to 7; 7 is "After". */
+  act: number;
+  /** Beat ids, in the order they were sent or scheduled. */
+  sent: string[];
+  /** When the last spaced beat was, or will be, delivered. */
+  lastStoryDelivery: GameTime;
+  /** Open items by number. An item not listed has not opened yet. */
+  openItems: Record<number, 'open' | 'closed'>;
+  /** What closed each closed item: a beat or a record id. */
+  closedBy: Record<number, string>;
+  terms: string[];
+  records: string[];
+  /** Acts whose chapter card has been seen. */
+  cardsShown: number[];
+  /** The last instrument entry number given out. */
+  entry: number;
 }
 
 export interface CorrespondenceState {

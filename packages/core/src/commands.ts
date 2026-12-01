@@ -25,6 +25,7 @@ import { logOnce } from './letters';
 import { startNextResearch } from './research';
 import { startNextOrder } from './shipyard';
 import { endRoute, startRoute, updateRoute, type StartRoute } from './routes';
+import { seeChapter, storyCheck } from './story';
 
 export type Command =
   | { type: 'queueBuilding'; planetId: string; building: string }
@@ -38,6 +39,8 @@ export type Command =
   | StartRoute
   | { type: 'updateRoute'; fleetId: string; reserve: ResourceAmounts; carry: ResourceId[] }
   | { type: 'endRoute'; fleetId: string }
+  /** The player has seen an act's chapter card. */
+  | { type: 'seenChapter'; act: number }
   | { type: 'exchange'; planetId: string; sell: ResourceId; buy: ResourceId; amount: number }
   | { type: 'acceptOffer'; offerId: string; amount: number }
   | { type: 'raidConvoy' }
@@ -272,6 +275,7 @@ export function applyCommand(state: GameState, command: Command, content: Conten
   const result = dispatch(state, command, content);
   if (!result.ok) return result;
   updateExposure(result.state, content);
+  storyCheck(result.state, content);
   return result;
 }
 
@@ -299,6 +303,8 @@ function dispatch(state: GameState, command: Command, content: Content): Command
       return updateRoute(state, command.fleetId, command.reserve, command.carry);
     case 'endRoute':
       return endRoute(state, command.fleetId, content);
+    case 'seenChapter':
+      return { ok: true, state: seeChapter(state, command.act) };
     case 'exchange':
       return exchange(state, command.planetId, command.sell, command.buy, command.amount, content);
     case 'acceptOffer':

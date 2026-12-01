@@ -4,6 +4,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Intro } from './components/Intro';
 import { AwaySummary } from './components/AwaySummary';
 import { Dispatches } from './components/Dispatches';
+import { ChapterCard } from './components/ChapterCard';
 import { FastForward } from './components/FastForward';
 import { HostileBanner } from './components/HostileBanner';
 import { ResourceBar } from './components/ResourceBar';
@@ -256,6 +257,7 @@ export function App() {
       {!intro && <AwaySummary />}
       {/* Keyed by seed: a new game or an imported save starts from its own inbox. */}
       <Dispatches key={state.seed} blocked={intro || away !== null} />
+      <ChapterCard key={`card-${String(state.seed)}`} blocked={intro || away !== null} />
       {intro && (
         <Intro
           onDone={() => {

@@ -1,5 +1,6 @@
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { cloneState } from './clone';
+import { logOnce } from './letters';
 import { fail, type CommandErrorCode, type CommandResult } from './errors';
 import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
@@ -140,6 +141,7 @@ export function completeUnit(
     throw new Error(`unitBuilt ${event.orderId} does not match the shipyard on ${event.planetId}`);
   }
   head.built += 1;
+  if (head.kind === 'ship') logOnce(draft, content, 'firstShip', { planetId: planet.id });
   const into = head.kind === 'ship' ? planet.ships : planet.defences;
   into[head.unit] = (into[head.unit] ?? 0) + 1;
   if (head.built < head.total) {
