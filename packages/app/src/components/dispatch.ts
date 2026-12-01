@@ -28,6 +28,11 @@ export function isUrgent(report: Report): boolean {
   return URGENT.has(report.kind);
 }
 
+/** Offers with a deadline: no pop-up, but an alert while the tab is hidden. */
+export function isAlertOnly(report: Report): boolean {
+  return report.kind === 'convoyArrived' || report.kind === 'contractOffered';
+}
+
 const total = (counts: Readonly<Record<string, number>>) =>
   Object.values(counts).reduce((a, b) => a + b, 0);
 

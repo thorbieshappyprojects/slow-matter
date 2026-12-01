@@ -1,9 +1,20 @@
 import { RESOURCES } from '@slow-matter/content';
-import { probePurpose, siteEffects, type GameState, type SlotView } from '@slow-matter/core';
+import { useState } from 'react';
+import {
+  fleetBlocker,
+  planetList,
+  planFleet,
+  probePurpose,
+  siteEffects,
+  type GameState,
+  type SendFleet,
+  type SlotView,
+} from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { formatAmounts, formatClock, formatNumber, formatUnits } from '../format';
+import { formatAmounts, formatClock, formatDuration, formatNumber, formatUnits } from '../format';
 import { content, t } from '../i18n';
 import { hashFor } from '../screens/screens';
+import { planetName } from './reportText';
 
 const signed = (n: number) => (n > 0 ? `+${String(n)}%` : n < 0 ? `−${String(-n)}%` : '±0%');
 
@@ -63,6 +74,31 @@ export function SlotHints({ system, s }: { system: number; s: SlotView }) {
   );
 }
 
+/**
+ * One probe, sent at once: from the chosen planet if it has one, else from the nearest planet that
+ * does. Anything bigger is a mission on the Fleet screen.
+ */
+function quickProbe(state: GameState, from: string, target: { system: number; slot: number }) {
+  const withProbes = planetList(state).filter((p) => !p.occupation && (p.ships.probe ?? 0) > 0);
+  const away = (p: { system: number; slot: number }) =>
+    p.system === target.system
+      ? Math.abs(p.slot - target.slot)
+      : 1000 * Math.abs(p.system - target.system);
+  const origin =
+    withProbes.find((p) => p.id === from) ?? [...withProbes].sort((a, b) => away(a) - away(b))[0];
+  if (!origin) return null;
+  const cmd: SendFleet = {
+    type: 'sendFleet',
+    origin: origin.id,
+    mission: 'probe',
+    target,
+    ships: { probe: 1 },
+    cargo: { metal: 0, crystal: 0, fuel: 0 },
+    throttle: 100,
+  };
+  return { origin, cmd };
+}
+
 /** The missions and choices a slot offers. */
 export function SlotActions({
   system,
@@ -79,6 +115,30 @@ export function SlotActions({
   const { state, planet, store } = useGame();
   const contracts = state.traders.contracts.filter((c) => c.target.system === system);
   const link = (mission: string, slot: number) => hashFor('fleet', { mission, system, slot });
+  const [message, setMessage] = useState<string | null>(null);
+  const sendProbe = () => {
+    const target = { system, slot: s.slot };
+    const quick = quickProbe(state, planet.id, target);
+    if (!quick) {
+      setMessage(t('galaxy.noProbes'));
+      return;
+    }
+    const blocker = fleetBlocker(state, content, quick.cmd);
+    if (blocker) {
+      setMessage(t(`error.${blocker}`));
+      return;
+    }
+    const plan = planFleet(state, content, quick.origin, quick.cmd);
+    const error = store.dispatch(quick.cmd);
+    setMessage(
+      error
+        ? t(`error.${error}`)
+        : t('galaxy.probeSent', {
+            planet: planetName(state, quick.origin.id),
+            time: formatDuration(plan.seconds),
+          }),
+    );
+  };
   const view = { discovered };
   const probe =
     s.planetId && !s.occupiedBy ? null : probePurpose(state, { system, slot: s.slot }, content);
@@ -111,7 +171,7 @@ export function SlotActions({
         </a>
       )}
       {probe && (
-        <a className="button quiet" href={link('probe', s.slot)}>
+        <button type="button" className="quiet" onClick={sendProbe}>
           {t(
             probe === 'survey'
               ? 'galaxy.probe'
@@ -119,7 +179,7 @@ export function SlotActions({
                 ? 'galaxy.probeAgain'
                 : 'galaxy.probeRead',
           )}
-        </a>
+        </button>
       )}
       {(s.houseColony ?? s.occupiedBy) && (
         <a className="button quiet" href={link('occupy', s.slot)}>
@@ -140,6 +200,11 @@ export function SlotActions({
         <a className="button quiet" href={link('salvage', s.slot)}>
           {t('galaxy.salvage')}
         </a>
+      )}
+      {message && (
+        <span className="hint slot-message" role="status">
+          {message}
+        </span>
       )}
     </div>
   );

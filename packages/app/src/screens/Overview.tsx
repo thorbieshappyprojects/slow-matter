@@ -6,6 +6,7 @@ import {
   planetList,
   planetThreat,
   resourcesAt,
+  routeFuelPerHour,
 } from '@slow-matter/core';
 import { Icon } from '../components/Icon';
 import { Queue } from '../components/Queue';
@@ -29,6 +30,7 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
   const econ = planetEconomy(state, planet, content);
   const have = resourcesAt(planet, state.time);
   const shortage = econ.energyDemand > econ.energySupply;
+  const routeFuel = routeFuelPerHour(state, planet.id, content);
   const latest = state.inbox
     .filter((r) => r.kind !== 'letter')
     .slice(-3)
@@ -168,6 +170,12 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
                 demand: formatNumber(econ.energyDemand),
               })}
         </p>
+        {routeFuel > 0 && (
+          <p className="energy">
+            <Icon name="resource/fuel" />
+            {t('planet.routeFuel', { fuel: formatNumber(routeFuel) })}
+          </p>
+        )}
       </section>
 
       {exposure && (

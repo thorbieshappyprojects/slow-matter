@@ -4,6 +4,10 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-01
 
+- Import asks before it replaces the game. Convoys and consignments raise a browser alert when alerts are on. The first breaker yard entry says what a tier is.
+- Probe on a galaxy or system slot sends one probe at once, from the chosen planet or the nearest one with a probe. Bigger probe missions stay on the Fleet screen.
+- Trade routes (Fleet screen): ships shuttle between two of your planets, loading the surplus above a reserve each trip and paying fuel per trip. Waiting shuttles burn nothing. The resource bar and Overview show the routes' fuel per hour.
+- Fleet slots: 3 before Logistics (was 1). A trade route holds one.
 - Story: new entries from your instruments the first time something happens: a breaker yard sighted, a yard broken, a raid survived or lost, a fleet lost with nobody left, a yard returning a tier higher.
 - Story: the Quench Chair and the Lambda Chair write ahead of conquest reviews, seven and three days before they begin.
 - Probe reports: a report says how much it read and what more Sensors or more probes would reveal. At detail 3 it reads the yard's tier or the holding's level.

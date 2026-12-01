@@ -1,0 +1,219 @@
+# Questions for clarification
+
+Open points collected from `STORY.md`, `ARCHITECTURE.md`, and `GAME_DESIGN.md`, plus the assumptions made while building and the playtest decisions. Answer inline, below each question, in any form. Points 1 to 7, 12, and 31 were answered by `STORY.md` draft 2. Points 32 to 45 come from the playtest; most were answered on 2026-12-01. Points 48 to 50 were answered by `STORY.md` draft 3. Points 51 to 62 come from the story pass of 2026-12-01. Until a point is answered, the game uses the placeholder or assumption named here.
+
+This file is free of spoilers. Where an answer would give the story away, it points to the sealed part of `STORY.md` instead.
+
+**Still open at a glance:** 8 to 11 (balance), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 30 (not yet scheduled), 47 (playtest), 51 to 62 (story pass), 63 to 69 (usability plan).
+
+Placeholders live only in `packages/content/locales/en.json`, so a name changes in one edit.
+
+## 1. Names
+
+1. **The two Tenured houses.** One sits in region 1, the other in region 5.
+   Placeholder: "The First House" (region 1) and "The Far House" (region 5).
+   **Answered in `STORY.md`:** the Lambda Chair (region 1) and the Quench Chair (region 5).
+2. **Which house holds the player's debt** (`STORY.md`, "The player's start")? Should that house behave differently, for example by sending notices or starting its conquest checks first?
+   Assumption: neither house is special yet.
+   **Answered in `STORY.md`:** the Lambda Chair. No mechanic; it appears in correspondence only.
+3. **Trader groups.** The convoys and contracts currently just say "trader" and "convoy". Should there be one trading house or several, and what are they called?
+   **Answered in `STORY.md`:** one neutral body, the Assay. Convoys have names; contracts are consignments; mercenaries are bonded escorts.
+4. **Places.**
+   - Regions are "Region 1" to "Region 5" and systems are "System 1" to "System 40". Should regions or systems have names?
+   - Colonies are "Colony 19:3", and the start planet is "Homeworld". Should the player be able to rename planets, or should the game name them?
+   - The frontier is "The Seam" everywhere. Should anything nearby (the next sector, the border) have a name?
+   **Answered in `STORY.md`:** regions are the Outcrop, the Drift, the Gallery, the Dip, and the Face; systems keep their numbers. The homeworld is First Light; colonies take default names in seed order and can be renamed (1 to 24 characters). Pirate bases are breaker yards.
+5. **The vanished civilisation.** "The Absent" is still only a candidate name.
+   **Answered in `STORY.md`:** the Absent, final, but a spoiler: not used in player-facing text before the game reveals it.
+
+## 2. Story
+
+6. **What is behind the Seam:** A (the Absent) or B (purely human)? This blocks the late-game threat and the endings, not version 1.
+   **Answered in `STORY.md`:** A, the Absent (spoiler).
+7. **House notices.** `STORY.md` has a sample house notice line. Should houses send messages outside conquest, for example debt reminders, without any mechanical effect?
+   **Answered in `STORY.md`:** yes, as correspondence with no mechanical effect.
+
+## 3. Balance (open points from `GAME_DESIGN.md` section 14)
+
+8. Is a Standard pirate strength of 0.35 days of empire production the right pressure?
+   Note from the story pass: the late game gains a second source of pressure (point 55). Judge this number again once that is in.
+9. Should the Dreadnought stay the most efficient ship per value, or be brought level with the Battleship?
+10. Should the first colony come earlier than day 4 or 5 for an efficient player?
+    Recommendation from the story pass: yes, a little. The first colony opens the second act. A real player at 60 to 70% of the model player reaches it around day 6 or 7, which is a long first act on one planet. Aim for day 3.5 to 4 for the model player. Point 11 is the gentlest lever.
+11. Should the homeworld start with Assembly Works 1 and Research Lab 1 to shorten the first session?
+    Recommendation from the story pass: yes. It fits the story (the kit is "the start stock, and any buildings the homeworld starts with"), and it brings the first research, which carries a story beat, into the first session.
+12. Brutal lists "Homeworld can be conquered: optional, off by default". The architecture says the homeworld is never a conquest target. Should version 1 offer that option at all?
+    Assumption: no. The homeworld is never conquered.
+   **Answered in `STORY.md`:** no. The charter world is inviolable.
+
+## 4. Milestone 7 assumptions (houses and conquest)
+
+`GAME_DESIGN.md` section 11.2 leaves these open. They are in place now. Object to any of them.
+
+Note from the story pass: the arc relies on 13 (the levels and their order) and on 16 (a captured colony keeps its name). It needs one exception to 25, which is point 56. The rest are unaffected.
+
+13. **House colonies:**
+    - Each house has 5 colonies on free planets in its own region.
+    - The First House holds levels 1, 3, 5, 7 and 9, and the Far House holds 2, 4, 6, 8 and 10.
+    - The lowest levels sit closest to the player.
+14. **House colony make-up:**
+    - Forces: two thirds of the table's defence value is defences (a mix that changes at levels 4 and 7) and one third is ships, using the conquest fleet mix.
+    - Stock: worth 0.6 times the defence value, split 50/30/20.
+    - Sensors: level ÷ 2, rounded down, plus 1.
+15. **After a raid on a house colony:** losses stay until the colony refits to full strength 5 days later.
+16. **A captured house colony:**
+    - It becomes a player colony if the colony limit allows.
+    - Its Metal Mine, Crystal Mine, Fuel Refinery and Solar Array start at `10 + 2 × level`. The solar arrays are included so the mines have power.
+    - It keeps the planet's normal fields and trait.
+17. **Exposure is tracked exactly, not sampled.** After every event and command, a colony's defence is compared with its threshold. The 72 hours restart whenever the defence rises above it.
+18. **Which colony a house picks:** the one with the largest shortfall (threshold minus defence) among colonies exposed for 72 hours.
+19. **The 4-day pause** counts from the end of the last conquest, as pirate raids do.
+20. **Conquest warning:** the difficulty value plus the colony's Sensor Array hours, never below 24.
+21. **Tribute:**
+    - It is paid from the colony's own stock, as a day of that colony's production of each resource times the difficulty factor.
+    - It can be paid from the ultimatum until arrival, and costs double after launch.
+22. **The conquest fleet:**
+    - The mix is fixed when it launches (0.5 W).
+    - It adds Garrison Ships worth 10% of its value, at least one.
+    - Your Sensor Array reveals it the same way as a pirate raid.
+23. **Occupation:**
+    - On a lost defence, everything at the colony is lost: the remaining defences, stationed ships and mercenaries, stock, the build queue and shipyard orders.
+    - Production stops, but research started there finishes.
+    - Fleets returning to an occupied colony go to the homeworld instead. Fleets sent to it turn back.
+24. **The garrison:** it grows by 5% of its original ship counts per day, up to double, and losses from a failed retake stay lost.
+25. **Retaking (Occupy mission):**
+    - It needs armed ships and a Garrison Ship.
+    - On a win, one Garrison Ship is consumed and the rest of the fleet stays at the retaken colony.
+    - Occupy against a house colony counts toward the colony limit while the fleet is on its way, like Colonise.
+26. **House research:** houses use the same combat research rule as pirates (the player's average plus the difficulty offset).
+
+31. **Tribute and storage.** A day of a colony's production is usually more than its depots hold. With tribute paid from the colony's own stock, the player has to ship resources in first; deliveries can exceed capacity. Alternatives: pay from any planet, or from the homeworld.
+    Assumption: from the colony's own stock.
+   **Answered in `STORY.md`:** from the colony's own stock (matter is slow).
+
+## 5. Not yet scheduled
+
+27. **Random events** (`GAME_DESIGN.md` section 11.4) are in no milestone. Should they go into milestone 7, a separate milestone, or after version 1?
+    Recommendation from the story pass: build them with the story layer (point 51, step 7a). The first Derelict hull carries a story entry, and the events give the quiet hours between sessions something to report.
+28. **The command-line client** (`pnpm play`) covers only the economy. Should it grow with the game, or stay a debugging tool?
+29. **Art.** Should there be art for house colonies, convoys, and occupied planets, or are icons enough for version 1 (`ARCHITECTURE.md` section 18)?
+    Recommendation from the story pass: one image each, listed in `STORY_VISUALS.md` as A26 (convoys), A28 (an occupied holding), A29 and A30 (the two kinds of house holding), and A31 (a conquest notice). Icons are enough for everything else.
+30. **Duplicates in `visuals/`.** `visuals/research/` duplicates the building images, and `logo_wordmark_1` looks like a spare copy. Can they be removed?
+
+## 6. Playtest decisions (answered 2026-12-01)
+
+32. **Transport and Station.** Do both missions earn their place?
+    **Answered 2026-12-01:** both stay. A stationed fleet can carry cargo too; the Station description now says so. Leave as is.
+33. **Colony Ship salvage.** The Colony Ship is broken down on landing for 25% of its cost, which joins the carried cargo as the colony's first stock.
+    **Answered 2026-12-01:** under investigation. The player suspects the loaded cargo did not reach the colony's stock. To be checked and reported.
+34. **Sensors and probe reports.** The design promises buildings at detail 3, but reports did not show them.
+    **Answered 2026-12-01:** yes, improve the probe reports.
+35. **The charter world story** (`STORY.md`, "The charter world before you", PROPOSAL).
+    **Answered 2026-12-01:** the player does not read the story ahead. The game must lead them through it. Priority is immersion and long-term motivation; "we do what works best". The proposal is adopted as working canon and judged in play.
+36. **Story entries tied to events** (first breaker yard sighted, first yard broken, raid survived or lost, fleet lost, a yard returning a tier higher, letters foreshadowing conquest).
+    **Answered 2026-12-01:** yes.
+37. **Plural unit names** ("2 Striker").
+    **Answered 2026-12-01:** fix them wherever they appear.
+38. **Raid frequency.** Raids were rare at test speeds.
+    **Answered 2026-12-01:** a planet becomes a target once its unprotected stock passes a share of its storage, as value: 50% Calm, 25% Standard, 17.5% Hard, 12.5% Brutal. Not chosen for now: event clocks following test speed, and more, smaller raids.
+39. **Storage cost.** Storage was a bottleneck.
+    **Answered 2026-12-01:** depot and tank cost growth 2.0 to 1.75, capacity growth 1.65 to 1.8 (`10,000 x 1.8^L`).
+40. **Breaker yard stock.** Yards held fixed stock by tier, far below a grown empire.
+    **Answered 2026-12-01:** a yard holds its tier stock or 4 hours of empire production, whichever is more, read when probed or raided.
+41. **Ruins find.** Half a day of empire production.
+    **Answered 2026-12-01:** kept as is.
+42. **Research Network** had no maximum level.
+    **Answered 2026-12-01:** capped at level 8, one per colony.
+43. **Terraformer and full fields.**
+    **Answered 2026-12-01:** a building that adds fields can be queued even when every field is taken.
+44. **Energy Systems** raised Fusion Plant output before one could be built.
+    **Answered:** it also adds 1% Solar Array output per level.
+45. **Briefing and the home base.**
+    **Answered:** a short four-page briefing, the rest told in play; the home base is explained in the story.
+
+## 7. Still open from the playtest
+
+46. **Hide empty orbits in the System view.**
+    Placeholder: every orbit is drawn, with or without a planet.
+    **Answered 2026-12-01 (`USABILITY_PLAN.md`, D13):** every orbit is drawn; empty ones faint and numbered, unsurveyed ones as unknown.
+    Recommendation from the story pass: keep drawing them, dimmed. Breaker yards and consignment traders sit on empty slots, and distance is part of the feel ("most of what the player sees is distance").
+47. **A cooling site effect.** Distance from the star could change cooling, as it changes solar and refinery output.
+    Placeholder: no cooling effect. Only solar, refinery, and trait effects exist.
+    No decision for now (2026-12-01).
+    Note from the story pass: the story does not need it either way.
+
+## 8. Story points that were open
+
+These three were decided in the story pass of 2026-12-01, on the instruction to give the story a finale that concludes all open ends. They follow the precedent of point 35: working canon, judged in play, not read ahead. Say so if you would rather decide them yourself; that means reading the sealed part.
+
+48. **How version 1 is won** (`STORY.md`, OPEN). Candidates: discharge the return (pay the debt to the Lambda Chair), or take a seat (capture Registry or Forge).
+    **Answered in `STORY.md` draft 3 (sealed):** a staged finale that uses both candidates. Its outline, without the story, is in points 55 to 57.
+49. **Why the founder remembers nothing** (`STORY.md`, OPEN).
+    **Answered in `STORY.md` draft 3 (sealed).**
+50. **Why the Absent are waiting** (`STORY.md`, OPEN, spoiler).
+    **Answered in `STORY.md` draft 3 (sealed).**
+
+## 9. New from the story pass (2026-12-01)
+
+The story is now one arc in six acts, taught in play from nothing, with a finale and a sandbox after. The rules it needs are in `CAMPAIGN.md` (sealed). These are the decisions it needs from you. None of them requires reading the sealed files.
+
+51. **Where the story goes in the build order.** `CAMPAIGN.md` splits it into three steps: 7a (story entries, the open items list, chapter cards, text and flags only), 7b (a late-game opponent), 7c (the finale and the sandbox). `ARCHITECTURE.md` currently has "campaign and endings" in milestone 10, after iOS and Android.
+    Proposal: 7a now, so the running playtest tells its story from the first day. 7b and 7c before iOS, so the game that ships has an ending.
+    Until answered: nothing is built.
+52. **Length of the arc.** The last steps of the arc lead through the upper house colonies. With the current defence values, the model player finishes around day 32, and a real player in five to six weeks. The four-week target in `GAME_DESIGN.md` section 2 would need lower values for house colonies at levels 7 to 10.
+    Proposal: check with the balance bot first, then decide between a longer arc and lower values.
+53. **An "Open items" list in the inbox.** The founder's instruments keep a short list of unanswered questions, one line each, with a lead and coordinates for the next step. It is the quest log, in the world's voice. It never gives orders.
+    Proposal: yes. It is the main tool for long-term motivation.
+54. **Chapter cards.** One full-screen card when an act begins: an image, a title, one line. Seven in all. They are the only full-screen story moments apart from the briefing and the finale.
+    Proposal: yes.
+55. **A third opponent in the late game.** It adds three units the player cannot build, one threat check, and seven difficulty lines. It uses the existing combat, warning, and forecast code, and never gives less than 10 hours of warning. It is what makes the last third of the arc escalate.
+    Proposal: yes. Details are sealed.
+56. **The two seats and the colony limit.** Registry and Forge would not count toward the colony limit, so a player at the limit is never locked out of the finale. This is an exception to point 25.
+    Proposal: yes.
+57. **The shape of the ending.** The finale ends in one choice between three entries. It cannot be changed afterwards. Each entry is played out as a different kind of battle and leads to a different set of sandbox rules, from a quiet builder's game to a harder one. There is no way to lose the arc and no deadline: pressure rises until the player acts.
+    Proposal: yes.
+58. **Pacing of story entries.** At most one story entry every two hours, so that a busy session does not bury the player in text. Entries that answer something the player just did arrive at once.
+    Proposal: yes.
+59. **The return gets a figure.** The weekly statement shows the debt as a number. It cannot be paid for most of the game. Draft 2 gave it no figure.
+    Proposal: yes.
+60. **Deliberate oddities.** A few things in the instrument log will look like small bugs and are story. Claude Code has the list (`CAMPAIGN.md` section 12) and will not fix them. If something in the log looks wrong during a playtest, ask whether it is deliberate; the answer will be yes or no and nothing more.
+    No decision needed. Listed so that it does not cost you a bug report.
+61. **Visuals.** `STORY_VISUALS.md` lists 64: 31 in an open part (frames, acts 1 and 2) and 33 in a sealed part (acts 3 to 6 and the endings). 38 are marked must-have. The sealed briefs are written to be pasted into a generator unread.
+    Question: generate the sealed ones blind, generate them as you reach each act, or hand them to someone else?
+62. **The founder's name.** Does the player enter a name at the start, or is the founder only "the holder of charter {home}"? The story works either way, and several texts need to know.
+    Placeholder: no name. The charter number stands in for one.
+
+## 10. From the usability plan (2026-12-01)
+
+From `USABILITY_PLAN.md` section 9. Nothing here is built until answered.
+
+63. **Queue reordering.** All three reviews want it. It is a rule, not a layout: the queue pays in the order items were queued, across build, research, and shipyard, and levels of one building keep their order (`GAME_DESIGN.md` section 5).
+    Proposal: waiting items move up, down, or to the top with buttons; drag is an extra. Levels of the same building keep their order. A paid item keeps its payment. An unpaid item takes its new place in the payment order.
+64. **"Build to level N" and "research to level N" orders.** Each level takes a queue slot.
+    Proposal: one order fills as many slots as are free and says how many it could not place.
+65. **Consignment size.** In the x20 save the consignments could not be met by any means. A consignment is worth 0.2 days of the whole empire's production, asked for in one resource.
+    Proposal: decide after verify item 5 of the plan. If it holds at normal speed, size a consignment against the production of the resource asked and cap it at what the player's cargo ships can carry in the time.
+66. **A planet header scene that changes as the colony grows.** It needs art. Placed buildings are not adopted.
+    Proposal: one scene per planet type in three or four stages, chosen by total building levels.
+67. **Research as a tree.**
+    Proposal: later, or never.
+68. **How much desktop polish before iOS.** The reviews saw desktop only; the product is a phone game.
+    Proposal: keep desktop usable through wave 2. Do wave 3 step 3.4 only if the browser stays a real way to play.
+69. **Trends.** Two reviews would drop the production charts; one would keep them as a secondary view.
+    Proposal: keep them collapsed at the bottom of Home. Add a per-planet storage forecast as the first chart.
+
+## 11. Standing conditions from the user
+
+These hold for all work until the user changes them.
+
+- Tone is noir: cold, dry, understated. No exclamation marks.
+- Priority is immersion and long-term motivation.
+- The user does not read the story ahead. The game must teach it in play.
+- Sealed, not to be quoted to the user unless asked: `STORY.md` Part 2, `CAMPAIGN.md`, `STORY_VISUALS.md` Part B.
+- Ask before deciding anything listed as open.
+- Player-facing text goes in `packages/content/locales/en.json`. Numbers go in content, formulas in `core`.
+- Pause is a freeze.
+- Run `pnpm run check` before calling work done.
+- Work non-destructively while the user playtests on port 5173: back up the save before any reload, reload only when needed, and tell the user when it happens.
+- A second playtest server for a fresh start runs on port 5174.
+- Commit only when asked. Git is blocked until the user runs `sudo xcodebuild -license accept`.

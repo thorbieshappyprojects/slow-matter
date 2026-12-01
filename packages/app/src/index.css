@@ -2331,3 +2331,51 @@ button.launch:disabled {
   color: var(--cyan);
   font-size: 0.9em;
 }
+
+/* Trade routes on the Fleet screen. */
+.trade-routes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.route-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.route-form h3,
+.trade-routes h3 {
+  margin: 0;
+}
+.route-carry {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.route-carry li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.route-carry label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.route-reserve input {
+  width: 120px;
+}
+.route-speed {
+  display: grid;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+.route-fuel {
+  color: var(--sunlight);
+}

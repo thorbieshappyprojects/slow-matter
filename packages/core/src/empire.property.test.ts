@@ -121,6 +121,8 @@ type Step =
   | { kind: 'raidConvoy' }
   | { kind: 'tribute' }
   | { kind: 'cancelOrder' }
+  | { kind: 'route'; ships: number; reserve: number }
+  | { kind: 'endRoute' }
   | { kind: 'pause' }
   | { kind: 'unpause' };
 
@@ -154,6 +156,15 @@ const step: fc.Arbitrary<Step> = fc.oneof(
   },
   { weight: 1, arbitrary: fc.record({ kind: fc.constant('recall' as const), index: fc.nat() }) },
   { weight: 1, arbitrary: fc.constant({ kind: 'cancelOrder' as const }) },
+  {
+    weight: 1,
+    arbitrary: fc.record({
+      kind: fc.constant('route' as const),
+      ships: fc.integer({ min: 1, max: 2 }),
+      reserve: fc.integer({ min: 0, max: 60_000 }),
+    }),
+  },
+  { weight: 1, arbitrary: fc.constant({ kind: 'endRoute' as const }) },
   {
     weight: 2,
     arbitrary: fc.record({
@@ -214,6 +225,22 @@ function toCommand(state: GameState, s: Step): Command | null {
       const u = pick(units, s.index);
       const planetId = s.count % 2 === 0 && state.planets.p2 ? 'p2' : 'p1';
       return u ? { type: 'orderUnits', planetId, unit: u.id, count: s.count } : null;
+    }
+    case 'route':
+      return state.planets.p2
+        ? {
+            type: 'startRoute',
+            origin: 'p1',
+            destination: 'p2',
+            ships: { freighter: s.ships },
+            reserve: { metal: s.reserve, crystal: s.reserve, fuel: s.reserve },
+            carry: ['metal', 'crystal', 'fuel'],
+            throttle: 100,
+          }
+        : null;
+    case 'endRoute': {
+      const f = Object.values(state.fleets).find((x) => x.route && !x.route.stopping);
+      return f ? { type: 'endRoute', fleetId: f.id } : null;
     }
     case 'cancelOrder': {
       const o = p.shipyard.at(-1);

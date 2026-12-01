@@ -378,15 +378,19 @@ describe('fleets', () => {
     expect(
       send(s, { mission: 'raid', target: at, ships: { interceptor: 1 }, throttle: 40 }),
     ).toEqual({ ok: false, error: 'invalidThrottle' });
-    const one = must(s, {
-      type: 'sendFleet',
-      origin: 'p1',
-      mission: 'raid',
-      target: at,
-      ships: { interceptor: 1 },
-      cargo: { metal: 0, crystal: 0, fuel: 0 },
-      throttle: 100,
-    });
+    // Three fleet slots before Logistics.
+    let one = s;
+    for (let i = 0; i < content.travel.baseFleetSlots; i++) {
+      one = must(one, {
+        type: 'sendFleet',
+        origin: 'p1',
+        mission: 'raid',
+        target: at,
+        ships: { interceptor: 1 },
+        cargo: { metal: 0, crystal: 0, fuel: 0 },
+        throttle: 100,
+      });
+    }
     expect(send(one, { mission: 'raid', target: at, ships: { interceptor: 1 } })).toEqual({
       ok: false,
       error: 'fleetSlotsFull',

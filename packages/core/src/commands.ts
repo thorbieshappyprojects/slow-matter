@@ -24,6 +24,7 @@ import { buildIndex, hasReadyWaiting, isNextToPay, nextToPay, toFront } from './
 import { logOnce } from './letters';
 import { startNextResearch } from './research';
 import { startNextOrder } from './shipyard';
+import { endRoute, startRoute, updateRoute, type StartRoute } from './routes';
 
 export type Command =
   | { type: 'queueBuilding'; planetId: string; building: string }
@@ -34,6 +35,9 @@ export type Command =
   | { type: 'cancelOrder'; planetId: string; orderId: string }
   | SendFleet
   | { type: 'recallFleet'; fleetId: string }
+  | StartRoute
+  | { type: 'updateRoute'; fleetId: string; reserve: ResourceAmounts; carry: ResourceId[] }
+  | { type: 'endRoute'; fleetId: string }
   | { type: 'exchange'; planetId: string; sell: ResourceId; buy: ResourceId; amount: number }
   | { type: 'acceptOffer'; offerId: string; amount: number }
   | { type: 'raidConvoy' }
@@ -289,6 +293,12 @@ function dispatch(state: GameState, command: Command, content: Content): Command
       return sendFleet(state, command, content);
     case 'recallFleet':
       return recallFleet(state, command.fleetId);
+    case 'startRoute':
+      return startRoute(state, command, content);
+    case 'updateRoute':
+      return updateRoute(state, command.fleetId, command.reserve, command.carry);
+    case 'endRoute':
+      return endRoute(state, command.fleetId, content);
     case 'exchange':
       return exchange(state, command.planetId, command.sell, command.buy, command.amount, content);
     case 'acceptOffer':

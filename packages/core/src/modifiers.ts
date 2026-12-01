@@ -38,7 +38,7 @@ export const debrisBonusPercent = (s: GameState, c: Content) =>
   sum(s, c, 'debris', (e) => e.percentPerLevel);
 export const sensorsLevel = (s: GameState, c: Content) => sum(s, c, 'sensors', () => 1);
 export const fleetSlots = (s: GameState, c: Content) =>
-  1 + sum(s, c, 'fleetSlots', (e) => e.perLevel);
+  c.travel.baseFleetSlots + sum(s, c, 'fleetSlots', (e) => e.perLevel);
 export const coloniesAllowed = (s: GameState, c: Content) =>
   sum(s, c, 'colonies', (e) => e.perLevel);
 export const researchNetworkLevel = (s: GameState, c: Content) =>

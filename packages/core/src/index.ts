@@ -10,6 +10,13 @@ export { COMMAND_ERROR_CODES, type CommandErrorCode, type CommandResult } from '
 export { forecast, notificationPlan, isHostileReport, type ForecastItem } from './forecast';
 export { planFleet, fleetBlocker, probePurpose, type FleetPlan, type SendFleet } from './fleets';
 export {
+  planRoute,
+  routeBlocker,
+  routeFuelPerHour,
+  type RoutePlan,
+  type StartRoute,
+} from './routes';
+export {
   affordableAt,
   battleForecast,
   lootForecast,

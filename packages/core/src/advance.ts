@@ -17,6 +17,7 @@ import {
   mercenariesLeave,
 } from './traders';
 import type { GameState, GameTime, ScheduledEvent } from './state';
+import { routeDepart } from './routes';
 
 function handle(draft: GameState, event: ScheduledEvent, content: Content): void {
   switch (event.kind) {
@@ -68,6 +69,9 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
       return;
     case 'sample':
       sample(draft, event, content);
+      return;
+    case 'routeDepart':
+      routeDepart(draft, event, content);
       return;
     case 'queueAffordable': {
       const planet = draft.planets[event.planetId];

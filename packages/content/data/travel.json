@@ -7,5 +7,7 @@
   },
   "baseSeconds": 900,
   "fuelDistanceDivisor": 400,
-  "minThrottlePercent": 50
+  "minThrottlePercent": 50,
+  "baseFleetSlots": 3,
+  "routeWaitMinutes": 30
 }

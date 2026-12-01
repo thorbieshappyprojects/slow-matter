@@ -1,0 +1,257 @@
+import { useState } from 'react';
+import { RESOURCES, type ResourceId } from '@slow-matter/content';
+import {
+  planetList,
+  planRoute,
+  routeBlocker,
+  type Fleet,
+  type ResourceAmounts,
+  type StartRoute,
+  type UnitCounts,
+} from '@slow-matter/core';
+import { useGame } from '../game/hooks';
+import { formatAmounts, formatDuration, formatNumber } from '../format';
+import { content, t, unitName } from '../i18n';
+import { Icon } from './Icon';
+import { NumberInput } from './NumberInput';
+import { planetName } from './reportText';
+
+const zero = (): ResourceAmounts => ({ metal: 0, crystal: 0, fuel: 0 });
+
+function RouteRow({ fleet }: { fleet: Fleet }) {
+  const { state, store } = useGame();
+  const route = fleet.route;
+  const origin = state.planets[fleet.origin];
+  const destination = route ? state.planets[route.destination] : undefined;
+  if (!route || !origin || !destination) return null;
+  const plan = planRoute(state, content, origin, destination, fleet.ships, fleet.throttle);
+  const wait = state.events.find((e) => e.kind === 'routeDepart' && e.fleetId === fleet.id);
+  const status = route.stopping
+    ? t('fleet.route.ending')
+    : fleet.phase === 'docked'
+      ? t('fleet.route.docked', {
+          origin: planetName(state, origin.id),
+          time: formatDuration(Math.max(0, (wait?.time ?? state.time) - state.time)),
+        })
+      : fleet.phase === 'outbound'
+        ? t('fleet.route.outbound', { time: formatDuration(fleet.arriveAt - state.time) })
+        : t('fleet.route.returning', {
+            time: formatDuration((fleet.returnAt ?? state.time) - state.time),
+          });
+  return (
+    <li className="active">
+      <span className="thumb icon-thumb">
+        <Icon name="ui/cargo" />
+      </span>
+      <div className="queue-body">
+        <div className="queue-title">
+          <span>
+            {planetName(state, origin.id)} → {planetName(state, destination.id)}
+          </span>
+          <span className="queue-time">{status}</span>
+        </div>
+        <p className="description">
+          {Object.entries(fleet.ships)
+            .filter(([, n]) => n > 0)
+            .map(([id, n]) => `${formatNumber(n)} ${unitName(id, n)}`)
+            .join(', ')}
+          {fleet.cargo.metal + fleet.cargo.crystal + fleet.cargo.fuel > 0 &&
+            ` · ${formatAmounts(fleet.cargo)}`}
+        </p>
+        <p className="hint">
+          {t('fleet.route.totals', {
+            trips: route.trips,
+            delivered: formatAmounts(route.delivered),
+            fuel: formatNumber(route.fuelBurned),
+          })}{' '}
+          {t('fleet.route.burn', { fuel: formatNumber(plan.fuelPerHour) })}
+        </p>
+        {!route.stopping && (
+          <div className="queue-actions">
+            <button
+              type="button"
+              className="quiet"
+              onClick={() => store.dispatch({ type: 'endRoute', fleetId: fleet.id })}
+            >
+              <Icon name="ui/cancel" />
+              {t('fleet.route.end')}
+            </button>
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function NewRoute() {
+  const { state, planet, store } = useGame();
+  const others = planetList(state).filter((p) => p.id !== planet.id && !p.occupation);
+  const [destination, setDestination] = useState(others[0]?.id ?? '');
+  const [ships, setShips] = useState<UnitCounts>({});
+  const [carry, setCarry] = useState<ResourceId[]>(['metal', 'crystal']);
+  const [reserve, setReserve] = useState<ResourceAmounts>(zero);
+  const [throttle, setThrottle] = useState(100);
+  const [message, setMessage] = useState<string | null>(null);
+  if (others.length === 0) return <p className="empty">{t('fleet.route.needsTwo')}</p>;
+  const to = state.planets[destination] ?? others[0];
+  if (!to) return null;
+  // Unarmed ships, the biggest holds first: warships can carry, but a route is a freight job.
+  const carriers = Object.entries(planet.ships)
+    .filter(([id, n]) => n > 0 && content.shipsById[id]?.armed === false)
+    .sort(([a], [b]) => (content.shipsById[b]?.cargo ?? 0) - (content.shipsById[a]?.cargo ?? 0));
+  const cmd: StartRoute = {
+    type: 'startRoute',
+    origin: planet.id,
+    destination: to.id,
+    ships,
+    reserve,
+    carry,
+    throttle,
+  };
+  const blocker = routeBlocker(state, content, cmd);
+  const chosen = Object.values(ships).some((n) => n > 0);
+  const plan = chosen ? planRoute(state, content, planet, to, ships, throttle) : null;
+  return (
+    <div className="route-form">
+      <h3>{t('fleet.route.new')}</h3>
+      <p className="hint">{t('fleet.route.explain')}</p>
+      <div className="chips">
+        {others.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className={p.id === to.id ? 'selected' : 'quiet'}
+            aria-pressed={p.id === to.id}
+            onClick={() => {
+              setDestination(p.id);
+            }}
+          >
+            {planetName(state, p.id)}
+          </button>
+        ))}
+      </div>
+      <ul className="ship-picker">
+        {carriers.length === 0 && <li className="empty">{t('fleet.route.noCarriers')}</li>}
+        {carriers.map(([id, n]) => (
+          <li key={id}>
+            <span>{unitName(id, 2)}</span>
+            <span className="level">/ {formatNumber(n)}</span>
+            <NumberInput
+              max={n}
+              value={ships[id] ?? 0}
+              aria-label={unitName(id, 2)}
+              onValue={(v) => {
+                setShips({ ...ships, [id]: v });
+              }}
+            />
+            <button
+              type="button"
+              className="quiet"
+              onClick={() => {
+                setShips({ ...ships, [id]: n });
+              }}
+            >
+              {t('fleet.all')}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="hint">{t('fleet.route.carry')}</p>
+      <ul className="route-carry">
+        {RESOURCES.map((r) => (
+          <li key={r}>
+            <label>
+              <input
+                type="checkbox"
+                checked={carry.includes(r)}
+                onChange={(e) => {
+                  setCarry(e.target.checked ? [...carry, r] : carry.filter((x) => x !== r));
+                }}
+              />
+              <Icon name={`resource/${r}`} label={t(`resource.${r}`)} />
+              {t(`resource.${r}`)}
+            </label>
+            <label className="route-reserve">
+              {t('fleet.route.reserve')}
+              <NumberInput
+                value={reserve[r]}
+                disabled={!carry.includes(r)}
+                onValue={(v) => {
+                  setReserve({ ...reserve, [r]: v });
+                }}
+              />
+            </label>
+          </li>
+        ))}
+      </ul>
+      <label className="route-speed">
+        {t('fleet.throttle')} {throttle}%
+        <input
+          type="range"
+          min={content.travel.minThrottlePercent}
+          max={100}
+          step={5}
+          value={throttle}
+          onChange={(e) => {
+            setThrottle(Number(e.target.value));
+          }}
+        />
+      </label>
+      {plan && (
+        <p className="hint">
+          {t('fleet.route.plan', {
+            time: formatDuration(2 * plan.seconds),
+            fuel: formatNumber(plan.fuel),
+            perHour: formatNumber(plan.fuelPerHour),
+            capacity: formatNumber(plan.cargoCapacity),
+            throughput: formatNumber(plan.capacityPerHour),
+          })}
+        </p>
+      )}
+      <div className="launch-row">
+        <div className="launch-summary">
+          {blocker && chosen && <p className="blocked">{t(`error.${blocker}`)}</p>}
+          {message && <p className="hint">{message}</p>}
+        </div>
+        <button
+          type="button"
+          className="launch"
+          disabled={blocker !== null}
+          onClick={() => {
+            const error = store.dispatch(cmd);
+            if (error) {
+              setMessage(t(`error.${error}`));
+              return;
+            }
+            setShips({});
+            setMessage(t('fleet.route.started'));
+          }}
+        >
+          <Icon name="ui/cargo" />
+          {t('fleet.route.start')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Standing shuttles between own planets, and a form to start one from this planet. */
+export function TradeRoutes() {
+  const { state } = useGame();
+  const routes = Object.values(state.fleets).filter((f) => f.route);
+  return (
+    <section className="panel trade-routes">
+      <h3>{t('fleet.routes')}</h3>
+      {routes.length === 0 ? (
+        <p className="empty">{t('fleet.routes.none')}</p>
+      ) : (
+        <ol className="queue">
+          {routes.map((f) => (
+            <RouteRow key={f.id} fleet={f} />
+          ))}
+        </ol>
+      )}
+      <NewRoute />
+    </section>
+  );
+}

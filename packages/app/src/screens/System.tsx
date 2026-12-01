@@ -194,6 +194,8 @@ const tangent = (a: Point, c: Point, b: Point, u: number): number =>
 function flights(state: GameState, system: number, time: number): Flight[] {
   const out: Flight[] = [];
   for (const f of Object.values(state.fleets)) {
+    // A trade route's shuttle waiting at home is not in flight.
+    if (f.phase === 'docked') continue;
     const origin = state.planets[f.origin];
     if (!origin) continue;
     const here = origin.system === system;

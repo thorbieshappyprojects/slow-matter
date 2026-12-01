@@ -4,7 +4,8 @@ import { alert, alertState, enableAlerts, type AlertState } from '../game/alerts
 import { useGame } from '../game/hooks';
 import { formatClock } from '../format';
 import { t } from '../i18n';
-import { dispatchFor, isUrgent } from './dispatch';
+import { dispatchFor, isAlertOnly, isUrgent } from './dispatch';
+import { reportText } from './reportText';
 
 const SEEN_KEY = 'slow-matter.dispatchSeen';
 /** At most this many dispatches are shown after a long absence; the rest wait in the inbox. */
@@ -49,7 +50,13 @@ export function Dispatches({ blocked }: { blocked: boolean }) {
 
   useEffect(() => {
     for (const r of state.inbox) {
-      if (seq(r) <= alerted.current || !isUrgent(r)) continue;
+      if (seq(r) <= alerted.current) continue;
+      if (isAlertOnly(r)) {
+        alerted.current = seq(r);
+        alert(t(`alert.${r.kind}`), reportText(r, state), r.id);
+        continue;
+      }
+      if (!isUrgent(r)) continue;
       alerted.current = seq(r);
       const d = dispatchFor(r, state);
       if (d) alert(d.title, d.body, r.id);

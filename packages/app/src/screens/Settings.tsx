@@ -10,6 +10,8 @@ export function Settings({ onNewGame, onIntro }: { onNewGame: () => void; onIntr
   const { saveFailed } = useSnapshot();
   const [message, setMessage] = useState<string | null>(null);
   const [confirmNew, setConfirmNew] = useState(false);
+  // A chosen save file waits here until the player confirms it may replace this game.
+  const [pending, setPending] = useState<File | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const paused = state.settings.paused;
   const [alerts, setAlerts] = useState<AlertState>(alertState);
@@ -125,10 +127,36 @@ export function Settings({ onNewGame, onIntro }: { onNewGame: () => void; onIntr
             onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.value = '';
-              if (file) void importSave(file);
+              if (file) setPending(file);
             }}
           />
         </div>
+        {pending && (
+          <>
+            <p className="hint">{t('settings.saves.importConfirm', { file: pending.name })}</p>
+            <div className="actions">
+              <button
+                type="button"
+                className="danger"
+                onClick={() => {
+                  void importSave(pending);
+                  setPending(null);
+                }}
+              >
+                {t('settings.newGame.confirm')}
+              </button>
+              <button
+                type="button"
+                className="quiet"
+                onClick={() => {
+                  setPending(null);
+                }}
+              >
+                {t('settings.newGame.keep')}
+              </button>
+            </div>
+          </>
+        )}
         {message && <p className="hint">{message}</p>}
       </section>
 

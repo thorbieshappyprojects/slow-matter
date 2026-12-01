@@ -182,6 +182,14 @@ export function reportText(report: Report, state: GameState | null = null): stri
       });
       return `${t(`letter.from.${report.sender}`)}: ${body}`;
     }
+    case 'routeEnded':
+      return t(`report.routeEnded.${report.reason}`, {
+        origin: planetName(state, report.origin),
+        destination: planetName(state, report.destination),
+        trips: report.trips,
+        delivered: formatAmounts(report.delivered),
+        fuel: formatNumber(report.fuelBurned),
+      });
     case 'mercenariesLeft':
       return t('report.mercenariesLeft', {
         planet: planetName(state, report.planetId),

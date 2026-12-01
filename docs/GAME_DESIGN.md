@@ -210,7 +210,7 @@ Production figures are before planet factors, traits, Extraction research, and d
 | Cooling Systems | 200 / 600 / 0 | 2.0 | Lab 6, Energy Systems 3 | +10% cooling per level, ships and defences. |
 | Hull Capacity | 1,000 / 0 / 0 | 2.0 | Lab 2 | +10% heat capacity per level, ships and defences. |
 | Sensors | 200 / 1,000 / 100 | 2.0 | Lab 3 | Better probe reports. Compared against the target's Sensors level. |
-| Logistics | 0 / 400 / 300 | 2.0 | Lab 1 | Fleet slots = 1 + L. |
+| Logistics | 0 / 400 / 300 | 2.0 | Lab 1 | Fleet slots = 3 + L. |
 | Anchor Theory | 2,000 / 4,000 / 1,000 | 2.5 | Lab 3, Sensors 2, Deep Drive 2 | Colonies allowed = L. Maximum level 8 in version 1. |
 | Cargo Engineering | 2,000 / 2,000 / 0 | 2.0 | Lab 3 | +5% cargo capacity per level. |
 | Salvage Techniques | 3,000 / 1,500 / 500 | 2.0 | Lab 4 | +5% debris left by battles in your favour per level. Unlocks the Salvager. |
@@ -226,7 +226,7 @@ Production figures are before planet factors, traits, Extraction research, and d
 - `build seconds = 3600 x (metal + crystal) / (20,000 x (1 + Shipyard level) x 2^Nanoforge level)` per unit, times the difficulty factor. The same formula applies to defences.
 - A shipyard works through its orders in sequence. Orders can be for any number of units.
 - An order is paid in full when placed if the stock covers it. Otherwise it waits unpaid, by the payment order in section 5, and is paid when it reaches the head of the shipyard queue and the stock covers it. Cancelling an unpaid order refunds nothing.
-- Fleets in flight are limited by fleet slots: `1 + Logistics level`.
+- Fleets in flight are limited by fleet slots: `3 + Logistics level`. A trade route holds one slot while it runs.
 - Unarmed ships can be destroyed in battle but cannot hold the field (section 9).
 
 ### Cost and movement
@@ -376,6 +376,18 @@ Ships attacking a single defence type of equal value:
 | Occupy | Armed ships and a Garrison Ship | Battle, then the planet is taken or retaken. The Garrison Ship is consumed. |
 | Salvage | Salvager | Collects a debris field. |
 | Deliver | Any cargo ship | Fulfils a trader contract. |
+
+### Trade routes
+
+A trade route keeps ships shuttling between two of the player's planets until it is ended.
+
+- The player picks the destination, the ships (unarmed ships offered, biggest holds first), the resources to carry, a reserve per resource that the origin keeps, and the speed.
+- Each trip is a transport round trip. At departure the shuttle loads what is above the reserve, up to the cargo space, shared in proportion to the surplus, and pays the round-trip fuel from the origin. The trip's own fuel is never cargo.
+- On arrival it unloads; deliveries may exceed storage, as with any transport. Then it comes back and goes again.
+- With nothing above the reserve, or not enough fuel for the trip, the shuttle waits at the origin and looks again every 30 minutes. Fuel burns only when goods move.
+- The planet shows the routes' fuel as an average per hour while flying, beside its fuel rate.
+- Single trips make no reports. Ending a route, or a recall, brings the ships home after the current trip, and the inbox reports the trips, goods moved and fuel burned. A route also ends if either planet is lost.
+- A route holds one fleet slot. Base fleet slots are 3 so that routes do not lock out missions early.
 
 Probe report detail: `own Sensors - target Sensors`, plus 1 for every 2 probes sent. At 0 or more the report shows resources, at 1 fleets, at 2 defences, at 3 the yard's tier or the holding's level, at 4 research. The report states its depth and what one step deeper would add.
 

@@ -18,6 +18,7 @@ import { colonySensors, garrisonAt, occupyArrives, raidHouseColony } from './hou
 import { baseStock, respawnBaseLater } from './pirates';
 import { contractAt, deliverArrives } from './traders';
 import { charterWorld, logOnce } from './letters';
+import { routeArrives, routeReturns } from './routes';
 import {
   coordKey,
   type Coordinates,
@@ -228,6 +229,8 @@ export function recallFleet(state: GameState, fleetId: string): CommandResult {
   const draft = cloneState(state);
   const f = draft.fleets[fleetId] as Fleet;
   unschedule(draft, (e) => e.kind === 'fleetArrive' && e.fleetId === fleetId);
+  // A recalled shuttle brings its cargo back and the route ends.
+  if (f.route) f.route.stopping = true;
   f.phase = 'returning';
   f.returnAt = draft.time + (draft.time - f.departAt);
   schedule(draft, { kind: 'fleetReturn', time: f.returnAt, fleetId });
@@ -418,6 +421,11 @@ export function fleetArrives(
   switch (fleet.mission) {
     case 'transport':
     case 'station': {
+      // A trade route's shuttle unloads and counts the trip, without a report each time.
+      if (fleet.route) {
+        routeArrives(draft, fleet, content);
+        break;
+      }
       // An occupied planet takes nothing: the fleet turns back with its cargo.
       if (target?.occupation) break;
       if (target) unload(draft, target, fleet.cargo, content);
@@ -525,6 +533,10 @@ export function fleetReturns(
 ): void {
   const fleet = draft.fleets[event.fleetId];
   if (!fleet) throw new Error(`fleetReturn for missing fleet ${event.fleetId}`);
+  if (fleet.route) {
+    routeReturns(draft, fleet, content);
+    return;
+  }
   const origin = draft.planets[fleet.origin];
   // A fleet whose planet was occupied while it was away goes to the homeworld instead.
   const home = origin?.occupation

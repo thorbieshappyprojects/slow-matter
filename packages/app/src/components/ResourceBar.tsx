@@ -1,5 +1,5 @@
 import { RESOURCES } from '@slow-matter/content';
-import { planetEconomy, resourcesAt } from '@slow-matter/core';
+import { planetEconomy, resourcesAt, routeFuelPerHour } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatCompact, formatNumber } from '../format';
 import { content, t } from '../i18n';
@@ -11,6 +11,8 @@ export function ResourceBar() {
   const econ = planetEconomy(state, planet, content);
   const have = resourcesAt(planet, state.time);
   const shortage = econ.energyDemand > econ.energySupply;
+  // Trade routes pay fuel per trip, not per hour: shown beside the rate as an average.
+  const routeFuel = routeFuelPerHour(state, planet.id, content);
   return (
     <dl className="resource-bar">
       {RESOURCES.map((r) => {
@@ -33,6 +35,15 @@ export function ResourceBar() {
               <span className="rate">
                 {econ.ratePerHour[r] >= 0 ? '+' : ''}
                 {formatNumber(econ.ratePerHour[r])}/h
+                {r === 'fuel' && routeFuel > 0 && (
+                  <span
+                    className="route-fuel"
+                    title={t('planet.routeFuel', { fuel: formatNumber(routeFuel) })}
+                  >
+                    {' '}
+                    {t('resourceBar.routes', { fuel: formatNumber(routeFuel) })}
+                  </span>
+                )}
               </span>
               <span className="fill" aria-hidden>
                 <span style={{ width: `${String(share * 100)}%` }} />

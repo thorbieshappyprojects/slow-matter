@@ -19,6 +19,7 @@ import {
 } from '@slow-matter/core';
 import { Icon } from '../components/Icon';
 import { IntelSummary } from '../components/IntelSummary';
+import { TradeRoutes } from '../components/TradeRoutes';
 import { UnitImage } from '../components/UnitImage';
 import { planetName } from '../components/reportText';
 import { useGame } from '../game/hooks';
@@ -63,9 +64,10 @@ function intParam(
 
 function InFlight() {
   const { state, store } = useGame();
-  const fleets = Object.values(state.fleets).sort(
-    (a, b) => (a.returnAt ?? a.arriveAt) - (b.returnAt ?? b.arriveAt),
-  );
+  // Trade route shuttles are listed under Trade routes.
+  const fleets = Object.values(state.fleets)
+    .filter((f) => !f.route)
+    .sort((a, b) => (a.returnAt ?? a.arriveAt) - (b.returnAt ?? b.arriveAt));
   if (fleets.length === 0) return <p className="empty">{t('fleet.noneInFlight')}</p>;
   return (
     <ol className="queue">
@@ -235,9 +237,12 @@ export function Fleet({ params }: { params: URLSearchParams }) {
   const reason = (() => {
     if (blocker === null) return null;
     if (blocker !== 'fleetSlotsFull') return t(`error.${blocker}`);
-    // A slot frees when a fleet is home, or when a one-way fleet arrives.
+    // A slot frees when a fleet is home, or when a one-way fleet arrives. Trade routes hold theirs
+    // until they are ended.
+    const missions = Object.values(state.fleets).filter((f) => !f.route);
+    if (missions.length === 0) return t('fleet.slotsHeldByRoutes');
     const free = Math.min(
-      ...Object.values(state.fleets).map(
+      ...missions.map(
         (f) =>
           f.returnAt ??
           (f.mission === 'station' || f.mission === 'colonise'
@@ -313,6 +318,8 @@ export function Fleet({ params }: { params: URLSearchParams }) {
           </ul>
         )}
       </section>
+
+      <TradeRoutes />
 
       <section className="panel mission-form">
         {/* A second launch at the top, so a ready mission needs no scrolling. */}

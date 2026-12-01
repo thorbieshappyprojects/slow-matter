@@ -174,7 +174,25 @@ export interface Fleet {
   departAt: GameTime;
   arriveAt: GameTime;
   returnAt: GameTime | null;
-  phase: 'outbound' | 'returning';
+  /** "docked": a trade route's shuttle waiting at its origin for something to carry. */
+  phase: 'outbound' | 'returning' | 'docked';
+  /** Set on a trade route's shuttle: it flies transport round trips until the route ends. */
+  route?: TradeRoute;
+}
+
+/** A standing transport between two own planets (GAME_DESIGN.md, trade routes). */
+export interface TradeRoute {
+  destination: PlanetId;
+  /** Per resource, what the origin keeps. Each trip loads what is above it. */
+  reserve: ResourceAmounts;
+  /** The resources the route carries. */
+  carry: ResourceId[];
+  trips: number;
+  delivered: ResourceAmounts;
+  fuelBurned: number;
+  startedAt: GameTime;
+  /** Set when the route is ending: the shuttle comes home after this trip and stays. */
+  stopping: boolean;
 }
 
 export type ConquestStage = 'scouts' | 'ultimatum' | 'launched';
@@ -309,6 +327,7 @@ export type ScheduledEvent = EventBase &
     | { kind: 'sample' }
     /** The planet's stock now covers an unpaid head: of its build queue, or of the research queue. */
     | { kind: 'queueAffordable'; planetId: PlanetId }
+    | { kind: 'routeDepart'; fleetId: string }
   );
 
 export type EventKind = ScheduledEvent['kind'];
@@ -391,6 +410,15 @@ export type Report = ReportBase &
     | { kind: 'contractFulfilled'; contract: Contract }
     | { kind: 'contractMissed'; target: Coordinates }
     | { kind: 'mercenariesLeft'; planetId: PlanetId; ships: UnitCounts }
+    | {
+        kind: 'routeEnded';
+        origin: PlanetId;
+        destination: PlanetId;
+        reason: 'ended' | 'destinationLost' | 'originLost';
+        trips: number;
+        delivered: ResourceAmounts;
+        fuelBurned: number;
+      }
     | {
         kind: 'conquestScouts';
         hostileId: string;

@@ -275,6 +275,10 @@ export const travelSchema = z.strictObject({
   baseSeconds: count,
   fuelDistanceDivisor: count.min(1),
   minThrottlePercent: count,
+  /** Fleets in flight at once before Logistics. Trade routes take one each. */
+  baseFleetSlots: count.min(1),
+  /** A trade route's shuttle with nothing to carry looks again after this long. */
+  routeWaitMinutes: count.min(1),
 });
 export type Travel = z.infer<typeof travelSchema>;
 
