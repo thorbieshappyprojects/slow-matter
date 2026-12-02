@@ -237,3 +237,63 @@ describe('game store', () => {
     expect(store.getSnapshot().planetId).toBe('p1');
   });
 });
+
+describe('game time to real time', () => {
+  function timed(storage = new MemoryStorage()) {
+    const clock = { now: 1_000_000 };
+    const store = new GameStore(
+      content,
+      new StorageSaveStore(storage),
+      () => clock.now,
+      () => 7,
+      {
+        now: () => clock.now,
+        rate: () => 1,
+      },
+    );
+    return { clock, store, storage };
+  }
+
+  it('puts events before and after a pause at the real times they happened', () => {
+    const { clock, store, storage } = timed();
+    store.newGame({ difficulty: 'standard' });
+    clock.now += 2 * HOUR;
+    store.dispatch({ type: 'pause' });
+    clock.now += 24 * HOUR;
+    store.dispatch({ type: 'unpause' });
+    clock.now += HOUR;
+    store.tick();
+    expect(stateOf(store).time).toBe(3 * 3600);
+    expect(store.realTimeOf(3600)).toBe(1_000_000 + HOUR);
+    expect(store.realTimeOf(3 * 3600)).toBe(1_000_000 + 27 * HOUR);
+
+    // The timeline travels with the save.
+    store.persist();
+    const again = new GameStore(
+      content,
+      new StorageSaveStore(storage),
+      () => clock.now,
+      () => 7,
+      {
+        now: () => clock.now,
+        rate: () => 1,
+      },
+    );
+    again.start();
+    expect(again.realTimeOf(3600)).toBe(1_000_000 + HOUR);
+    expect(again.realTimeOf(3 * 3600)).toBe(1_000_000 + 27 * HOUR);
+  });
+
+  it('starts a timeline from the anchor of an older save', () => {
+    const storage = new MemoryStorage();
+    const state = newGame(1, content);
+    storage.setItem(
+      'slow-matter.save',
+      JSON.stringify({ format: 'slow-matter-save', state, wall: { anchor: 1_000_000 } }),
+    );
+    const { store } = timed(storage);
+    store.start();
+    expect(store.realTimeOf(0)).toBe(1_000_000);
+    expect(store.realTimeOf(3600)).toBe(1_000_000 + HOUR);
+  });
+});

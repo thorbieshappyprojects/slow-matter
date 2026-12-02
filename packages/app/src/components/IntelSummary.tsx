@@ -1,6 +1,6 @@
 import type { ProbeIntel } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { formatAmounts, formatClock, formatUnits } from '../format';
+import { formatAmounts, formatMoment, formatUnits } from '../format';
 import { t } from '../i18n';
 
 /** The reading depth at which each part shows (GAME_DESIGN.md, probe report detail). */
@@ -21,7 +21,7 @@ export function IntelSummary({ intel, dated = false }: { intel: ProbeIntel; date
   const next = depth + 1;
   return (
     <div className="intel">
-      {dated && <p className="hint">{t('galaxy.intel', { time: formatClock(intel.time) })}</p>}
+      {dated && <p className="hint">{t('galaxy.intel', { time: formatMoment(intel.time) })}</p>}
       <p className="hint">
         {depth < DEPTH.stock ? t('intel.faint') : t('intel.depth', { detail: depth })}
       </p>

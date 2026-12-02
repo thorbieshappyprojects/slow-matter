@@ -29,7 +29,7 @@ import { planetName } from '../components/reportText';
 import { useGame } from '../game/hooks';
 import {
   formatAmounts,
-  formatClock,
+  formatMoment,
   formatCoords,
   formatDuration,
   formatNumber,
@@ -735,7 +735,7 @@ export function Fleet({ params }: { params: URLSearchParams }) {
             <dt>{t('fleet.oneWay')}</dt>
             <dd>{formatDuration(plan.seconds)}</dd>
             <dt>{t('fleet.arrival')}</dt>
-            <dd>{formatClock(state.time + plan.seconds)}</dd>
+            <dd>{formatMoment(state.time + plan.seconds)}</dd>
             <dt>{t('fleet.fuel')}</dt>
             <dd>{formatNumber(plan.fuel)}</dd>
             <dt>{t('fleet.capacity')}</dt>

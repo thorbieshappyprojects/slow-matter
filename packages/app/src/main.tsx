@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/jost';
 import { App } from './App';
 import { GameProvider } from './game/context';
-import { gameClockNow } from './game/timeRate';
+import { clockRate, gameClockNow } from './game/timeRate';
+import { setTimeline } from './format';
 import { GameStore } from './game/gameStore';
 import { Capacitor } from '@capacitor/core';
 import { MemoryStorage, StorageSaveStore, type SaveStore } from './game/saveStore';
@@ -56,7 +57,11 @@ async function saveStore(): Promise<SaveStore> {
 }
 
 async function start(): Promise<void> {
-  const store = new GameStore(content, await saveStore(), gameClockNow);
+  const store = new GameStore(content, await saveStore(), gameClockNow, undefined, {
+    now: () => Date.now(),
+    rate: clockRate,
+  });
+  setTimeline((time) => store.realTimeOf(time));
   if (Capacitor.isNativePlatform()) {
     try {
       await startPhoneNotifications(store, content);

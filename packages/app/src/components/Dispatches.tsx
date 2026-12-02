@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { GameState, Report } from '@slow-matter/core';
 import { alert, alertState, enableAlerts, isNativeAlerts, type AlertState } from '../game/alerts';
 import { useGame } from '../game/hooks';
-import { formatClock } from '../format';
+import { formatMoment } from '../format';
 import { t } from '../i18n';
 import { dispatchFor, isAlertOnly, isUrgent } from './dispatch';
 import { reportText } from './reportText';
@@ -90,7 +90,7 @@ export function Dispatches({ blocked }: { blocked: boolean }) {
     >
       <article className="away-card dispatch-card">
         <p className="intro-log away-log">
-          {t('dispatch.label')} · {formatClock(current.time)} · {dispatch.from}
+          {t('dispatch.label')} · {formatMoment(current.time)} · {dispatch.from}
         </p>
         <h2 id="dispatch-title">{dispatch.title}</h2>
         <p className="dispatch-body">{dispatch.body}</p>

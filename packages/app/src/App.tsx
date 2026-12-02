@@ -9,7 +9,7 @@ import { FastForward } from './components/FastForward';
 import { HostileBanner } from './components/HostileBanner';
 import { ResourceBar } from './components/ResourceBar';
 import { useClockRate, useGame, useSnapshot, useStore } from './game/hooks';
-import { formatClock } from './format';
+import { formatNow } from './format';
 import { t } from './i18n';
 import { Inbox } from './screens/Inbox';
 import { NewGame } from './screens/NewGame';
@@ -159,7 +159,7 @@ function Shell({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => v
           <span className="clock">
             <FastForward />
             <ClockRateMark />
-            {formatClock(state.time)}
+            {formatNow(state)}
             <a
               className="gear"
               href="#settings"

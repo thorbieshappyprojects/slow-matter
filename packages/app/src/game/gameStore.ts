@@ -9,11 +9,19 @@ import {
   type Content,
   type GameState,
   type NewGameOptions,
+  type WallMark,
   awaySummary,
   type AwaySummary,
 } from '@slow-matter/core';
 import { catchUp, type Clocked } from './clock';
 import type { SaveStore } from './saveStore';
+import { drifted, realTimeAt, withMark } from './timeline';
+
+/** The real clock and the clock rate (timeRate.ts), for the timeline. The plain wall clock by default. */
+export interface RealClock {
+  now: () => number;
+  rate: () => number;
+}
 
 export interface Snapshot {
   state: GameState | null;
@@ -48,6 +56,8 @@ export class GameStore {
   private readonly listeners = new Set<() => void>();
   /** Told after every save, with the game and its anchor: the notification schedule follows it. */
   private savedListener: ((clocked: Clocked, leaving: boolean) => void) | null = null;
+  /** Fixed points between game time and real time (timeline.ts). Saved with the game. */
+  private marks: WallMark[] = [];
 
   constructor(
     private readonly content: Content,
@@ -55,7 +65,59 @@ export class GameStore {
     private readonly wallNow: () => number = () => Date.now(),
     private readonly randomSeed: () => number = () =>
       crypto.getRandomValues(new Uint32Array(1))[0] ?? 0,
+    private readonly real: RealClock = { now: () => Date.now(), rate: () => 1 },
   ) {}
+
+  /** The real time (ms) at which the game stands, stood, or will stand at `time`. */
+  realTimeOf(time: number): number {
+    const known = realTimeAt(this.marks, time);
+    if (known !== null) return known;
+    const now = this.clocked?.state.time ?? time;
+    return this.real.now() + ((time - now) * 1000) / this.real.rate();
+  }
+
+  /** The clock rate changed: from here the game runs at the new one. Saves. */
+  clockRateChanged(): void {
+    if (!this.clocked) return;
+    this.clocked = catchUp(this.clocked, this.wallNow(), this.content);
+    this.mark();
+    this.persist();
+    this.emit();
+  }
+
+  /** A fixed point at the game's present: from now on it runs at the current rate, or stands. */
+  private mark(): void {
+    if (!this.clocked) return;
+    const { state } = this.clocked;
+    this.marks = withMark(this.marks, {
+      time: state.time,
+      real: this.real.now(),
+      rate: state.settings.paused ? 0 : this.real.rate(),
+    });
+  }
+
+  /**
+   * The timeline from a loaded save. Without marks (an older save, or another client), it starts
+   * at the save's anchor: the game stood at its time then, as far as this device can tell.
+   */
+  private loadMarks(file: {
+    state: GameState;
+    wall?: { anchor: number; marks?: WallMark[] };
+  }): void {
+    if (file.wall?.marks && file.wall.marks.length > 0) {
+      this.marks = file.wall.marks;
+      return;
+    }
+    const anchor = file.wall?.anchor ?? this.wallNow();
+    const rate = this.real.rate();
+    this.marks = [
+      {
+        time: file.state.time,
+        real: this.real.now() - (this.wallNow() - anchor) / rate,
+        rate: file.state.settings.paused ? 0 : rate,
+      },
+    ];
+  }
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -84,6 +146,7 @@ export class GameStore {
       try {
         const file = decodeSave(text, this.content);
         const anchor = file.wall?.anchor ?? this.wallNow();
+        this.loadMarks(file);
         this.clocked = catchUp({ state: file.state, anchor }, this.wallNow(), this.content);
         this.emit({ loadError: null, away: this.summarise(file.state, anchor) });
         this.savedListener?.(this.clocked, false);
@@ -105,6 +168,8 @@ export class GameStore {
       state: newGame(this.randomSeed(), this.content, options),
       anchor: this.wallNow(),
     };
+    this.marks = [];
+    this.mark();
     this.persist();
     this.emit({ loadError: null });
   }
@@ -166,6 +231,7 @@ export class GameStore {
     }
     // On unpause the anchor is already now (paused catch-up keeps it there), so paused time adds nothing.
     this.clocked = { state: result.state, anchor: this.clocked.anchor };
+    if (command.type === 'pause' || command.type === 'unpause') this.mark();
     this.persist();
     this.emit();
     return null;
@@ -174,6 +240,12 @@ export class GameStore {
   persist(leaving = false): void {
     if (!this.clocked) return;
     this.clocked = catchUp(this.clocked, this.wallNow(), this.content);
+    // A clock set back or forward, or a device asleep longer than it said: start a new fixed point.
+    if (
+      !this.clocked.state.settings.paused &&
+      drifted(this.marks, this.clocked.state.time, this.real.now())
+    )
+      this.mark();
     let saveFailed = false;
     try {
       this.saves.save(this.exportSave());
@@ -191,7 +263,7 @@ export class GameStore {
     return encodeSave({
       format: 'slow-matter-save',
       state: this.clocked.state,
-      wall: { anchor: this.clocked.anchor },
+      wall: { anchor: this.clocked.anchor, marks: this.marks },
     });
   }
 
@@ -199,6 +271,7 @@ export class GameStore {
   importSave(text: string): void {
     const file = decodeSave(text, this.content);
     this.snapshot = { ...this.snapshot, planetId: 'p1', away: null };
+    this.loadMarks(file);
     this.clocked = catchUp(
       { state: file.state, anchor: file.wall?.anchor ?? this.wallNow() },
       this.wallNow(),

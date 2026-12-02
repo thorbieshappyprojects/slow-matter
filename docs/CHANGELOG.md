@@ -4,6 +4,7 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-02
 
+- Real time: the header shows the day of the charter, counted from day 1, and the local time now. Reports, dispatches and intel show the local time they happened ("14:05", "Wed 14:05", "28 Nov 14:05") instead of the game clock. Pauses and the clock rate are accounted for.
 - Inbox filters are separate pills that wrap, so the highlight no longer spills over an oval outline; the planet filter matches the header's planet picker.
 - Hidden clock rate: five taps on "Game time" in Settings show it. x2 to x100 make everything come sooner, raids and warnings included, also while the game is closed; notifications follow. The header shows the rate while it is on.
 - Phone header with several planets: the planet picker takes the place of the game name, so nothing wraps; on narrower phones the four resource tiles sit two by two and no figure is cut off.

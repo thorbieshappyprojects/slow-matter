@@ -161,7 +161,7 @@ export function Settings({ onNewGame, onIntro }: { onNewGame: () => void; onIntr
                     // notification schedule follow.
                     store.current();
                     setClockRate(r);
-                    store.persist();
+                    store.clockRateChanged();
                   }}
                 >
                   {t('settings.clockRate.option', { rate: r })}

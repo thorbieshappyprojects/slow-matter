@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Report } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { formatClock, formatUnits } from '../format';
+import { formatMoment, formatUnits } from '../format';
 import { IntelSummary } from './IntelSummary';
 import { dispatchFor, isUrgent } from './dispatch';
 import { t } from '../i18n';
@@ -81,7 +81,7 @@ export function ReportList({
           if (first?.kind !== 'fleetReturned') return null;
           return (
             <li key={first.id} className="grouped">
-              <time>{formatClock(first.time)}</time>
+              <time>{formatMoment(first.time)}</time>
               <div className="report-body">
                 <span>
                   {t('report.fleetsReturnedEmpty', {
@@ -113,7 +113,7 @@ export function ReportList({
                 .join(' ') || undefined
             }
           >
-            <time>{formatClock(r.time)}</time>
+            <time>{formatMoment(r.time)}</time>
             <div className="report-body">
               {expandable ? (
                 <button

@@ -18,7 +18,40 @@ import { initialStory, storyCheck } from './story';
 export interface SaveFile {
   format: 'slow-matter-save';
   state: GameState;
-  wall?: { anchor: number };
+  wall?: { anchor: number; marks?: WallMark[] };
+}
+
+/**
+ * One fixed point between game time and the real clock, kept by the client: at real time `real`
+ * (ms) the game stood at `time`, and from there it ran `rate` game seconds per real second (0 while
+ * paused). The client adds one at every pause, unpause, and clock-rate change, so it can tell the
+ * real time of any game time. Data only: core never reads a clock.
+ */
+export interface WallMark {
+  time: number;
+  real: number;
+  rate: number;
+}
+
+function wallMarks(raw: unknown): WallMark[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const marks: WallMark[] = [];
+  for (const m of raw as unknown[]) {
+    if (typeof m !== 'object' || m === null) return undefined;
+    const { time, real, rate } = m as Record<string, unknown>;
+    if (
+      typeof time !== 'number' ||
+      typeof real !== 'number' ||
+      typeof rate !== 'number' ||
+      !Number.isFinite(time) ||
+      !Number.isFinite(real) ||
+      !Number.isFinite(rate) ||
+      rate < 0
+    )
+      return undefined;
+    marks.push({ time, real, rate });
+  }
+  return marks;
 }
 
 export class SaveError extends Error {
@@ -266,10 +299,15 @@ export function decodeSave(text: string, content: Content): SaveFile {
     if (!migrate) throw new SaveError(`no migration from schema ${String(v)}`);
     state = { ...migrate(state, content), schemaVersion: v + 1 };
   }
-  const anchor = (file.wall as { anchor?: unknown } | undefined)?.anchor;
+  const wall = file.wall as { anchor?: unknown; marks?: unknown } | undefined;
+  const anchor = wall?.anchor;
+  // Unreadable marks are dropped, not fatal: the client starts a new timeline from the anchor.
+  const marks = wallMarks(wall?.marks);
   return {
     format: 'slow-matter-save',
     state: state as unknown as GameState,
-    ...(typeof anchor === 'number' && Number.isFinite(anchor) ? { wall: { anchor } } : {}),
+    ...(typeof anchor === 'number' && Number.isFinite(anchor)
+      ? { wall: marks ? { anchor, marks } : { anchor } }
+      : {}),
   };
 }

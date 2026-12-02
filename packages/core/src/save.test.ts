@@ -16,6 +16,18 @@ describe('save files', () => {
     expect(decodeSave(encodeSave(file), content)).toStrictEqual(file);
   });
 
+  it('round-trip the wall marks, and drop marks that do not read', () => {
+    const state = newGame(5, content);
+    const marks = [
+      { time: 0, real: 1_700_000_000_000, rate: 1 },
+      { time: 3600, real: 1_700_003_600_000, rate: 0 },
+    ];
+    const file = { format: 'slow-matter-save' as const, state, wall: { anchor: 1, marks } };
+    expect(decodeSave(encodeSave(file), content)).toStrictEqual(file);
+    const bad = { ...file, wall: { anchor: 1, marks: [{ time: 'x', real: 1, rate: 1 }] } };
+    expect(decodeSave(JSON.stringify(bad), content).wall).toStrictEqual({ anchor: 1 });
+  });
+
   it('accept saves without wall bookkeeping', () => {
     const state = newGame(5, content);
     expect(

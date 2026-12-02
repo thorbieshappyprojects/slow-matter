@@ -79,7 +79,45 @@ export function formatClock(time: number): string {
   const rest = time % 86_400;
   const hh = String(Math.floor(rest / 3600)).padStart(2, '0');
   const mm = String(Math.floor((rest % 3600) / 60)).padStart(2, '0');
-  return `${t('time.day', { day: Math.floor(time / 86_400) })}, ${hh}:${mm}`;
+  return `${t('time.day', { day: charterDay(time) })}, ${hh}:${mm}`;
+}
+
+/** The day of the charter: day 1 is the founding day. Game time, so a pause does not count. */
+export function charterDay(time: number): number {
+  return Math.floor(time / 86_400) + 1;
+}
+
+/** Game time to real time, set by the app once the game store exists (timeline.ts). */
+let timeline: ((time: number) => number) | null = null;
+export function setTimeline(toReal: ((time: number) => number) | null): void {
+  timeline = toReal;
+}
+
+const hhmm = (at: Date) => at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+/** The header: the charter day and the local time now, "Day 11 · 18:38". */
+export function formatNow(state: GameState): string {
+  return t('time.now', { day: charterDay(state.time), clock: hhmm(new Date()) });
+}
+
+/**
+ * When something happened, or will: the local clock time it falls on. "14:05" today, "Wed 14:05"
+ * within the week, "28 Nov 14:05" beyond. Without a timeline (tests, tools), the game clock.
+ */
+export function formatMoment(time: number): string {
+  if (!timeline) return formatClock(time);
+  const at = new Date(timeline(time));
+  const now = new Date();
+  if (at.toDateString() === now.toDateString()) return hhmm(at);
+  if (Math.abs(at.getTime() - now.getTime()) < 6 * 86_400_000)
+    return t('time.momentDay', {
+      day: at.toLocaleDateString('en-GB', { weekday: 'short' }),
+      clock: hhmm(at),
+    });
+  return t('time.momentDate', {
+    date: at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+    clock: hhmm(at),
+  });
 }
 
 const RESOURCE_ORDER = ['metal', 'crystal', 'fuel'] as const;

@@ -14,7 +14,7 @@ import {
   type SlotView,
 } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { formatAmounts, formatClock, formatDuration, formatNumber, formatUnits } from '../format';
+import { formatAmounts, formatMoment, formatDuration, formatNumber, formatUnits } from '../format';
 import { content, t } from '../i18n';
 import { planetName } from './reportText';
 import { MissionSheet } from './MissionSheet';
@@ -86,7 +86,7 @@ export function SlotHints({ system, s }: { system: number; s: SlotView }) {
       )}
       {s.intel && (
         <span className="hint">
-          {t('galaxy.intel', { time: formatClock(s.intel.time) })}
+          {t('galaxy.intel', { time: formatMoment(s.intel.time) })}
           {s.intel.stock && `: ${formatAmounts(s.intel.stock)}`}
           {s.intel.ships && ` · ${t('intel.ships')} ${formatUnits(s.intel.ships)}`}
           {s.intel.defences && ` · ${t('intel.defences')} ${formatUnits(s.intel.defences)}`}
