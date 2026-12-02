@@ -481,12 +481,12 @@ The conquest fleet is worth `min(house strength, max(2.5 x defence value, one da
 | 2 | 270k |
 | 3 | 490k |
 | 4 | 870k |
-| 5 | 1.6M |
-| 6 | 2.8M |
-| 7 | 5.1M |
-| 8 | 9.2M |
-| 9 | 17M |
-| 10 | 30M |
+| 5 | 1.4M |
+| 6 | 2.2M |
+| 7 | 3.4M |
+| 8 | 5.2M |
+| 9 | 8.5M |
+| 10 | 13M |
 
 Raiding or taking a house colony makes that house hostile for 5 days: its conquest checks ignore the 4-day pause.
 

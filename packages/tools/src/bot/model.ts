@@ -439,7 +439,9 @@ export class Bot {
     const lacking: { planet: Planet; need: ResourceAmounts }[] = [];
     const home = this.home();
     const limit = colonyLimit(this.state, c);
-    if (this.owned('probe') < 3) this.order(home, 'probe', 3 - this.owned('probe'), 'ship');
+    const probes = this.policy === 'model' ? 6 : 3;
+    if (this.owned('probe') < probes)
+      this.order(home, 'probe', probes - this.owned('probe'), 'ship');
     // A Colony Ship is ordered as soon as one is allowed, paid when the stock covers it; no
     // warships from surplus meanwhile.
     if (limit.colonies + limit.underway < limit.allowed && this.owned('colonyShip') === 0)
@@ -616,21 +618,32 @@ export class Bot {
 
   /** Breaker yards and house holdings in surveyed systems. */
   private knownTargets(): { target: Coordinates; holding: boolean }[] {
-    const out: { target: Coordinates; holding: boolean }[] = [];
-    for (const system of this.state.discovered) {
+    const out: { target: Coordinates; holding: boolean; level: number }[] = [];
+    // Every system the map shows anything in: surveyed ones, and holdings a record has revealed.
+    for (let system = 1; system <= this.content.planets.systems; system++) {
       for (const slot of systemView(this.state, system, this.content).slots) {
         const target = { system, slot: slot.slot };
-        if (slot.base && !slot.base.destroyed) out.push({ target, holding: false });
-        if (slot.houseColony) out.push({ target, holding: true });
+        if (slot.base && !slot.base.destroyed && this.state.discovered.includes(system))
+          out.push({ target, holding: false, level: 0 });
+        if (slot.houseColony) out.push({ target, holding: true, level: slot.houseColony.level });
       }
     }
     const home = this.home();
-    out.sort(
-      (a, b) => Math.abs(a.target.system - home.system) - Math.abs(b.target.system - home.system),
+    const distance = (t: { target: Coordinates }) => Math.abs(t.target.system - home.system);
+    // The model player follows the record ladder: the lowest holding first, then the yards.
+    out.sort((a, b) =>
+      this.policy === 'model' && a.holding !== b.holding
+        ? a.holding
+          ? -1
+          : 1
+        : this.policy === 'model' && a.holding
+          ? a.level - b.level || distance(a) - distance(b)
+          : distance(a) - distance(b),
     );
     // Own colonies held by a house come first.
     for (const p of Object.values(this.state.planets))
-      if (p.occupation) out.unshift({ target: { system: p.system, slot: p.slot }, holding: true });
+      if (p.occupation)
+        out.unshift({ target: { system: p.system, slot: p.slot }, holding: true, level: 0 });
     return out;
   }
 

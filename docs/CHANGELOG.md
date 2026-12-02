@@ -2,6 +2,10 @@
 
 Newest first. Shown in the game at `#changes`, linked from the admin page. One line per change a player or playtester would notice.
 
+## 2026-12-02
+
+- House colonies from level 5 upwards are less heavily defended: level 10 drops from about 30M to 13M in defence value, levels 5 to 9 in steps between. The upper end of the game comes within reach weeks earlier.
+
 ## 2026-12-01
 
 - Story layer, last part: the arc now has an ending. Late in the game a final phase begins, a choice opens, and what you choose is played out and changes the rules of the Seam afterwards. Every chapter card has its art. Save schema 16.
