@@ -161,7 +161,7 @@ export function Inbox() {
       </header>
       <Pinned />
       <div className="inbox-filters">
-        <div className="segmented tabs-inline" role="tablist">
+        <div className="segmented tabs-inline filter-pills" role="tablist">
           {FILTERS.map((id) => (
             <button
               key={id}
