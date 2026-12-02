@@ -1,8 +1,16 @@
 import { LocalNotifications } from '@capacitor/local-notifications';
 import type { Content } from '@slow-matter/core';
-import { alertState, onAlertsChange, setNativeAlerts, type NativePermission } from './alerts';
+import {
+  alertState,
+  alertsChanged,
+  onAlertsChange,
+  setNativeAlerts,
+  type NativePermission,
+} from './alerts';
 import type { GameStore } from './gameStore';
 import { NotificationScheduler, type Notifier } from './notifications';
+
+const CHECK_WAIT_MS = 1500;
 
 const asPermission = (display: string): NativePermission =>
   display === 'granted' ? 'granted' : display === 'denied' ? 'denied' : 'prompt';
@@ -34,9 +42,19 @@ const notifier: Notifier = {
  * (ARCHITECTURE.md section 10). Call before the store starts, so the first schedule follows the load.
  */
 export async function startPhoneNotifications(store: GameStore, content: Content): Promise<void> {
-  const status = await LocalNotifications.checkPermissions();
+  // The check can take its time (on the simulator it may not answer at all). The game does not
+  // wait for it: until it answers, notifications count as not yet asked.
+  const checked = LocalNotifications.checkPermissions().then((s) => asPermission(s.display));
+  const first = await Promise.race([
+    checked,
+    new Promise<null>((resolve) =>
+      setTimeout(() => {
+        resolve(null);
+      }, CHECK_WAIT_MS),
+    ),
+  ]);
   const alerts = {
-    permission: asPermission(status.display),
+    permission: first ?? 'prompt',
     async request() {
       const asked = await LocalNotifications.requestPermissions();
       alerts.permission = asPermission(asked.display);
@@ -44,6 +62,11 @@ export async function startPhoneNotifications(store: GameStore, content: Content
     },
   };
   setNativeAlerts(alerts);
+  if (first === null)
+    void checked.then((permission) => {
+      alerts.permission = permission;
+      alertsChanged();
+    });
   const scheduler = new NotificationScheduler(
     notifier,
     content,

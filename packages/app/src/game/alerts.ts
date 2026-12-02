@@ -30,9 +30,11 @@ export function onAlertsChange(listener: () => void): () => void {
   return () => changeListeners.delete(listener);
 }
 
-const changed = () => {
+/** Tells the listeners that the choice or the permission changed. */
+export const alertsChanged = (): void => {
   for (const listener of changeListeners) listener();
 };
+const changed = alertsChanged;
 
 export const alertsSupported = (): boolean =>
   native !== null || (typeof window !== 'undefined' && 'Notification' in window);
