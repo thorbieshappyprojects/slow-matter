@@ -884,6 +884,10 @@ legend {
   cursor: pointer;
   color: var(--text-muted);
 }
+.segmented.two-rows {
+  border-radius: 20px;
+  row-gap: 4px;
+}
 .segmented label.selected {
   background: rgb(108 183 201 / 18%);
   color: var(--starlight);
