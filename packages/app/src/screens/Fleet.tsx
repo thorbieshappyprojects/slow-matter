@@ -486,8 +486,6 @@ export function Fleet({ params }: { params: URLSearchParams }) {
         <InFlight />
       </section>
 
-      <TradeRoutes />
-
       <section className="panel mission-form">
         {/* A second launch at the top, so a ready mission needs no scrolling. */}
         <div className="mission-head">
@@ -741,6 +739,9 @@ export function Fleet({ params }: { params: URLSearchParams }) {
           {launchButton}
         </div>
       </section>
+
+      {/* Standing routes after the new mission: a mission from the map is the first form here. */}
+      <TradeRoutes />
     </div>
   );
 }

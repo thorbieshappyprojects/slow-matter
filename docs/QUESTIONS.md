@@ -4,7 +4,7 @@ Open points collected from `STORY.md`, `ARCHITECTURE.md`, and `GAME_DESIGN.md`, 
 
 This file is free of spoilers. Where an answer would give the story away, it points to the sealed part of `STORY.md` instead.
 
-**Still open at a glance:** 8 to 11, 92 and 93 (balance), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 29 (not yet scheduled), 47 (playtest), 72 to 81, 83 to 87, 89 to 91 and 94 (iOS playtest feedback, documented for now). Points 52 and 65 wait for the balance bot.
+**Still open at a glance:** 8 to 11, 92, 93 and 95 (balance), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 29 (not yet scheduled), 47 (playtest), 72 to 81, 83 to 87, 89 to 91 and 94 (iOS playtest feedback, documented for now). Points 52 and 65 wait for the balance bot.
 
 Placeholders live only in `packages/content/locales/en.json`, so a name changes in one edit.
 
@@ -284,6 +284,8 @@ From the user's first test of the iOS build (TestFlight, build 1.0 (3)). Logged 
 93. **The Fusion Plant is no alternative to solar, even on cold worlds.** Its cost grows by 1.6 per level against 1.35 for the Solar Array. Per level, from the formulas in `GAME_DESIGN.md` section 4: at level 10 a Solar Array level adds 132 energy x sun factor for about 2,200 value, a Fusion Plant level adds 212 energy for about 156,000 value and burns fuel. Even on slot 9 (sun factor 0.6) solar gives about 25 times the energy per value. Fusion only saves building fields. To decide: whether fusion should be the cold worlds' answer (a lower cost growth, for example 1.4, measured with the bot), or stay a late field-saver.
 
 94. **The Chairs are silent for the first days.** On day 4 the player has heard nothing from any Chair: nothing hostile, expectant or friendly. In the rules, the first statement from the Chair that holds the debt comes on day 7 (`statementDays` in `correspondence.json`) and conquests can start on day 14 at Standard (`conquestStartDay`). Wanted: a word from the Chairs early, so the world is there from the start. Goes with points 75, 78 and 91. Story-related: documented for now.
+
+95. **A second Research Lab does little.** Research runs one at a time for the whole empire (`GAME_DESIGN.md` section 6), so a lab on another world adds no second queue. Today a lab there only lets that world queue and pay for research at its own lab's speed; other labs add to the speed only through Research Network (one more lab per level, Lab 10 and Sensors 6). Until then extra labs feel pointless. To decide: keep this (and say so in the lab's description), let every lab add something from the start (for example a share of its levels), or let each world with a lab run research of its own.
 
 ## 11. Standing conditions from the user
 
