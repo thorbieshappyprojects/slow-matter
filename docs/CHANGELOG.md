@@ -4,6 +4,7 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-02
 
+- A release build (`pnpm ios:release`) has no test speeds and no admin page. Playtest builds, on the phone and in the browser, keep both.
 - A detail of one ending that was only described is now drawn in the System view.
 - The phone app has its own icon and launch screen: the ship leaving the dawn line, from the brand art.
 - On the phone, Export save opens the share sheet: save the copy to Files or iCloud Drive, AirDrop it, or mail it. Import takes a file from the same places.

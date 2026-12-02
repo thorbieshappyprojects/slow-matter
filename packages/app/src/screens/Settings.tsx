@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { shareSave } from '../game/phoneExport';
+import { TEST_MODE } from '../testMode';
 import { Icon } from '../components/Icon';
 import { useGame, useSnapshot } from '../game/hooks';
 import { formatDuration } from '../format';
@@ -237,13 +238,15 @@ export function Settings({ onNewGame, onIntro }: { onNewGame: () => void; onIntr
           )}
         </div>
       </section>
-      <section className="panel">
-        <h3>{t('admin.title')}</h3>
-        <p className="hint">{t('admin.link')}</p>
-        <a className="button" href="#admin">
-          {t('admin.open')}
-        </a>
-      </section>
+      {TEST_MODE && (
+        <section className="panel">
+          <h3>{t('admin.title')}</h3>
+          <p className="hint">{t('admin.link')}</p>
+          <a className="button" href="#admin">
+            {t('admin.open')}
+          </a>
+        </section>
+      )}
     </div>
   );
 }

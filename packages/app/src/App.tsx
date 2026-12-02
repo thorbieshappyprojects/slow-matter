@@ -30,6 +30,7 @@ import { Shipyard } from './screens/Shipyard';
 import { Settings } from './screens/Settings';
 import { System } from './screens/System';
 import { Admin } from './screens/Admin';
+import { TEST_MODE } from './testMode';
 import { Changes } from './screens/Changes';
 import { Choice } from './screens/Choice';
 import { Trade } from './screens/Trade';
@@ -183,7 +184,7 @@ function Shell({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => v
           {screen === 'sites' && <Sites />}
           {screen === 'inbox' && <Inbox />}
           {screen === 'settings' && <Settings onNewGame={onNewGame} onIntro={onIntro} />}
-          {screen === 'admin' && <Admin />}
+          {screen === 'admin' && TEST_MODE && <Admin />}
           {screen === 'changes' && <Changes />}
           {screen === 'choice' && <Choice />}
         </ErrorBoundary>

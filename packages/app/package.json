@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -p .",
     "ios": "vite build && cap sync ios",
+    "ios:release": "VITE_TEST_MODE=false vite build && cap sync ios",
     "ios:open": "cap open ios"
   },
   "dependencies": {

@@ -19,3 +19,5 @@ The x10 and x20 game speeds are for playtesting. Hide them before a release: bui
 `VITE_TEST_MODE=false` or change the default in `packages/app/src/testMode.ts`.
 
 The admin page (`#admin`, linked from Settings) overrides queue sizes, the speeds offered on New Game, and the running game's speed. Remove the Settings link and the route, or gate them behind test mode, before a release.
+
+**2026-12-02:** the admin page, its Settings link and its stored overrides are gated behind test mode. `pnpm ios:release` builds the phone app without test mode; `pnpm ios` keeps it for playtests on the phone, as the user asked. Switch the archive to `ios:release` before the first build for outside testers or the App Store.
