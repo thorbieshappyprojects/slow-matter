@@ -21,6 +21,7 @@ import {
   type SendFleet,
   type UnitCounts,
 } from '@slow-matter/core';
+import { CargoFields } from '../components/CargoFields';
 import { Icon } from '../components/Icon';
 import { IntelSummary } from '../components/IntelSummary';
 import { TradeRoutes } from '../components/TradeRoutes';
@@ -288,15 +289,9 @@ export function Fleet({ params }: { params: URLSearchParams }) {
   const blocker = fleetBlocker(state, content, cmd);
   const hasShips = Object.keys(chosen).length > 0;
   const plan = hasShips ? planFleet(state, content, planet, cmd) : null;
-  // Cargo space: what is loaded, what the chosen ships hold, and what one resource can still fill.
+  // Cargo space of the chosen ships (CargoFields shows what is loaded and what each Fill adds).
   const capacity = plan?.cargoCapacity ?? 0;
-  const loaded = cargo.metal + cargo.crystal + cargo.fuel;
   const stock = resourcesAt(planet, state.time);
-  const fillable = (r: (typeof RESOURCES)[number]) => {
-    // Fuel for the flight itself comes out of the same tank.
-    const spare = stock[r] - cargo[r] - (r === 'fuel' ? (plan?.fuel ?? 0) : 0);
-    return Math.max(0, Math.min(capacity - loaded, Math.floor(spare)));
-  };
   const targetIntel = state.intel[coordKey(cmd.target)];
   const loot =
     mission === 'raid' && plan
@@ -661,56 +656,13 @@ export function Fleet({ params }: { params: URLSearchParams }) {
         {withCargo && (
           <fieldset>
             <legend>{t('fleet.cargo')}</legend>
-            <div className="inline-fields">
-              {RESOURCES.map((r) => (
-                <label key={r}>
-                  <Icon name={`resource/${r}`} label={t(`resource.${r}`)} />
-                  <NumberInput
-                    value={cargo[r]}
-                    onValue={(v) => {
-                      setCargo({ ...cargo, [r]: v });
-                    }}
-                  />
-                  {capacity > 0 && (
-                    <button
-                      type="button"
-                      className="quiet fill"
-                      disabled={fillable(r) <= 0}
-                      title={t('fleet.fillTitle', { resource: t(`resource.${r}`) })}
-                      onClick={() => {
-                        setCargo({ ...cargo, [r]: cargo[r] + fillable(r) });
-                      }}
-                    >
-                      {t('fleet.fill')}
-                    </button>
-                  )}
-                </label>
-              ))}
-            </div>
-            <div className={`cargo-space ${loaded > capacity ? 'over' : ''}`}>
-              <div className="meter" aria-hidden>
-                <div
-                  style={{
-                    width: `${String(capacity > 0 ? Math.min(100, (loaded / capacity) * 100) : 0)}%`,
-                  }}
-                />
-              </div>
-              <span>
-                {capacity === 0
-                  ? t('fleet.noCargoSpace')
-                  : loaded > capacity
-                    ? t('fleet.cargoOver', {
-                        loaded: formatNumber(loaded),
-                        capacity: formatNumber(capacity),
-                        over: formatNumber(loaded - capacity),
-                      })
-                    : t('fleet.cargoSpace', {
-                        loaded: formatNumber(loaded),
-                        capacity: formatNumber(capacity),
-                        left: formatNumber(capacity - loaded),
-                      })}
-              </span>
-            </div>
+            <CargoFields
+              cargo={cargo}
+              onCargo={setCargo}
+              capacity={capacity}
+              stock={stock}
+              flightFuel={plan?.fuel ?? 0}
+            />
           </fieldset>
         )}
 

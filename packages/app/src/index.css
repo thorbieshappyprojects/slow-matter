@@ -2861,10 +2861,13 @@ button.launch:disabled {
   cursor: pointer;
 }
 .gauge-detail {
-  display: block;
-  margin-top: 4px;
+  margin: 6px 0 0;
   color: var(--text-muted);
-  font-size: 0.74rem;
+  font-size: 0.78rem;
+}
+.gauge-detail .icon {
+  margin-right: 6px;
+  vertical-align: -0.15em;
 }
 
 /* Chapter cards: one full-screen card when an act begins. */

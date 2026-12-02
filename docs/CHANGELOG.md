@@ -4,6 +4,8 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-02
 
+- Sending ships from the map (Colonise, Transport, Deliver) shows the cargo space of the chosen ships, what is loaded, and a Fill button per resource, as the Fleet form does.
+- A tap on a resource tile shows its detail as one line under the tiles, instead of stretching the tile and the whole top bar.
 - Anchor Theory is now called Anchor Network: what it raises is how many worlds the founder can hold a link to.
 - Cancelling an item that was not paid yet says so ("nothing was paid yet") instead of offering a 0% refund.
 - Research is listed in the order a new charter needs it: Energy Systems, Shallow Drive and Sensors (for the Probe), Deep Drive and Anchor Network (for the Colony Ship), then freight, combat and the late fields.

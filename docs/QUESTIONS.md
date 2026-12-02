@@ -4,7 +4,7 @@ Open points collected from `STORY.md`, `ARCHITECTURE.md`, and `GAME_DESIGN.md`, 
 
 This file is free of spoilers. Where an answer would give the story away, it points to the sealed part of `STORY.md` instead.
 
-**Still open at a glance:** 8 to 11 (balance), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 29 (not yet scheduled), 47 (playtest), 72 to 81, 83 to 87 and 89 (iOS playtest feedback, documented for now). Points 52 and 65 wait for the balance bot.
+**Still open at a glance:** 8 to 11 (balance), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 29 (not yet scheduled), 47 (playtest), 72 to 81, 83 to 87 and 89 to 91 (iOS playtest feedback, documented for now). Points 52 and 65 wait for the balance bot.
 
 Placeholders live only in `packages/content/locales/en.json`, so a name changes in one edit.
 
@@ -273,6 +273,9 @@ From the user's first test of the iOS build (TestFlight, build 1.0 (3)). Logged 
     Candidates (from `STORY.md` Part 1: anchors are the receiving stations a cast needs, and the Chairs license every anchor): "Cast Bandwidth" (how many anchors the founder's mind can hold a link to), "Anchor Network", "Anchor Licensing". Story-related: documented for now.
     **Answered 2026-12-02:** Anchor Network. Renamed in the locale and `GAME_DESIGN.md`; the id stays `anchorTheory`, so saves are unaffected.
 89. **Consignments sound like an obligation.** "Due in 13h" reads as if the founder must deliver. They are optional Assay contracts: deliver an amount of one resource to a stated planet within 24 hours, for 130% to 160% of its value in another resource; an unmet one simply lapses (`GAME_DESIGN.md`, contracts). Wanted: wording that makes them read as offers. Story-related: documented for now.
+
+90. **A chapter card out of the blue.** The second act's card appeared some time after the first colony, not right after colonising, and nothing had warned that a second world draws the Chairs' attention. Wanted: the card at the moment it is earned, and a warning before (or when) the first colony is founded that colonies can be exposed and taken.
+91. **"What is my purpose? Do I have to pay a tribute? When and how?"** The player does not know what is expected of them (see points 75 and 78), and tribute is not explained before the first ultimatum. In the rules, tribute is never a standing payment: it is asked only when a house moves on an exposed colony, from the ultimatum stage, and buys five days of safety (`GAME_DESIGN.md` 11.2). Wanted: the game to teach this before it happens. Story-related: documented for now.
 
 ## 11. Standing conditions from the user
 

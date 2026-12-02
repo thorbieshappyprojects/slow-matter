@@ -17,92 +17,98 @@ export function ResourceBar() {
   const [open, setOpen] = useState<string | null>(null);
   // Trade routes pay fuel per trip, not per hour: shown beside the rate as an average.
   const routeFuel = routeFuelPerHour(state, planet.id, content);
+  // The detail of a tapped tile: one line under the tiles, so a tile never grows the top bar.
+  const shown = RESOURCES.find((r) => r === open);
+  const shownFull = shown !== undefined && have[shown] >= econ.capacity[shown];
   return (
-    <dl
-      className="resource-bar"
-      aria-label={t('resourceBar.scope', { planet: planetName(state, planet.id) })}
-    >
-      {RESOURCES.map((r) => {
-        const full = have[r] >= econ.capacity[r];
-        const share = econ.capacity[r] > 0 ? Math.min(1, have[r] / econ.capacity[r]) : 0;
-        return (
-          <div
-            key={r}
-            className={full ? 'full' : undefined}
-            title={full ? t('planet.full') : undefined}
-            role="button"
-            tabIndex={0}
-            aria-expanded={open === r}
-            onClick={() => {
-              setOpen(open === r ? null : r);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') setOpen(open === r ? null : r);
-            }}
-          >
-            <dt>
-              <Icon name={`resource/${r}`} label={t(`resource.${r}`)} />
-            </dt>
-            <dd>
-              <span className="amount">
-                {formatNumber(have[r])}
-                <span className="capacity"> / {formatCompact(econ.capacity[r])}</span>
-              </span>
-              <span className="rate">
-                {econ.ratePerHour[r] >= 0 ? '+' : ''}
-                {formatNumber(econ.ratePerHour[r])}/h
-                {r === 'fuel' && routeFuel > 0 && (
-                  <span
-                    className="route-fuel"
-                    title={t('planet.routeFuel', { fuel: formatNumber(routeFuel) })}
-                  >
-                    {' '}
-                    {t('resourceBar.routes', { fuel: formatNumber(routeFuel) })}
-                  </span>
-                )}
-              </span>
-              {/* A gauge: the fill, and a mark where the protected share ends. */}
-              <span className="fill gauge" aria-hidden>
-                <span style={{ width: `${String(share * 100)}%` }} />
-                <i
-                  className="protected-mark"
-                  style={{
-                    left: `${String(Math.min(100, (econ.protected[r] * 100) / Math.max(1, econ.capacity[r])))}%`,
-                  }}
-                />
-              </span>
-              {open === r && (
-                <span className="gauge-detail">
-                  {formatExact(have[r])} ·{' '}
-                  {full
-                    ? t('planet.full')
-                    : econ.ratePerHour[r] > 0
-                      ? t('home.fullIn', {
-                          time: formatDuration(
-                            ((econ.capacity[r] - have[r]) * 3600) / econ.ratePerHour[r],
-                          ),
-                        })
-                      : t('resourceBar.notFilling')}{' '}
-                  · {t('resourceBar.protected', { amount: formatNumber(econ.protected[r]) })}
+    <>
+      <dl
+        className="resource-bar"
+        aria-label={t('resourceBar.scope', { planet: planetName(state, planet.id) })}
+      >
+        {RESOURCES.map((r) => {
+          const full = have[r] >= econ.capacity[r];
+          const share = econ.capacity[r] > 0 ? Math.min(1, have[r] / econ.capacity[r]) : 0;
+          return (
+            <div
+              key={r}
+              className={full ? 'full' : undefined}
+              title={full ? t('planet.full') : undefined}
+              role="button"
+              tabIndex={0}
+              aria-expanded={open === r}
+              onClick={() => {
+                setOpen(open === r ? null : r);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') setOpen(open === r ? null : r);
+              }}
+            >
+              <dt>
+                <Icon name={`resource/${r}`} label={t(`resource.${r}`)} />
+              </dt>
+              <dd>
+                <span className="amount">
+                  {formatNumber(have[r])}
+                  <span className="capacity"> / {formatCompact(econ.capacity[r])}</span>
                 </span>
-              )}
-            </dd>
-          </div>
-        );
-      })}
-      <div className={shortage ? 'full' : undefined}>
-        <dt>
-          <Icon name="resource/energy" label={t('resource.energy')} />
-        </dt>
-        <dd>
-          <span className="amount">{formatNumber(econ.energySupply - econ.energyDemand)}</span>
-          <span className="rate energy-rate">
-            {shortage
-              ? t('energy.barShortage', { percent: Math.floor(econ.energyFactorPermille / 10) })
-              : `${formatNumber(econ.energySupply)} / ${formatNumber(econ.energyDemand)}`}
-          </span>
-        </dd>
-      </div>
-    </dl>
+                <span className="rate">
+                  {econ.ratePerHour[r] >= 0 ? '+' : ''}
+                  {formatNumber(econ.ratePerHour[r])}/h
+                  {r === 'fuel' && routeFuel > 0 && (
+                    <span
+                      className="route-fuel"
+                      title={t('planet.routeFuel', { fuel: formatNumber(routeFuel) })}
+                    >
+                      {' '}
+                      {t('resourceBar.routes', { fuel: formatNumber(routeFuel) })}
+                    </span>
+                  )}
+                </span>
+                {/* A gauge: the fill, and a mark where the protected share ends. */}
+                <span className="fill gauge" aria-hidden>
+                  <span style={{ width: `${String(share * 100)}%` }} />
+                  <i
+                    className="protected-mark"
+                    style={{
+                      left: `${String(Math.min(100, (econ.protected[r] * 100) / Math.max(1, econ.capacity[r])))}%`,
+                    }}
+                  />
+                </span>
+              </dd>
+            </div>
+          );
+        })}
+        <div className={shortage ? 'full' : undefined}>
+          <dt>
+            <Icon name="resource/energy" label={t('resource.energy')} />
+          </dt>
+          <dd>
+            <span className="amount">{formatNumber(econ.energySupply - econ.energyDemand)}</span>
+            <span className="rate energy-rate">
+              {shortage
+                ? t('energy.barShortage', { percent: Math.floor(econ.energyFactorPermille / 10) })
+                : `${formatNumber(econ.energySupply)} / ${formatNumber(econ.energyDemand)}`}
+            </span>
+          </dd>
+        </div>
+      </dl>
+      {shown && (
+        <p className="gauge-detail" role="status">
+          <Icon name={`resource/${shown}`} label={t(`resource.${shown}`)} />
+          {formatExact(have[shown])} ·{' '}
+          {shownFull
+            ? t('planet.full')
+            : econ.ratePerHour[shown] > 0
+              ? t('home.fullIn', {
+                  time: formatDuration(
+                    ((econ.capacity[shown] - have[shown]) * 3600) / econ.ratePerHour[shown],
+                  ),
+                })
+              : t('resourceBar.notFilling')}{' '}
+          · {t('resourceBar.protected', { amount: formatNumber(econ.protected[shown]) })}
+        </p>
+      )}
+    </>
   );
 }

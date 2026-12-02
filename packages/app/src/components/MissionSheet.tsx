@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { RESOURCES } from '@slow-matter/content';
 import {
   MISSIONS,
   fleetBlocker,
   isRoundTrip,
   missionAccepts,
   planFleet,
+  resourcesAt,
   targetBlocker,
   type Coordinates,
   type Mission,
@@ -17,6 +17,7 @@ import { useGame } from '../game/hooks';
 import { formatDuration, formatNumber, formatWhen } from '../format';
 import { content, t, unitName } from '../i18n';
 import { hashFor } from '../screens/screens';
+import { CargoFields } from './CargoFields';
 import { NumberInput } from './NumberInput';
 import { placeLabel, planetName } from './reportText';
 
@@ -180,19 +181,13 @@ export function MissionSheet({
         </ul>
       )}
       {carries && (
-        <div className="inline-fields">
-          {RESOURCES.map((r) => (
-            <label key={r}>
-              {t(`resource.${r}`)}
-              <NumberInput
-                value={cargo[r]}
-                onValue={(v) => {
-                  setCargo({ ...cargo, [r]: v });
-                }}
-              />
-            </label>
-          ))}
-        </div>
+        <CargoFields
+          cargo={cargo}
+          onCargo={setCargo}
+          capacity={plan?.cargoCapacity ?? 0}
+          stock={resourcesAt(planet, state.time)}
+          flightFuel={plan?.fuel ?? 0}
+        />
       )}
       <p className="hint">
         {plan
