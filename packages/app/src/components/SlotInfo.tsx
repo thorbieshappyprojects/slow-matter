@@ -107,18 +107,12 @@ export function SlotHints({ system, s }: { system: number; s: SlotView }) {
 }
 
 /**
- * One probe, sent at once: from the chosen planet if it has one, else from the nearest planet that
- * does. Anything bigger is a mission on the Fleet screen.
+ * One probe, sent at once from the chosen planet. Without a probe there the button is off and says
+ * where probes are (`probesElsewhere`). Anything bigger is a mission on the Fleet screen.
  */
 function quickProbe(state: GameState, from: string, target: { system: number; slot: number }) {
-  const withProbes = planetList(state).filter((p) => !p.occupation && (p.ships.probe ?? 0) > 0);
-  const away = (p: { system: number; slot: number }) =>
-    p.system === target.system
-      ? Math.abs(p.slot - target.slot)
-      : 1000 * Math.abs(p.system - target.system);
-  const origin =
-    withProbes.find((p) => p.id === from) ?? [...withProbes].sort((a, b) => away(a) - away(b))[0];
-  if (!origin) return null;
+  const origin = state.planets[from];
+  if (!origin || origin.occupation || (origin.ships.probe ?? 0) < 1) return null;
   const cmd: SendFleet = {
     type: 'sendFleet',
     origin: origin.id,
@@ -150,6 +144,11 @@ export function SlotActions({
   const [sheet, setSheet] = useState<Mission | null>(null);
   const own = s.planetId !== null && s.planetId !== planet.id && !s.occupiedBy;
   const [message, setMessage] = useState<string | null>(null);
+  // The probe button sends from the chosen planet only: off when it has none.
+  const hasProbe = (planet.ships.probe ?? 0) > 0;
+  const probesAt = hasProbe
+    ? undefined
+    : planetList(state).find((p) => !p.occupation && (p.ships.probe ?? 0) > 0);
   const sendProbe = () => {
     const target = { system, slot: s.slot };
     const quick = quickProbe(state, planet.id, target);
@@ -217,15 +216,24 @@ export function SlotActions({
         </button>
       )}
       {probe && (
-        <button type="button" className="quiet" onClick={sendProbe}>
-          {t(
-            probe === 'survey'
-              ? 'galaxy.probe'
-              : s.intel
-                ? 'galaxy.probeAgain'
-                : 'galaxy.probeRead',
+        <>
+          <button type="button" className="quiet" onClick={sendProbe} disabled={!hasProbe}>
+            {t(
+              probe === 'survey'
+                ? 'galaxy.probe'
+                : s.intel
+                  ? 'galaxy.probeAgain'
+                  : 'galaxy.probeRead',
+            )}
+          </button>
+          {!hasProbe && (
+            <span className="hint">
+              {probesAt
+                ? t('galaxy.probesElsewhere', { planet: planetName(state, probesAt.id) })
+                : t('galaxy.noProbes')}
+            </span>
           )}
-        </button>
+        </>
       )}
       {(s.houseColony ?? s.occupiedBy) && (
         <button

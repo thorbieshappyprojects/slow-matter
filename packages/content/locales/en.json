@@ -952,6 +952,7 @@
   "resourceBar.routes": "routes −{fuel}/h",
   "galaxy.probeSent": "Probe away from {planet}. Arrives in {time}.",
   "galaxy.noProbes": "No probe at any of your planets. The Shipyard builds them.",
+  "galaxy.probesElsewhere": "No probes here. {planet} has some: switch to it to send one.",
   "settings.saves.importConfirm": "Importing {file} replaces this game. Export this one first to keep it.",
   "alert.convoyArrived": "A convoy holds in orbit",
   "alert.contractOffered": "A consignment is posted",

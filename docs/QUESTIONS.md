@@ -4,7 +4,7 @@ Open points collected from `STORY.md`, `ARCHITECTURE.md`, and `GAME_DESIGN.md`, 
 
 This file is free of spoilers. Where an answer would give the story away, it points to the sealed part of `STORY.md` instead.
 
-**Still open at a glance:** 8 to 11 and 92 (balance), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 29 (not yet scheduled), 47 (playtest), 72 to 81, 83 to 87 and 89 to 91 (iOS playtest feedback, documented for now). Points 52 and 65 wait for the balance bot.
+**Still open at a glance:** 8 to 11, 92 and 93 (balance), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 29 (not yet scheduled), 47 (playtest), 72 to 81, 83 to 87 and 89 to 91 (iOS playtest feedback, documented for now). Points 52 and 65 wait for the balance bot.
 
 Placeholders live only in `packages/content/locales/en.json`, so a name changes in one edit.
 
@@ -278,6 +278,10 @@ From the user's first test of the iOS build (TestFlight, build 1.0 (3)). Logged 
 91. **"What is my purpose? Do I have to pay a tribute? When and how?"** The player does not know what is expected of them (see points 75 and 78), and tribute is not explained before the first ultimatum. In the rules, tribute is never a standing payment: it is asked only when a house moves on an exposed colony, from the ultimatum stage, and buys five days of safety (`GAME_DESIGN.md` 11.2). Wanted: the game to teach this before it happens. Story-related: documented for now.
 
 92. **Defences feel cheap or weak.** It is cheap to build many early, especially against what mines cost. For reference: a Flak Battery costs 1,500 metal, about what a Metal Mine costs at level 11 (80 x 1.35^(L-1)); a mine at level 20 costs about 24,000 metal. So from the mid game on, a battery is a small fraction of one mine level. Balance: to measure with the bot (defence value per day of production, raids held) before any number changes; the numbers are `GAME_DESIGN.md` section 8.
+    **Bot, model policy (2026-12-02), Standard, 10 seeds, 30 days, medians, defence prices scaled:** at x0.5 the bot loses 3 of 35 raids and 2.0M value by day 30; at today's prices 17 of 34 and 11.9M (about one day of production); at x2 28 of 33 and 12.7M, one colony lost; at x3 27 of 31 and 16.4M. Production on day 30 barely moves (10.2M to 11.0M): defence does not hold back the mines. In the first week every price level holds: the deterrence line is small (8,006 value on day 5, about five Flak Batteries) and a built defence keeps deterring, so early on a few batteries buy safety for less than 5% of a day's production.
+    Reading: defences are cheap only early, against a deterrence line that starts very low; later the line grows with production, and today's prices already cost the bot half its raids. Proposal: keep the prices; if the first week should cost more, raise the early pirate strength or the deterrence factor instead (`pirates.json`), and measure again. Open: the user decides.
+
+93. **The Fusion Plant is no alternative to solar, even on cold worlds.** Its cost grows by 1.6 per level against 1.35 for the Solar Array. Per level, from the formulas in `GAME_DESIGN.md` section 4: at level 10 a Solar Array level adds 132 energy x sun factor for about 2,200 value, a Fusion Plant level adds 212 energy for about 156,000 value and burns fuel. Even on slot 9 (sun factor 0.6) solar gives about 25 times the energy per value. Fusion only saves building fields. To decide: whether fusion should be the cold worlds' answer (a lower cost growth, for example 1.4, measured with the bot), or stay a late field-saver.
 
 ## 11. Standing conditions from the user
 
