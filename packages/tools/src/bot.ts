@@ -139,6 +139,8 @@ if (values.json) {
       'first day over the Still Line',
       (r) => r.days.find((d) => d.topGathered > d.stillLine)?.day,
     );
+    spread('strikes warned', (r) => r.days[r.days.length - 1]?.strikesWarned);
+    spread('strikes withdrawn', (r) => r.days[r.days.length - 1]?.strikesWithdrawn);
     spread('strikes met', (r) => r.days[r.days.length - 1]?.strikes);
     spread('strikes lost', (r) => r.days[r.days.length - 1]?.strikesLost);
   }

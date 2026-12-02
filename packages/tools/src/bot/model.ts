@@ -129,6 +129,9 @@ export interface DayRow {
   /** Vigil strikes met, and those the stills won. */
   strikes: number;
   strikesLost: number;
+  /** Vigil strikes warned, and those that turned back because the ships had gone. */
+  strikesWarned: number;
+  strikesWithdrawn: number;
   /** The largest ship value gathered at one planet, against the Still Line. */
   topGathered: number;
   stillLine: number;
@@ -168,6 +171,8 @@ interface Tally {
   coloniesRetaken: number;
   strikes: number;
   strikesLost: number;
+  strikesWarned: number;
+  strikesWithdrawn: number;
   contractsOffered: number;
   contractsFulfilled: number;
   contractsMissed: number;
@@ -192,6 +197,8 @@ export class Bot {
     coloniesRetaken: 0,
     strikes: 0,
     strikesLost: 0,
+    strikesWarned: 0,
+    strikesWithdrawn: 0,
     contractsOffered: 0,
     contractsFulfilled: 0,
     contractsMissed: 0,
@@ -847,6 +854,12 @@ export class Bot {
 
   private count(r: Report, c: Content): void {
     switch (r.kind) {
+      case 'vigilWarning':
+        this.tally.strikesWarned++;
+        break;
+      case 'vigilWithdrawn':
+        this.tally.strikesWithdrawn++;
+        break;
       case 'battle':
         if (r.attacker.owner === 'vigil') {
           this.tally.strikes++;
@@ -966,6 +979,8 @@ export class Bot {
       coloniesRetaken: this.tally.coloniesRetaken,
       strikes: this.tally.strikes,
       strikesLost: this.tally.strikesLost,
+      strikesWarned: this.tally.strikesWarned,
+      strikesWithdrawn: this.tally.strikesWithdrawn,
       topGathered: Math.max(0, ...planets.map((p) => gatheredValue(p, c))),
       stillLine: stillLine(this.state, c),
       act: this.state.story.act,
