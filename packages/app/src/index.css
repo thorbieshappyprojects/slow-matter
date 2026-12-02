@@ -1671,6 +1671,11 @@ img.thumb.small {
   stroke-width: 2;
   stroke-dasharray: none;
 }
+.body .still-standing {
+  fill: #0b1224;
+  stroke: rgba(160, 180, 210, 0.35);
+  stroke-width: 0.75;
+}
 .body .ring.hostile {
   stroke: #fbb315;
   stroke-width: 2;

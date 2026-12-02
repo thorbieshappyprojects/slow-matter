@@ -4,6 +4,7 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-02
 
+- A detail of one ending that was only described is now drawn in the System view.
 - The phone app has its own icon and launch screen: the ship leaving the dawn line, from the brand art.
 - On the phone, Export save opens the share sheet: save the copy to Files or iCloud Drive, AirDrop it, or mail it. Import takes a file from the same places.
 - On the phone: notifications while the game is closed. Raids, conquest warnings, battles, and worlds changing hands, plus empty build, research and shipyard queues, full stores, and convoys in orbit. They are worked out ahead from what happens if you do nothing, and every order redraws them. Permission is asked from the first dispatch or in Settings; if it is refused, Home says that nothing will reach you while away. Nothing is scheduled while paused.

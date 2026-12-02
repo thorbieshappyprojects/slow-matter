@@ -162,7 +162,7 @@ The story is now one arc in six acts, taught in play from nothing, with a finale
     Proposal: 7a now, so the running playtest tells its story from the first day. 7b and 7c before iOS, so the game that ships has an ending.
     Until answered: nothing is built.
     **Answered 2026-12-01:** as proposed. 7a now; 7b and 7c before iOS.
-    **Done 2026-12-01:** 7a, 7b and 7c are built. Two details are left: one ending's sandbox is meant to show something standing off each of the player's worlds in the System view, which is not drawn yet; and the arc has not been played to its end by the bot (points 52 and 71).
+    **Done 2026-12-01:** 7a, 7b and 7c are built. Two details are left: one ending's sandbox is meant to show something standing off each of the player's worlds in the System view, which is not drawn yet; and the arc has not been played to its end by the bot (points 52 and 71). **2026-12-02:** both settled: the System view draws it, and points 52 and 71 are done.
 52. **Length of the arc.** The last steps of the arc lead through the upper house colonies. With the current defence values, the model player finishes around day 32, and a real player in five to six weeks. The four-week target in `GAME_DESIGN.md` section 2 would need lower values for house colonies at levels 7 to 10.
     Proposal: check with the balance bot first, then decide between a longer arc and lower values.
     **Answered 2026-12-01:** build the balance bot first, then decide between a longer arc and lower values.
