@@ -4,7 +4,7 @@ Open points collected from `STORY.md`, `ARCHITECTURE.md`, and `GAME_DESIGN.md`, 
 
 This file is free of spoilers. Where an answer would give the story away, it points to the sealed part of `STORY.md` instead.
 
-**Still open at a glance:** 8 to 11 (balance), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 29 (not yet scheduled), 47 (playtest). Points 52 and 65 wait for the balance bot.
+**Still open at a glance:** 8 to 11 (balance), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 29 (not yet scheduled), 47 (playtest), 72 to 81 and 83 to 86 (iOS playtest feedback, documented for now). Points 52 and 65 wait for the balance bot.
 
 Placeholders live only in `packages/content/locales/en.json`, so a name changes in one edit.
 
@@ -241,6 +241,29 @@ From `USABILITY_PLAN.md` section 9. Nothing here is built until answered.
     Proposal: a third bot policy that keeps one main fleet, as the design's model player does, and measure again with point 52.
     **Bot, model policy (2026-12-02), Standard, 10 seeds, 40 days:** the main fleet crosses the line on day 20 to 30 (median 24; the design says about 21). Strikes then come: a median of 8 warned per run. The bot moves its ships away on every warning, as the design's model player does, and every one of them turned back. None was fought. To measure point 70, the bot has a `--stand` option that keeps the ships home.
     **Answered 2026-12-02:** closed. Day 24 against the design's 21 needs no change.
+
+## 10b. iOS playtest feedback (2026-12-02)
+
+From the user's first test of the iOS build (TestFlight, build 1.0 (3)). Logged only; not yet worked on. Each point needs a proposal before it is built.
+
+72. **"Sign the charter" has no context.** The New Game screen ends in a button that signs something the player has not been told about. Wanted: one opening line above the difficulty choice, so the button makes sense.
+73. **How does the founder know the names?** The briefing says the founder's memory is partial, yet the founder knows the Lambda Chair, the Quench Chair and the breakers. Suggested: notes left by a previous person, or similar, as the source.
+74. **The map shows before the briefing.** After Sign the charter, the System view appears for a moment before the briefing starts.
+75. **Why pay for my return? Where am I from?** The debt and the return are not motivated for the player.
+76. **What is the Seam?** The word is used before it is explained.
+77. **"One world. One charter. One debt."** Sounds dramatic but reads as wrong: the game has more than one world. Note: this is the premise line in `STORY.md` Part 1 and the store subtitle draft, so a change touches settled lore; ask before changing.
+78. **The briefing leaves the player without a task.** It should hand over the management of the planet explicitly: what is expected of the founder, and what the Lambda Chair wants.
+79. **System view on iPhone: the strip jumps.** In the 40-system strip, the systems of the Outcrop sit lower than those of the four other regions.
+80. **Another word for "Colonise".** The user finds it loaded. The same goes for the ship.
+    **Answered 2026-12-02:** both change: the verb "colonise" and the Colony Ship. New words still to propose; story-related, documented for now.
+81. **Energy storage building** (new feature): stores surplus energy and covers a shortage during events or while new buildings come online. Goes with a new kind of event, such as a solar storm. In `BACKLOG.md`.
+82. **Hidden time acceleration in Settings** (new feature): a hidden control that makes real time run 2x, 5x, 10x or 100x, so everything moves faster, raids and warnings included.
+    **Done 2026-12-02:** five taps on "Game time" in Settings show a clock rate, x1 to x100 (`clockRates` in `settings.json`). In every build, test mode or not. A device setting, kept across restarts, not in the save; offline time and the notification schedule follow it. The header shows the rate while it is above x1. `ARCHITECTURE.md` section 6.
+83. **A better name for the Shipyard.** It builds ships and defences, so "Shipyard" is too narrow, and "yard" already names the breakers' bases. Story-related: documented for now; candidates in the chat of 2026-12-02 (Works, Arsenal, Fitting Bay).
+
+84. **Push notifications and the inbox are different things.** Do not mix small notices with substantial messages. A finished building is at most a push notification, if that. A probe report or a battle report deserves a full message in the inbox.
+85. **No notifications arrived on the iPhone.** The user thinks none have reached the phone. To check: whether permission was asked and granted (iOS Settings, Notifications, Slow Matter), and whether anything scheduled has come due yet.
+86. **Battle reports.** Keep as a feature: a battle in which the whole fleet is lost sends no report at once; the player has to probe the place where it happened to learn the outcome. Every other battle gets a full report of what was won and lost, in the manner of classic browser strategy battle reports (sides, rounds, losses, loot, debris).
 
 ## 11. Standing conditions from the user
 
