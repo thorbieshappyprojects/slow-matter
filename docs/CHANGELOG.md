@@ -4,6 +4,10 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-02
 
+- Anchor Theory is now called Anchor Network: what it raises is how many worlds the founder can hold a link to.
+- Cancelling an item that was not paid yet says so ("nothing was paid yet") instead of offering a 0% refund.
+- Research is listed in the order a new charter needs it: Energy Systems, Shallow Drive and Sensors (for the Probe), Deep Drive and Anchor Network (for the Colony Ship), then freight, combat and the late fields.
+- A queue that stands still because another queue was queued first says so: "Waits for Energy Systems 2 in research: queued earlier, so paid first. That one is paid in 1h 20m." Build queue, research and shipyard alike.
 - Exchange as a goods trade: first what you want and how much, then what you give for it. The cost follows from the rates and the fee; the button names the whole trade. "Most you can get" fills in the largest amount your stock buys.
 - Planet tabs: Research comes second, before the Shipyard.
 - "Several levels" is gone from research and building cards: one level at a time.

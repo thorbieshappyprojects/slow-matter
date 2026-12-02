@@ -4,7 +4,7 @@ Open points collected from `STORY.md`, `ARCHITECTURE.md`, and `GAME_DESIGN.md`, 
 
 This file is free of spoilers. Where an answer would give the story away, it points to the sealed part of `STORY.md` instead.
 
-**Still open at a glance:** 8 to 11 (balance), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 29 (not yet scheduled), 47 (playtest), 72 to 81 and 83 to 87 (iOS playtest feedback, documented for now). Points 52 and 65 wait for the balance bot.
+**Still open at a glance:** 8 to 11 (balance), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 29 (not yet scheduled), 47 (playtest), 72 to 81, 83 to 87 and 89 (iOS playtest feedback, documented for now). Points 52 and 65 wait for the balance bot.
 
 Placeholders live only in `packages/content/locales/en.json`, so a name changes in one edit.
 
@@ -268,6 +268,11 @@ From the user's first test of the iOS build (TestFlight, build 1.0 (3)). Logged 
 87. **Convoy names are hard to read in a sentence.** "Convoy Late But Whole at First Light" runs the name into the text. Wanted: the names formatted as ship names, and maybe a prefix that marks them as the Assay's, the way "HMS" marks a navy ship.
     Proposal: set every convoy name apart in italics (or in quotes where italics cannot be shown, such as notifications), and give the Assay's ships a registry prefix, for example "AV" for Assay Vessel: *AV Late But Whole* holds at First Light. The prefix is naming within the lore: documented for now, to decide with the other story points.
     **Done 2026-12-02 (italics only):** convoy names in italics on screen and in quotes in notifications (`components/shipNameText.ts`). The prefix waits.
+
+88. **"Anchor Theory" reads wrong.** Once researched, the theory is known; what the levels do is raise how many worlds the founder can manage. Wanted: a different name.
+    Candidates (from `STORY.md` Part 1: anchors are the receiving stations a cast needs, and the Chairs license every anchor): "Cast Bandwidth" (how many anchors the founder's mind can hold a link to), "Anchor Network", "Anchor Licensing". Story-related: documented for now.
+    **Answered 2026-12-02:** Anchor Network. Renamed in the locale and `GAME_DESIGN.md`; the id stays `anchorTheory`, so saves are unaffected.
+89. **Consignments sound like an obligation.** "Due in 13h" reads as if the founder must deliver. They are optional Assay contracts: deliver an amount of one resource to a stated planet within 24 hours, for 130% to 160% of its value in another resource; an unmet one simply lapses (`GAME_DESIGN.md`, contracts). Wanted: wording that makes them read as offers. Story-related: documented for now.
 
 ## 11. Standing conditions from the user
 

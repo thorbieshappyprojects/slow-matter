@@ -212,7 +212,7 @@ Production figures are before planet factors, traits, Extraction research, and d
 | Hull Capacity | 1,000 / 0 / 0 | 2.0 | Lab 2 | +10% heat capacity per level, ships and defences. |
 | Sensors | 200 / 1,000 / 100 | 2.0 | Lab 3 | Better probe reports. Compared against the target's Sensors level. |
 | Logistics | 0 / 400 / 300 | 2.0 | Lab 1 | Fleet slots = 3 + L. |
-| Anchor Theory | 2,000 / 4,000 / 1,000 | 2.5 | Lab 3, Sensors 2, Deep Drive 2 | Colonies allowed = L. Maximum level 8 in version 1. |
+| Anchor Network | 2,000 / 4,000 / 1,000 | 2.5 | Lab 3, Sensors 2, Deep Drive 2 | Colonies allowed = L. Maximum level 8 in version 1. |
 | Cargo Engineering | 2,000 / 2,000 / 0 | 2.0 | Lab 3 | +5% cargo capacity per level. |
 | Salvage Techniques | 3,000 / 1,500 / 500 | 2.0 | Lab 4 | +5% debris left by battles in your favour per level. Unlocks the Salvager. |
 | Extraction | 3,000 / 6,000 / 1,500 | 2.0 | Lab 5, Energy Systems 4 | +2% metal, crystal and fuel production per level. |
@@ -256,7 +256,7 @@ Production figures are before planet factors, traits, Extraction research, and d
 | Probe | 0 | 15 | 0 | - | Shipyard 2, Shallow Drive 2, Sensors 2 | Gathers reports. Does not fight. |
 | Courier | 0 | 400 | 20 | - | Shipyard 2, Shallow Drive 2 | Small, fast cargo. |
 | Freighter | 0 | 1,200 | 60 | - | Shipyard 3, Shallow Drive 3 | Bulk cargo. |
-| Colony Ship | 0 | 2,100 | 100 | - | Shipyard 4, Deep Drive 2, Anchor Theory 1 | Carries an anchor. Consumed on arrival. |
+| Colony Ship | 0 | 2,100 | 100 | - | Shipyard 4, Deep Drive 2, Anchor Network 1 | Carries an anchor. Consumed on arrival. |
 | Salvager | 0 | 2,000 | 100 | - | Shipyard 4, Shallow Drive 4, Salvage Techniques 1 | Harvests debris fields. |
 | Garrison Ship | 190 | 7,800 | 390 | - | Shipyard 6, Deep Drive 4, Hull Capacity 4 | Occupies or retakes a planet after a won battle. |
 | Interceptor | 90 | 360 | 18 | - | Shipyard 1, Shallow Drive 1 | Cheap swarm ship. |

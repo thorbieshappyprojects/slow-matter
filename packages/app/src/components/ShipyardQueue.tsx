@@ -5,7 +5,7 @@ import { t } from '../i18n';
 import { Icon } from './Icon';
 import { MoveButtons } from './MoveButtons';
 import { UnitImage } from './UnitImage';
-import { unpaidText } from './waitText';
+import { unpaidReason, unpaidText } from './waitText';
 
 export function ShipyardQueue() {
   const { state, planet, store } = useGame();
@@ -45,6 +45,12 @@ export function ShipyardQueue() {
                   )}
                 </span>
               </div>
+              {!active &&
+                isUnpaid(o) &&
+                (() => {
+                  const reason = unpaidReason(state, planet, o.id);
+                  return reason && <p className="hint queue-why">{reason}</p>;
+                })()}
               {active && (
                 <div className="progress">
                   <div style={{ width: `${String(progress * 100)}%` }} />

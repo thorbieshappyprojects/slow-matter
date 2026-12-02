@@ -33,7 +33,7 @@ function freePlanets(s: GameState, system: number): Coordinates[] {
   return out;
 }
 
-/** A homeworld ready to colonise: Anchor Theory, a Colony Ship, fuel. Traders and pirates quiet. */
+/** A homeworld ready to colonise: Anchor Network, a Colony Ship, fuel. Traders and pirates quiet. */
 function colonyReady(anchorTheory = 1): GameState {
   const s = cloneState(
     peaceful(

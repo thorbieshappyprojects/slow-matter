@@ -7,7 +7,7 @@ import { ONE_HUNDRED_PERCENT, refundPercent } from '../refund';
 import { Icon } from './Icon';
 import { MoveButtons } from './MoveButtons';
 import { researchIcon } from './researchIcon';
-import { unpaidText } from './waitText';
+import { unpaidReason, unpaidText } from './waitText';
 
 export function ResearchQueue() {
   const { state, store } = useGame();
@@ -46,6 +46,12 @@ export function ResearchQueue() {
                   )}
                 </span>
               </div>
+              {!active &&
+                isUnpaid(item) &&
+                (() => {
+                  const reason = unpaidReason(state, state.planets[item.planetId], item.id);
+                  return reason && <p className="hint queue-why">{reason}</p>;
+                })()}
               {active && (
                 <div className="progress">
                   <div style={{ width: `${String(progress * 100)}%` }} />
@@ -64,7 +70,9 @@ export function ResearchQueue() {
                           setConfirming(null);
                         }}
                       >
-                        {t('queue.confirmCancel', { percent })}
+                        {isUnpaid(item)
+                          ? t('queue.confirmCancelUnpaid')
+                          : t('queue.confirmCancel', { percent })}
                       </button>
                       <button
                         type="button"

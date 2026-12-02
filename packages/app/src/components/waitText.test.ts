@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { loadContent } from '@slow-matter/content';
+import {
+  HOMEWORLD_ID,
+  advance,
+  applyCommand,
+  isUnpaid,
+  newGame,
+  type Command,
+  type GameState,
+} from '@slow-matter/core';
+import { unpaidReason } from './waitText';
+
+const content = loadContent();
+
+function apply(state: GameState, command: Command): GameState {
+  const r = applyCommand(state, command, content);
+  if (!r.ok) throw new Error(r.error);
+  return r.state;
+}
+
+describe('why a queue is not worked on', () => {
+  it('names research queued earlier that the planet pays first', () => {
+    let state = newGame(1, content);
+    const home = () => {
+      const p = state.planets[HOMEWORLD_ID];
+      if (!p) throw new Error('no homeworld');
+      return p;
+    };
+    state = apply(state, {
+      type: 'queueBuilding',
+      planetId: HOMEWORLD_ID,
+      building: 'researchLab',
+    });
+    state = advance(state, home().queue[0]?.endsAt ?? 0, content);
+    // Both queues idle and the stock empty: research is queued first, then a mine. Both wait
+    // unpaid at the head of their queues, and the planet pays the research first.
+    state = structuredClone(state);
+    for (const stock of Object.values(home().stocks)) stock.amount = 0;
+    state = apply(state, {
+      type: 'queueResearch',
+      planetId: HOMEWORLD_ID,
+      research: 'energySystems',
+    });
+    state = apply(state, { type: 'queueBuilding', planetId: HOMEWORLD_ID, building: 'metalMine' });
+    const planet = state.planets[HOMEWORLD_ID];
+    if (!planet) throw new Error('no homeworld');
+    const mine = planet.queue.find((q) => q.building === 'metalMine' && isUnpaid(q));
+    const research = state.research.queue.find(isUnpaid);
+    expect(mine && isUnpaid(mine)).toBe(true);
+    expect(research).toBeDefined();
+    if (!mine) return;
+    // The mine heads the idle build queue and waits for the research queued before it.
+    const reason = unpaidReason(state, planet, mine.id);
+    expect(reason).toContain('Energy Systems');
+    expect(reason).toContain('research');
+    // The research item that is paid next has no reason in another queue.
+    if (research) expect(unpaidReason(state, planet, research.id)).toBeNull();
+  });
+});

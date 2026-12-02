@@ -7,7 +7,7 @@ import { buildingName, t } from '../i18n';
 import { BuildingImage } from './BuildingImage';
 import { Icon } from './Icon';
 import { MoveButtons } from './MoveButtons';
-import { unpaidText } from './waitText';
+import { unpaidReason, unpaidText } from './waitText';
 
 export function Queue() {
   const { state, planet, store } = useGame();
@@ -48,6 +48,12 @@ export function Queue() {
                   )}
                 </span>
               </div>
+              {!active &&
+                isUnpaid(item) &&
+                (() => {
+                  const reason = unpaidReason(state, planet, item.id);
+                  return reason && <p className="hint queue-why">{reason}</p>;
+                })()}
               {active && (
                 <div
                   className="progress"
@@ -81,7 +87,9 @@ export function Queue() {
                       >
                         {later.length > 0
                           ? t('queue.confirmCancelLevels', { count: later.length + 1 })
-                          : t('queue.confirmCancel', { percent })}
+                          : isUnpaid(item)
+                            ? t('queue.confirmCancelUnpaid')
+                            : t('queue.confirmCancel', { percent })}
                       </button>
                       <button
                         type="button"
