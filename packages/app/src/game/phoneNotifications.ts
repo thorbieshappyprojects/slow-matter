@@ -9,6 +9,7 @@ import {
 } from './alerts';
 import type { GameStore } from './gameStore';
 import { NotificationScheduler, type Notifier } from './notifications';
+import { gameClockNow, onClockRateChange, toRealTime } from './timeRate';
 
 const CHECK_WAIT_MS = 1500;
 
@@ -29,7 +30,8 @@ const notifier: Notifier = {
         id: n.id,
         title: n.title,
         body: n.body,
-        schedule: { at: new Date(n.at), allowWhileIdle: true },
+        // Planned on the game clock; the phone needs the real time (the clock rate, timeRate.ts).
+        schedule: { at: new Date(toRealTime(n.at)), allowWhileIdle: true },
         // Android: up to about an hour late is fine (ARCHITECTURE.md section 10). Exact alarms would
         // send the player to the "Alarms & reminders" settings screen on every schedule.
         isExactNotification: false,
@@ -75,11 +77,15 @@ export async function startPhoneNotifications(store: GameStore, content: Content
     content,
     () => store.current(),
     () => alertState() === 'on',
+    gameClockNow,
   );
   store.onSaved((_, leaving) => {
     scheduler.saved(leaving);
   });
   onAlertsChange(() => {
+    void scheduler.run();
+  });
+  onClockRateChange(() => {
     void scheduler.run();
   });
 }

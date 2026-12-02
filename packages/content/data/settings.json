@@ -157,5 +157,7 @@
     "storageFullHours": 8,
     "energyPercent": 95
   },
-  "testBoostMultipliers": [100, 1000]
+  "testBoostMultipliers": [100, 1000],
+  "clockRates": [1, 2, 5, 10, 100],
+  "clockRateRevealTaps": 5
 }

@@ -8,7 +8,7 @@ import { ChapterCard } from './components/ChapterCard';
 import { FastForward } from './components/FastForward';
 import { HostileBanner } from './components/HostileBanner';
 import { ResourceBar } from './components/ResourceBar';
-import { useGame, useSnapshot, useStore } from './game/hooks';
+import { useClockRate, useGame, useSnapshot, useStore } from './game/hooks';
 import { formatClock } from './format';
 import { t } from './i18n';
 import { Inbox } from './screens/Inbox';
@@ -102,6 +102,21 @@ function useHeaderHeight() {
 }
 
 /** Switches the planet the screens show. Hidden until there is a colony. */
+/** While the hidden clock rate is above x1, the header says so (timeRate.ts). */
+function ClockRateMark() {
+  const rate = useClockRate();
+  if (rate === 1) return null;
+  return (
+    <a
+      className="clock-rate"
+      href="#settings"
+      aria-label={t('clock.rateLabel', { rate: String(rate) })}
+    >
+      {t('clock.rate', { rate: String(rate) })}
+    </a>
+  );
+}
+
 function PlanetSwitcher() {
   const { state, planet, store } = useGame();
   const planets = planetList(state).filter((p) => !p.occupation);
@@ -143,6 +158,7 @@ function Shell({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => v
           <PlanetSwitcher />
           <span className="clock">
             <FastForward />
+            <ClockRateMark />
             {formatClock(state.time)}
             <a
               className="gear"

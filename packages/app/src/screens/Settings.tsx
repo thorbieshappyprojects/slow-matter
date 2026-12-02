@@ -3,9 +3,10 @@ import { Capacitor } from '@capacitor/core';
 import { shareSave } from '../game/phoneExport';
 import { TEST_MODE } from '../testMode';
 import { Icon } from '../components/Icon';
-import { useGame, useSnapshot } from '../game/hooks';
+import { useClockRate, useGame, useSnapshot } from '../game/hooks';
+import { setClockRate, toRealTime } from '../game/timeRate';
 import { formatDuration } from '../format';
-import { t } from '../i18n';
+import { content, t } from '../i18n';
 import { exportedAt, markExported } from '../game/exported';
 import {
   alertState,
@@ -27,6 +28,10 @@ export function Settings({ onNewGame, onIntro }: { onNewGame: () => void; onIntr
   const fileInput = useRef<HTMLInputElement>(null);
   const paused = state.settings.paused;
   const [alerts, setAlerts] = useState<AlertState>(alertState);
+  // The clock rate is hidden: a few taps on "Game time" show it. Once above x1 it stays in view.
+  const rate = useClockRate();
+  const [taps, setTaps] = useState(0);
+  const showRate = rate !== 1 || taps >= content.settings.clockRateRevealTaps;
 
   const exportSave = () => {
     const fileName = `slow-matter-day-${String(Math.floor(state.time / 86_400))}.json`;
@@ -128,18 +133,50 @@ export function Settings({ onNewGame, onIntro }: { onNewGame: () => void; onIntr
           </dd>
           <dt>{t('settings.game.speed')}</dt>
           <dd>{state.settings.gameSpeed}</dd>
-          <dt>{t('settings.game.time')}</dt>
+          <dt
+            onClick={() => {
+              setTaps((n) => n + 1);
+            }}
+          >
+            {t('settings.game.time')}
+          </dt>
           <dd>{formatDuration(state.time)}</dd>
           <dt>{t('settings.game.seed')}</dt>
           <dd>{state.seed}</dd>
         </dl>
+        {showRate && (
+          <div className="clock-rate-setting">
+            <h4>{t('settings.clockRate.title')}</h4>
+            <p className="hint">{t('settings.clockRate.body')}</p>
+            <div className="segmented" role="radiogroup" aria-label={t('settings.clockRate.label')}>
+              {content.settings.clockRates.map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  role="radio"
+                  aria-checked={rate === r}
+                  className={rate === r ? 'selected' : undefined}
+                  onClick={() => {
+                    // Up to the change the game catches up at the old rate; the save and the
+                    // notification schedule follow.
+                    store.current();
+                    setClockRate(r);
+                    store.persist();
+                  }}
+                >
+                  {t('settings.clockRate.option', { rate: r })}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="panel">
         <h3>{t('settings.saves.title')}</h3>
         <p>{t('settings.saves.body')}</p>
         <p className="hint">
-          {savedAt !== null && t('settings.saves.savedAt', { time: clock(savedAt) })}{' '}
+          {savedAt !== null && t('settings.saves.savedAt', { time: clock(toRealTime(savedAt)) })}{' '}
           {t('settings.saves.exportedAt', { time: clock(exportedAt()) })}
         </p>
         {saveFailed && (

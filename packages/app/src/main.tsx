@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/jost';
 import { App } from './App';
 import { GameProvider } from './game/context';
+import { gameClockNow } from './game/timeRate';
 import { GameStore } from './game/gameStore';
 import { Capacitor } from '@capacitor/core';
 import { MemoryStorage, StorageSaveStore, type SaveStore } from './game/saveStore';
@@ -55,7 +56,7 @@ async function saveStore(): Promise<SaveStore> {
 }
 
 async function start(): Promise<void> {
-  const store = new GameStore(content, await saveStore());
+  const store = new GameStore(content, await saveStore(), gameClockNow);
   if (Capacitor.isNativePlatform()) {
     try {
       await startPhoneNotifications(store, content);

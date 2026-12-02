@@ -1,5 +1,6 @@
 import type { GameState } from '@slow-matter/core';
-import { content, t, unitName } from './i18n';
+import { t, unitName } from './i18n';
+import { gameClockNow, toRealTime } from './game/timeRate';
 
 /**
  * One number format (USABILITY_PLAN.md 1.3): exact below 100,000, above that three significant
@@ -39,14 +40,13 @@ export const formatCompact = formatNumber;
 
 /**
  * Something in the future: a countdown and the local clock time it falls on, "in 11h 49m, at
- * 03:20". Game time runs at the game speed, so the clock time is wall time.
+ * 03:20". Game time runs on the game clock; the clock time is the real time it falls on, which
+ * differs only while the hidden clock rate is above x1 (timeRate.ts).
  */
 export function formatWhen(state: GameState, seconds: number): string {
   const left = Math.max(0, seconds);
   if (state.settings.paused) return t('time.inPaused', { time: formatDuration(left) });
-  const speed = content.settings.gameSpeeds.find((g) => g.id === state.settings.gameSpeed);
-  const multiplier = speed ? Number(speed.multiplier) : 1;
-  const at = new Date(Date.now() + (left * 1000) / (multiplier > 0 ? multiplier : 1));
+  const at = new Date(toRealTime(gameClockNow() + left * 1000));
   const clock = at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const today = new Date().toDateString() === at.toDateString();
   return t(today ? 'time.inAt' : 'time.inAtDay', {

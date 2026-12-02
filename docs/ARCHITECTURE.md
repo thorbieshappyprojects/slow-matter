@@ -97,6 +97,7 @@ This mapping lives in `app`, not in `core`.
 - **Pause is a freeze.** While paused, game time does not advance, so nothing happens in `core` at all. On unpausing, `lastWall` is reset to the current wall clock, so the paused period adds nothing to game time. A hostile fleet that was inbound is still inbound with the same countdown, and its warning floor is unaffected.
 - While paused, the only command is unpause. Screens stay readable, but nothing can be built, queued, cancelled, sent, or traded. `applyCommand` rejects every other command with a typed error.
 - A clock that moves backwards therefore adds nothing. A clock moved forwards is accepted. Clock cheating is not defended against beyond this.
+- **Clock rate.** A hidden setting (five taps on "Game time" in Settings) lets this device's game clock run at x2, x5, x10 or x100 of the wall clock (`app/src/game/timeRate.ts`). `wallNow` above is that game clock, so everything comes sooner by the same factor, warnings and raids included, also while the app is closed. The rate is a device setting, not part of the save, and a change keeps the clock continuous. Notifications are planned on the game clock and scheduled at the real time it reaches them; clock times shown to the player are real times. The header shows the rate while it is above x1.
 
 ## 7. Core API
 

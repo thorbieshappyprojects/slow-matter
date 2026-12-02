@@ -210,6 +210,10 @@ export const settingsSchema = z.strictObject({
   defaultGameSpeed: z.string(),
   /** Test speeds only: the overall speeds the fast-forward switch offers besides the game's own. */
   testBoostMultipliers: z.array(count.min(2)),
+  /** The hidden clock rate in Settings (QUESTIONS.md point 82): how fast this device's clock may run. */
+  clockRates: z.array(count.min(1)),
+  /** Taps on "Game time" in Settings that reveal the clock rate. */
+  clockRateRevealTaps: count.min(1),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 export type Difficulty = Settings['difficulties'][number];

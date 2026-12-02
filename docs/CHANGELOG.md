@@ -4,6 +4,7 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-02
 
+- Hidden clock rate: five taps on "Game time" in Settings show it. x2 to x100 make everything come sooner, raids and warnings included, also while the game is closed; notifications follow. The header shows the rate while it is on.
 - Phone header with several planets: the planet picker takes the place of the game name, so nothing wraps; on narrower phones the four resource tiles sit two by two and no figure is cut off.
 - Android: the game runs as an Android app, with the same icon, launch screen, device saves, notifications, and export and import through the share sheet and file picker. Android may deliver a notification up to about an hour late; that keeps it from asking for the alarm permission.
 - Phone: the game no longer waits at a dark screen for the notification permission check; it starts at once and picks up the answer when it comes.

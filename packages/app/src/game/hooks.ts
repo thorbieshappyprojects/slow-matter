@@ -1,4 +1,5 @@
 import { useContext, useSyncExternalStore } from 'react';
+import { clockRate, onClockRateChange } from './timeRate';
 import { HOMEWORLD_ID, type GameState, type Planet } from '@slow-matter/core';
 import type { GameStore, Snapshot } from './gameStore';
 import { StoreContext } from './storeContext';
@@ -32,4 +33,9 @@ export function useGame(): {
   // An occupied planet cannot be commanded: show the homeworld instead.
   const planet = selected && !selected.occupation ? selected : homeworld;
   return { state, planet, homeworld, store };
+}
+
+/** The hidden clock rate, live (timeRate.ts). */
+export function useClockRate(): number {
+  return useSyncExternalStore(onClockRateChange, clockRate);
 }
