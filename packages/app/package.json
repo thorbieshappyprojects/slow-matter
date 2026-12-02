@@ -10,9 +10,13 @@
     "typecheck": "tsc -p .",
     "ios": "vite build && cap sync ios",
     "ios:release": "VITE_TEST_MODE=false vite build && cap sync ios",
-    "ios:open": "cap open ios"
+    "ios:open": "cap open ios",
+    "android": "vite build && cap sync android",
+    "android:release": "VITE_TEST_MODE=false vite build && cap sync android",
+    "android:open": "cap open android"
   },
   "dependencies": {
+    "@capacitor/android": "^8.6.3",
     "@capacitor/core": "^8.6.3",
     "@capacitor/filesystem": "^8.1.6",
     "@capacitor/ios": "^8.6.3",

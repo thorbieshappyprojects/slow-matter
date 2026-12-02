@@ -165,7 +165,7 @@ There is no server, so the phone must be told in advance what will happen.
 - Because of the determinism rules, the forecast is exactly what will happen unless the player acts.
 - After every command and whenever the app goes to the background, `app` cancels all pending local notifications and schedules new ones from a fresh forecast. Suggested horizon: 14 days.
 - iOS keeps only a limited number of pending local notifications per app (64). Schedule at most 60, in this priority: hostile warnings, hostile arrivals, then the soonest of everything else.
-- Notifications use Capacitor's local notifications plugin. Timing does not need to be exact to the second.
+- Notifications use Capacitor's local notifications plugin. Timing does not need to be exact to the second. On Android they are inexact alarms that still fire while the phone idles and may arrive up to about an hour late, so the app needs no exact-alarm permission and never sends the player to the alarm settings.
 - Ask for notification permission when the player first becomes raidable, not at first launch. If permission is refused, the game rules are unchanged: warnings still appear in the inbox, and the UI shows a standing notice that the player will not be alerted while away.
 - While paused, schedule nothing.
 - On the web, until the iOS build: urgent reports (battles, raid warnings and call-offs, conquest stages, planets changing hands) appear as a dispatch pop-up to acknowledge, and as a browser notification while the tab is hidden and the player has allowed it. The web cannot schedule notifications without a server, so these arrive only while the page is open. Permission is asked from a click: the first dispatch offers it, and Settings can turn alerts on or off.

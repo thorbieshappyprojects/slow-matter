@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification icon: the fleet mark from visuals/icons/nav/fleet.svg, as a filled silhouette. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round"
+        android:pathData="M20.5,12 L12.5,8.88 L14.82,12 L12.5,15.12 Z M11,6.6 L4.6,4.1 L6.46,6.6 L4.6,9.1 Z M11,17.4 L4.6,14.9 L6.46,17.4 L4.6,19.9 Z" />
+</vector>

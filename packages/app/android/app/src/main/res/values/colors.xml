@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The launch background, same as capacitor.config.ts and the iOS launch screen. -->
+    <color name="launch_background">#05080D</color>
+</resources>

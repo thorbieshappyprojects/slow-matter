@@ -30,6 +30,9 @@ const notifier: Notifier = {
         title: n.title,
         body: n.body,
         schedule: { at: new Date(n.at), allowWhileIdle: true },
+        // Android: up to about an hour late is fine (ARCHITECTURE.md section 10). Exact alarms would
+        // send the player to the "Alarms & reminders" settings screen on every schedule.
+        isExactNotification: false,
         // While the game is open, dispatches tell it in the page.
         foreground: false,
       })),
