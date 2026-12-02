@@ -4,6 +4,7 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-02
 
+- On the phone, Export save opens the share sheet: save the copy to Files or iCloud Drive, AirDrop it, or mail it. Import takes a file from the same places.
 - On the phone: notifications while the game is closed. Raids, conquest warnings, battles, and worlds changing hands, plus empty build, research and shipyard queues, full stores, and convoys in orbit. They are worked out ahead from what happens if you do nothing, and every order redraws them. Permission is asked from the first dispatch or in Settings; if it is refused, Home says that nothing will reach you while away. Nothing is scheduled while paused.
 - House colonies from level 5 upwards are less heavily defended: level 10 drops from about 30M to 13M in defence value, levels 5 to 9 in steps between. The upper end of the game comes within reach weeks earlier.
 

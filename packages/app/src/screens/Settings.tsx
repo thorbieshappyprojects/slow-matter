@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { shareSave } from '../game/phoneExport';
 import { Icon } from '../components/Icon';
 import { useGame, useSnapshot } from '../game/hooks';
 import { formatDuration } from '../format';
@@ -26,11 +28,27 @@ export function Settings({ onNewGame, onIntro }: { onNewGame: () => void; onIntr
   const [alerts, setAlerts] = useState<AlertState>(alertState);
 
   const exportSave = () => {
+    const fileName = `slow-matter-day-${String(Math.floor(state.time / 86_400))}.json`;
+    if (Capacitor.isNativePlatform()) {
+      shareSave(store.exportSave(), fileName).then(
+        (sent) => {
+          if (sent) markExported();
+        },
+        (err: unknown) => {
+          setMessage(
+            t('settings.saves.exportFailed', {
+              reason: err instanceof Error ? err.message : String(err),
+            }),
+          );
+        },
+      );
+      return;
+    }
     const blob = new Blob([store.exportSave()], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `slow-matter-day-${String(Math.floor(state.time / 86_400))}.json`;
+    link.download = fileName;
     link.click();
     URL.revokeObjectURL(url);
     markExported();

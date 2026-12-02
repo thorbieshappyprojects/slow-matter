@@ -1,6 +1,7 @@
 import { attentionList, finaleView, type AttentionRow, type PlanetId } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { useUnread } from '../game/unread';
+import { Capacitor } from '@capacitor/core';
 import { exportDue } from '../game/exported';
 import { alertState, isNativeAlerts } from '../game/alerts';
 import { formatAmounts, formatCoords, formatNumber, formatWhen } from '../format';
@@ -166,7 +167,9 @@ export function Attention() {
   if (exportDue(content.settings.exportPromptHours))
     lines.push({
       key: 'export',
-      text: t('attention.export', { hours: content.settings.exportPromptHours }),
+      text: t(Capacitor.isNativePlatform() ? 'attention.export.native' : 'attention.export', {
+        hours: content.settings.exportPromptHours,
+      }),
       action: t('attention.openSaves'),
       hash: 'settings',
     });
