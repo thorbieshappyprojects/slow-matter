@@ -236,11 +236,11 @@ From `USABILITY_PLAN.md` section 9. Nothing here is built until answered.
 70. **The third opponent's units against the player's, at equal value.** The design intends two specific player unit types (a heavy-hitting ship and a heavy battery) to beat them, the lightest ship to lose, and mixed defences to draw or win. With the values as designed, nearly every player unit draws within the six rounds, one mid-size ship loses, and nothing wins. A strike at 1.5 times a planet's ships, against ships plus an equal value of defences, ends as intended: a draw or a narrow hold. Lowering their heat capacity by 15% lets the two batteries win but not the ship; by 30%, a light ship wins as well.
     Proposal: leave the values as designed until the bot plays far enough to meet them, then tune with real battles. A draw already means nothing is taken.
     **Bot, model policy with `--stand` (2026-12-02), Standard, 10 seeds, 40 days:** a median of 8 strikes warned per run. Even with the ships kept home on a warning, about three in four turn back, because the main fleet is out raiding when they arrive. Met: median 2, at most 3. None lost; about half held, the rest drawn. That matches the design's intent (a draw or a narrow hold against ships plus defences), on a small sample.
-    **Open.**
+    **Answered 2026-12-02:** leave the values as designed; tune later from real strikes in the playtest.
 71. **The bot does not reach the line that draws the third opponent.** By the design, the model player's main fleet should cross it around day 21. The bot's largest fleet at one planet is about a sixth of the line on day 21, because it spends too little on ships (the same finding as point 52). Strikes are tested in code, not yet in a full run.
     Proposal: a third bot policy that keeps one main fleet, as the design's model player does, and measure again with point 52.
     **Bot, model policy (2026-12-02), Standard, 10 seeds, 40 days:** the main fleet crosses the line on day 20 to 30 (median 24; the design says about 21). Strikes then come: a median of 8 warned per run. The bot moves its ships away on every warning, as the design's model player does, and every one of them turned back. None was fought. To measure point 70, the bot has a `--stand` option that keeps the ships home.
-    **Open.**
+    **Answered 2026-12-02:** closed. Day 24 against the design's 21 needs no change.
 
 ## 11. Standing conditions from the user
 
