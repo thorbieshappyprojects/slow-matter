@@ -2,6 +2,7 @@ import { attentionList, finaleView, type AttentionRow, type PlanetId } from '@sl
 import { useGame } from '../game/hooks';
 import { useUnread } from '../game/unread';
 import { exportDue } from '../game/exported';
+import { alertState, isNativeAlerts } from '../game/alerts';
 import { formatAmounts, formatCoords, formatNumber, formatWhen } from '../format';
 import { content, t } from '../i18n';
 import { Icon } from './Icon';
@@ -167,6 +168,14 @@ export function Attention() {
       key: 'export',
       text: t('attention.export', { hours: content.settings.exportPromptHours }),
       action: t('attention.openSaves'),
+      hash: 'settings',
+    });
+  // ARCHITECTURE.md section 10: a refused permission changes no rule, but the player should know.
+  if (isNativeAlerts() && alertState() === 'denied')
+    lines.push({
+      key: 'notifyOff',
+      text: t('attention.notifyOff'),
+      action: t('attention.openAlerts'),
       hash: 'settings',
     });
   if (unread.letters > 0)

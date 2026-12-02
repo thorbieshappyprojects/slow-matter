@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GameState, Report } from '@slow-matter/core';
-import { alert, alertState, enableAlerts, type AlertState } from '../game/alerts';
+import { alert, alertState, enableAlerts, isNativeAlerts, type AlertState } from '../game/alerts';
 import { useGame } from '../game/hooks';
 import { formatClock } from '../format';
 import { t } from '../i18n';
@@ -103,7 +103,7 @@ export function Dispatches({ blocked }: { blocked: boolean }) {
               void enableAlerts().then(setAlerts);
             }}
           >
-            {t('dispatch.alerts.offer')}
+            {t(isNativeAlerts() ? 'dispatch.alerts.offer.native' : 'dispatch.alerts.offer')}
           </button>
         )}
         <div className="intro-actions">

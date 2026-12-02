@@ -4,7 +4,13 @@ import { useGame, useSnapshot } from '../game/hooks';
 import { formatDuration } from '../format';
 import { t } from '../i18n';
 import { exportedAt, markExported } from '../game/exported';
-import { alertState, disableAlerts, enableAlerts, type AlertState } from '../game/alerts';
+import {
+  alertState,
+  disableAlerts,
+  enableAlerts,
+  isNativeAlerts,
+  type AlertState,
+} from '../game/alerts';
 
 export function Settings({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => void }) {
   const { state, store } = useGame();
@@ -65,10 +71,14 @@ export function Settings({ onNewGame, onIntro }: { onNewGame: () => void; onIntr
       </section>
 
       <section className="panel">
-        <h3>{t('settings.alerts.title')}</h3>
-        <p>{t('settings.alerts.body')}</p>
+        <h3>{t(isNativeAlerts() ? 'settings.alerts.title.native' : 'settings.alerts.title')}</h3>
+        <p>{t(isNativeAlerts() ? 'settings.alerts.body.native' : 'settings.alerts.body')}</p>
         {alerts === 'unsupported' && <p className="hint">{t('settings.alerts.unsupported')}</p>}
-        {alerts === 'denied' && <p className="hint">{t('dispatch.alerts.denied')}</p>}
+        {alerts === 'denied' && (
+          <p className="hint">
+            {t(isNativeAlerts() ? 'dispatch.alerts.denied.native' : 'dispatch.alerts.denied')}
+          </p>
+        )}
         {(alerts === 'on' || alerts === 'off' || alerts === 'unasked') && (
           <>
             <p className="hint">

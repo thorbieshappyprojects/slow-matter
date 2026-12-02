@@ -7,7 +7,14 @@ export { newGame, HOMEWORLD_ID, type NewGameOptions } from './newGame';
 export { advance } from './advance';
 export { applyCommand, queueToPlan, type Command, type QueueToPlan } from './commands';
 export { COMMAND_ERROR_CODES, type CommandErrorCode, type CommandResult } from './errors';
-export { forecast, notificationPlan, isHostileReport, type ForecastItem } from './forecast';
+export {
+  alertsAhead,
+  forecast,
+  notificationPlan,
+  isHostileReport,
+  type Alert,
+  type ForecastItem,
+} from './forecast';
 export {
   defaultTarget,
   fleetBlocker,

@@ -8,6 +8,7 @@ import { Capacitor } from '@capacitor/core';
 import { MemoryStorage, StorageSaveStore, type SaveStore } from './game/saveStore';
 import { FileSaveStore } from './game/fileSaveStore';
 import { capacitorFiles } from './game/capacitorFiles';
+import { startPhoneNotifications } from './game/phoneNotifications';
 import { content } from './i18n';
 import './index.css';
 
@@ -55,6 +56,14 @@ async function saveStore(): Promise<SaveStore> {
 
 async function start(): Promise<void> {
   const store = new GameStore(content, await saveStore());
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await startPhoneNotifications(store, content);
+    } catch (error) {
+      // No notifications: the game plays on, and warnings still wait in the inbox.
+      console.error('Notifications are not available', error);
+    }
+  }
   store.start();
 
   const root = document.getElementById('root');

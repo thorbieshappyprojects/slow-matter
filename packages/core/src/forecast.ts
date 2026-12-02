@@ -1,6 +1,7 @@
-import type { Content } from '@slow-matter/content';
+import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
 import { advance } from './advance';
-import type { GameState, GameTime, Report } from './state';
+import { resourcesAt } from './economy';
+import type { GameState, GameTime, PlanetId, Report } from './state';
 
 /**
  * What will happen if the player does nothing (ARCHITECTURE.md section 10). Because the game is
@@ -33,9 +34,85 @@ export function forecast(state: GameState, horizon: number, content: Content): F
  * Picks what to schedule as local notifications under a platform limit: hostile warnings and
  * arrivals first, then the soonest of everything else. Returned in time order.
  */
-export function notificationPlan(items: readonly ForecastItem[], limit: number): ForecastItem[] {
-  const byTime = (a: ForecastItem, b: ForecastItem) => a.time - b.time;
+export function notificationPlan<T extends { time: GameTime; hostile: boolean }>(
+  items: readonly T[],
+  limit: number,
+): T[] {
+  const byTime = (a: T, b: T) => a.time - b.time;
   const hostile = items.filter((i) => i.hostile).sort(byTime);
   const rest = items.filter((i) => !i.hostile).sort(byTime);
   return [...hostile, ...rest].slice(0, Math.max(0, limit)).sort(byTime);
+}
+
+/** Something worth telling a player who is away, at a game time. */
+export type Alert =
+  | { kind: 'report'; time: GameTime; hostile: boolean; report: Report }
+  /** A queue ran out of work: a planet's build queue or shipyard, or the research queue. */
+  | {
+      kind: 'idle';
+      time: GameTime;
+      queue: 'build' | 'research' | 'shipyard';
+      planetId: PlanetId;
+    }
+  /** A planet's store of one resource reaches its capacity. */
+  | { kind: 'full'; time: GameTime; planetId: PlanetId; resource: ResourceId };
+
+const QUEUE_OF: Partial<Record<Report['kind'], 'build' | 'research' | 'shipyard'>> = {
+  buildComplete: 'build',
+  researchComplete: 'research',
+  unitsBuilt: 'shipyard',
+};
+
+/**
+ * The forecast, read for a player who is away: every report, plus when a queue runs empty and when
+ * a store fills. Walks the forecast report by report, so a store's fill time uses the production
+ * that holds at that point. A store already full now, or a queue already empty, is not news.
+ */
+export function alertsAhead(state: GameState, horizon: number, content: Content): Alert[] {
+  if (state.settings.paused || horizon <= 0) return [];
+  const items = forecast(state, horizon, content);
+  const end = state.time + horizon;
+  const alerts: Alert[] = items.map((i) => ({ kind: 'report', ...i }));
+  const filled = new Set<string>();
+  for (const p of Object.values(state.planets)) {
+    const now = resourcesAt(p, state.time);
+    for (const r of RESOURCES) if (now[r] >= p.stocks[r].capacity) filled.add(`${p.id}:${r}`);
+  }
+  const stops = [...new Set(items.map((i) => i.time)), end];
+  let cur = state;
+  let i = 0;
+  for (const stop of stops) {
+    // Stores that fill before the next report, at the production that holds until then.
+    for (const p of Object.values(cur.planets)) {
+      const have = resourcesAt(p, cur.time);
+      for (const r of RESOURCES) {
+        const key = `${p.id}:${r}`;
+        const s = p.stocks[r];
+        if (filled.has(key) || s.ratePerHour <= 0 || s.capacity <= 0) continue;
+        const at = cur.time + Math.ceil(((s.capacity - have[r]) * 3600) / s.ratePerHour);
+        if (at > stop) continue;
+        filled.add(key);
+        alerts.push({ kind: 'full', time: at, planetId: p.id, resource: r });
+      }
+    }
+    if (stop > cur.time) cur = advance(cur, stop, content);
+    // Queues that ended with a report at this stop.
+    for (; i < items.length && (items[i]?.time ?? Infinity) <= stop; i++) {
+      const report = items[i]?.report;
+      const queue = report ? QUEUE_OF[report.kind] : undefined;
+      if (!report || !queue) continue;
+      const planetId = 'planetId' in report && report.planetId ? report.planetId : null;
+      const empty =
+        queue === 'research'
+          ? cur.research.queue.length === 0
+          : planetId !== null &&
+            (queue === 'build'
+              ? cur.planets[planetId]?.queue.length === 0
+              : cur.planets[planetId]?.shipyard.length === 0);
+      if (!empty) continue;
+      const home = Object.values(cur.planets).find((p) => p.homeworld)?.id ?? 'p1';
+      alerts.push({ kind: 'idle', time: report.time, queue, planetId: planetId ?? home });
+    }
+  }
+  return alerts.sort((a, b) => a.time - b.time);
 }

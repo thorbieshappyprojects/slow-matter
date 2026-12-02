@@ -46,6 +46,8 @@ export class GameStore {
   /** The game as it was when the page went to the background, and the wall time then. */
   private leftAt: { state: GameState; wall: number } | null = null;
   private readonly listeners = new Set<() => void>();
+  /** Told after every save, with the game and its anchor: the notification schedule follows it. */
+  private savedListener: ((clocked: Clocked, leaving: boolean) => void) | null = null;
 
   constructor(
     private readonly content: Content,
@@ -62,6 +64,18 @@ export class GameStore {
 
   getSnapshot = (): Snapshot => this.snapshot;
 
+  /** One listener for saves. `leaving` is true when the app goes to the background. */
+  onSaved(listener: ((clocked: Clocked, leaving: boolean) => void) | null): void {
+    this.savedListener = listener;
+  }
+
+  /** The game and its anchor now, for a schedule made outside a save. */
+  current(): Clocked | null {
+    if (!this.clocked) return null;
+    this.clocked = catchUp(this.clocked, this.wallNow(), this.content);
+    return this.clocked;
+  }
+
   /** Loads the save, or its backup if the save is unreadable, and catches up on the time away. */
   start(): void {
     let error: string | null = null;
@@ -72,6 +86,7 @@ export class GameStore {
         const anchor = file.wall?.anchor ?? this.wallNow();
         this.clocked = catchUp({ state: file.state, anchor }, this.wallNow(), this.content);
         this.emit({ loadError: null, away: this.summarise(file.state, anchor) });
+        this.savedListener?.(this.clocked, false);
         return;
       } catch (err) {
         error ??= err instanceof Error ? err.message : String(err);
@@ -105,7 +120,7 @@ export class GameStore {
   /** The page went to the background: remember where the game stood. */
   leave(): void {
     if (this.clocked) this.leftAt = { state: this.clocked.state, wall: this.wallNow() };
-    this.persist();
+    this.persist(true);
   }
 
   /** The page is back: catch up, and summarise if the player was gone long enough. */
@@ -156,7 +171,7 @@ export class GameStore {
     return null;
   }
 
-  persist(): void {
+  persist(leaving = false): void {
     if (!this.clocked) return;
     this.clocked = catchUp(this.clocked, this.wallNow(), this.content);
     let saveFailed = false;
@@ -167,6 +182,7 @@ export class GameStore {
     } catch {
       saveFailed = true;
     }
+    this.savedListener?.(this.clocked, leaving);
     if (saveFailed !== this.snapshot.saveFailed) this.emit({ saveFailed });
   }
 

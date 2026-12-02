@@ -96,7 +96,7 @@ Order of work, decided by the user: **wave 1, then wave 2, then story step 7a** 
 | - | Story step 7a | | `CAMPAIGN.md` |
 | 3.1 | Fleet presets and repeat | M | |
 | 3.2 | Resource tiles as gauges | S | |
-| 3.3 | Local notifications | M | iOS milestone |
+| 3.3 | Local notifications | M | iOS milestone. Done 2026-12-02 |
 | 3.4 | Desktop layout | M | Point 68 |
 
 S is hours, M is days, L is a week or more.
