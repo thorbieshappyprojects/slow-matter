@@ -132,6 +132,7 @@ export interface DayRow {
   /** Vigil strikes warned, and those that turned back because the ships had gone. */
   strikesWarned: number;
   strikesWithdrawn: number;
+  strikesHeld: number;
   /** The largest ship value gathered at one planet, against the Still Line. */
   topGathered: number;
   stillLine: number;
@@ -173,6 +174,7 @@ interface Tally {
   strikesLost: number;
   strikesWarned: number;
   strikesWithdrawn: number;
+  strikesHeld: number;
   contractsOffered: number;
   contractsFulfilled: number;
   contractsMissed: number;
@@ -199,6 +201,7 @@ export class Bot {
     strikesLost: 0,
     strikesWarned: 0,
     strikesWithdrawn: 0,
+    strikesHeld: 0,
     contractsOffered: 0,
     contractsFulfilled: 0,
     contractsMissed: 0,
@@ -210,6 +213,8 @@ export class Bot {
     difficulty: string,
     readonly content: Content,
     readonly policy: Policy = 'turtle',
+    /** Keep the ships home when a strike is warned, to measure the battles (point 70). */
+    readonly stand = false,
   ) {
     this.state = newGame(seed, content, { difficulty });
   }
@@ -830,7 +835,7 @@ export class Bot {
     for (const h of Object.values(this.state.hostiles)) {
       if (h.kind === 'conquest' && h.tribute) this.apply({ type: 'payTribute', hostileId: h.id });
       // A strike keys on ships gathered: the model player puts them in flight, out and back.
-      if (h.kind === 'vigil' && !h.operation && this.policy === 'model') {
+      if (h.kind === 'vigil' && !h.operation && this.policy === 'model' && !this.stand) {
         const p = this.state.planets[h.target];
         if (!p) continue;
         const ships = Object.fromEntries(Object.entries(p.ships).filter(([, n]) => n > 0));
@@ -864,6 +869,7 @@ export class Bot {
         if (r.attacker.owner === 'vigil') {
           this.tally.strikes++;
           if (r.outcome === 'attacker') this.tally.strikesLost++;
+          if (r.outcome === 'defender') this.tally.strikesHeld++;
         } else if (r.defender.owner === 'player' && r.attacker.owner !== 'player') {
           this.tally.raidsSuffered++;
           if (r.outcome === 'attacker') this.tally.raidsLost++;
@@ -981,6 +987,7 @@ export class Bot {
       strikesLost: this.tally.strikesLost,
       strikesWarned: this.tally.strikesWarned,
       strikesWithdrawn: this.tally.strikesWithdrawn,
+      strikesHeld: this.tally.strikesHeld,
       topGathered: Math.max(0, ...planets.map((p) => gatheredValue(p, c))),
       stillLine: stillLine(this.state, c),
       act: this.state.story.act,
@@ -1009,9 +1016,9 @@ function amountsMap(f: (r: ResourceId) => number): ResourceAmounts {
 /** Plays `days` days and returns one row per day, taken at the start of each day. */
 export function runBot(
   content: Content,
-  options: { seed: number; difficulty: string; days: number; policy?: Policy },
+  options: { seed: number; difficulty: string; days: number; policy?: Policy; stand?: boolean },
 ): RunResult {
-  const bot = new Bot(options.seed, options.difficulty, content, options.policy);
+  const bot = new Bot(options.seed, options.difficulty, content, options.policy, options.stand);
   const rows: DayRow[] = [];
   const actDays: Record<number, number> = { 1: 0 };
   for (let day = 0; day < options.days; day++) {

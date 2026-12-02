@@ -1,7 +1,7 @@
 /**
  * Balance bot (ARCHITECTURE.md section 16): runs the model player and prints metrics.
  *
- *   pnpm bot [--days 30] [--seed 1] [--runs 1] [--difficulty standard] [--policy turtle|raider]
+ *   pnpm bot [--days 30] [--seed 1] [--runs 1] [--difficulty standard] [--policy turtle|raider|model] [--stand]
  *            [--json | --csv]
  *
  * The table shows the first run; --runs N adds a summary line per key metric across seeds.
@@ -19,6 +19,7 @@ const { values } = parseArgs({
     policy: { type: 'string', default: 'turtle' },
     json: { type: 'boolean', default: false },
     csv: { type: 'boolean', default: false },
+    stand: { type: 'boolean', default: false },
   },
 });
 
@@ -31,7 +32,15 @@ const seed = Number(values.seed);
 const started = performance.now();
 const runs: RunResult[] = [];
 for (let i = 0; i < Number(values.runs); i++)
-  runs.push(runBot(content, { seed: seed + i, difficulty: values.difficulty, days, policy }));
+  runs.push(
+    runBot(content, {
+      seed: seed + i,
+      difficulty: values.difficulty,
+      days,
+      policy,
+      stand: values.stand,
+    }),
+  );
 const seconds = (performance.now() - started) / 1000;
 
 const short = (n: number) =>
@@ -143,6 +152,7 @@ if (values.json) {
     spread('strikes withdrawn', (r) => r.days[r.days.length - 1]?.strikesWithdrawn);
     spread('strikes met', (r) => r.days[r.days.length - 1]?.strikes);
     spread('strikes lost', (r) => r.days[r.days.length - 1]?.strikesLost);
+    spread('strikes held', (r) => r.days[r.days.length - 1]?.strikesHeld);
   }
 }
 console.error(`${String(runs.length)} run(s) in ${seconds.toFixed(1)} s`);

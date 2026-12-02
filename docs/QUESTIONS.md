@@ -238,6 +238,7 @@ From `USABILITY_PLAN.md` section 9. Nothing here is built until answered.
     **Open.**
 71. **The bot does not reach the line that draws the third opponent.** By the design, the model player's main fleet should cross it around day 21. The bot's largest fleet at one planet is about a sixth of the line on day 21, because it spends too little on ships (the same finding as point 52). Strikes are tested in code, not yet in a full run.
     Proposal: a third bot policy that keeps one main fleet, as the design's model player does, and measure again with point 52.
+    **Bot, model policy (2026-12-02), Standard, 10 seeds, 40 days:** the main fleet crosses the line on day 20 to 30 (median 24; the design says about 21). Strikes then come: a median of 8 warned per run. The bot moves its ships away on every warning, as the design's model player does, and every one of them turned back. None was fought. To measure point 70, the bot has a `--stand` option that keeps the ships home.
     **Open.**
 
 ## 11. Standing conditions from the user
