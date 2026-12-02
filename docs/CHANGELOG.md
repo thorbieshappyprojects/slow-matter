@@ -4,6 +4,8 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-02
 
+- Research on a world without a Research Lab says so at the top, and names a world that has one.
+- Research says plainly that it runs one at a time for the whole empire, and with several worlds each queued item names the world that pays for it.
 - Sending ships from the map (Colonise, Transport, Deliver) shows the cargo space of the chosen ships, what is loaded, and a Fill button per resource, as the Fleet form does.
 - A tap on a resource tile shows its detail as one line under the tiles, instead of stretching the tile and the whole top bar.
 - Anchor Theory is now called Anchor Network: what it raises is how many worlds the founder can hold a link to.

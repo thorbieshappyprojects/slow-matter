@@ -3,6 +3,7 @@ import type { Research as ResearchData } from '@slow-matter/content';
 import {
   researchOutcome,
   planetEconomy,
+  planetList,
   researchOptions,
   resourcesAt,
   type CommandErrorCode,
@@ -50,12 +51,30 @@ export function Research() {
   const [error, setError] = useState<CommandErrorCode | null>(null);
   const options = researchOptions(state, planet, content);
   const have = resourcesAt(planet, state.time);
+  // Research is queued from a world with a lab: say so plainly, and where one is.
+  const labLevel = planetEconomy(state, planet, content).labLevel;
+  const withLab =
+    labLevel === 0
+      ? planetList(state).find(
+          (p) => !p.occupation && planetEconomy(state, p, content).labLevel > 0,
+        )
+      : undefined;
 
   return (
     <div className="screen">
       <header className="screen-header">
         <h2>{t('research.title')}</h2>
         <p className="hint">{t('research.scope', { planet: planetName(state, planet.id) })}</p>
+        {labLevel === 0 && (
+          <p className="notice">
+            {withLab
+              ? t('research.noLabElsewhere', {
+                  planet: planetName(state, planet.id),
+                  other: planetName(state, withLab.id),
+                })
+              : t('research.noLab', { planet: planetName(state, planet.id) })}
+          </p>
+        )}
         <p className="stats">
           <span>
             <Icon name="nav/research" />

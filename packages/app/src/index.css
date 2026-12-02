@@ -3055,3 +3055,9 @@ button.launch:disabled {
 .ship-name {
   font-style: italic;
 }
+
+/* Research queue: which world pays for an item, when there are several. */
+.queue-payer {
+  color: var(--text-faint);
+  font-size: 0.85em;
+}

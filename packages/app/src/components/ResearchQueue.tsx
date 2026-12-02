@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { isUnpaid } from '@slow-matter/core';
+import { isUnpaid, planetList } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatWhen } from '../format';
 import { t } from '../i18n';
@@ -7,12 +7,15 @@ import { ONE_HUNDRED_PERCENT, refundPercent } from '../refund';
 import { Icon } from './Icon';
 import { MoveButtons } from './MoveButtons';
 import { researchIcon } from './researchIcon';
+import { planetName } from './reportText';
 import { unpaidReason, unpaidText } from './waitText';
 
 export function ResearchQueue() {
   const { state, store } = useGame();
   const [confirming, setConfirming] = useState<string | null>(null);
   const queue = state.research.queue;
+  // One queue for the whole empire: with several worlds, each item says which one pays for it.
+  const several = planetList(state).length > 1;
   if (queue.length === 0) return <p className="empty">{t('research.empty')}</p>;
   return (
     <ol className="queue">
@@ -32,6 +35,12 @@ export function ResearchQueue() {
               <div className="queue-title">
                 <span>
                   {t(`research.${item.research}.name`)} <span className="level">{item.level}</span>
+                  {several && (
+                    <span className="queue-payer">
+                      {' '}
+                      · {t('research.paidBy', { planet: planetName(state, item.planetId) })}
+                    </span>
+                  )}
                 </span>
                 <span className="queue-time">
                   {active ? (

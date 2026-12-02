@@ -4,7 +4,7 @@ Open points collected from `STORY.md`, `ARCHITECTURE.md`, and `GAME_DESIGN.md`, 
 
 This file is free of spoilers. Where an answer would give the story away, it points to the sealed part of `STORY.md` instead.
 
-**Still open at a glance:** 8 to 11 (balance), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 29 (not yet scheduled), 47 (playtest), 72 to 81, 83 to 87 and 89 to 91 (iOS playtest feedback, documented for now). Points 52 and 65 wait for the balance bot.
+**Still open at a glance:** 8 to 11 and 92 (balance), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 29 (not yet scheduled), 47 (playtest), 72 to 81, 83 to 87 and 89 to 91 (iOS playtest feedback, documented for now). Points 52 and 65 wait for the balance bot.
 
 Placeholders live only in `packages/content/locales/en.json`, so a name changes in one edit.
 
@@ -276,6 +276,8 @@ From the user's first test of the iOS build (TestFlight, build 1.0 (3)). Logged 
 
 90. **A chapter card out of the blue.** The second act's card appeared some time after the first colony, not right after colonising, and nothing had warned that a second world draws the Chairs' attention. Wanted: the card at the moment it is earned, and a warning before (or when) the first colony is founded that colonies can be exposed and taken.
 91. **"What is my purpose? Do I have to pay a tribute? When and how?"** The player does not know what is expected of them (see points 75 and 78), and tribute is not explained before the first ultimatum. In the rules, tribute is never a standing payment: it is asked only when a house moves on an exposed colony, from the ultimatum stage, and buys five days of safety (`GAME_DESIGN.md` 11.2). Wanted: the game to teach this before it happens. Story-related: documented for now.
+
+92. **Defences feel cheap or weak.** It is cheap to build many early, especially against what mines cost. For reference: a Flak Battery costs 1,500 metal, about what a Metal Mine costs at level 11 (80 x 1.35^(L-1)); a mine at level 20 costs about 24,000 metal. So from the mid game on, a battery is a small fraction of one mine level. Balance: to measure with the bot (defence value per day of production, raids held) before any number changes; the numbers are `GAME_DESIGN.md` section 8.
 
 ## 11. Standing conditions from the user
 
