@@ -533,6 +533,16 @@ export function Fleet({ params }: { params: URLSearchParams }) {
             ))}
           </div>
           <p className="hint">{t(`mission.${mission}.description`)}</p>
+          {/* Greyed-out missions say why in words: a phone shows no tooltip. */}
+          {MISSIONS.some((m) => m !== mission && !reachable(m)) && (
+            <p className="hint">
+              {t('fleet.noTargetList', {
+                missions: MISSIONS.filter((m) => m !== mission && !reachable(m))
+                  .map((m) => t(`mission.${m}.name`))
+                  .join(', '),
+              })}
+            </p>
+          )}
         </fieldset>
 
         <fieldset>

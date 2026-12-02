@@ -375,7 +375,7 @@ Ships attacking a single defence type of equal value:
 | Colonise | Colony Ship | Founds a colony on a free planet if the colony limit allows. The ship is broken down on landing: 25% of its cost (2,000 / 3,000 / 750) becomes the colony's first stock, together with the cargo. |
 | Raid | Armed ships | Battle at the target. On a win, loot is carried home. |
 | Occupy | Armed ships and a Garrison Ship | Battle, then the planet is taken or retaken. The Garrison Ship is consumed. |
-| Salvage | Salvager | Collects a debris field. |
+| Salvage | Salvager | Collects a debris field, also the one over the planet it starts from (same-system distance). |
 | Deliver | Any cargo ship | Fulfils a trader contract. |
 
 ### Trade routes

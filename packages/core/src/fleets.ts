@@ -121,7 +121,10 @@ export function targetBlocker(
   c: Coordinates,
 ): CommandErrorCode | null {
   if (!isValidCoordinates(c, content)) return 'invalidTarget';
-  if (c.system === origin.system && c.slot === origin.slot) return 'targetIsOrigin';
+  // A fleet does not fly to its own planet, except Salvagers: debris from a battle at home lies in
+  // that planet's orbit, and collecting it is their main work (GAME_DESIGN.md section 10).
+  if (c.system === origin.system && c.slot === origin.slot && mission !== 'salvage')
+    return 'targetIsOrigin';
   const target = planetAt(state, c);
   switch (mission) {
     case 'transport':
@@ -274,7 +277,12 @@ export function fleetBlocker(
   if (!origin) return 'unknownPlanet';
   if (origin.occupation) return 'planetOccupied';
   if (!isValidCoordinates(cmd.target, content)) return 'invalidTarget';
-  if (cmd.target.system === origin.system && cmd.target.slot === origin.slot)
+  // Salvage may work its own planet's orbit (targetBlocker).
+  if (
+    cmd.target.system === origin.system &&
+    cmd.target.slot === origin.slot &&
+    cmd.mission !== 'salvage'
+  )
     return 'targetIsOrigin';
   if (
     !Number.isInteger(cmd.throttle) ||

@@ -4,6 +4,8 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-02
 
+- Salvagers can collect the debris over their own planet. A battle won at home leaves its debris in that orbit, and until now no mission could reach it from there.
+- The Fleet form says in words which missions have nowhere to go yet, instead of only greying them out.
 - Fleet screen: the new mission comes before the trade routes, so a mission opened from the map is the first form on the screen.
 - The Probe button on the map sends from the chosen planet only: without a probe there it is off, and says which of your worlds has one.
 - Research on a world without a Research Lab says so at the top, and names a world that has one.

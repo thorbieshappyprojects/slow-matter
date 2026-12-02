@@ -976,6 +976,7 @@
   "threat.details": "Figures, in metal equivalent",
   "threat.row.stockLine": "Draws breakers at",
   "fleet.noTargetFor": "Nowhere this mission can go from here.",
+  "fleet.noTargetList": "Nowhere to go from here yet: {missions}.",
   "fleet.chooseValidTarget": "Choose a valid target",
   "fleet.roomAt": "Room at {planet}: {room}.",
   "fleet.alsoHere": "Also here: {ships}. {mission} does not take them.",

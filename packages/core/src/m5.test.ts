@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { advance } from './advance';
+import { applyCommand } from './commands';
 import { cloneState } from './clone';
 import { resourcesAt, unprotectedAt } from './economy';
 import { forecast, notificationPlan } from './forecast';
@@ -273,6 +274,46 @@ describe('raiding pirate bases', () => {
       metal: 6000,
       crystal: 4000,
     });
+  });
+
+  it('salvagers collect the debris over their own planet', () => {
+    let s = cloneState(peaceful(withBuildings({}, 200_000)));
+    const at = { system: home(s).system, slot: home(s).slot };
+    const key = `${String(at.system)}:${String(at.slot)}`;
+    s.debris[key] = { metal: 3000, crystal: 2000 };
+    home(s).ships = { salvager: 1 };
+    s = must(s, {
+      type: 'sendFleet',
+      origin: 'p1',
+      mission: 'salvage',
+      target: at,
+      ships: { salvager: 1 },
+      cargo: none,
+      throttle: 100,
+    });
+    s = advance(s, s.time + DAY, content);
+    expect(reports(s, 'salvaged')[0]).toMatchObject({ collected: { metal: 3000, crystal: 2000 } });
+    expect(s.debris[key]).toBeUndefined();
+    expect(home(s).ships.salvager).toBe(1);
+  });
+
+  it('other missions still cannot target the planet they start from', () => {
+    const s = cloneState(peaceful(withBuildings({}, 200_000)));
+    home(s).ships = { courier: 1 };
+    const r = applyCommand(
+      s,
+      {
+        type: 'sendFleet',
+        origin: 'p1',
+        mission: 'transport',
+        target: { system: home(s).system, slot: home(s).slot },
+        ships: { courier: 1 },
+        cargo: none,
+        throttle: 100,
+      },
+      content,
+    );
+    expect(r.ok ? null : r.error).toBe('targetIsOrigin');
   });
 
   it('the battle forecast uses the latest probe report with the spread at 100%', () => {

@@ -4,7 +4,7 @@ Open points collected from `STORY.md`, `ARCHITECTURE.md`, and `GAME_DESIGN.md`, 
 
 This file is free of spoilers. Where an answer would give the story away, it points to the sealed part of `STORY.md` instead.
 
-**Still open at a glance:** 8 to 11, 92, 93 and 95 (balance), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 29 (not yet scheduled), 47 (playtest), 72 to 81, 83 to 87, 89 to 91 and 94 (iOS playtest feedback, documented for now). Points 52 and 65 wait for the balance bot.
+**Still open at a glance:** 8 to 11, 92, 93 and 95 (balance), 97 (salvage rule), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 29 (not yet scheduled), 47 (playtest), 72 to 81, 83 to 87, 89 to 91, 94 and 96 (iOS playtest feedback, documented for now). Points 52 and 65 wait for the balance bot.
 
 Placeholders live only in `packages/content/locales/en.json`, so a name changes in one edit.
 
@@ -286,6 +286,11 @@ From the user's first test of the iOS build (TestFlight, build 1.0 (3)). Logged 
 94. **The Chairs are silent for the first days.** On day 4 the player has heard nothing from any Chair: nothing hostile, expectant or friendly. In the rules, the first statement from the Chair that holds the debt comes on day 7 (`statementDays` in `correspondence.json`) and conquests can start on day 14 at Standard (`conquestStartDay`). Wanted: a word from the Chairs early, so the world is there from the start. Goes with points 75, 78 and 91. Story-related: documented for now.
 
 95. **A second Research Lab does little.** Research runs one at a time for the whole empire (`GAME_DESIGN.md` section 6), so a lab on another world adds no second queue. Today a lab there only lets that world queue and pay for research at its own lab's speed; other labs add to the speed only through Research Network (one more lab per level, Lab 10 and Sensors 6). Until then extra labs feel pointless. To decide: keep this (and say so in the lab's description), let every lab add something from the start (for example a share of its levels), or let each world with a lab run research of its own.
+
+96. **More ruins across the Seam.** If there was a charter before, more worlds were settled, so ruins should be more common. Today half of all planets have no trait and the other half pick one of six traits evenly (`core/src/map.ts`), so about one planet in twelve has ruins (`GAME_DESIGN.md` section 2, traits; reserved there for the later relic layer).
+    Proposal: weights for traits in `planets.json` (data), with ruins at three times the others, which makes about one planet in five or six a ruin; ruins clustered along the route a previous charter would have taken could follow with the relic layer. Note: the map is derived from the seed, so a new distribution also changes planets that a running game has surveyed but not settled; settled planets keep their trait. To apply only to new games, the weights would go with a save schema bump. Story-related: documented for now.
+
+97. **Planetary defence and salvage.** The user feels a planet's defences should make salvage around it harder. Today only the player's own Salvagers ever take debris (`core/src/fleets.ts`); breakers and Chairs never collect it, and a Salvager meets nothing in orbit. Two readings, to confirm with the user: (a) others (breakers, a Chair) come for debris too, and a defended planet keeps them off its orbit; (b) the player's salvage at a defended foreign place (a breaker yard, a house holding) is harder or needs the defences beaten first. Either is a new rule for `GAME_DESIGN.md` section 10.
 
 ## 11. Standing conditions from the user
 
