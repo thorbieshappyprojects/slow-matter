@@ -6,6 +6,7 @@ import { IntelSummary } from './IntelSummary';
 import { dispatchFor, isUrgent } from './dispatch';
 import { t } from '../i18n';
 import { planetName, reportText } from './reportText';
+import { ShipNames } from './ShipNames';
 
 function BattleDetail({ report }: { report: Extract<Report, { kind: 'battle' }> }) {
   const side = (label: string, s: typeof report.attacker) => (
@@ -124,10 +125,12 @@ export function ReportList({
                     setOpen(open === r.id ? null : r.id);
                   }}
                 >
-                  {reportText(r, state)}
+                  <ShipNames text={reportText(r, state)} />
                 </button>
               ) : (
-                <span>{reportText(r, state)}</span>
+                <span>
+                  <ShipNames text={reportText(r, state)} />
+                </span>
               )}
               {open === r.id && told && (
                 <div className="report-detail">

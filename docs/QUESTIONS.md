@@ -4,7 +4,7 @@ Open points collected from `STORY.md`, `ARCHITECTURE.md`, and `GAME_DESIGN.md`, 
 
 This file is free of spoilers. Where an answer would give the story away, it points to the sealed part of `STORY.md` instead.
 
-**Still open at a glance:** 8 to 11 (balance), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 29 (not yet scheduled), 47 (playtest), 72 to 81 and 83 to 86 (iOS playtest feedback, documented for now). Points 52 and 65 wait for the balance bot.
+**Still open at a glance:** 8 to 11 (balance), 13 to 26 (milestone 7 assumptions, in place until objected to), 27 to 29 (not yet scheduled), 47 (playtest), 72 to 81 and 83 to 87 (iOS playtest feedback, documented for now). Points 52 and 65 wait for the balance bot.
 
 Placeholders live only in `packages/content/locales/en.json`, so a name changes in one edit.
 
@@ -264,6 +264,10 @@ From the user's first test of the iOS build (TestFlight, build 1.0 (3)). Logged 
 84. **Push notifications and the inbox are different things.** Do not mix small notices with substantial messages. A finished building is at most a push notification, if that. A probe report or a battle report deserves a full message in the inbox.
 85. **No notifications arrived on the iPhone.** The user thinks none have reached the phone. To check: whether permission was asked and granted (iOS Settings, Notifications, Slow Matter), and whether anything scheduled has come due yet.
 86. **Battle reports.** Keep as a feature: a battle in which the whole fleet is lost sends no report at once; the player has to probe the place where it happened to learn the outcome. Every other battle gets a full report of what was won and lost, in the manner of classic browser strategy battle reports (sides, rounds, losses, loot, debris).
+
+87. **Convoy names are hard to read in a sentence.** "Convoy Late But Whole at First Light" runs the name into the text. Wanted: the names formatted as ship names, and maybe a prefix that marks them as the Assay's, the way "HMS" marks a navy ship.
+    Proposal: set every convoy name apart in italics (or in quotes where italics cannot be shown, such as notifications), and give the Assay's ships a registry prefix, for example "AV" for Assay Vessel: *AV Late But Whole* holds at First Light. The prefix is naming within the lore: documented for now, to decide with the other story points.
+    **Done 2026-12-02 (italics only):** convoy names in italics on screen and in quotes in notifications (`components/shipNameText.ts`). The prefix waits.
 
 ## 11. Standing conditions from the user
 

@@ -6,6 +6,7 @@ import { formatMoment } from '../format';
 import { t } from '../i18n';
 import { dispatchFor, isAlertOnly, isUrgent } from './dispatch';
 import { reportText } from './reportText';
+import { quoteShipNames } from './shipNameText';
 
 const SEEN_KEY = 'slow-matter.dispatchSeen';
 /** At most this many dispatches are shown after a long absence; the rest wait in the inbox. */
@@ -53,7 +54,7 @@ export function Dispatches({ blocked }: { blocked: boolean }) {
       if (seq(r) <= alerted.current) continue;
       if (isAlertOnly(r)) {
         alerted.current = seq(r);
-        alert(t(`alert.${r.kind}`), reportText(r, state), r.id);
+        alert(t(`alert.${r.kind}`), quoteShipNames(reportText(r, state)), r.id);
         continue;
       }
       if (!isUrgent(r)) continue;

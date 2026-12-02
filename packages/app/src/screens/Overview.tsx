@@ -22,6 +22,7 @@ import { formatCoords, formatDuration, formatNumber } from '../format';
 import { content, t } from '../i18n';
 import heroWide from '../assets/hero_wide.jpg';
 import { hashFor, type ScreenId } from './screens';
+import { ShipNames } from '../components/ShipNames';
 
 const shareOf = (n: number, of: number) => (of > 0 ? Math.floor((n * 100) / of) : 0);
 
@@ -67,11 +68,13 @@ export function Overview({
       {convoy && (
         <p className="hint">
           <Icon name="nav/trade" />
-          {t('overview.convoy', {
-            convoy: t(convoy.nameKey),
-            planet: planetName(state, convoy.planetId),
-            time: formatDuration(convoy.leaveAt - state.time),
-          })}{' '}
+          <ShipNames
+            text={t('overview.convoy', {
+              convoy: t(convoy.nameKey),
+              planet: planetName(state, convoy.planetId),
+              time: formatDuration(convoy.leaveAt - state.time),
+            })}
+          />{' '}
           <button
             type="button"
             className="link"

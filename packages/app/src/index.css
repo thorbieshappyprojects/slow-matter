@@ -3047,3 +3047,8 @@ button.launch:disabled {
   text-transform: uppercase;
   color: var(--text-muted);
 }
+
+/* Ship names inside a sentence (shipNameText.ts). */
+.ship-name {
+  font-style: italic;
+}

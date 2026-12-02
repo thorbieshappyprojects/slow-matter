@@ -8,6 +8,7 @@ import {
 import { dispatchFor, isUrgent } from '../components/dispatch';
 import { planetName, reportText } from '../components/reportText';
 import { t } from '../i18n';
+import { quoteShipNames } from '../components/shipNameText';
 
 /** A notification for the phone to show at a wall time, even with the app closed. */
 export interface Scheduled {
@@ -67,7 +68,8 @@ function told(alert: Alert, state: GameState): Planned | null {
       time: alert.time,
       hostile: false,
       title: t('alert.convoyArrived'),
-      body: reportText(report, state),
+      // Plain text: the ship's name in quotes, not italics.
+      body: quoteShipNames(reportText(report, state)),
     };
   }
   return null;

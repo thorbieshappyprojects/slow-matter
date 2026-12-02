@@ -20,6 +20,7 @@ import { formatCoords, formatDuration, formatNumber, formatUnits, formatWhen } f
 import { content, t, unitName } from '../i18n';
 import { hashFor } from './screens';
 import { NumberInput } from '../components/NumberInput';
+import { ShipNames } from '../components/ShipNames';
 
 const resourceName = (r: ResourceId) => t(`resource.${r}`);
 
@@ -310,11 +311,13 @@ function ConvoyPanel() {
   return (
     <>
       <p className="hint">
-        {t('trade.convoyAt', {
-          convoy: t(convoy.nameKey),
-          planet: planetName(state, convoy.planetId),
-          time: formatDuration(convoy.leaveAt - state.time),
-        })}
+        <ShipNames
+          text={t('trade.convoyAt', {
+            convoy: t(convoy.nameKey),
+            planet: planetName(state, convoy.planetId),
+            time: formatDuration(convoy.leaveAt - state.time),
+          })}
+        />
       </p>
       {convoy.offers.length === 0 ? (
         <p className="empty">{t('trade.noOffers')}</p>

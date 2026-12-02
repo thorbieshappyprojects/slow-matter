@@ -8,6 +8,7 @@ import { formatAmounts, formatCoords, formatNumber, formatWhen } from '../format
 import { content, t } from '../i18n';
 import { Icon } from './Icon';
 import { placeLabel, planetName } from './reportText';
+import { ShipNames } from './ShipNames';
 
 /** At most this many rows, then "and N more" (USABILITY_PLAN.md 2.2). */
 const SHOWN = 7;
@@ -199,7 +200,9 @@ export function Attention() {
           {shown.map((l) => (
             <li key={l.key} className={l.hostile ? 'hostile' : undefined}>
               {l.hostile && <Icon name="ui/hostile_incoming" />}
-              <span>{l.text}</span>
+              <span>
+                <ShipNames text={l.text} />
+              </span>
               <button
                 type="button"
                 className="quiet"

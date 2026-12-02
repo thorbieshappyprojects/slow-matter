@@ -8,6 +8,7 @@ import { markSeen, useUnread } from '../game/unread';
 import { formatAmounts, formatNumber, formatWhen } from '../format';
 import { t } from '../i18n';
 import { hashFor } from './screens';
+import { ShipNames } from '../components/ShipNames';
 
 type Filter =
   | 'all'
@@ -122,7 +123,9 @@ function Pinned() {
       <ul>
         {rows.map((r) => (
           <li key={r.key}>
-            <span>{r.text}</span>
+            <span>
+              <ShipNames text={r.text} />
+            </span>
             <a className="button quiet" href={r.href}>
               {r.action}
             </a>
