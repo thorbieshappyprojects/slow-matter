@@ -1342,7 +1342,8 @@ a.button:hover {
 }
 
 .planet-switcher select,
-.inbox-planet select {
+.inbox-planet select,
+.inline-fields select {
   max-width: 46vw;
   padding: 4px 8px;
   border: 1px solid var(--line);
@@ -3059,4 +3060,14 @@ button.launch:disabled {
 .segmented.filter-pills button.selected {
   border-color: var(--line-strong);
   background: rgb(108 183 201 / 18%);
+}
+
+/* The exchange in two steps: what you want, then what you give for it. */
+.trade-step {
+  margin: 18px 0 8px;
+  font-weight: 400;
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }

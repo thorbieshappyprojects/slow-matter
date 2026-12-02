@@ -4,6 +4,9 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-02
 
+- Exchange as a goods trade: first what you want and how much, then what you give for it. The cost follows from the rates and the fee; the button names the whole trade. "Most you can get" fills in the largest amount your stock buys.
+- Planet tabs: Research comes second, before the Shipyard.
+- Research cards no longer offer "Several levels"; buildings keep it.
 - Real time: the header shows the day of the charter, counted from day 1, and the local time now. Reports, dispatches and intel show the local time they happened ("14:05", "Wed 14:05", "28 Nov 14:05") instead of the game clock. Pauses and the clock rate are accounted for.
 - Inbox filters are separate pills that wrap, so the highlight no longer spills over an oval outline; the planet filter matches the header's planet picker.
 - Hidden clock rate: five taps on "Game time" in Settings show it. x2 to x100 make everything come sooner, raids and warnings included, also while the game is closed; notifications follow. The header shows the rate while it is on.

@@ -47,18 +47,28 @@ function Feasibility({ contract }: { contract: Contract }) {
   );
 }
 
+/**
+ * A goods trade at the Assay: there is no money, so the player names what they want first, then
+ * what they give for it. What has to be given follows from the rates and the fee.
+ */
 function Exchange() {
   const { state, planet, store } = useGame();
-  const [sell, setSell] = useState<ResourceId>('metal');
   const [buy, setBuy] = useState<ResourceId>('crystal');
-  const [amount, setAmount] = useState(1000);
+  const [want, setWant] = useState(1000);
+  const [sell, setSell] = useState<ResourceId>('metal');
   const [message, setMessage] = useState<string | null>(null);
   const have = resourcesAt(planet, state.time);
-  const same = sell === buy;
-  const quote = same ? null : exchangeQuote(state, planet, sell, buy, amount, content);
-  const [want, setWant] = useState(0);
-  // The rate in words: what a round thousand buys here, fee included.
-  const rate = same ? null : exchangeQuote(state, planet, sell, buy, 1000, content);
+  // What the player gives for it: never the resource they want.
+  const give: ResourceId = sell === buy ? (RESOURCES.find((r) => r !== buy) ?? sell) : sell;
+  const cost = want > 0 ? exchangeFor(state, planet, give, buy, want, content) : null;
+  const quote =
+    cost !== null && cost > 0 ? exchangeQuote(state, planet, give, buy, cost, content) : null;
+  // The most the whole stock of the given resource buys here, for the shortcut and the refusal.
+  const most =
+    have[give] >= 1 ? exchangeQuote(state, planet, give, buy, have[give], content).receive : 0;
+  // The rate in words: what a round thousand given buys, fee included.
+  const rate = exchangeQuote(state, planet, give, buy, 1000, content);
+  const name = (r: ResourceId) => resourceName(r).toLowerCase();
 
   return (
     <section className="panel">
@@ -82,39 +92,11 @@ function Exchange() {
           </div>
         ))}
       </dl>
+
+      <h4 className="trade-step">{t('trade.want')}</h4>
       <div className="inline-fields">
         <label>
-          {t('trade.sell')}
-          <select
-            value={sell}
-            onChange={(e) => {
-              setSell(e.target.value as ResourceId);
-            }}
-          >
-            {RESOURCES.map((r) => (
-              <option key={r} value={r}>
-                {resourceName(r)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t('trade.amount')}
-          <NumberInput max={have[sell]} value={amount} onValue={setAmount} />
-        </label>
-        <label>
-          {t('trade.need', { resource: resourceName(buy).toLowerCase() })}
-          <NumberInput
-            value={want}
-            onValue={(v) => {
-              setWant(v);
-              const n = same ? null : exchangeFor(state, planet, sell, buy, v, content);
-              if (n !== null) setAmount(n);
-            }}
-          />
-        </label>
-        <label>
-          {t('trade.buy')}
+          {t('trade.resource')}
           <select
             value={buy}
             onChange={(e) => {
@@ -128,52 +110,81 @@ function Exchange() {
             ))}
           </select>
         </label>
+        <label>
+          {t('trade.howMuch')}
+          <NumberInput value={want} onValue={setWant} />
+        </label>
       </div>
-      <div className="chips">
-        {[25, 50, 100].map((pct) => (
+
+      <h4 className="trade-step">{t('trade.give')}</h4>
+      <div className="inline-fields">
+        <label>
+          {t('trade.resource')}
+          <select
+            value={give}
+            onChange={(e) => {
+              setSell(e.target.value as ResourceId);
+            }}
+          >
+            {RESOURCES.filter((r) => r !== buy).map((r) => (
+              <option key={r} value={r}>
+                {resourceName(r)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {most > 0 && (
+        <div className="chips">
           <button
-            key={pct}
             type="button"
             className="quiet"
             onClick={() => {
-              setAmount(Math.floor((have[sell] * pct) / 100));
+              setWant(most);
             }}
           >
-            {pct === 100 ? t('shipyard.max') : `${String(pct)}%`}
+            {t('trade.most', { amount: formatNumber(most), want: name(buy) })}
           </button>
+        </div>
+      )}
+      {want > 0 &&
+        (cost === null ? (
+          <p className="blocked">
+            {t('trade.cannotAfford', {
+              have: formatNumber(have[give]),
+              give: name(give),
+              amount: formatNumber(want),
+              want: name(buy),
+              most: formatNumber(most),
+            })}
+          </p>
+        ) : (
+          <p>
+            {t('trade.cost', {
+              cost: formatNumber(cost),
+              give: name(give),
+              have: formatNumber(have[give]),
+            })}
+          </p>
         ))}
-      </div>
-      {rate && (
+      {rate.receive > 0 && (
         <p className="hint">
           {t('trade.rate', {
             buys: formatNumber(rate.receive),
-            buy: resourceName(buy).toLowerCase(),
-            sell: resourceName(sell).toLowerCase(),
+            buy: name(buy),
+            sell: name(give),
             fee: rate.feePercent,
           })}
         </p>
       )}
-      {quote && (
+      {quote && cost !== null && (
         <p className="hint">
           {t('trade.after', {
-            left: formatNumber(Math.max(0, have[sell] - amount)),
-            sell: resourceName(sell).toLowerCase(),
-            sellPrice: (1000 + quote.shiftsAfter[sell]) / 10,
+            left: formatNumber(Math.max(0, have[give] - cost)),
+            sell: name(give),
+            sellPrice: (1000 + quote.shiftsAfter[give]) / 10,
             buyPrice: (1000 + quote.shiftsAfter[buy]) / 10,
-            buy: resourceName(buy).toLowerCase(),
-          })}
-        </p>
-      )}
-      {want > 0 && !same && exchangeFor(state, planet, sell, buy, want, content) === null && (
-        <p className="blocked">{t('trade.cannotBuy', { amount: formatNumber(want) })}</p>
-      )}
-      {quote && (
-        <p className="hint">
-          {t('trade.quote', {
-            amount: formatNumber(amount),
-            sell: resourceName(sell).toLowerCase(),
-            receive: formatNumber(quote.receive),
-            buy: resourceName(buy).toLowerCase(),
+            buy: name(buy),
           })}
         </p>
       )}
@@ -181,20 +192,26 @@ function Exchange() {
       <button
         type="button"
         className="primary"
-        disabled={same || amount < 1 || amount > have[sell]}
+        disabled={!quote || cost === null || cost < 1}
         onClick={() => {
+          if (cost === null) return;
           const error = store.dispatch({
             type: 'exchange',
             planetId: planet.id,
-            sell,
+            sell: give,
             buy,
-            amount,
+            amount: cost,
           });
           setMessage(error ? t(`error.${error}`) : null);
         }}
       >
         <Icon name="nav/trade" />
-        {t('trade.confirm')}
+        {quote && cost !== null
+          ? t('trade.confirmTrade', {
+              give: `${formatNumber(cost)} ${name(give)}`,
+              get: `${formatNumber(quote.receive)} ${name(buy)}`,
+            })
+          : t('trade.confirm')}
       </button>
     </section>
   );
