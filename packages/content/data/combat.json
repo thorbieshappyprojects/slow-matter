@@ -6,6 +6,7 @@
   "defenceRebuildCeiling": "0.85",
   "salvageYardRebuildPointsPerLevel": 3,
   "salvageYardRecoveryPercentPerLevel": 3,
+  "verdict": { "easyLossPercent": 15, "hardLossPercent": 50, "closeKillPercent": 50 },
   "matchups": {
     "ships": {
       "interceptor": {

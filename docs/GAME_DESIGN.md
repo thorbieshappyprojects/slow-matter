@@ -365,6 +365,8 @@ Ships attacking a single defence type of equal value:
 | Siege Ship | Win | Win | Win | Win | Win | Lose |
 | Dreadnought | Even | Behind | Lose | Edge | Lose | Lose |
 
+**Reading a battle.** Every battle report the player fought in carries a verdict, from the share of value (ships and defences) each side lost (`combat.json` `verdict`, `core/src/verdict.ts`). A win is flawless with no loss, easy below 15 % lost, hard-won below 50 %, and narrow above that. A draw is a stalemate. A loss is close when it took at least 50 % of the enemy's value, outmatched when it took some, and crushed when it took none. The report lists every unit type on both sides with the count engaged and the count left, the rounds, each side's combat tech, the loot, and the debris. A fleet lost to the last ship still gets no report (section 10).
+
 ## 10. Missions
 
 | Mission | Needs | Result |

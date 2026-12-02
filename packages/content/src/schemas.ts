@@ -316,6 +316,15 @@ export const combatSchema = z.strictObject({
   defenceRebuildCeiling: decimal,
   salvageYardRebuildPointsPerLevel: count,
   salvageYardRecoveryPercentPerLevel: count,
+  /** How a battle report reads a fight (core/src/verdict.ts): shares of value lost, in percent. */
+  verdict: z.strictObject({
+    /** A win losing less than this share of our value was easy; */
+    easyLossPercent: count.max(100),
+    /** less than this, hard-won; more, narrow. */
+    hardLossPercent: count.max(100),
+    /** A loss that took at least this share of theirs was close. */
+    closeKillPercent: count.max(100),
+  }),
   /** Equal-value matchups (GAME_DESIGN.md section 9): row attacks column. For display only. */
   matchups: z.strictObject({
     ships: z.record(id, z.record(id, z.enum(['win', 'edge', 'even', 'behind', 'lose']))),

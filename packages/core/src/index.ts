@@ -90,6 +90,7 @@ export { regionOf, mapSlot, type SlotContent } from './map';
 export { fleetSlots, sensorsLevel } from './modifiers';
 export { resolveBattle, type BattleResult } from './combat';
 export { countsValue, unitValue, valueOf } from './units';
+export { readBattle, type BattleReading, type BattleVerdict } from './verdict';
 export { randomUint32 } from './rng';
 export {
   contractView,

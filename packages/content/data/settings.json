@@ -158,6 +158,6 @@
     "energyPercent": 95
   },
   "testBoostMultipliers": [100, 1000],
-  "clockRates": [1, 2, 5, 10, 100],
+  "clockRates": [1, 2, 5, 10, 20, 50, 100],
   "clockRateRevealTaps": 5
 }

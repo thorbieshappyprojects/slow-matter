@@ -4,6 +4,10 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-02
 
+- Battle reports say how the fight went (clean, easy, hard-won, narrow, stalemate, close, outmatched, crushed) and what share of its value each side lost, and list every ship and defence on both sides with the count engaged and the count left.
+- Two more hidden clock rates: ×20 and ×50.
+- Long status lines in the Fleet screen's lists wrap instead of pushing the screen wider than the phone; the Buildings / Research / Shipyard / Trade tabs fit a narrow phone.
+- Occupy on the map is off when the target cannot be taken, and says why (most often the colony limit: a holding taken from a Chair needs a level of Anchor Network like any colony). Before, the mission sheet quietly opened on Probe instead.
 - Salvagers can collect the debris over their own planet. A battle won at home leaves its debris in that orbit, and until now no mission could reach it from there.
 - The Fleet form says in words which missions have nowhere to go yet, instead of only greying them out.
 - Fleet screen: the new mission comes before the trade routes, so a mission opened from the map is the first form on the screen.

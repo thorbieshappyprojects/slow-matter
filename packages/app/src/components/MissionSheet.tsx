@@ -88,6 +88,10 @@ export function MissionSheet({
 }) {
   const { state, planet, store } = useGame();
   const valid = MISSIONS.filter((m) => targetBlocker(state, content, planet, m, target) === null);
+  // Why the mission the player asked for is not offered here: said, never swapped in silence.
+  const refused = valid.includes(initial)
+    ? null
+    : targetBlocker(state, content, planet, initial, target);
   const [mission, setMission] = useState<Mission>(
     valid.includes(initial) ? initial : (valid[0] ?? initial),
   );
@@ -125,7 +129,28 @@ export function MissionSheet({
     );
     setMessage(null);
   };
-  if (valid.length === 0) return null;
+  const refusal = refused && (
+    <p className="blocked">
+      {t('sheet.refused', {
+        mission: t(`mission.${initial}.name`),
+        reason: t(`error.${refused}`),
+      })}
+    </p>
+  );
+  if (valid.length === 0)
+    return (
+      <div className="mission-sheet" role="dialog" aria-label={t('sheet.title')}>
+        <div className="sheet-head">
+          <strong>
+            {planetName(state, planet.id)} → {placeLabel(state, target)}
+          </strong>
+          <button type="button" className="quiet" onClick={onClose}>
+            {t('sheet.close')}
+          </button>
+        </div>
+        {refusal}
+      </div>
+    );
   return (
     <div className="mission-sheet" role="dialog" aria-label={t('sheet.title')}>
       <div className="sheet-head">
@@ -151,6 +176,7 @@ export function MissionSheet({
           </button>
         ))}
       </div>
+      {refusal}
       {offered.length === 0 ? (
         <p className="empty">{t('sheet.noShips', { planet: planetName(state, planet.id) })}</p>
       ) : (

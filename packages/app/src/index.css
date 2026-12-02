@@ -554,15 +554,19 @@ main {
 }
 .queue-title {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px;
+  gap: 2px 8px;
 }
+/* A short countdown stays on the title line; a long status ("waiting at ... for ...") wraps under
+   it instead of widening the whole list past the screen. */
 .queue-time {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   color: var(--text-muted);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .queue li.active .queue-time {
   color: var(--cyan);
@@ -1285,6 +1289,41 @@ button:disabled {
   margin: 0;
   color: var(--text);
   font-weight: 400;
+}
+.battle-verdict {
+  margin: 0;
+  color: var(--text);
+}
+.battle-verdict strong {
+  color: var(--starlight);
+  font-weight: 500;
+}
+.battle-units {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reports .battle-units li,
+.battle-units li {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text);
+}
+.battle-units .count {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+.battle-units li.gone,
+.battle-units li.gone .count {
+  color: var(--text-faint);
 }
 a.button {
   display: inline-flex;
@@ -2790,6 +2829,19 @@ button.launch:disabled {
   background: rgb(108 183 201 / 18%);
   color: var(--starlight);
 }
+/* Four sub-tabs fit a phone only with less air around each label. */
+@media (max-width: 440px) {
+  .sub-tabs.segmented {
+    display: flex;
+    max-width: 100%;
+  }
+  .sub-tabs a {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 8px;
+    letter-spacing: 0;
+  }
+}
 
 /* The mission sheet: inline under the slot on desktop, a bottom sheet on a phone. */
 .mission-sheet {
@@ -3009,7 +3061,8 @@ button.launch:disabled {
   font-size: 0.78rem;
 }
 .clock-rate-setting .segmented {
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+  border-radius: 20px;
 }
 .clock-rate {
   padding: 1px 7px;

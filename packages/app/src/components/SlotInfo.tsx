@@ -5,6 +5,7 @@ import {
   forecastsStills,
   fleetBlocker,
   planetList,
+  targetBlocker,
   planFleet,
   probePurpose,
   siteEffects,
@@ -172,6 +173,11 @@ export function SlotActions({
           }),
     );
   };
+  // Occupy is refused for the target itself (the colony limit, most often): say so on the map.
+  const occupyBlocked =
+    s.houseColony || s.occupiedBy
+      ? targetBlocker(state, content, planet, 'occupy', { system, slot: s.slot })
+      : null;
   const view = { discovered };
   const probe =
     s.planetId && !s.occupiedBy ? null : probePurpose(state, { system, slot: s.slot }, content);
@@ -236,15 +242,19 @@ export function SlotActions({
         </>
       )}
       {(s.houseColony ?? s.occupiedBy) && (
-        <button
-          type="button"
-          className="quiet"
-          onClick={() => {
-            setSheet('occupy');
-          }}
-        >
-          {t(s.occupiedBy ? 'galaxy.retake' : 'galaxy.occupy')}
-        </button>
+        <>
+          <button
+            type="button"
+            className="quiet"
+            disabled={occupyBlocked !== null}
+            onClick={() => {
+              setSheet('occupy');
+            }}
+          >
+            {t(s.occupiedBy ? 'galaxy.retake' : 'galaxy.occupy')}
+          </button>
+          {occupyBlocked && <span className="hint">{t(`error.${occupyBlocked}`)}</span>}
+        </>
       )}
       {s.houseColony && (
         <button

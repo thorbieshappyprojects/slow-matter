@@ -1,6 +1,6 @@
-import type { GameState, Report } from '@slow-matter/core';
+import { readBattle, type GameState, type Report } from '@slow-matter/core';
 import { formatAmounts, formatCoords, formatDuration, formatUnits } from '../format';
-import { t } from '../i18n';
+import { content, t } from '../i18n';
 import { houseName, planetName } from './reportText';
 
 /** A report told at length, by whoever was there: a fleet commander, a station, or the instruments. */
@@ -75,7 +75,14 @@ function battleDispatch(report: Extract<Report, { kind: 'battle' }>, state: Game
     total(ours.lost) === 0
       ? t('dispatch.losses.none', { theirs: formatUnits(theirs.lost) })
       : t('dispatch.losses', { ours: formatUnits(ours.lost), theirs: formatUnits(theirs.lost) });
+  const reading = readBattle(report, content);
   const extra = [
+    reading
+      ? `${t(`verdict.${reading.verdict}`)} ${t('verdict.shares', {
+          ours: reading.oursLostPercent,
+          theirs: reading.theirsLostPercent,
+        })}`
+      : '',
     hasAny(report.loot) ? t(won ? 'dispatch.loot' : 'dispatch.taken', params) : '',
     hasAny(report.debris) ? t('dispatch.debris', params) : '',
   ].filter(Boolean);

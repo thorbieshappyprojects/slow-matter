@@ -1,34 +1,64 @@
 import { useState } from 'react';
-import type { Report } from '@slow-matter/core';
+import { readBattle, type Report } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { formatMoment, formatUnits } from '../format';
+import { formatAmounts, formatMoment, formatNumber, formatUnits } from '../format';
 import { IntelSummary } from './IntelSummary';
 import { dispatchFor, isUrgent } from './dispatch';
-import { t } from '../i18n';
+import { content, t, unitName } from '../i18n';
 import { planetName, reportText } from './reportText';
 import { ShipNames } from './ShipNames';
 
+/** The fight, unit by unit for both sides, with how it went and what it left behind. */
 function BattleDetail({ report }: { report: Extract<Report, { kind: 'battle' }> }) {
-  const side = (label: string, s: typeof report.attacker) => (
-    <div className="battle-side">
-      <h4>
-        {label}: {t(`battle.${s.owner}`)}
-      </h4>
-      <p>
-        {t('battle.start')}: {formatUnits(s.start)}
-      </p>
-      <p>
-        {t('battle.lost')}: {formatUnits(s.lost)}
-      </p>
-    </div>
-  );
+  const reading = readBattle(report, content);
+  const side = (label: string, s: typeof report.attacker) => {
+    const ids = Object.keys(s.start).filter((id) => (s.start[id] ?? 0) > 0);
+    return (
+      <div className="battle-side">
+        <h4>
+          {label}: {t(`battle.${s.owner}`)}
+          <span className="level"> · {t('battle.tech', { level: s.research })}</span>
+        </h4>
+        <ul className="battle-units" aria-label={t('battle.columns')}>
+          {ids.map((id) => {
+            const start = s.start[id] ?? 0;
+            const lost = s.lost[id] ?? 0;
+            return (
+              <li key={id} className={lost >= start ? 'gone' : undefined}>
+                <span>{unitName(id, start)}</span>
+                <span className="count">
+                  {t('battle.unitLine', {
+                    start: formatNumber(start),
+                    left: formatNumber(start - lost),
+                  })}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  };
+  const has = (a: object) => Object.values(a).some((n) => typeof n === 'number' && n > 0);
   return (
     <div className="report-detail">
+      {reading && (
+        <p className="battle-verdict">
+          <strong>{t(`verdict.${reading.verdict}`)}</strong>{' '}
+          {t('verdict.shares', {
+            ours: reading.oursLostPercent,
+            theirs: reading.theirsLostPercent,
+          })}
+        </p>
+      )}
+      <p className="hint">{t('battle.rounds', { rounds: report.rounds })}</p>
       {side(t('battle.attacker'), report.attacker)}
       {side(t('battle.defender'), report.defender)}
       {Object.keys(report.rebuilt).length > 0 && (
         <p>{t('battle.rebuilt', { list: formatUnits(report.rebuilt) })}</p>
       )}
+      {has(report.loot) && <p>{t('battle.loot', { loot: formatAmounts(report.loot) })}</p>}
+      {has(report.debris) && <p>{t('battle.debris', { debris: formatAmounts(report.debris) })}</p>}
     </div>
   );
 }
