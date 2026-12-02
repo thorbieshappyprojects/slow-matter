@@ -4,6 +4,7 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-02
 
+- Phone header with several planets: the planet picker takes the place of the game name, so nothing wraps; on narrower phones the four resource tiles sit two by two and no figure is cut off.
 - Android: the game runs as an Android app, with the same icon, launch screen, device saves, notifications, and export and import through the share sheet and file picker. Android may deliver a notification up to about an hour late; that keeps it from asking for the alarm permission.
 - Phone: the game no longer waits at a dark screen for the notification permission check; it starts at once and picks up the answer when it comes.
 - A release build (`pnpm ios:release`) has no test speeds and no admin page. Playtest builds, on the phone and in the browser, keep both.

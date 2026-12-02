@@ -96,7 +96,7 @@ export function ResourceBar() {
         </dt>
         <dd>
           <span className="amount">{formatNumber(econ.energySupply - econ.energyDemand)}</span>
-          <span className="rate">
+          <span className="rate energy-rate">
             {shortage
               ? t('energy.barShortage', { percent: Math.floor(econ.energyFactorPermille / 10) })
               : `${formatNumber(econ.energySupply)} / ${formatNumber(econ.energyDemand)}`}
