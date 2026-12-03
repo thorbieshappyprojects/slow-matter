@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import { useGame } from '../game/hooks';
+import { charterDay, formatCoords, formatMoment } from '../format';
 import { t } from '../i18n';
 import chapter1 from '../assets/story/chapter_1.jpg';
 import chapter2 from '../assets/story/chapter_2.jpg';
@@ -21,33 +21,26 @@ const ART: Partial<Record<number, string>> = {
 };
 
 /**
- * One full-screen card when an act begins (CAMPAIGN.md section 2): numeral, title, one line.
- * Shown once, the next time the game is opened after the act begins. One tap dismisses it.
+ * One full-screen card when an act begins (CAMPAIGN.md section 2): numeral, title, one line, and
+ * what opened the act and when (STORY_PLAN.md 1.5). It comes in the same session, once the report
+ * that opened the act and any dispatch are acknowledged; after an absence, after the summary.
  */
 export function ChapterCard({ blocked }: { blocked: boolean }) {
   const { state, store } = useGame();
-  // Decided when the page opens or comes back, not while it is in use.
-  const [pending, setPending] = useState<number | null>(() =>
-    state.story.cardsShown.includes(state.story.act) ? null : state.story.act,
-  );
-  useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState !== 'visible') return;
-      const s = store.getSnapshot().state;
-      if (s && !s.story.cardsShown.includes(s.story.act)) setPending(s.story.act);
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [store]);
-  if (blocked || pending === null || state.story.cardsShown.includes(pending)) return null;
+  const pending = state.story.cardsShown.includes(state.story.act) ? null : state.story.act;
+  if (blocked || pending === null) return null;
   const act = String(pending);
   const art = ART[pending];
+  const began = state.story.actBegan[pending];
   const close = () => {
     store.dispatch({ type: 'seenChapter', act: pending });
-    setPending(null);
   };
+  const cause =
+    began && began.cause !== 'day'
+      ? t(`chapter.cause.${began.cause}`, {
+          coords: began.target ? formatCoords(began.target) : '',
+        })
+      : null;
   return (
     <div
       className="chapter-card"
@@ -61,6 +54,12 @@ export function ChapterCard({ blocked }: { blocked: boolean }) {
         <p className="chapter-numeral">{t(`chapter.${act}.numeral`)}</p>
         <h2 id="chapter-title">{t(`chapter.${act}.title`)}</h2>
         <p className="chapter-line">{t(`chapter.${act}.line`)}</p>
+        {began && (
+          <p className="chapter-cause">
+            {cause && `${cause} `}
+            {t('chapter.when', { day: charterDay(began.time), moment: formatMoment(began.time) })}
+          </p>
+        )}
         <button type="button" className="quiet" onClick={close} autoFocus>
           {t('chapter.continue')}
         </button>

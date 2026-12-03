@@ -231,8 +231,9 @@ Convoys carry names from this list: Fair Weight, Long Patience, Steady Hand, Lat
 
 The Chairs and the Assay write to the founder. These messages add character and have no mechanical effect.
 
-- They appear in the inbox under their own heading, "Correspondence", and never look like warnings.
-- At most one per sender every three days. Story beats in Part 2 are exempt from this limit and have their own spacing rule (`CAMPAIGN.md`).
+- They appear in the inbox under "All" and under their own filter, "Correspondence", and never look like warnings. Story entries from the instruments carry a small mark. The summary after an absence names who wrote and gives the first line of each.
+- Every letter has a class (`correspondence.json`, `letters`). **Business** letters are always sent, at once: the charter letter, statements, the first colony, notices ahead of reviews, conquest stages and outcomes, the first exposure of each holding, attacks on a Chair's holding. **Flavour** letters keep at most one per sender every three days and may be dropped: the raid survived, a repeated exposure. Story beats in Part 2 are exempt from both and have their own spacing rule (`CAMPAIGN.md`). (STORY_PLAN.md 1.3.)
+- A Chair introduces itself before it gives notice.
 - A real conquest stage always produces a warning in the normal way. A letter may accompany it, using the words in the table above.
 - Occasions: the charter is recorded (first hour), the weekly statement from Lambda, the first colony, the first raid survived, conquest raids beginning, a colony becoming exposed, a conquest defeated, a house colony raided or taken.
 

@@ -74,11 +74,14 @@ function ProbeDetail({ report }: { report: Extract<Report, { kind: 'probeReport'
 export function ReportList({
   reports,
   unreadAfter,
+  isUnread,
   group = false,
 }: {
   reports: readonly Report[];
   /** Reports newer than this sequence number are marked unread. */
   unreadAfter?: number;
+  /** Which reports are unread, when letters and reports keep separate marks. */
+  isUnread?: (report: Report) => boolean;
   /** Collapse runs of routine returns with nothing aboard into one row. */
   group?: boolean;
 }) {
@@ -138,7 +141,16 @@ export function ReportList({
             className={
               [
                 hostile ? 'hostile-report' : '',
-                unreadAfter !== undefined && Number(r.id.slice(1)) > unreadAfter ? 'unread' : '',
+                (
+                  isUnread
+                    ? isUnread(r)
+                    : unreadAfter !== undefined && Number(r.id.slice(1)) > unreadAfter
+                )
+                  ? 'unread'
+                  : '',
+                // Story entries from the instruments carry a mark, so they read apart from reports.
+                r.kind === 'letter' && r.sender === 'log' && r.entry !== null ? 'story-entry' : '',
+                r.kind === 'letter' ? 'letter-row' : '',
               ]
                 .filter(Boolean)
                 .join(' ') || undefined

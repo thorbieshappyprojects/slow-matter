@@ -242,6 +242,8 @@ export function App() {
   const { state, loadError, away } = useSnapshot();
   const [creating, setCreating] = useState(false);
   const [intro, setIntro] = useState(false);
+  // A chapter card waits for any dispatch on screen to be acknowledged.
+  const [dispatchShowing, setDispatchShowing] = useState(false);
 
   if (state === null || creating) {
     return (
@@ -275,8 +277,15 @@ export function App() {
       />
       {!intro && <AwaySummary />}
       {/* Keyed by seed: a new game or an imported save starts from its own inbox. */}
-      <Dispatches key={state.seed} blocked={intro || away !== null} />
-      <ChapterCard key={`card-${String(state.seed)}`} blocked={intro || away !== null} />
+      <Dispatches
+        key={state.seed}
+        blocked={intro || away !== null}
+        onShowing={setDispatchShowing}
+      />
+      <ChapterCard
+        key={`card-${String(state.seed)}`}
+        blocked={intro || away !== null || dispatchShowing}
+      />
       {intro && (
         <Intro
           onDone={() => {

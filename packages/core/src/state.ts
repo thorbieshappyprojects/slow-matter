@@ -7,7 +7,7 @@ export type GameTime = number;
 export type PlanetId = string;
 export type ResourceAmounts = Record<ResourceId, number>;
 
-export const SCHEMA_VERSION = 16;
+export const SCHEMA_VERSION = 17;
 
 export interface Coordinates {
   system: number;
@@ -632,6 +632,16 @@ export interface StoryState {
   researchCredit?: number;
   /** When the first breaker yard was broken, for the carried note a day later. */
   yardBrokenAt?: GameTime;
+  /** What opened each act, and when (STORY_PLAN.md 1.5). Acts begun before schema 17 have none. */
+  actBegan: Record<number, ActStart>;
+}
+
+/** The moment an act began and the event that opened it, for the chapter card's cause line. */
+export interface ActStart {
+  time: GameTime;
+  /** The cause, as a text key suffix: `chapter.cause.{cause}`. */
+  cause: string;
+  target: Coordinates | null;
 }
 
 export interface CorrespondenceState {

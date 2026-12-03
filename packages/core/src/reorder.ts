@@ -2,18 +2,18 @@ import { cloneState } from './clone';
 import { recompute, settle } from './economy';
 import { fail, type CommandErrorCode, type CommandResult } from './errors';
 import { queuedSeq } from './payments';
-import { startNextResearch } from './research';
+import { planetResearch, startNextResearch } from './research';
 import { startNextOrder } from './shipyard';
 import { isUnpaid, type GameState, type Planet } from './state';
 import type { Content } from '@slow-matter/content';
 
-/** Which queue an item is moved in. Research is one queue for the whole empire. */
+/** Which queue an item is moved in. Each world with a lab has its own research queue. */
 export type QueueKind = 'building' | 'research' | 'shipyard';
 
 export interface MoveQueueItem {
   type: 'moveQueueItem';
   queue: QueueKind;
-  /** The planet whose build queue or shipyard holds the item. Not needed for research. */
+  /** The planet whose build queue or shipyard holds the item. Not needed for research: the item names it. */
   planetId?: string;
   itemId: string;
   to: 'up' | 'down' | 'top';
@@ -81,17 +81,20 @@ export function queueMoves(
   itemId: string,
 ): Record<MoveQueueItem['to'], boolean> {
   const can = (to: MoveQueueItem['to']) => {
-    if (queue === 'research')
+    if (queue === 'research') {
+      const item = state.research.queue.find((r) => r.id === itemId);
       return (
+        item !== undefined &&
         'items' in
-        plan(
-          state.research.queue,
-          itemId,
-          to,
-          (r) => r.startedAt !== null,
-          (r) => r.research,
-        )
+          plan(
+            planetResearch(state, item.planetId),
+            itemId,
+            to,
+            (r) => r.startedAt !== null,
+            (r) => r.research,
+          )
       );
+    }
     const planet = planetId === undefined ? undefined : state.planets[planetId];
     if (!planet) return false;
     return queue === 'building'
@@ -122,8 +125,11 @@ export function moveQueueItem(
   startNextIfIdle: (draft: GameState, planet: Planet, content: Content) => void,
 ): CommandResult {
   if (command.queue === 'research') {
+    // Each world's research queue moves on its own; the other worlds' items keep their places.
+    const moving = state.research.queue.find((r) => r.id === command.itemId);
+    if (!moving) return fail('unknownQueueItem');
     const result = plan(
-      state.research.queue,
+      planetResearch(state, moving.planetId),
       command.itemId,
       command.to,
       (r) => r.startedAt !== null,
@@ -132,10 +138,14 @@ export function moveQueueItem(
     if ('error' in result) return fail(result.error);
     const draft = cloneState(state);
     const ids = result.items.map((i) => i.id);
-    const before = draft.research.queue;
+    const before = planetResearch(draft, moving.planetId);
     const after = ids.map((id) => before.find((i) => i.id === id)).filter((i) => i !== undefined);
     reassignPayment([...before], after);
-    draft.research.queue = after;
+    // The world's items take the same places in the shared list, in their new order.
+    let next = 0;
+    draft.research.queue = draft.research.queue.map((q) =>
+      q.planetId === moving.planetId ? (after[next++] ?? q) : q,
+    );
     startNextResearch(draft, content);
     // Whoever pays for research may now pay something else first.
     for (const id of [...new Set(after.map((i) => i.planetId))].sort()) {

@@ -6,8 +6,9 @@ import type { Coordinates, CorrespondenceState, EventOf, GameState, PlanetId } f
 
 /**
  * Correspondence (STORY.md): letters from the Chairs and the Assay. They add character and have no
- * mechanical effect. At most one per sender every few days; a letter that would come sooner is
- * not sent.
+ * mechanical effect. Business letters (statements, notices, every conquest stage) are always sent at
+ * once. Flavour letters keep a polite interval per sender: one that would come sooner is not sent
+ * (STORY_PLAN.md 1.3, the classes in correspondence.json).
  */
 
 const DAY = 86_400;
@@ -26,19 +27,29 @@ export interface LetterDetail {
   extra?: string;
 }
 
+/** Whether a letter waits for the interval: flavour letters do, business letters never. */
+export function isFlavour(content: Content, letter: string): boolean {
+  return content.correspondence.letters[letter] !== 'business';
+}
+
 /** The founder's own instruments. They are not a correspondent and keep no polite intervals. */
 export const LOG_SENDER = 'log';
 
-/** Sends a letter unless the sender wrote too recently. Returns whether it was sent. Mutates. */
+/**
+ * Sends a letter. A flavour letter is not sent if the sender wrote too recently; `flavour` makes a
+ * business letter flavour for this sending (a repeat). Returns whether it was sent. Mutates.
+ */
 export function sendLetter(
   draft: GameState,
   content: Content,
   sender: string,
   letter: string,
   detail: LetterDetail = {},
+  flavour = isFlavour(content, letter),
 ): boolean {
   const last = draft.correspondence.lastSent[sender];
   if (
+    flavour &&
     sender !== LOG_SENDER &&
     last !== undefined &&
     draft.time < last + content.correspondence.minDaysBetween * DAY
@@ -71,8 +82,9 @@ export function sendOnce(
   detail: LetterDetail = {},
 ): void {
   if (draft.correspondence.occasions.includes(occasion)) return;
-  draft.correspondence.occasions = [...draft.correspondence.occasions, occasion];
-  sendLetter(draft, content, sender, letter, detail);
+  // The occasion is used only when its letter went out: a dropped flavour letter may come later.
+  if (sendLetter(draft, content, sender, letter, detail))
+    draft.correspondence.occasions = [...draft.correspondence.occasions, occasion];
 }
 
 /**

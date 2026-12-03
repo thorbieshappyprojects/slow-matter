@@ -35,6 +35,7 @@ import { conquestThreshold, garrisonAt, houseStrength, isExposed } from './house
 import {
   labLevels,
   nextResearchLevel,
+  planetResearch,
   researchBlocker,
   researchCost,
   researchPaysNow,
@@ -249,8 +250,15 @@ export function researchOutcome(
           next: content.travel.baseFleetSlots + next * e.perLevel,
         };
       case 'colonies':
-      case 'researchNetwork':
         return { type: e.type, detail: null, now: done * e.perLevel, next: next * e.perLevel };
+      case 'researchNetwork':
+        // Research at the same time: one without the network, one more per level.
+        return {
+          type: e.type,
+          detail: null,
+          now: 1 + done * e.perLevel,
+          next: 1 + next * e.perLevel,
+        };
       case 'sensors':
         return { type: e.type, detail: null, now: done, next };
       case 'fortification':
@@ -307,7 +315,8 @@ export function researchOptions(
       seconds: researchSeconds(state, labs, cost, content),
       blocker: researchBlocker(state, planet, r.id, content),
       affordable: researchPaysNow(state, planet, r.id, content),
-      behindUnpaid: state.research.queue.some(isUnpaid) || hasReadyWaiting(state, planet),
+      behindUnpaid:
+        planetResearch(state, planet.id).some(isUnpaid) || hasReadyWaiting(state, planet),
     };
   });
 }

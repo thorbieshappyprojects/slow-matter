@@ -176,8 +176,20 @@ export function updateExposure(draft: GameState, content: Content): void {
     else if (planet.exposedSince === null) {
       planet.exposedSince = draft.time;
       // Only once conquest is a real prospect: before that, every new colony would draw a letter.
-      if (draft.time >= difficultyOf(draft, content).conquestStartDay * DAY - 3 * DAY)
-        sendLetter(draft, content, charterHouse(content), 'exposed', { planetId: planet.id });
+      if (draft.time >= difficultyOf(draft, content).conquestStartDay * DAY - 3 * DAY) {
+        // The first notice for a holding is business; a repeat is flavour and may be dropped.
+        const occasion = `exposed:${planet.id}`;
+        const repeat = draft.correspondence.occasions.includes(occasion);
+        if (!repeat) draft.correspondence.occasions = [...draft.correspondence.occasions, occasion];
+        sendLetter(
+          draft,
+          content,
+          charterHouse(content),
+          'exposed',
+          { planetId: planet.id },
+          repeat,
+        );
+      }
     }
   }
 }

@@ -3,7 +3,7 @@ import { advance } from './advance';
 import { applyCommand } from './commands';
 import { cloneState } from './clone';
 import { nextColonyNameKey } from './colonies';
-import { sendLetter } from './letters';
+import { sendLetter, sendOnce } from './letters';
 import { grantRecord, meetingHeld } from './story';
 import { newGame } from './newGame';
 import { decodeSave } from './save';
@@ -55,12 +55,23 @@ describe('correspondence', () => {
     ]);
   });
 
-  it('sends at most one letter per sender every three days', () => {
+  it('always sends business letters, and flavour letters at most every three days', () => {
     const s = cloneState(newGame(3, content));
-    expect(sendLetter(s, content, 'lambda', 'statement')).toBe(false);
+    // The charter letter went out on day 0: a statement is business and goes anyway.
+    expect(sendLetter(s, content, 'lambda', 'statement')).toBe(true);
+    expect(sendLetter(s, content, 'lambda', 'raidSurvived')).toBe(false);
     expect(sendLetter(s, content, 'quench', 'conquestBegins')).toBe(true);
     s.time = 3 * DAY;
-    expect(sendLetter(s, content, 'lambda', 'statement')).toBe(true);
+    expect(sendLetter(s, content, 'lambda', 'raidSurvived')).toBe(true);
+  });
+
+  it('marks a one-time occasion only when its letter went out', () => {
+    const s = cloneState(newGame(3, content));
+    sendOnce(s, content, 'raidSurvived', 'lambda', 'raidSurvived');
+    expect(s.correspondence.occasions).not.toContain('raidSurvived');
+    s.time = 3 * DAY;
+    sendOnce(s, content, 'raidSurvived', 'lambda', 'raidSurvived');
+    expect(s.correspondence.occasions).toContain('raidSurvived');
   });
 
   it('every letter the game can send has text for its sender', () => {

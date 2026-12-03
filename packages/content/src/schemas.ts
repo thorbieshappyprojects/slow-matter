@@ -457,7 +457,19 @@ export const correspondenceSchema = z.strictObject({
   /** Share of the charter world's fields built at which the log notes the ground running out. */
   fieldsTightPercent: count.max(100),
   /** Houses that write ahead of conquest reviews, and how many days before they begin. */
-  conquestNotices: z.array(z.strictObject({ house: id, daysBefore: count })),
+  conquestNotices: z.array(
+    z.strictObject({
+      house: id,
+      daysBefore: count,
+      /** The beat in which this house introduces itself: the notice never comes before it. */
+      introducedBy: id.optional(),
+    }),
+  ),
+  /**
+   * Every letter id sent outside the story beats, by class (STORY_PLAN.md 1.3). Business letters
+   * are always sent at once; flavour letters keep the interval and may be dropped.
+   */
+  letters: z.record(id, z.enum(['business', 'flavour'])),
   /** The story layer (step 7a): beats in the order of the beat table, sent once per save. */
   story: z.strictObject({
     /** A beat that waits is delivered no sooner than this after the last one. */
@@ -470,6 +482,8 @@ export const correspondenceSchema = z.strictObject({
     act3FallbackDay: count,
     /** Act 5 begins this many days after the first strikes day even without a strike. */
     act5AfterFirstStrikesDays: count,
+    /** The second Chair introduces itself at least this many days before its review notice. */
+    introBeforeNoticeDays: count,
     beats: z.array(
       z.strictObject({
         id,
@@ -495,6 +509,18 @@ export const correspondenceSchema = z.strictObject({
         reveals: id.optional(),
       }),
     ),
+    /**
+     * Reveal rules (STORY.md Part 2): locked words, what unlocks each, what an unlock implies, and
+     * per text key that uses a locked word, the unlocks it is shown behind ("plain" for an ordinary
+     * sense of the word). The content check enforces it. Sealed.
+     */
+    reveal: z.strictObject({
+      words: z.array(z.strictObject({ id, pattern: z.string().min(1), unlock: z.string() })),
+      implies: z.record(z.string(), z.array(z.string())),
+      keys: z.record(z.string(), z.array(z.string()).min(1)),
+      /** Keys that break the rules for a known, recorded reason: reported, not failed. */
+      waived: z.record(z.string(), z.string().min(1)).default({}),
+    }),
     /** Proof: research time credited, in hours. */
     proofCreditHours: count,
     /** Seal: the share of tribute the Lambda Chair still asks. */

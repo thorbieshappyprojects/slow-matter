@@ -2,6 +2,20 @@
 
 Newest first. Shown in the game at `#changes`, linked from the admin page. One line per change a player or playtester would notice.
 
+## 2026-12-03
+
+- Story wave 1: letters appear under "All" in the inbox, and instrument entries carry a small mark. The summary after a break names who wrote and gives the first line of each letter, with any open offer and its deadline.
+- Letters that matter are never dropped any more: statements, notices, every conquest stage and outcome. Only small talk keeps the three-day interval.
+- A chapter card now comes in the same session as the event that opened the act, after any signal is acknowledged, with a line naming what happened and when.
+- The Quench Chair always introduces itself before it gives notice, on every difficulty.
+- A new game shows no map before the briefing; the charter world comes up behind its last page.
+- Each world with a Research Lab keeps its own research queue, at its own lab's speed. Research Network now lets more than one research run at the same time (one more per level), and it is much cheaper: Lab 4 and Anchor Network 3, reachable with the third or fourth colony. A field queued at one lab cannot be queued at another.
+- Each building says what its next level opens, and what research each of those still needs.
+- The Shipyard lists Probe and Colony Ship first, and shows units that cannot be built yet as one line each under "Not yet available".
+- One payment line per planet: Buildings, Research, and Shipyard show every unpaid item of the three queues in the order the stock pays them, with about when each is covered. Each waiting item says its place in that line, and one that waits on other queues names everything queued before it.
+- The summary after a break lists what was finished on each world and in research, and labels the stock row as the change after spending.
+- Settings speak of the "save game" and "save file" instead of "this game" and "a copy".
+
 ## 2026-12-02
 
 - Battle reports say how the fight went (clean, easy, hard-won, narrow, stalemate, close, outmatched, crushed) and what share of its value each side lost, and list every ship and defence on both sides with the count engaged and the count left.

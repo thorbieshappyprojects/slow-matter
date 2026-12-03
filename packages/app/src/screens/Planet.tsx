@@ -20,6 +20,7 @@ import { PlanetTitle } from '../components/RenamePlanet';
 import { useGame } from '../game/hooks';
 import { formatAmounts, formatDuration, formatNumber } from '../format';
 import { buildingName, content, t } from '../i18n';
+import { PaymentLine } from '../components/PaymentLine';
 
 const CATEGORIES = ['economy', 'industry', 'colony'] as const;
 
@@ -181,6 +182,37 @@ function Outcome({ building }: { building: string }) {
 const signedNumber = (n: number) =>
   n > 0 ? `+${formatNumber(n)}` : n < 0 ? `−${formatNumber(-n)}` : '±0';
 
+/**
+ * What the next level of a building opens: units, buildings, and (for the lab) research that need
+ * exactly that level, each with the research it still lacks. Answers "why build level 1 at all".
+ */
+function Opens({ building, level }: { building: string; level: number }) {
+  const { state } = useGame();
+  const missing = (research: Readonly<Record<string, number>>) =>
+    Object.entries(research)
+      .filter(([id, l]) => (state.research.levels[id] ?? 0) < l)
+      .map(([id, l]) => `${t(`research.${id}.name`)} ${String(l)}`);
+  const entry = (name: string, research: Readonly<Record<string, number>>) => {
+    const lacks = missing(research);
+    return lacks.length > 0 ? t('planet.opensNeeds', { name, list: lacks.join(', ') }) : name;
+  };
+  const units = [...content.ships, ...content.defences]
+    .filter((u) => u.requires.buildings[building] === level)
+    .map((u) => entry(t(`unit.${u.id}.name`), u.requires.research));
+  const buildings = content.buildings
+    .filter((b) => b.requires.buildings[building] === level)
+    .map((b) => entry(buildingName(b.id), b.requires.research));
+  const research =
+    building === 'researchLab'
+      ? content.research
+          .filter((r) => r.requires.labLevel === level)
+          .map((r) => entry(t(`research.${r.id}.name`), r.requires.research))
+      : [];
+  const all = [...units, ...buildings, ...research];
+  if (all.length === 0) return null;
+  return <p className="hint">{t('planet.opens', { level, list: all.join('; ') })}</p>;
+}
+
 function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: string) => void }) {
   const { state, planet } = useGame();
   const building = content.buildingsById[option.building];
@@ -202,6 +234,7 @@ function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: 
         </div>
         <p className="description">{t(`building.${building.id}.description`)}</p>
         {!locked && option.blocker !== 'maxLevel' && <Outcome building={building.id} />}
+        {option.blocker !== 'maxLevel' && <Opens building={building.id} level={option.nextLevel} />}
         <div className="building-meta">
           <Cost cost={option.cost} have={resourcesAt(planet, state.time)} />
           <EnergyChange drawn={option.energyDrawn} supplied={option.energySupplied} />
@@ -269,6 +302,7 @@ export function Planet() {
 
       <section>
         <Queue />
+        <PaymentLine />
       </section>
 
       {error && (

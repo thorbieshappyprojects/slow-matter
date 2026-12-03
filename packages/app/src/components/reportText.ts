@@ -211,24 +211,8 @@ export function reportText(report: Report, state: GameState | null = null): stri
         level: report.level,
       });
     case 'letter': {
-      const at = report.planetId ? state?.planets[report.planetId] : undefined;
-      const coords = at ? formatCoords(at) : report.target ? formatCoords(report.target) : '';
-      const entry = report.entry ?? null;
-      const charter = state ? Object.values(state.planets).find((p) => p.homeworld) : undefined;
-      const body = t(`letter.${report.sender}.${report.letter}`, {
-        coords,
-        home: charter ? formatCoords(charter) : '',
-        period: report.period ?? 0,
-        return: formatExact(report.figure ?? 0),
-        figure: formatNumber(report.figure ?? 0),
-        entry: entry === null ? '' : String(entry).padStart(4, '0'),
-        before: entry === null ? '' : String(entry - 2).padStart(4, '0'),
-      });
-      // Instrument entries carry their running number. It skips now and then: that is not a fault.
-      const numbered =
-        entry === null ? '' : `${t('letter.entry', { entry: String(entry).padStart(4, '0') })} `;
-      const extra = report.extra ? ` ${t(`letter.${report.sender}.${report.extra}`)}` : '';
-      return `${t(`letter.from.${report.sender}`)}: ${numbered}${body}${extra}`;
+      const { from, body } = letterParts(report, state);
+      return `${from}: ${body}`;
     }
     case 'routeEnded':
       return t(`report.routeEnded.${report.reason}`, {
@@ -247,3 +231,38 @@ export function reportText(report: Report, state: GameState | null = null): stri
 }
 
 export { planetName };
+
+/** A letter's sender and its text, with the entry number for instrument entries. */
+export function letterParts(
+  report: Extract<Report, { kind: 'letter' }>,
+  state: GameState | null,
+): { from: string; body: string; text: string } {
+  const at = report.planetId ? state?.planets[report.planetId] : undefined;
+  const coords = at ? formatCoords(at) : report.target ? formatCoords(report.target) : '';
+  const entry = report.entry ?? null;
+  const charter = state ? Object.values(state.planets).find((p) => p.homeworld) : undefined;
+  const body = t(`letter.${report.sender}.${report.letter}`, {
+    coords,
+    home: charter ? formatCoords(charter) : '',
+    period: report.period ?? 0,
+    return: formatExact(report.figure ?? 0),
+    figure: formatNumber(report.figure ?? 0),
+    entry: entry === null ? '' : String(entry).padStart(4, '0'),
+    before: entry === null ? '' : String(entry - 2).padStart(4, '0'),
+  });
+  // Instrument entries carry their running number. It skips now and then: that is not a fault.
+  const numbered =
+    entry === null ? '' : `${t('letter.entry', { entry: String(entry).padStart(4, '0') })} `;
+  const extra = report.extra ? ` ${t(`letter.${report.sender}.${report.extra}`)}` : '';
+  return {
+    from: t(`letter.from.${report.sender}`),
+    body: `${numbered}${body}${extra}`,
+    text: body,
+  };
+}
+
+/** The first sentence of a text, for a one-line excerpt. */
+export function firstSentence(text: string): string {
+  const m = /^.*?[.?](?=\s|$)/s.exec(text);
+  return m ? m[0] : text;
+}

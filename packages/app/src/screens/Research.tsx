@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Research as ResearchData } from '@slow-matter/content';
 import {
+  researchStreams,
   researchOutcome,
   planetEconomy,
   planetList,
@@ -20,6 +21,7 @@ import { useGame } from '../game/hooks';
 import { planetName } from '../components/reportText';
 import { formatDuration, formatNumber } from '../format';
 import { buildingName, content, t } from '../i18n';
+import { PaymentLine } from '../components/PaymentLine';
 
 function blockerText(
   state: GameState,
@@ -64,7 +66,12 @@ export function Research() {
     <div className="screen">
       <header className="screen-header">
         <h2>{t('research.title')}</h2>
-        <p className="hint">{t('research.scope', { planet: planetName(state, planet.id) })}</p>
+        <p className="hint">
+          {t('research.scope', {
+            planet: planetName(state, planet.id),
+            streams: researchStreams(state, content),
+          })}
+        </p>
         {labLevel === 0 && (
           <p className="notice">
             {withLab
@@ -85,6 +92,7 @@ export function Research() {
       <section>
         <h2 className="section-title">{t('research.queue')}</h2>
         <ResearchQueue />
+        <PaymentLine />
       </section>
       {error && (
         <p className="notice" role="alert">

@@ -23,7 +23,8 @@ export interface AwaySummary {
   planets: PlanetAway[];
   /** Reports that concern no one planet: research, surveys, fleets elsewhere. */
   empire: Report[];
-  letters: number;
+  /** Letters and story entries that came while away, oldest first (STORY_PLAN.md 1.2). */
+  letters: Extract<Report, { kind: 'letter' }>[];
 }
 
 /** The planet a report concerns, if it is one of the player's. */
@@ -39,7 +40,7 @@ function planetOf(state: GameState, report: Report): PlanetId | null {
 
 export function awaySummary(before: GameState, after: GameState): AwaySummary {
   const fresh = after.inbox.filter((r) => r.time > before.time);
-  const letters = fresh.filter((r) => r.kind === 'letter').length;
+  const letters = fresh.filter((r) => r.kind === 'letter');
   const planets: PlanetAway[] = Object.values(after.planets)
     .filter((p) => !p.occupation)
     .map((p) => {

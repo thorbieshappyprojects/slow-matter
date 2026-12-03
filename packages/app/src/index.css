@@ -1966,9 +1966,17 @@ main:has(.system-screen) {
   place-items: center;
   overflow-y: auto;
   padding: 72px 20px 40px;
-  background:
-    radial-gradient(ellipse at 50% 120%, rgb(30 92 128 / 35%), transparent 60%), var(--deep-space);
+  /* Black from the first frame: no map before the briefing (STORY_PLAN.md 1.7). */
+  background-color: var(--deep-space);
+  background-image: radial-gradient(ellipse at 50% 120%, rgb(30 92 128 / 35%), transparent 60%);
+  transition: background-color 1.6s ease-in;
+}
+.intro > * {
   animation: intro-fade 0.8s ease-out both;
+}
+/* The last page: the charter world's map comes up behind it. */
+.intro.reveal {
+  background-color: rgb(11 16 32 / 72%);
 }
 .intro-seam {
   position: absolute;
@@ -2960,6 +2968,12 @@ button.launch:disabled {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+.chapter-cause {
+  margin: 12px 0 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
 .chapter-line {
   margin: 0 0 22px;
   color: var(--text-muted);
@@ -3113,4 +3127,64 @@ button.launch:disabled {
 .queue-payer {
   color: var(--text-faint);
   font-size: 0.85em;
+}
+
+/* Shipyard: units not yet available, one line each under the buildable ones. */
+.locked-units {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.locked-unit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+}
+.locked-unit strong {
+  color: var(--text);
+  font-weight: 400;
+}
+.locked-unit .hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+}
+
+.away-built {
+  margin: 4px 0;
+  color: var(--text);
+}
+
+/* The planet's payment line: one list across build queue, research and shipyard. */
+.payment-line ol {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding-left: 22px;
+}
+.payment-line li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+
+/* Story entries from the instruments in the inbox: a thin mark at the left, so they read apart. */
+.reports li.story-entry {
+  box-shadow: inset 2px 0 0 var(--cyan);
+}
+
+.away-letters strong {
+  font-weight: 500;
+  color: var(--text);
+}
+.away-action {
+  color: var(--sunlight);
 }

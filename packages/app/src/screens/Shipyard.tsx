@@ -17,6 +17,7 @@ import { useGame } from '../game/hooks';
 import { formatAmounts, formatDuration, formatNumber } from '../format';
 import { buildingName, content, t, unitName } from '../i18n';
 import { NumberInput } from '../components/NumberInput';
+import { PaymentLine } from '../components/PaymentLine';
 
 /**
  * What a unit is for, in words (USABILITY_PLAN.md 2.6): its class and bonus, and what it beats and
@@ -232,11 +233,37 @@ function UnitCard({
   );
 }
 
+/** A unit whose requirements are not met yet: one line, so the buildable ones are not buried. */
+function LockedRow({ option }: { option: UnitOption }) {
+  const { state, planet } = useGame();
+  const unit =
+    option.kind === 'ship' ? content.shipsById[option.unit] : content.defencesById[option.unit];
+  if (!unit) return null;
+  return (
+    <li className="locked-unit">
+      <UnitImage id={option.unit} className="thumb small" />
+      <div>
+        <strong>{t(`unit.${option.unit}.name`)}</strong>
+        {option.have > 0 && (
+          <span className="level"> {t('shipyard.here', { count: formatNumber(option.have) })}</span>
+        )}
+        <p className="hint">
+          <Icon name="ui/locked" />
+          {requirementText(option, unit, planet.buildings, state.research.levels)}
+        </p>
+      </div>
+    </li>
+  );
+}
+
 export function Shipyard() {
   const { state, planet, store } = useGame();
   const [tab, setTab] = useState<'ship' | 'defence'>('ship');
   const [error, setError] = useState<CommandErrorCode | null>(null);
   const options = unitOptions(state, planet, content, tab);
+  // Buildable first, in content order; the rest below as one-line rows with what they need.
+  const later = options.filter((o) => o.blocker === 'requirementsNotMet');
+  const now = options.filter((o) => o.blocker !== 'requirementsNotMet');
   return (
     <div className="screen">
       <header className="screen-header">
@@ -261,14 +288,16 @@ export function Shipyard() {
       <section>
         <h2 className="section-title">{t('shipyard.orders')}</h2>
         <ShipyardQueue />
+        <PaymentLine />
       </section>
       {error && (
         <p className="notice" role="alert">
           {t(`error.${error}`)}
         </p>
       )}
+      {now.length === 0 && <p className="empty">{t(`shipyard.noneYet.${tab}`)}</p>}
       <ul className="buildings">
-        {options.map((o) => (
+        {now.map((o) => (
           <UnitCard
             key={o.unit}
             option={o}
@@ -278,6 +307,16 @@ export function Shipyard() {
           />
         ))}
       </ul>
+      {later.length > 0 && (
+        <section>
+          <h2 className="section-title">{t('shipyard.later')}</h2>
+          <ul className="locked-units">
+            {later.map((o) => (
+              <LockedRow key={o.unit} option={o} />
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

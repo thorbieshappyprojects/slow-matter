@@ -22,7 +22,9 @@ import {
   planetEconomy,
   planetList,
   planetThreat,
+  planetResearch,
   researchOptions,
+  researchStreams,
   resourcesAt,
   systemView,
   unitOptions,
@@ -62,6 +64,7 @@ const RESEARCH_PLAN: readonly [string, number][] = [
   ['shallowDrive', 4],
   ['sensors', 3],
   ['anchorTheory', 3],
+  ['researchNetwork', 1],
   ['logistics', 2],
   ['extraction', 2],
   ['hullCapacity', 4],
@@ -71,6 +74,7 @@ const RESEARCH_PLAN: readonly [string, number][] = [
   ['coolingSystems', 5],
   ['abyssalDrive', 2],
   ['anchorTheory', 4],
+  ['researchNetwork', 2],
   ['heatProjection', 4],
   ['fortification', 2],
   ['extraction', 4],
@@ -138,6 +142,9 @@ export interface DayRow {
   stillLine: number;
   act: number;
   records: number;
+  /** All research levels added up, and the Research Network level. */
+  researchLevels: number;
+  researchNetwork: number;
   storyEntries: number;
   contractsOffered: number;
   contractsFulfilled: number;
@@ -372,6 +379,12 @@ export class Bot {
       if (level('assemblyWorks') < Math.max(2, Math.min(4, Math.floor(metal / 3))))
         wanted.push('assemblyWorks');
       if (level('shipyard') < (this.day > 10 ? 4 : 2)) wanted.push('shipyard');
+      // A lab of its own once research can run on more than one world at a time.
+      if (
+        researchStreams(this.state, c) > 1 &&
+        level('researchLab') < Math.min(6, Math.floor(metal / 2))
+      )
+        wanted.push('researchLab');
     }
     // Mines first while they are cheap; infrastructure first once a level is worth waiting for.
     const list =
@@ -398,14 +411,20 @@ export class Bot {
   // ---- research -----------------------------------------------------------------------------
 
   private research(): void {
-    const home = this.home();
-    const capacity = planetEconomy(this.state, home, this.content).capacity;
-    const stuck = this.state.research.queue.find(
-      (q) => !q.paid && RESOURCES.some((r) => q.cost[r] > capacity[r]),
+    // Every world with a lab keeps its own research queue; the homeworld picks first.
+    const labs = this.planets().filter(
+      (p) => planetEconomy(this.state, p, this.content).labLevel > 0,
     );
+    for (const p of labs) this.researchAt(p);
+  }
+
+  private researchAt(p: Planet): void {
+    const capacity = planetEconomy(this.state, p, this.content).capacity;
+    const own = () => planetResearch(this.state, p.id);
+    const stuck = own().find((q) => !q.paid && RESOURCES.some((r) => q.cost[r] > capacity[r]));
     if (stuck) this.apply({ type: 'cancelResearch', itemId: stuck.id });
     for (let guard = 0; guard < 3; guard++) {
-      const options = researchOptions(this.state, home, this.content);
+      const options = researchOptions(this.state, p, this.content);
       const byId = new Map(options.map((o) => [o.research, o]));
       let pick: string | undefined;
       for (const [id, target] of RESEARCH_PLAN) {
@@ -423,8 +442,8 @@ export class Bot {
       }
       const o = pick ? byId.get(pick) : undefined;
       if (!pick || !o) return;
-      if (!o.affordable && this.state.research.queue.length > 0) return;
-      if (!this.apply({ type: 'queueResearch', planetId: home.id, research: pick })) return;
+      if (!o.affordable && own().length > 0) return;
+      if (!this.apply({ type: 'queueResearch', planetId: p.id, research: pick })) return;
     }
   }
 
@@ -992,6 +1011,8 @@ export class Bot {
       stillLine: stillLine(this.state, c),
       act: this.state.story.act,
       records: this.state.story.records.length,
+      researchLevels: Object.values(this.state.research.levels).reduce((a, b) => a + b, 0),
+      researchNetwork: this.state.research.levels.researchNetwork ?? 0,
       storyEntries: this.state.story.sent.length,
       contractsOffered: this.tally.contractsOffered,
       contractsFulfilled: this.tally.contractsFulfilled,

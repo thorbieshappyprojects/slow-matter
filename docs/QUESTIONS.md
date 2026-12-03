@@ -248,7 +248,7 @@ From the user's first test of the iOS build (TestFlight, build 1.0 (3)). Logged 
 
 72. **"Sign the charter" has no context.** The New Game screen ends in a button that signs something the player has not been told about. Wanted: one opening line above the difficulty choice, so the button makes sense.
 73. **How does the founder know the names?** The briefing says the founder's memory is partial, yet the founder knows the Lambda Chair, the Quench Chair and the breakers. Suggested: notes left by a previous person, or similar, as the source.
-74. **The map shows before the briefing.** After Sign the charter, the System view appears for a moment before the briefing starts.
+74. **The map shows before the briefing.** After Sign the charter, the System view appears for a moment before the briefing starts. Status (2026-12-03): answered by story wave 1 (1.7): the map stays black until the briefing and comes up behind its last page.
 75. **Why pay for my return? Where am I from?** The debt and the return are not motivated for the player.
 76. **What is the Seam?** The word is used before it is explained.
 77. **"One world. One charter. One debt."** Sounds dramatic but reads as wrong: the game has more than one world. Note: this is the premise line in `STORY.md` Part 1 and the store subtitle draft, so a change touches settled lore; ask before changing.
@@ -274,7 +274,7 @@ From the user's first test of the iOS build (TestFlight, build 1.0 (3)). Logged 
     **Answered 2026-12-02:** Anchor Network. Renamed in the locale and `GAME_DESIGN.md`; the id stays `anchorTheory`, so saves are unaffected.
 89. **Consignments sound like an obligation.** "Due in 13h" reads as if the founder must deliver. They are optional Assay contracts: deliver an amount of one resource to a stated planet within 24 hours, for 130% to 160% of its value in another resource; an unmet one simply lapses (`GAME_DESIGN.md`, contracts). Wanted: wording that makes them read as offers. Story-related: documented for now.
 
-90. **A chapter card out of the blue.** The second act's card appeared some time after the first colony, not right after colonising, and nothing had warned that a second world draws the Chairs' attention. Wanted: the card at the moment it is earned, and a warning before (or when) the first colony is founded that colonies can be exposed and taken.
+90. **A chapter card out of the blue.** The second act's card appeared some time after the first colony, not right after colonising, and nothing had warned that a second world draws the Chairs' attention. Wanted: the card at the moment it is earned, and a warning before (or when) the first colony is founded that colonies can be exposed and taken. Status (2026-12-03): answered by story wave 1 (1.5): the card comes in the same session, after the report that opened the act, with a line naming the cause and the day.
 91. **"What is my purpose? Do I have to pay a tribute? When and how?"** The player does not know what is expected of them (see points 75 and 78), and tribute is not explained before the first ultimatum. In the rules, tribute is never a standing payment: it is asked only when a house moves on an exposed colony, from the ultimatum stage, and buys five days of safety (`GAME_DESIGN.md` 11.2). Wanted: the game to teach this before it happens. Story-related: documented for now.
 
 92. **Defences feel cheap or weak.** It is cheap to build many early, especially against what mines cost. For reference: a Flak Battery costs 1,500 metal, about what a Metal Mine costs at level 11 (80 x 1.35^(L-1)); a mine at level 20 costs about 24,000 metal. So from the mid game on, a battery is a small fraction of one mine level. Balance: to measure with the bot (defence value per day of production, raids held) before any number changes; the numbers are `GAME_DESIGN.md` section 8.
@@ -286,6 +286,7 @@ From the user's first test of the iOS build (TestFlight, build 1.0 (3)). Logged 
 94. **The Chairs are silent for the first days.** On day 4 the player has heard nothing from any Chair: nothing hostile, expectant or friendly. In the rules, the first statement from the Chair that holds the debt comes on day 7 (`statementDays` in `correspondence.json`) and conquests can start on day 14 at Standard (`conquestStartDay`). Wanted: a word from the Chairs early, so the world is there from the start. Goes with points 75, 78 and 91. Story-related: documented for now.
 
 95. **A second Research Lab does little.** Research runs one at a time for the whole empire (`GAME_DESIGN.md` section 6), so a lab on another world adds no second queue. Today a lab there only lets that world queue and pay for research at its own lab's speed; other labs add to the speed only through Research Network (one more lab per level, Lab 10 and Sensors 6). Until then extra labs feel pointless. To decide: keep this (and say so in the lab's description), let every lab add something from the start (for example a share of its levels), or let each world with a lab run research of its own.
+    Decided (2026-12-03): each world with a lab runs its own research queue at its own lab's speed; a field queued at one lab is blocked at the others; 1 + Research Network level items run at once. Research Network is cheaper (10,000 / 20,000 / 5,000, growth 2.5, Lab 4 and Anchor Network 3). Bot, model policy, 5 seeds, 45 days, medians: Research Network 1 on day 7 (before: day 40, or never); research levels at day 10 / 20 / 30 / 45 were 44 / 56 / 115 / 138 and are 54 / 106 / 127 / 143; production per day at day 45 14.7M before, 12.4M now, as the colonies build labs. Tech comes about twice as fast between days 10 and 25 and evens out by day 30.
 
 96. **More ruins across the Seam.** If there was a charter before, more worlds were settled, so ruins should be more common. Today half of all planets have no trait and the other half pick one of six traits evenly (`core/src/map.ts`), so about one planet in twelve has ruins (`GAME_DESIGN.md` section 2, traits; reserved there for the later relic layer).
     Proposal: weights for traits in `planets.json` (data), with ruins at three times the others, which makes about one planet in five or six a ruin; ruins clustered along the route a previous charter would have taken could follow with the relic layer. Note: the map is derived from the seed, so a new distribution also changes planets that a running game has surveyed but not settled; settled planets keep their trait. To apply only to new games, the weights would go with a save schema bump. Story-related: documented for now.
@@ -295,9 +296,59 @@ From the user's first test of the iOS build (TestFlight, build 1.0 (3)). Logged 
 
 98. **The Chairs barely answer an attack.** The user raided several Chair holdings and felt "no response what so ever". Today a raid or an Occupy does three things (`core/src/houses.ts`): a one-line letter from that Chair, which is lost when the same Chair wrote in the last 3 days (`correspondence.json` `minDaysBetween`, shared by all letters); hostility for 5 days (`houses.json` `hostileDays`), which only skips the pause before the Chair's next conquest and only bites if one of the player's planets is exposed; and a refit of the holding after some days. Nothing a player sees follows directly. Ideas, to confirm: an attack letter that is never dropped by the spacing; a visible hostility state on the Chair (header or galaxy); a counter-raid within days on the attacker's nearest planet; a standing cost (a fine, a lower trade rate). Story-related: documented for now.
 
-99. **The story does not show up in play.** At day 23 the user reports that none of the story arrives: no reaction, no further explanation, no "why are you here". Raids happen and are fairly easy to prevent, which the user finds fine. Related: point 94 (the Chairs are silent for the first days) and point 98 (attacks go unanswered). To check before any story work: whether the chapter beats and letters fire at all in a real save (a delivery bug), or fire but too rarely or too quietly (pacing). Story-related: documented for now.
+99. **The story does not show up in play.** At day 23 the user reports that none of the story arrives: no reaction, no further explanation, no "why are you here". Raids happen and are fairly easy to prevent, which the user finds fine. Related: point 94 (the Chairs are silent for the first days) and point 98 (attacks go unanswered). To check before any story work: whether the chapter beats and letters fire at all in a real save (a delivery bug), or fire but too rarely or too quietly (pacing). Story-related: documented for now. Finding (2026-12-03, `STORY_REVIEW.md` section 7): letters, including the story entries of the log, are left out of the inbox's All view (`screens/Inbox.tsx`, the filter), and the away summary only counts them. Letters from the same sender within 3 days are dropped (`core/src/letters.ts`), which can swallow a Chair statement or a conquest letter. Both are likely causes; to decide before changing. Status (2026-12-03): answered in part by story wave 1: letters appear under All, the summary after an absence shows them, and business letters are never dropped.
 
 100. **Fight reports tied to the story.** The user finds fight reports anticlimactic. Done for now (2026-12-02): each report has a verdict (flawless, easy, hard-won, narrow, stalemate, close, outmatched, crushed) with the loss shares by value, and a unit-by-unit list for both sides (`GAME_DESIGN.md` section 9). Still open, story-related: link a fight to the story, especially attacks on Chair holdings of different levels: a line from the commander or the Chair that knows which holding it was and what it means, rising with the holding's level. Documented for now.
+
+Playtest feedback, 2026-12-03. The story points are also collected, as questions, in `STORY_REVIEW.md` section 8.
+
+101. **Shipyard level 1 seems to build nothing.** It does: the Flak Battery, and the Interceptor with Shallow Drive 1. The game never said so. Done: every building card says what its next level opens and which research each item still lacks ("Level 2 opens: Probe (also needs Shallow Drive 2, Sensors 2), …"). Still open: the user would rather drop level 1 than have a level that opens little, and make the first level dearer. Linked to the Shipyard's name (point 83).
+
+102. **Ship order and scrolling.** Players build probes first, then colony ships, and the Shipyard made them scroll past every locked hull. Done: ships.json order is Probe, Colony Ship, Courier, Freighter, Salvager, Garrison Ship, then the warships; units that cannot be built yet are one-line rows under a "Not yet available" heading. The Colony Ship's new name is still open (point 80).
+
+103. **The research tree has no link to slow matter, and too many drives.** Three drives (Shallow, Deep, Abyssal) read as arbitrary. Wanted: a simpler tree, fewer drives, every field tied to the world. Story and design: see `STORY_REVIEW.md`.
+
+104. **Energy in the pseudo-science.** Does fusion link to slow matter? What are solar and fusion in this world? Story and design: see `STORY_REVIEW.md`.
+
+105. **A person at the founder's side.** Someone, an officer, who brings in the lore step by step. A probe result reads as that officer's report, with interpretation and explanation, not a raw table. Story: see `STORY_REVIEW.md`.
+
+106. **Ruins, explained.** More ruins, each with less in them (point 96), and when a probe finds one, someone says it is probably from the previous charter. Story: see `STORY_REVIEW.md`.
+
+107. **Research waiting for "the wrong building".** The hint named only the top of the build queue. But when that building starts, the next one in the build queue comes up, is also older than the research, and is paid first, so the research really waits for every building queued before it. Done: the hint names all items queued earlier in other queues and when the stock covers them all (`components/waitText.ts`, with a test). Follow-up from the user: research and shipyard showed the same "waits for" without their place in line. Done: a payment line per planet (`components/PaymentLine.tsx`) on the Buildings, Research and Shipyard screens, and each unpaid item says "No. N in the payment line".
+
+108. **Probes take too many research steps.** Today a probe needs Shipyard 2, a lab of level 3, and five research levels (Energy Systems 1, Shallow Drive 1 and 2, Sensors 1 and 2). Wanted: fewer steps; if it is about the cost, make each step dearer. Proposal, to confirm: Probe needs Shipyard 1, Shallow Drive 1 and Sensors 1; Sensors needs a lab of level 1; those two fields cost about what the five levels cost together. Balance: numbers to settle, and `GAME_DESIGN.md` sections 6 and 7 to follow.
+
+109. **The away summary read as a loss.** It showed the stock change, which is negative after a busy build queue. Done: the row is labelled "Stock, after what was spent", and each planet lists what was finished (buildings, research, ships) in one line, above the other reports.
+
+110. **"Game" and "copy of the game" for the save.** Done: the Settings and reminder texts say "save game" and "save file".
+
+111. **Tier and Level on breaker yards and Chair holdings.** Wanted: no numbers on the map; a probe tells, and the officer (point 105) says whether it is a strong or a weak place. Strength need not rise in a straight line with distance from home. Design and story.
+
+112. **"A second world is a second thing to lose" out of the blue.** This is the chapter card for act 2 ("No Friends"), the same as point 90. It came again long after the second colony, on reopening the game. Story: see `STORY_REVIEW.md`.
+
+113. **Why "Cold Vault"?** Why not a deep store or a safe? The cold and heat theme is clear, but the name does not say what it does. Story and naming.
+
+114. **Why do the Chairs raid?** The player read the charter as a protection deal: the Chair wants tribute, so the founder builds colonies and pays. A Chair that raids and conquers contradicts that unless it is motivated. Story: see `STORY_REVIEW.md`.
+
+Decisions on `STORY_PLAN.md` section 2, answered by the user on 2026-12-03.
+
+115. **D1, research tree.** Decided: replace the three drives with Keel Cutting and Depth; 16 fields become 14 (`STORY_PLAN.md` section 7, wave 3).
+
+116. **D2, a person at the founder's side.** Decided: the Factor, an agent of the Lambda Chair who came with the kit (`STORY_PLAN.md` section 9, wave 5).
+
+117. **D3, Fusion Plant.** Decided: it becomes the Light Well, with the cost fix of point 93 (`STORY_PLAN.md` 10.3, wave 6).
+
+118. **D4, "Tribute".** Decided: "Stay" in the interface and in letters; "cure" is the real fix, defence (`STORY_PLAN.md` 6.1, wave 2).
+
+119. **D5, names.** Decided: the whole list in `STORY_PLAN.md` 6.4 (wave 2). Ids do not change.
+
+120. **D6, the Chairs answer an attack.** Decided: Lambda records damages and reviews without the grace for 5 days; Quench answers with a stock raid, never at the charter world (`STORY_PLAN.md` 10.1, wave 6).
+
+121. **D7, sites and events.** Decided: two kinds of old site (10.4) and the Solar flare event (10.5) are built. Not built: breakers stripping wreck fields (10.2, P6) and the Derelict hull event (10.5). Region-band yard strength (10.6) goes with the old sites.
+
+122. **D8, sealed changes.** Decided: approved unseen. Sealed items S1 to S18 ride with their waves.
+
+123. **Reveal rules against the order records are won in.** The reveal check built in story wave 1 (`tools/src/reveal.ts`) finds text that can show a locked word before its unlock, because holdings can be won in any order: three record texts, and the labels of the limit one record shows. They are waived for now and listed in `correspondence.json` (`reveal.waived`). Options, to decide: (a) require the lower record before a higher one can be won, (b) give those texts a neutral variant until the unlocking record is held, (c) accept it, since only a strong player reaches them early. Decided (2026-12-03): (b), neutral variants until the unlocking record is held. Built with story wave 2. A further group of texts is waived until wave 4, which closes it as planned.
 
 ## 11. Standing conditions from the user
 

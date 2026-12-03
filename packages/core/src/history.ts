@@ -1,4 +1,5 @@
 import { sendOnce } from './letters';
+import { deliveredAt } from './story';
 import type { Content } from '@slow-matter/content';
 import { difficultyOf, planetEconomy, resourcesAt } from './economy';
 import { schedule } from './events';
@@ -47,7 +48,13 @@ export function sample(draft: GameState, _event: EventOf<'sample'>, content: Con
   // the Quench Chair a week before, the Lambda Chair three days before.
   const start = difficultyOf(draft, content).conquestStartDay * 86_400;
   for (const notice of content.correspondence.conquestNotices) {
-    if (draft.time >= start - notice.daysBefore * 86_400)
-      sendOnce(draft, content, `reviewsAhead:${notice.house}`, notice.house, 'reviewsAhead');
+    if (draft.time < start - notice.daysBefore * 86_400) continue;
+    // A Chair that introduces itself gives notice no sooner than a set time after the introduction.
+    if (notice.introducedBy) {
+      const hello = deliveredAt(draft, notice.introducedBy);
+      const gap = content.correspondence.story.introBeforeNoticeDays * 86_400;
+      if (hello === null || draft.time < hello + gap) continue;
+    }
+    sendOnce(draft, content, `reviewsAhead:${notice.house}`, notice.house, 'reviewsAhead');
   }
 }

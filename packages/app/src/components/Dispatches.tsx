@@ -40,7 +40,14 @@ function writeSeen(state: GameState, value: number): void {
  * Battles, raid warnings, and changes of hand arrive as dispatches: one at a time, in order, until
  * acknowledged. While the tab is hidden they also go out as browser alerts.
  */
-export function Dispatches({ blocked }: { blocked: boolean }) {
+export function Dispatches({
+  blocked,
+  onShowing,
+}: {
+  blocked: boolean;
+  /** Told whether a dispatch is on screen, so a chapter card can wait for it. */
+  onShowing?: (showing: boolean) => void;
+}) {
   const { state } = useGame();
   const [seen, setSeen] = useState(() => readSeen(state));
   const [alerts, setAlerts] = useState<AlertState>(alertState);
@@ -72,6 +79,11 @@ export function Dispatches({ blocked }: { blocked: boolean }) {
   useEffect(() => {
     if (!blocked && dispatch) button.current?.focus();
   }, [blocked, dispatch]);
+
+  const showing = !blocked && dispatch !== null && current !== undefined;
+  useEffect(() => {
+    onShowing?.(showing);
+  }, [showing, onShowing]);
 
   if (blocked || !current || !dispatch) return null;
 

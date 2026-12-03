@@ -7,13 +7,37 @@
   "conquestNotices": [
     {
       "house": "quench",
-      "daysBefore": 7
+      "daysBefore": 7,
+      "introducedBy": "quenchHello"
     },
     {
       "house": "lambda",
       "daysBefore": 3
     }
   ],
+  "letters": {
+    "charter": "business",
+    "statement": "business",
+    "statement1": "business",
+    "statement2": "business",
+    "statement3": "business",
+    "statement4": "business",
+    "firstColony": "business",
+    "reviewsAhead": "business",
+    "conquestBegins": "business",
+    "exposed": "business",
+    "scouts": "business",
+    "ultimatum": "business",
+    "launched": "business",
+    "paid": "business",
+    "closed": "business",
+    "defeated": "business",
+    "occupied": "business",
+    "colonyRaided": "business",
+    "colonyTaken": "business",
+    "raidSurvived": "flavour",
+    "statementReissue": "business"
+  },
   "story": {
     "spacingHours": 2,
     "returnDays": 30,
@@ -23,6 +47,7 @@
     },
     "act3FallbackDay": 12,
     "act5AfterFirstStrikesDays": 2,
+    "introBeforeNoticeDays": 1,
     "beats": [
       {
         "id": "firstBuild",
@@ -401,6 +426,99 @@
       "minFuel": 2000,
       "region": 2,
       "breakerRegion": 3
+    },
+    "reveal": {
+      "words": [
+        {
+          "id": "absent",
+          "pattern": "\\babsent\\b",
+          "unlock": "record:proof"
+        },
+        {
+          "id": "occupied",
+          "pattern": "\\boccup(?:ied|ancy|ant|ants)\\b",
+          "unlock": "record:proof"
+        },
+        {
+          "id": "vigil",
+          "pattern": "\\bvigil\\b",
+          "unlock": "record:standard"
+        },
+        {
+          "id": "still",
+          "pattern": "\\bstills?\\b",
+          "unlock": "beat:stillSeen"
+        },
+        {
+          "id": "issue",
+          "pattern": "\\bissues?\\b",
+          "unlock": "record:tally"
+        },
+        {
+          "id": "pattern",
+          "pattern": "\\bpattern of origin\\b",
+          "unlock": "record:registry"
+        }
+      ],
+      "implies": {
+        "record:registry": ["act:6"],
+        "act:6": ["record:tally", "record:proof", "record:seal", "record:standard", "act:5"],
+        "act:7": ["record:registry"]
+      },
+      "keys": {
+        "record.proof.text": ["record:proof"],
+        "record.seal.text": ["record:seal"],
+        "record.standard.text": ["record:standard"],
+        "record.tally.text": ["record:tally"],
+        "record.registry.text": ["record:registry"],
+        "record.notebook2.text": ["act:6"],
+        "letter.log.afterProof": ["record:proof"],
+        "letter.log.epilogueSailLog": ["act:7"],
+        "letter.log.epilogueCapLog": ["act:7"],
+        "letter.log.epilogueRaiseLog": ["act:7"],
+        "letter.assay.epilogueSailAssay": ["act:7"],
+        "vigil.title": ["record:standard"],
+        "vigil.over": ["record:standard"],
+        "vigil.under": ["record:standard"],
+        "vigil.bar": ["record:standard"],
+        "vigil.line": ["record:standard"],
+        "letter.field.stillSeen": ["beat:stillSeen"],
+        "term.still.name": ["beat:stillSeen"],
+        "unit.lesserStill.name": ["beat:stillSeen"],
+        "unit.still.name": ["beat:stillSeen"],
+        "unit.greatStill.name": ["beat:stillSeen"],
+        "slot.stillStanding": ["beat:stillSeen"],
+        "letter.log.rising1": ["act:6"],
+        "letter.log.rising2": ["act:6"],
+        "letter.log.rising3": ["act:6"],
+        "letter.log.rising4": ["act:6"],
+        "letter.log.rising5": ["act:6"],
+        "app.renderError": ["plain"],
+        "research.waitsInLine": ["plain"],
+        "planet.waitsInLine": ["plain"],
+        "letter.log.breakers": ["plain"],
+        "dispatch.alerts.denied": ["plain"],
+        "dispatch.alerts.denied.native": ["plain"],
+        "dispatch.conquestLaunched.body": ["plain"],
+        "error.nothingToProbe": ["plain"]
+      },
+      "waived": {
+        "letter.log.rising1": "Until wave 4 (sealed S12): act 5 then always brings its beat.",
+        "letter.log.rising2": "Until wave 4 (sealed S12): act 5 then always brings its beat.",
+        "letter.log.rising3": "Until wave 4 (sealed S12): act 5 then always brings its beat.",
+        "letter.log.rising4": "Until wave 4 (sealed S12): act 5 then always brings its beat.",
+        "letter.log.epilogueCapLog": "Until wave 4 (sealed S12): act 5 then always brings its beat.",
+        "letter.log.epilogueRaiseLog": "Until wave 4 (sealed S12): act 5 then always brings its beat.",
+        "record.notebook2.text": "Until wave 4 (sealed S12): act 5 then always brings its beat.",
+        "record.proof.text": "QUESTIONS 123: records can be won out of order.",
+        "record.seal.text": "QUESTIONS 123: records can be won out of order.",
+        "record.standard.text": "QUESTIONS 123: records can be won out of order.",
+        "vigil.title": "QUESTIONS 123: a record can show the line before its word unlocks.",
+        "vigil.over": "QUESTIONS 123: a record can show the line before its word unlocks.",
+        "vigil.under": "QUESTIONS 123: a record can show the line before its word unlocks.",
+        "vigil.bar": "QUESTIONS 123: a record can show the line before its word unlocks.",
+        "vigil.line": "QUESTIONS 123: a record can show the line before its word unlocks."
+      }
     }
   }
 }

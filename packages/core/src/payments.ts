@@ -73,9 +73,14 @@ export function buildIndex(planet: Planet): number {
   );
 }
 
-export function researchIndex(state: GameState): number {
+/**
+ * The item a planet's research queue takes up next, as an index into that planet's queue, or -1
+ * while its head is under way or nothing can go. It is paid in its turn even while every research
+ * stream is taken, and starts when one frees.
+ */
+export function researchIndex(state: GameState, planetId: string): number {
   return workIndex(
-    state.research.queue,
+    state.research.queue.filter((q) => q.planetId === planetId),
     (r) => r.startedAt !== null,
     (r) => {
       const payer = state.planets[r.planetId];
@@ -105,16 +110,18 @@ export function toFront(items: unknown[], index: number): void {
 export function waitingOn(state: GameState, planet: Planet): Waiting[] {
   const out: Waiting[] = [];
   const building = buildIndex(planet);
-  const research = researchIndex(state);
+  const research = researchIndex(state, planet.id);
   const order = orderIndex(planet);
   planet.queue.forEach((item, i) => {
     if (isUnpaid(item))
       out.push({ kind: 'building', item, cost: item.cost, ready: i === building });
   });
-  state.research.queue.forEach((item, i) => {
-    if (isUnpaid(item) && item.planetId === planet.id)
-      out.push({ kind: 'research', item, cost: item.cost, ready: i === research });
-  });
+  state.research.queue
+    .filter((item) => item.planetId === planet.id)
+    .forEach((item, i) => {
+      if (isUnpaid(item))
+        out.push({ kind: 'research', item, cost: item.cost, ready: i === research });
+    });
   planet.shipyard.forEach((item, i) => {
     if (isUnpaid(item))
       out.push({ kind: 'order', item, cost: orderCost(item), ready: i === order });

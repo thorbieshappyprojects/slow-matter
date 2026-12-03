@@ -248,6 +248,13 @@ const MIGRATIONS: readonly Migration[] = [
     state.vigil = { ...initialVigil(), ...state.vigil };
     return state as unknown as Record<string, unknown>;
   },
+  // 16 -> 17: story wave 1 (STORY_PLAN.md 1.5). What opened each act is kept from now on; acts
+  // begun before are left without a cause, and cards already seen stay seen.
+  (raw) => {
+    const state = raw as unknown as GameState;
+    state.story = { ...state.story, actBegan: { ...state.story.actBegan } };
+    return state as unknown as Record<string, unknown>;
+  },
 ];
 
 function nudgeQueues(raw: Record<string, unknown>, content: Content): Record<string, unknown> {

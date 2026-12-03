@@ -60,6 +60,7 @@ export const COMMAND_ERROR_CODES = [
   'unknownOffer',
   'planetOccupied',
   'missionNeedsGarrisonShip',
+  'researchElsewhere',
   'unknownHostile',
   'noTributeYet',
   'invalidName',

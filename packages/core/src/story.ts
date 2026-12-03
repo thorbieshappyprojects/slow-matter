@@ -5,7 +5,15 @@ import { mapSlot } from './map';
 import { schedule } from './events';
 import { randomUint32 } from './rng';
 import { sandboxOf } from './state';
-import type { Contract, Coordinates, EventOf, GameState, PlanetId, StoryState } from './state';
+import type {
+  ActStart,
+  Contract,
+  Coordinates,
+  EventOf,
+  GameState,
+  PlanetId,
+  StoryState,
+} from './state';
 
 /**
  * The story layer (CAMPAIGN.md section 2): beats sent once per save, through the inbox. A beat that
@@ -39,6 +47,7 @@ export function initialStory(): StoryState {
     records: [],
     cardsShown: [],
     entry: FIRST_ENTRY,
+    actBegan: {},
   };
 }
 
@@ -217,11 +226,69 @@ export function storyCheck(draft: GameState, content: Content): void {
       storyBeat(draft, content, beat.id, placeFor(draft, content, beat.id));
   }
   carriedNote(draft, content);
-  // The second Chair introduces itself on day 6, or with the second colony if that comes first.
-  if (Object.values(draft.planets).filter((p) => !p.homeworld).length >= 2)
-    storyBeat(draft, content, 'quenchHello');
-  for (let next = gatedAct(draft, content); next > draft.story.act; next = gatedAct(draft, content))
+  introductions(draft, content);
+  for (
+    let next = gatedAct(draft, content);
+    next > draft.story.act;
+    next = gatedAct(draft, content)
+  ) {
     draft.story.act = next;
+    draft.story.actBegan = { ...draft.story.actBegan, [next]: actCause(draft, next) };
+  }
+}
+
+/**
+ * A Chair that gives notice introduces itself first (STORY_PLAN.md 1.6): its introduction beat
+ * comes on its day, with the second holding, or a set time before its notice, whichever is first.
+ */
+function introductions(draft: GameState, content: Content): void {
+  const d = difficultyOf(draft, content);
+  const before = content.correspondence.story.introBeforeNoticeDays;
+  const holdings = Object.values(draft.planets).filter((p) => !p.homeworld).length;
+  for (const notice of content.correspondence.conquestNotices) {
+    if (!notice.introducedBy) continue;
+    const due = (d.conquestStartDay - notice.daysBefore - before) * DAY;
+    if (holdings >= 2 || draft.time >= due) storyBeat(draft, content, notice.introducedBy);
+  }
+}
+
+/** When a beat reached the inbox, or null if it has not yet. */
+export function deliveredAt(state: GameState, beat: string): number | null {
+  const letter = state.inbox.find((r) => r.kind === 'letter' && r.letter === beat);
+  return letter ? letter.time : null;
+}
+
+/** What opened an act, read the moment it begins (STORY_PLAN.md 1.5). */
+function actCause(draft: GameState, act: number): ActStart {
+  const at = (cause: string, target: Coordinates | null = null): ActStart => ({
+    time: draft.time,
+    cause,
+    target,
+  });
+  switch (act) {
+    case 2: {
+      const first = Object.values(draft.planets)
+        .filter((p) => !p.homeworld)
+        .sort(
+          (a, b) => a.foundedAt - b.foundedAt || Number(a.id.slice(1)) - Number(b.id.slice(1)),
+        )[0];
+      return first ? at('anchorSet', { system: first.system, slot: first.slot }) : at('day');
+    }
+    case 3:
+      return draft.story.sent.includes('carriedNote') ? at('note') : at('day');
+    case 4:
+      return at('reviews');
+    case 5: {
+      if (firstStrike(draft) === null) return at('day');
+      const warned = [...draft.inbox].reverse().find((r) => r.kind === 'vigilWarning');
+      const planet = warned && 'planetId' in warned ? draft.planets[warned.planetId] : undefined;
+      return at('floor', planet ? { system: planet.system, slot: planet.slot } : null);
+    }
+    case 6:
+      return at('records');
+    default:
+      return at('ending');
+  }
 }
 
 /** The return as value: so many days of the empire's production (CAMPAIGN.md section 4). */
@@ -279,7 +346,10 @@ export function grantRecord(
 /** Takes research time off the research in progress, and keeps the rest for what follows. */
 function creditResearch(draft: GameState, seconds: number): void {
   draft.story.researchCredit = (draft.story.researchCredit ?? 0) + seconds;
-  const head = draft.research.queue[0];
+  // The research under way that ends first takes the credit.
+  const head = draft.research.queue
+    .filter((q) => q.endsAt !== null)
+    .sort((a, b) => (a.endsAt ?? 0) - (b.endsAt ?? 0))[0];
   if (head?.endsAt !== null && head?.endsAt !== undefined) {
     const take = Math.min(draft.story.researchCredit, Math.max(0, head.endsAt - draft.time));
     head.endsAt -= take;

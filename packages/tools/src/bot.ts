@@ -65,6 +65,7 @@ const COLUMNS: [string, (r: DayRow) => string | number][] = [
   ['strikes', (r) => `${String(r.strikes)}/${String(r.strikesLost)}`],
   ['act', (r) => r.act],
   ['records', (r) => r.records],
+  ['research', (r) => `${String(r.researchLevels)} (RN${String(r.researchNetwork)})`],
   ['contracts', (r) => `${String(r.contractsFulfilled)}/${String(r.contractsOffered)}`],
   [
     'consignment (ask/held/cargo)',

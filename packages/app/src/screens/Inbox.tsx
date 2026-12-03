@@ -4,7 +4,7 @@ import { ReportList } from '../components/ReportList';
 import { OpenItems, Records, Terms } from '../components/StoryLists';
 import { planetName, placeLabel } from '../components/reportText';
 import { useGame } from '../game/hooks';
-import { markSeen, useUnread } from '../game/unread';
+import { markSeen, reportSeq, useUnread } from '../game/unread';
 import { formatAmounts, formatNumber, formatWhen } from '../format';
 import { t } from '../i18n';
 import { hashFor } from './screens';
@@ -145,18 +145,18 @@ export function Inbox() {
   // What was new when the inbox opened stays marked until the player leaves; the counts clear now.
   const [since] = useState(() => unread.seen);
   const all = [...state.inbox].reverse();
+  // "All" holds letters too (STORY_PLAN.md 1.1); Correspondence stays a filter of its own.
   const shown = all.filter((r) => {
     const category = CATEGORY[r.kind] ?? 'fleet';
-    if (filter === 'correspondence' ? category !== 'correspondence' : category === 'correspondence')
-      return false;
-    if (filter !== 'all' && filter !== 'correspondence' && category !== filter) return false;
+    if (filter !== 'all' && category !== filter) return false;
     return planetId === '' || planetOf(r) === planetId;
   });
-  const kind = filter === 'correspondence' ? 'letters' : 'reports';
   const newest = shown[0]?.id;
   useEffect(() => {
-    markSeen(state, kind);
-  }, [state, kind, newest]);
+    // Opening "All" clears both counts; a filter clears what it shows.
+    if (filter === 'all' || filter === 'correspondence') markSeen(state, 'letters');
+    if (filter !== 'correspondence') markSeen(state, 'reports');
+  }, [state, filter, newest]);
   return (
     <div className="screen">
       <header className="screen-header">
@@ -213,7 +213,7 @@ export function Inbox() {
       ) : (
         <ReportList
           reports={shown}
-          unreadAfter={filter === 'correspondence' ? since.letters : since.reports}
+          isUnread={(r) => reportSeq(r) > (r.kind === 'letter' ? since.letters : since.reports)}
           group
         />
       )}

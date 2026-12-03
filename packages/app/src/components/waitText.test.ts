@@ -57,4 +57,32 @@ describe('why a queue is not worked on', () => {
     // The research item that is paid next has no reason in another queue.
     if (research) expect(unpaidReason(state, planet, research.id)).toBeNull();
   });
+
+  it('names every building queued before the research, not only the top one', () => {
+    let state = newGame(1, content);
+    state = apply(state, {
+      type: 'queueBuilding',
+      planetId: HOMEWORLD_ID,
+      building: 'researchLab',
+    });
+    state = advance(state, state.planets[HOMEWORLD_ID]?.queue[0]?.endsAt ?? 0, content);
+    state = structuredClone(state);
+    for (const stock of Object.values(state.planets[HOMEWORLD_ID]?.stocks ?? {})) stock.amount = 0;
+    for (const building of ['metalMine', 'crystalMine', 'solarArray'])
+      state = apply(state, { type: 'queueBuilding', planetId: HOMEWORLD_ID, building });
+    state = apply(state, {
+      type: 'queueResearch',
+      planetId: HOMEWORLD_ID,
+      research: 'energySystems',
+    });
+    const research = state.research.queue[0];
+    if (!research) throw new Error('no research');
+    const reason = () => unpaidReason(state, state.planets[HOMEWORLD_ID], research.id) ?? '';
+    expect(reason()).toContain('3 items');
+    expect(reason()).toContain('Solar Array 1');
+    // With the first mine under way, the two behind it are still paid before the research.
+    state = advance(state, state.time + 4 * 1800, content);
+    expect(state.planets[HOMEWORLD_ID]?.queue[0]?.startedAt).not.toBeNull();
+    expect(reason()).toContain('Crystal Mine 1');
+  });
 });

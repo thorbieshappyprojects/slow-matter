@@ -27,6 +27,33 @@
     }
   },
   {
+    "id": "colonyShip",
+    "class": "medium",
+    "armed": false,
+    "cost": {
+      "metal": 8000,
+      "crystal": 12000,
+      "fuel": 3000
+    },
+    "drive": "deep",
+    "speed": 110,
+    "cargo": 8000,
+    "fuelUse": 60,
+    "heatOutput": 0,
+    "heatCapacity": 2100,
+    "cooling": 100,
+    "bonus": {},
+    "requires": {
+      "buildings": {
+        "shipyard": 4
+      },
+      "research": {
+        "deepDrive": 2,
+        "anchorTheory": 1
+      }
+    }
+  },
+  {
     "id": "courier",
     "freight": true,
     "class": "light",
@@ -77,33 +104,6 @@
       },
       "research": {
         "shallowDrive": 3
-      }
-    }
-  },
-  {
-    "id": "colonyShip",
-    "class": "medium",
-    "armed": false,
-    "cost": {
-      "metal": 8000,
-      "crystal": 12000,
-      "fuel": 3000
-    },
-    "drive": "deep",
-    "speed": 110,
-    "cargo": 8000,
-    "fuelUse": 60,
-    "heatOutput": 0,
-    "heatCapacity": 2100,
-    "cooling": 100,
-    "bonus": {},
-    "requires": {
-      "buildings": {
-        "shipyard": 4
-      },
-      "research": {
-        "deepDrive": 2,
-        "anchorTheory": 1
       }
     }
   },

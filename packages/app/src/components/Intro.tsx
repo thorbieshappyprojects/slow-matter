@@ -115,7 +115,12 @@ export function Intro({ onDone }: { onDone: () => void }) {
   const textAt = 400 + slide.log * LINE_MS;
   const doneAt = textAt + (2 + (slide.facts?.length ?? 0)) * STEP_MS;
   return (
-    <div className="intro" role="dialog" aria-modal="true" aria-label={t('intro.label')}>
+    <div
+      className={`intro ${last ? 'reveal' : ''}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('intro.label')}
+    >
       <SeamScene scene={slide.scene} home={state.planets.p1?.system ?? planet.system} />
       <div className="intro-progress" aria-hidden>
         {SLIDES.map((s, i) => (

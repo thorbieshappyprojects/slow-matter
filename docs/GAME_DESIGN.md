@@ -196,8 +196,8 @@ Production figures are before planet factors, traits, Extraction research, and d
 
 ### Rules
 
-- `research seconds = 3600 x (metal + crystal) / (5,000 x (1 + lab levels))`, times the difficulty factor. Lab levels are the lab on the planet where the research is started, plus the next-highest labs on other planets, one per Research Network level.
-- One research runs at a time for the whole empire, with a queue of 3.
+- `research seconds = 3600 x (metal + crystal) / (5,000 x (1 + lab level))`, times the difficulty factor. The lab level is that of the planet where the research is queued.
+- Every planet with a lab keeps its own research queue of 3. Each runs one item at a time. Across the empire, 1 + Research Network level items run at the same time; a paid item waits for a free one, oldest order first. A field queued or under way at one lab cannot be queued at another. (Changed 2026-12-03: before, one research ran at a time for the whole empire and Research Network pooled the labs' levels. QUESTIONS.md point 95.)
 - The planet where research is queued pays for it, by the same rule as the build queue, in the planet's payment order (section 5): at once if its stock covers the cost and nothing waits, otherwise unpaid until it reaches the head of the queue, its turn comes, and the stock covers it. Unpaid research refunds nothing when cancelled.
 - Research applies everywhere at once.
 
@@ -217,7 +217,7 @@ Production figures are before planet factors, traits, Extraction research, and d
 | Salvage Techniques | 3,000 / 1,500 / 500 | 2.0 | Lab 4 | +5% debris left by battles in your favour per level. Unlocks the Salvager. |
 | Extraction | 3,000 / 6,000 / 1,500 | 2.0 | Lab 5, Energy Systems 4 | +2% metal, crystal and fuel production per level. |
 | Cryogenics | 2,000 / 4,000 / 2,000 | 2.0 | Lab 5, Energy Systems 3 | -3% fleet fuel use per level, to a floor of -45%. |
-| Research Network | 240,000 / 400,000 / 160,000 | 2.0 | Lab 10, Sensors 6 | Each level adds one more planet's lab to research speed. Maximum level 8, one per colony. |
+| Research Network | 10,000 / 20,000 / 5,000 | 2.5 | Lab 4, Anchor Network 3 | One more research at the same time per level. Maximum level 8. Reached with the third or fourth colony. |
 | Fortification | 1,500 / 1,000 / 0 | 2.0 | Lab 4, Hull Capacity 2 | +5% heat capacity for defences and +2 points defence rebuild per level. |
 
 ## 7. Ships

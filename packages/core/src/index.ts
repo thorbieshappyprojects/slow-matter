@@ -84,12 +84,13 @@ export {
 } from './views';
 export { orderPaysNow } from './shipyard';
 export { queueMoves, type MoveQueueItem, type QueueKind } from './reorder';
-export { fitsStorage, orderCost, type Waiting } from './payments';
+export { fitsStorage, orderCost, queuedSeq, type Waiting } from './payments';
 export { levelCost } from './economy';
 export { regionOf, mapSlot, type SlotContent } from './map';
 export { fleetSlots, sensorsLevel } from './modifiers';
 export { resolveBattle, type BattleResult } from './combat';
 export { countsValue, unitValue, valueOf } from './units';
+export { planetResearch, researchRunning, researchStreams } from './research';
 export { readBattle, type BattleReading, type BattleVerdict } from './verdict';
 export { randomUint32 } from './rng';
 export {
