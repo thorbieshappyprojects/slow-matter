@@ -7,7 +7,7 @@ import {
   formatNumber,
   formatUnits,
 } from '../format';
-import { buildingName, t, unitName } from '../i18n';
+import { buildingName, content, t, unitName } from '../i18n';
 
 const planetName = (state: GameState | null, id: string | null) => {
   const p = id ? state?.planets[id] : undefined;
@@ -249,11 +249,19 @@ export function letterParts(
     figure: formatNumber(report.figure ?? 0),
     entry: entry === null ? '' : String(entry).padStart(4, '0'),
     before: entry === null ? '' : String(entry - 2).padStart(4, '0'),
+    // The holdings where the founder has won a battle, by the records held there.
+    entries: (state?.story.records ?? [])
+      .filter((r) => `houseColony.${r}` in content.locale)
+      .map((r) => t(`houseColony.${r}`))
+      .join(', '),
   });
   // Instrument entries carry their running number. It skips now and then: that is not a fault.
   const numbered =
     entry === null ? '' : `${t('letter.entry', { entry: String(entry).padStart(4, '0') })} `;
-  const extra = report.extra ? ` ${t(`letter.${report.sender}.${report.extra}`)}` : '';
+  const extra = [
+    report.extra ? ` ${t(`letter.${report.sender}.${report.extra}`)}` : '',
+    report.fees ? ` ${t('letter.lambda.stayFees', { fees: formatNumber(report.fees) })}` : '',
+  ].join('');
   return {
     from: t(`letter.from.${report.sender}`),
     body: `${numbered}${body}${extra}`,

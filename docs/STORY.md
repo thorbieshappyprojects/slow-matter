@@ -65,14 +65,19 @@ The name comes from the engineers. For slow matter, going fast is free. The whol
 1. **Any element can be flipped.** Each has its own flip point. Slow matter is still that element, in a different state.
 2. **Shallow and deep.** Just below zero (shallow), slow matter behaves like ordinary matter and can sit still in a dock. Driven further below zero (deep), it crosses the light barrier and cannot go slower than light.
 3. **Sinking costs coolant, surfacing costs energy.** A drive sinks the keel from shallow to deep to depart, and spends energy to bring it back to shallow to arrive. Travel in between costs nothing.
-4. **Heavier is slower.** The more mass a keel carries, the closer to light speed it travels. A fighter crosses a system in minutes; a loaded freighter takes hours.
+4. **A ship is as fast as its keel is deep for the mass it carries.** The more mass a keel carries, the closer to light speed it travels. Warships are mostly keel. Haulers are a small keel under a large warm load: cargo is warm, and warm is slow. A fighter crosses a system in minutes; a loaded freighter takes hours.
 5. **The keel carries the ship.** Every starship is built around a slow-matter keel. Ordinary matter bolted to it travels with it.
 6. **A mind weighs nothing.** A digitised mind can be sent as a pulse with almost no energy, so it arrives effectively instantly. This is a cast.
 7. **A cast needs an anchor.** The destination must have a receiving station (an anchor). Anchors are physical and must be delivered by ship.
-8. **Heat reverts it.** If heat gets into slow matter uncontrolled, it thaws back to ordinary matter and releases its stored energy as coherent light.
-9. **Weapons are heat.** Combat is the business of heating the enemy's keel faster than they can cool it. A thawed ship drops out of flight and becomes wreckage.
+8. **Heat reverts it.** The slow state is locked: it keeps its energy until heat unlocks it. If heat gets into slow matter uncontrolled, it thaws back to ordinary matter and releases its stored energy as coherent light. Under control, the same thaw is a power source: the Light Well.
+9. **Weapons are heat.** Combat is the business of heating the enemy's keel faster than they can cool it. A thawed ship drops out of flight and becomes wreckage. A thaw is rarely complete: heat breaks the hull's hold on its keel, part of the keel flashes to light, and the rest stays slow, in pieces. That is what a wreck is worth, and it is why breakers strip wreck fields. Defences have no keel, so they leave no wreck field.
 
 A tenth rule exists and is in Part 2.
+
+### Fuel, crews and orders
+
+- **Fuel is a light cryogen**, hydrogen and helium isotopes. It cools a keel to sink and burns to brake. The fixed fifteen minutes of every flight are the sink and the surface; the crossing takes the rest.
+- **Crews come by ship and sign on for a term.** The founder commands every holding by cast order. An Anchor Station receives orders, and each level holds one more.
 
 ### What the story fixes about the look
 
@@ -307,21 +312,25 @@ Rules for all voices: no exclamation marks, no jokes in system text, no threats.
 | Flip point | The conditions at which a given element flips |
 | Shallow / deep | Slow matter at rest / slow matter in faster-than-light flight |
 | Sink / surface | Depart into deep flight / return to shallow to arrive |
-| Thaw | Reversion of slow matter to ordinary matter, with a flash of light |
+| Thaw | Reversion of slow matter to ordinary matter, with a flash of light. Rarely complete: what stays slow is the wreck's worth. |
 | Keel | The slow-matter spine of every starship |
 | Cast | Sending a digitised mind instantly to an anchor |
 | Anchor | The receiving station a cast needs |
 | Foundry | A plant that flips matter |
 | The Tenured | The immortal leaders of the houses, and the houses as a class |
-| Chair | One house of the Tenured, or its leader |
+| Chair | One house of the Tenured, or its leader. The word the interface uses for the faction; "the Tenured" is the class. |
 | Founder | Someone who settles a world under a charter. The player. |
 | Charter | The licence to settle one world, issued by a Chair with a kit and a debt |
 | Charter world | A founder's first world. The homeworld. |
-| Holding | Any world a founder has taken beyond the charter world. A colony. |
-| The return | What a founder owes the Chair that issued the charter |
+| Holding | Any world a founder has taken beyond the charter world. The only word the interface uses. |
+| The return | What a founder owes the Chair that issued the charter. Thirty days of output, restated weekly. No payment is called. |
+| Lien | The return stands as a lien on every holding beyond the charter world |
+| Cure | Raising a holding's defence above the line a Chair reviews it against. Ends the matter. |
+| Stay | A fee that postpones one Chair's collection of one holding for five days. Cures nothing. Lambda's stay fees appear on the statement and are not applied to the return. |
+| Fuel | A light cryogen, hydrogen and helium isotopes |
 | Statement | The Lambda Chair's weekly account of the return |
 | Breakers | Crews with no charter who strip wrecks for keels |
-| Breaker yard | A pirate base |
+| Breaker yard | A breakers' base. Never "pirate" in player text. |
 | The Assay | The neutral office that runs the exchange and the convoys |
 | Consignment | A delivery contract from the Assay |
 | Bonded escort | A mercenary ship hired from the Assay |
@@ -330,7 +339,21 @@ Rules for all voices: no exclamation marks, no jokes in system text, no threats.
 | The Outcrop, the Drift, the Gallery, the Dip, the Face | The five regions of the Seam, from system 1 to system 40 |
 | The Unsurveyed | Everything beyond system 40 |
 | Open items | The founder's list of unanswered questions, kept by the instruments |
-| Record | A document recovered from a house colony |
+| Record | A document recovered from a Chair's holding |
+| Cradle Hall | Builds ships and defences (id `shipyard`) |
+| Anchor Tender | Carries and sets an anchor (id `colonyShip`). The mission is "Set anchor"; the log says "Anchor set at". "Raise the anchors" is kept for the ending. |
+| Bonded Store | Goods under the Assay's mark, which raiders leave (id `coldVault`) |
+| Light Well | Power from a controlled thaw of Seam ore (id `fusionPlant`) |
+| Automatic Works, Groundworks, Recovery Dock | Ids `nanoforge`, `terraformer`, `salvageYard` |
+| Heat Soak, Polar Screen, Scatter Battery, Arc Battery | Ids `thermalSink`, `deepScreen`, `flakBattery`, `railBattery` |
+| Thermal Mass, Standing Orders, Keel Recovery, Seam Studies | Research ids `hullCapacity`, `logistics`, `salvageTechniques`, `extraction` |
+| Steady | The difficulty preset with id `standard` |
+| Net Weight | The convoy once called Standing Order |
+| Signal | The urgent pop-up. "Field dispatch" stays for letters from people. |
+| Answered | What an open item becomes. "Closed" is kept for a dead charter. |
+| Wreck field | What a battle leaves in orbit (once "debris field") |
+
+Word rules (STORY_PLAN.md 6.4): one word per thing. Holding, never colony. Chair, never house, in player text. Breakers, never pirates. "Still" is not used as an adverb in log and letter text.
 
 ---
 
@@ -348,7 +371,8 @@ Everyone in the Seam is in debt, and every debt in it is paid in memory. The fou
 
 - **The Absent.** A civilisation that reached the slow state long before humanity. They did not die out. They cast themselves into the ore of forty star systems and are waiting there. The Seam's slow matter is not empty. It is occupied.
 - **The tenth rule.** Occupied slow matter keeps itself cold. A mind held in it does the work of Maxwell's demon and sorts the heat out of its own substance, so it stays flipped without coolant.
-- **The bill.** Landauer says the demon must pay for what it knows. In the slow state the bill is not paid in heat. It is paid in memory. Occupied slow matter stays cold by forgetting. This is invented, and it is the hinge of the whole story.
+- **The bill.** Landauer says the demon must pay for what it knows. In the slow state the bill is not paid in heat. It is paid in memory. Occupied slow matter stays cold by forgetting, and not as a side effect: an ordered memory has fuel value and can do work as it randomises (C. H. Bennett, "The Thermodynamics of Computation: a Review", International Journal of Theoretical Physics 21, 1982), so memory is what the occupants burn to stay cold. When their own runs short, anything ordered nearby will do: clocks, logs, people. This is invented, and it is the hinge of the whole story.
+- **One law for forgetting.** What occupied matter holds, it spends; what only passes, it taxes; the cost grows with time in contact. A mind held in a keel while its body is prepared is spent. An order passes in an instant and is taxed lightly. Crews near the ore lose a little every day. The ninety days of the Seal schedule are a number someone once measured.
 - **Proximity costs.** Any record kept near occupied matter loses entries, slowly: clocks lose counts, logs lose lines, people lose days. The clocks on Seam worlds are not slow. They are being forgotten.
 - **A cast costs everything.** Every anchor in the Seam is raised on a keel cut from Seam ore. A mind received through occupied matter arrives with nothing: to the matter, a mind in transit is the richest record it has ever been handed. Every founder in the Seam woke blank. The player is not special in this.
 - **Keels.** The mines take ordinary metal, crystal, and fuel. Keels are different: every keel laid in the Seam is cut from occupied matter, and a thaw ends whoever was in it. Every pale flash the player has logged was that.
@@ -376,6 +400,8 @@ What the Absent left to keep them undisturbed. It is not an army and it has no v
 
 ### What each party knows
 
+Lambda rations keels. Quench corners them. Breakers sell them. The Assay weighs them. The Vigil takes them back. (Flipping matter needs foundries, and the Chairs license every keel. In the Seam a keel can be cut with no foundry, so the Seam is the one place a keel can exist without a Chair's licence.)
+
 | Party | Knows | Does about it |
 |---|---|---|
 | The Lambda Chair's office | That the ore is occupied, that the Vigil answers mass, and the limit. It calls the limit **the Standard**. | Takes slowly, through many small holders who cannot remember a reason not to. Founders are kept small, numerous, and replaceable. Clause 3 of the Statute, as applied in the Seam, is how a holder who grows too large is trimmed. |
@@ -392,7 +418,7 @@ A Tenured is several centuries of memory. A cast into the Seam would take all of
 ### The founder
 
 - **The pattern on charter {home} is the Lambda Chair's own.** The Chair cannot enter the Seam with its centuries. It can enter without them. A founder under this charter is the Chair, issued blank.
-- **The player is the fourth issue.** Issue 1 was closed on day 6 and issue 2 on day 9: both were lost to breakers. Issue 3 worked the charter world for 41 days, never took a second world, spent the time in the lab, found the tenth rule, and capped the bore. That charter was closed for a holding not worked.
+- **The player is the fourth issue.** Issue 1 was closed on day 6 and issue 2 on day 9. Both were raided out, stopped working, and went with the crews that stripped them; "lost" is the office's word for that. A charter can be closed only when its holding is not worked, and all three earlier issues took that way out. All three may still be out there. Issue 3 worked the charter world for 41 days, never took a second world, spent the time in the lab, found the tenth rule, and capped the bore. That charter was closed for a holding not worked.
 - **Closing** a charter is done from the Hearth: the licence on the anchor is withdrawn and the world goes dark. The Statute lets the issuing Chair close a charter only when its holding is not being worked. A founder who mines and expands cannot be closed. This is the hidden sense of the third statement ("closed at a similar stage"), and the hidden reason expansion is safety.
 - **A closed founder is not dead.** They are a person with no charter, which is the definition of a breaker.
 - **Why the Chair sent itself.** The office wants ground held by someone it can rely on. The Chair's own reason is in its note at Registry: it has too much on file to judge what should be done with the Seam, so it sent itself with nothing on file to find out. Issue 3 stopped instead of deciding. The Chair does not count refusal as a finding, and issued again.

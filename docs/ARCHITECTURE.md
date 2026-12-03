@@ -205,7 +205,7 @@ Enforce these in one place in `core` and cover each with property tests.
 - `app` defines a `SaveStore` interface with two implementations: the device filesystem through Capacitor on phones, and browser storage on the web.
 - Save after every command and when the app goes to the background.
 - Write to a temporary file and rename it. Keep the previous save as a backup.
-- Every save carries `schemaVersion`. Loading runs migrations in sequence. An old save must always load. Schema 17 (story wave 1) adds `story.actBegan`, what opened each act; the story plan (`STORY_PLAN.md` section 11) adds one migration per wave that changes state.
+- Every save carries `schemaVersion`. Loading runs migrations in sequence. An old save must always load. Schema 17 (story wave 1) adds `story.actBegan`, what opened each act; schema 18 (wave 2) adds `correspondence.stayFees`; the story plan (`STORY_PLAN.md` section 11) adds one migration per wave that changes state.
 - The player can export a save to a file and import one.
 
 ## 15. App shell

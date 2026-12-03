@@ -170,6 +170,11 @@ function Shell({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => v
             </a>
           </span>
         </div>
+        {state.story.act <= 6 && (
+          <p className="aim" title={t('aim.label')}>
+            {t(`aim.${String(state.story.act)}`)}
+          </p>
+        )}
         <ResourceBar />
         <HostileBanner />
         <ConvoyBadge />

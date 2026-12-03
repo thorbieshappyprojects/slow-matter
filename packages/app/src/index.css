@@ -3188,3 +3188,20 @@ button.launch:disabled {
 .away-action {
   color: var(--sunlight);
 }
+
+/* The aim of the act, one quiet line under the day counter (STORY_PLAN.md 6.1). */
+.aim {
+  margin: 2px 0 6px;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.charter-lines {
+  margin: 18px 0 0;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.82rem;
+  color: var(--cyan);
+  text-align: center;
+}

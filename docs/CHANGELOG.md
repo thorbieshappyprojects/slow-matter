@@ -4,6 +4,10 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-03
 
+- Story wave 2, words. The return is a lien: statements say what it is assessed at and that no payment is called, and list stay fees received, which are not applied to it. A notice offers two ways out: cure (secure the holding) or a stay (a fee that postpones collection, for that holding and that Chair only).
+- The briefing explains slow matter and the Seam on its first page, labels page 2 as a file from the kit, and hands over the task. The New Game screen shows the charter's first lines. Each act shows its aim under the day counter.
+- Names: Cradle Hall, Anchor Tender and Set anchor, Bonded Store, Light Well, Automatic Works, Groundworks, Recovery Dock, Heat Soak, Polar Screen, Scatter Battery, Arc Battery, Thermal Mass, Standing Orders, Keel Recovery, Seam Studies, the Steady preset, the convoy Net Weight, Signals for urgent pop-ups, wreck fields, holdings and Chairs throughout.
+- Battle reports count hulls thawed and keels recoverable. New terms: the Seam, lien, cure, stay, fuel. The mission sheet says what the fixed part of every flight is.
 - Story wave 1: letters appear under "All" in the inbox, and instrument entries carry a small mark. The summary after a break names who wrote and gives the first line of each letter, with any open offer and its deadline.
 - Letters that matter are never dropped any more: statements, notices, every conquest stage and outcome. Only small talk keeps the three-day interval.
 - A chapter card now comes in the same session as the event that opened the act, after any signal is acknowledged, with a line naming what happened and when.

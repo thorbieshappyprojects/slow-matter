@@ -1,5 +1,6 @@
 import { RESOURCES } from '@slow-matter/content';
 import {
+  lineWordKnown,
   colonyLimit,
   exposureView,
   vigilView,
@@ -41,6 +42,8 @@ export function Overview({
   const exposure = exposureView(state, planet, content);
   // Shown once the Standard record is held (CAMPAIGN.md section 5).
   const vigil = vigilView(state, planet, content);
+  // The line is named after what it answers only once the crews have a word for it (QUESTIONS 123).
+  const early = lineWordKnown(state) ? '' : 'Early';
   const econ = planetEconomy(state, planet, content);
   const have = resourcesAt(planet, state.time);
   const shortage = econ.energyDemand > econ.energySupply;
@@ -262,12 +265,12 @@ export function Overview({
 
       {vigil && (
         <ThreatPanel
-          title={t('vigil.title')}
-          state={t(vigil.over ? 'vigil.over' : 'vigil.under')}
+          title={t(`vigil.title${early}`)}
+          state={t(vigil.over ? `vigil.over${early}` : `vigil.under${early}`)}
           warn={vigil.over}
           bars={[
             {
-              label: t('vigil.bar', { percent: shareOf(vigil.gathered, vigil.line) }),
+              label: t(`vigil.bar${early}`, { percent: shareOf(vigil.gathered, vigil.line) }),
               percent: shareOf(vigil.gathered, vigil.line),
               goodAbove: false,
             },
@@ -275,7 +278,7 @@ export function Overview({
           wayOut={vigil.over ? t('vigil.wayOut') : null}
           rows={[
             { label: t('vigil.gathered'), value: vigil.gathered },
-            { label: t('vigil.line'), value: vigil.line },
+            { label: t(`vigil.line${early}`), value: vigil.line },
           ]}
         />
       )}

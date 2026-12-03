@@ -42,7 +42,7 @@ import {
   type ResourceAmounts,
   type UnitCounts,
 } from './state';
-import { addCounts, cleanCounts, subtractCounts, unitValue } from './units';
+import { addCounts, cleanCounts, subtractCounts, unitValue, valueOf } from './units';
 
 /** The Tenured, GAME_DESIGN.md section 11.2. */
 
@@ -407,6 +407,9 @@ export function payTribute(state: GameState, hostileId: string, content: Content
   endConquest(draft, h);
   const house = h.house ? draft.houses.houses[h.house] : undefined;
   if (house) house.safeUntil[p.id] = draft.time + content.houses.tributeSafeDays * DAY;
+  // The charter house books the fee; it is not applied to the return (STORY_PLAN.md 6.1).
+  if (h.house === content.houses.charterHouse)
+    draft.correspondence.stayFees += valueOf(tribute, content);
   draft.inbox.push({
     ...report(draft),
     kind: 'conquestStoodDown',

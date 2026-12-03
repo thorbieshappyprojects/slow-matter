@@ -507,6 +507,8 @@ export const correspondenceSchema = z.strictObject({
         closes: z.array(count.min(1)).default([]),
         /** A record that puts every holding of this house on the map. */
         reveals: id.optional(),
+        /** Records that must be held for the full text; before, a neutral one (QUESTIONS 123). */
+        fullAfter: z.array(id).default([]),
       }),
     ),
     /**

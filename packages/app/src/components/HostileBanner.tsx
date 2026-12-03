@@ -2,7 +2,7 @@ import { RESOURCES } from '@slow-matter/content';
 import { hostileViews, resourcesAt, type HostileView } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatAmounts, formatNumber, formatWhen } from '../format';
-import { t } from '../i18n';
+import { content, t } from '../i18n';
 import { Icon } from './Icon';
 import { planetName } from './reportText';
 
@@ -40,7 +40,11 @@ function Conquest({ h }: { h: HostileView }) {
         <span className="hostile-detail">{strength(h, true)}</span>
         {tribute && (
           <span className="hostile-detail">
-            {t('hostile.tribute', { tribute: formatAmounts(tribute) })}{' '}
+            {t('hostile.tribute', {
+              tribute: formatAmounts(tribute),
+              house: t(`house.${h.house ?? ''}.name`),
+              days: content.houses.tributeSafeDays,
+            })}{' '}
             <button
               type="button"
               className="quiet"

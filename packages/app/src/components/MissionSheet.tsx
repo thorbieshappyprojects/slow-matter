@@ -229,6 +229,11 @@ export function MissionSheet({
             ].join(' · ')
           : t('sheet.pickShips')}
       </p>
+      {plan && (
+        <p className="hint">
+          {t('sheet.sinkHint', { minutes: Math.round(content.travel.baseSeconds / 60) })}
+        </p>
+      )}
       {blocker && chosen && <p className="blocked">{t(`error.${blocker}`)}</p>}
       {message && <p className="hint">{message}</p>}
       <div className="sheet-actions">

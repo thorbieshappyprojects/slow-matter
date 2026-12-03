@@ -56,5 +56,8 @@ export function sample(draft: GameState, _event: EventOf<'sample'>, content: Con
       if (hello === null || draft.time < hello + gap) continue;
     }
     sendOnce(draft, content, `reviewsAhead:${notice.house}`, notice.house, 'reviewsAhead');
+    // The notice explains the two ways out: cure and stay.
+    for (const term of ['cure', 'stay'])
+      if (!draft.story.terms.includes(term)) draft.story.terms.push(term);
   }
 }

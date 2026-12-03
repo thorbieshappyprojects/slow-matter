@@ -7,7 +7,7 @@ export type GameTime = number;
 export type PlanetId = string;
 export type ResourceAmounts = Record<ResourceId, number>;
 
-export const SCHEMA_VERSION = 17;
+export const SCHEMA_VERSION = 18;
 
 export interface Coordinates {
   system: number;
@@ -518,6 +518,8 @@ export type Report = ReportBase &
         figure?: number | null;
         /** A second line from the same sender: a locale key suffix. */
         extra?: string | null;
+        /** Statements: stay fees received in the period, as value. Absent before schema 18. */
+        fees?: number | null;
       }
   );
 
@@ -649,6 +651,8 @@ export interface CorrespondenceState {
   lastSent: Record<string, GameTime>;
   /** One-time occasions already marked. */
   occasions: string[];
+  /** Stay fees the charter house received since the last statement, as value (STORY_PLAN.md 6.1). */
+  stayFees: number;
 }
 
 export function coordKey(c: Coordinates): string {

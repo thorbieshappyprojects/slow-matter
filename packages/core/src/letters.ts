@@ -14,7 +14,7 @@ import type { Coordinates, CorrespondenceState, EventOf, GameState, PlanetId } f
 const DAY = 86_400;
 
 export function initialCorrespondence(): CorrespondenceState {
-  return { lastSent: {}, occasions: [] };
+  return { lastSent: {}, occasions: [], stayFees: 0 };
 }
 
 export interface LetterDetail {
@@ -25,6 +25,8 @@ export interface LetterDetail {
   figure?: number;
   /** A second line from the same sender. */
   extra?: string;
+  /** Statements: stay fees received in the period, as value. */
+  fees?: number;
 }
 
 /** Whether a letter waits for the interval: flavour letters do, business letters never. */
@@ -68,6 +70,7 @@ export function sendLetter(
     entry: null,
     figure: detail.figure ?? null,
     extra: detail.extra ?? null,
+    ...(detail.fees ? { fees: detail.fees } : {}),
   });
   return true;
 }
@@ -154,10 +157,14 @@ export function statement(draft: GameState, event: EventOf<'statement'>, content
     figure: returnFigure(perDay, content),
     ...(draft.story.records.includes('tally') ? { extra: 'statementReissue' } : {}),
     ...(home ? { planetId: home.id } : {}),
+    // Where the stay fees went: received, and not applied to the return.
+    ...(draft.correspondence.stayFees > 0 ? { fees: draft.correspondence.stayFees } : {}),
   });
+  draft.correspondence.stayFees = 0;
   // The first statement asks the question the rest of the game answers.
   if (event.period === 1) {
     if (draft.story.openItems[6] !== 'closed') draft.story.openItems[6] = 'open';
-    if (!draft.story.terms.includes('return')) draft.story.terms.push('return');
+    for (const term of ['return', 'lien'])
+      if (!draft.story.terms.includes(term)) draft.story.terms.push(term);
   }
 }

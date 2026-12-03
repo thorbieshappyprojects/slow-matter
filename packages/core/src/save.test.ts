@@ -111,7 +111,7 @@ describe('migrations', () => {
   });
 });
 
-describe('story wave 1 migration (schema 16 to 17)', () => {
+describe('story migrations (schema 16 to 18)', () => {
   it('loads a schema 16 save with no act causes and keeps the cards it has seen', () => {
     const state = newGame(9, content);
     const old = JSON.parse(JSON.stringify(state)) as Record<string, unknown>;
@@ -120,8 +120,10 @@ describe('story wave 1 migration (schema 16 to 17)', () => {
     delete story.actBegan;
     story.cardsShown = [1];
     const loaded = decodeSave(JSON.stringify({ format: 'slow-matter-save', state: old }), content);
-    expect(loaded.state.schemaVersion).toBe(17);
+    expect(loaded.state.schemaVersion).toBe(SCHEMA_VERSION);
     expect(loaded.state.story.actBegan).toEqual({});
+    // Wave 2 (schema 18): no stay fees booked before.
+    expect(loaded.state.correspondence.stayFees).toBe(0);
     expect(loaded.state.story.cardsShown).toEqual([1]);
     expect(decodeSave(encodeSave(loaded), content)).toStrictEqual(loaded);
   });

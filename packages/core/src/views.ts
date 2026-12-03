@@ -4,6 +4,7 @@ import {
   affordableAt,
   buildSeconds,
   dayValue,
+  difficultyOf,
   levelCost,
   levelOf,
   planetEconomy,
@@ -59,9 +60,11 @@ import {
   type PlanetId,
   type Planet,
   type ProbeIntel,
+  type Report,
   type ResourceAmounts,
   type UnitCounts,
 } from './state';
+import { floorToNumber, product } from './fraction';
 
 /** Pure read-only views for display. They never change state. */
 
@@ -953,4 +956,36 @@ export function finaleView(state: GameState): FinaleView {
     floor: v.floor ? { system: v.floor.system, slot: v.floor.slot } : null,
     done: v.operationDone,
   };
+}
+
+/**
+ * Which text a record shows (QUESTIONS 123): the full text once every record it names is held,
+ * and a neutral one before. A locale key suffix: `record.{id}.{text|textEarly}`.
+ */
+export function recordTextKey(state: GameState, record: string, content: Content): string {
+  const def = content.correspondence.story.records.find((r) => r.id === record);
+  const held = (def?.fullAfter ?? []).every((r) => state.story.records.includes(r));
+  return held ? 'text' : 'textEarly';
+}
+
+/** Whether the crews' word for what the limit answers is known yet: the line's name uses it. */
+export function lineWordKnown(state: GameState): boolean {
+  return state.story.sent.includes('stillSeen');
+}
+
+/**
+ * Hulls thawed in a battle and the keels left in its wreck field (STORY_PLAN.md 6.3): a thaw is
+ * rarely complete, and the keel that did not thaw is the wreck field's share of the hulls lost.
+ * Defences have no keel and stills leave nothing, so only ships count.
+ */
+export function keelsRecoverable(
+  state: GameState,
+  report: Extract<Report, { kind: 'battle' }>,
+  content: Content,
+): { hulls: number; keels: number } {
+  const ships = (counts: UnitCounts) =>
+    Object.entries(counts).reduce((n, [id, c]) => n + (content.shipsById[id] ? c : 0), 0);
+  const hulls = ships(report.attacker.lost) + ships(report.defender.lost);
+  const share = difficultyOf(state, content).debrisShare;
+  return { hulls, keels: floorToNumber(product({ num: hulls, den: 1 }, share)) };
 }

@@ -1,12 +1,13 @@
+import { recordTextKey } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatCoords } from '../format';
-import { t } from '../i18n';
+import { content, t } from '../i18n';
 
 const ITEMS = 10;
 
 /**
  * The instruments' open items (USABILITY_PLAN.md and STORY.md): one question and a lead each. A
- * closed item is struck through and says what closed it. Items not yet opened are not shown.
+ * answered item is struck through and says what answered it. Items not yet opened are not shown.
  */
 export function OpenItems() {
   const { state } = useGame();
@@ -67,7 +68,9 @@ export function Records() {
       {state.story.records.map((r) => (
         <li key={r}>
           <h3>{t(`record.${r}.title`)}</h3>
-          <p className="record-text">{t(`record.${r}.text`, params)}</p>
+          <p className="record-text">
+            {t(`record.${r}.${recordTextKey(state, r, content)}`, params)}
+          </p>
         </li>
       ))}
     </ul>

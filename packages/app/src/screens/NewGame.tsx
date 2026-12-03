@@ -84,6 +84,7 @@ export function NewGame({ loadError, onStart, onBack }: Props) {
           <p className="hint">{t('newGame.speedNote')}</p>
         </fieldset>
 
+        <p className="charter-lines">{t('newGame.charter')}</p>
         <div className="actions">
           <button
             type="button"

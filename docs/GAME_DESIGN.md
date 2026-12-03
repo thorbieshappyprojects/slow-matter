@@ -45,6 +45,8 @@ First colony for the model player: day 4.6.
 
 ## 3. Resources
 
+Fuel is a light cryogen, hydrogen and helium isotopes: it cools a keel to sink and burns to brake (story wave 2, `STORY_PLAN.md` 6.3). Player-facing names follow `STORY.md`, Glossary; this file keeps the ids' old names where they appear in rules.
+
 | Resource | Used for | Base income per planet | Start stock | Value weight |
 |---|---|---:|---:|---:|
 | Metal | Structures, hulls | 40 / h | 2,500 | 1 |

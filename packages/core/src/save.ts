@@ -255,6 +255,12 @@ const MIGRATIONS: readonly Migration[] = [
     state.story = { ...state.story, actBegan: { ...state.story.actBegan } };
     return state as unknown as Record<string, unknown>;
   },
+  // 17 -> 18: story wave 2 (STORY_PLAN.md 6.1). Stay fees are booked from now on.
+  (raw) => {
+    const state = raw as unknown as GameState;
+    state.correspondence = { ...state.correspondence, stayFees: 0 };
+    return state as unknown as Record<string, unknown>;
+  },
 ];
 
 function nudgeQueues(raw: Record<string, unknown>, content: Content): Record<string, unknown> {

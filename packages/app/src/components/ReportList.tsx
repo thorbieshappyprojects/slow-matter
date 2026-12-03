@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { readBattle, type Report } from '@slow-matter/core';
+import { keelsRecoverable, readBattle, type Report } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatAmounts, formatMoment, formatNumber, formatUnits } from '../format';
 import { IntelSummary } from './IntelSummary';
@@ -10,6 +10,7 @@ import { ShipNames } from './ShipNames';
 
 /** The fight, unit by unit for both sides, with how it went and what it left behind. */
 function BattleDetail({ report }: { report: Extract<Report, { kind: 'battle' }> }) {
+  const { state } = useGame();
   const reading = readBattle(report, content);
   const side = (label: string, s: typeof report.attacker) => {
     const ids = Object.keys(s.start).filter((id) => (s.start[id] ?? 0) > 0);
@@ -52,6 +53,14 @@ function BattleDetail({ report }: { report: Extract<Report, { kind: 'battle' }> 
         </p>
       )}
       <p className="hint">{t('battle.rounds', { rounds: report.rounds })}</p>
+      {(() => {
+        const k = keelsRecoverable(state, report, content);
+        return k.hulls > 0 ? (
+          <p className="hint">
+            {t('battle.keels', { hulls: formatNumber(k.hulls), keels: formatNumber(k.keels) })}
+          </p>
+        ) : null;
+      })()}
       {side(t('battle.attacker'), report.attacker)}
       {side(t('battle.defender'), report.defender)}
       {Object.keys(report.rebuilt).length > 0 && (
