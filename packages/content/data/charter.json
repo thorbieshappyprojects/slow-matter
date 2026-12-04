@@ -4,5 +4,6 @@
   "loanShare": "0.1",
   "periodDays": 7,
   "manifestHoursBefore": 24,
-  "shortPickupsForDemand": 2
+  "shortPickupsForDemand": 2,
+  "reliefHours": 24
 }

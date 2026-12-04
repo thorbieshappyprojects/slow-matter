@@ -141,6 +141,8 @@ How the work runs:
 
 ### Wave 7: aims and endings
 
+**Done on 2026-12-04.** See `ASSUMPTIONS.md`.
+
 - **Aim line:** follows A11, with a completion check per step (O6).
 - **Independent Charter:** checks Forge and Registry when a newly dispatched independent export is delivered.
 - **Forced sale:** two announced conditions, the relief window, the closing account and a read-only end screen with restart.

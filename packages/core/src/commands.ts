@@ -27,6 +27,7 @@ import { endRoute, startRoute, updateRoute, type StartRoute } from './routes';
 import { moveQueueItem, payFirst, type MoveQueueItem, type PayFirst } from './reorder';
 import { makeUpDelivery, type MakeUpDelivery } from './collection';
 import { payPassage, type PayPassage } from './exports';
+import { campaignCheck, campaignOver } from './campaign';
 
 export type Command =
   | { type: 'queueBuilding'; planetId: string; building: string }
@@ -318,10 +319,16 @@ export function applyCommand(state: GameState, command: Command, content: Conten
   if (state.settings.paused && command.type !== 'unpause') {
     return fail(command.type === 'pause' ? 'alreadyPaused' : 'paused');
   }
-  // An occupied planet's anchor is dark: it cannot be commanded until retaken.
+  // After a forced sale nothing the founder orders reaches anyone; pause still works.
+  if (campaignOver(state) && command.type !== 'pause' && command.type !== 'unpause')
+    return fail('campaignOver');
+  // An occupied planet cannot be commanded until retaken.
   const planetId = 'planetId' in command ? command.planetId : undefined;
   if (planetId !== undefined && state.planets[planetId]?.occupation) return fail('planetOccupied');
-  return dispatch(state, command, content);
+  const result = dispatch(state, command, content);
+  if (!result.ok) return result;
+  campaignCheck(result.state, content);
+  return result;
 }
 
 function dispatch(state: GameState, command: Command, content: Content): CommandResult {

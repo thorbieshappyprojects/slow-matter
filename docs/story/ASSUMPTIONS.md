@@ -48,3 +48,11 @@ Decisions I made where the story file, the proposals and the plan left a gap. Ea
 - The interception force is the larger of half the cargo value and 1.5 times the escort, capped by house strength.
 - The break: an independent dispatch or an attack on a Lambda place, each confirmed in the Fleet form (decision O11). Collections stop and packed loads go back to stock.
 - After the break Lambda moves against the founder's worlds in the recognized systems one at a time, every few days, the charter world included. This is what makes a forced sale possible.
+
+## Wave 7: aims and endings
+
+- Aim completion checks follow decision O6. "Secure Forge and Registry" counts Forge and Registry as the founder's worlds by their place names, after an Occupy.
+- The Independent Charter does not end the game; play continues, and the aim line shows the ending.
+- The forced sale uses the simpler rule of decision O5: no working Shipyard, and every world occupied or under a takeover. The relief window is 24 hours of game time at any difficulty.
+- After the forced sale every command but pause and unpause is refused, so the save stays readable. A new game starts from Settings.
+- The urgent warnings stay where they were (the hostile banner and the dispatches) rather than replacing the aim line.

@@ -2,6 +2,11 @@
 
 Newest first. Shown in the game at `#changes`, linked from the admin page. One line per change a player or playtester would notice.
 
+## 2.0, wave 7 (2026-12-04)
+
+- The aim line is back, one step at a time: bring the mine online, the first collection, a second outpost, a load in your own Freighter, the independent tender, Forge and Registry, the independent shipment.
+- Two endings. Independent Charter: deliver an independent export while you hold Forge and Registry. Forced sale: if a House holds your last working Shipyard and every world of yours is held or under a takeover, the sale goes through after a day unless you relieve it.
+
 ## 2.0, wave 6 (2026-12-04)
 
 - Export: fly ore to the homeward exit at system 1 and sell it. A Lambda buyer pays the Assay quote; an independent tender pays more, in the resource you choose.

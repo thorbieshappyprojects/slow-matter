@@ -21,6 +21,7 @@ import { routeDepart } from './routes';
 import { collectionManifest, collectionPickup } from './collection';
 import { houseCheck } from './demands';
 import { interception } from './exports';
+import { campaignCheck, forcedSale } from './campaign';
 
 function handle(draft: GameState, event: ScheduledEvent, content: Content): void {
   switch (event.kind) {
@@ -74,6 +75,7 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
       interception(draft, event, content);
       return;
     case 'forcedSale':
+      forcedSale(draft);
       return;
     case 'houseCheck':
       houseCheck(draft, event, content);
@@ -139,6 +141,7 @@ export function advance(state: GameState, t: GameTime, content: Content): GameSt
     draft.events.shift();
     draft.time = event.time;
     handle(draft, event, content);
+    campaignCheck(draft, content);
   }
   draft.time = t;
   return draft;

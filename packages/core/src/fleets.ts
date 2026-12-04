@@ -21,6 +21,7 @@ import { contractAt, deliverArrives } from './traders';
 import { routeArrives, routeReturns } from './routes';
 import { seatOf } from './state';
 import { breakCharter, exportArrives, scheduleInterceptions } from './exports';
+import { markMilestone } from './campaign';
 import { lotReady } from './leads';
 import {
   coordKey,
@@ -620,6 +621,13 @@ export function fleetArrives(
       // An occupied planet takes nothing: the fleet turns back with its cargo.
       if (target?.occupation) break;
       if (target) unload(draft, target, fleet.cargo, content);
+      // The first load the founder carries in a Freighter of their own (aim 4).
+      if (
+        target &&
+        (fleet.ships.freighter ?? 0) > 0 &&
+        fleet.cargo.metal + fleet.cargo.crystal + fleet.cargo.fuel > 0
+      )
+        markMilestone(draft, 'ownFreighter');
       draft.inbox.push({
         ...report(draft),
         kind: 'fleetArrived',

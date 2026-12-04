@@ -22,6 +22,10 @@ const URGENT: ReadonlySet<Report['kind']> = new Set([
   'planetOccupied',
   'planetRetaken',
   'colonyCaptured',
+  'saleWarning',
+  'saleCancelled',
+  'campaignEnded',
+  'fleetSighting',
 ]);
 
 /** Reports the player is told about at once: a pop-up, and an alert while the tab is hidden. */
@@ -184,6 +188,20 @@ export function dispatchFor(report: Report, state: GameState | null): Dispatch |
       return tell('colonyCaptured', {
         planet: planetName(state, report.planetId),
         house: houseName(report.house),
+      });
+    case 'saleWarning':
+      return tell('saleWarning', { house: houseName(report.house), when: formatMoment(report.at) });
+    case 'saleCancelled':
+      return tell('saleCancelled', {});
+    case 'campaignEnded':
+      return tell(`ending.${report.ending}`, {
+        house: report.house ? houseName(report.house) : '',
+      });
+    case 'fleetSighting':
+      return tell('fleetSighting', {
+        house: houseName(report.house),
+        planet: planetName(state, report.planetId),
+        when: formatMoment(report.observedAt),
       });
     default:
       return null;

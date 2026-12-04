@@ -557,6 +557,26 @@ The charter world starts with a Courier besides its Operations Centre. The loan 
 - **The break.** Dispatching to an independent buyer, or attacking a Lambda place, needs a confirmation that shows the Chair's impound order. Confirmed, it breaks the charter once: collections stop, packed loads go back to stock, and the clerk sends the closing statement. From then on Lambda buyers are gone, and Lambda can move against the founder's worlds in the recognized systems, the charter world included, and counts ships there like any rival.
 - **Interception.** An independent export meets Orrel where it enters Orrel's systems, unless Orrel's passage (10% of the cargo, from the hold) was paid at dispatch or in flight. After the break, Lambda's collection captain meets it on the approach to the exit. The House force is the larger of half the cargo's value and 1.5 times the escort, capped by house strength. If it wins, the cargo is taken and the survivors turn home. The House writes when contact will come; the export desk shows the risk before dispatch.
 
+### 11.2d Aims and endings (2.0, wave 7)
+
+**Aims.** One aim at a time, in this order, skipping what is done:
+
+| Aim | Done when |
+|---|---|
+| Bring the mine online | Metal Mine level 2 on the charter world |
+| Prepare the first collection | The first pickup, or the charter is broken |
+| Establish a second outpost | Two worlds |
+| Carry a load in your own Freighter | A Freighter delivers cargo to one of your worlds |
+| The independent tender | An independent export, or the charter is broken |
+| Secure Forge and Registry | Both are your worlds and neither is occupied |
+| Deliver the independent shipment | The Independent Charter |
+
+**Independent Charter.** An independent export dispatched while the founder holds Forge and Registry, delivered while both are still held. The game goes on afterwards.
+
+**Forced sale.** Once a Shipyard has stood on one of the founder's worlds: when no Shipyard works (every world with one is occupied) and no world is free of a House (each is occupied or under a takeover), the sale is announced with a relief window of 24 hours (`charter.json`, `reliefHours`). Retaking a yard or freeing a world calls it off. Otherwise the charter is sold: the save stays readable, and no order but pause is accepted.
+
+Total destruction is not built (decision O4).
+
 ### 11.3 Traders
 
 - **Exchange.** Base rates are 3 metal = 2 crystal = 1 fuel. The trader keeps a fee (15% at Standard), reduced by 1 point per Trade Port level on the planet, to a floor of 5%.

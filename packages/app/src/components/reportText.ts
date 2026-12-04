@@ -141,6 +141,15 @@ export function reportText(report: Report, state: GameState | null = null): stri
         when: formatMoment(report.pickupAt),
       });
     }
+    case 'saleWarning':
+      return t('dispatch.saleWarning.body', {
+        house: houseName(report.house),
+        when: formatMoment(report.at),
+      });
+    case 'saleCancelled':
+      return t('dispatch.saleCancelled.body');
+    case 'campaignEnded':
+      return t(`dispatch.ending.${report.ending}.title`);
     case 'exportSold':
       return t(report.lot ? 'report.exportSold.lot' : `report.exportSold.${report.buyer}`, {
         sold: formatAmounts(report.sold),

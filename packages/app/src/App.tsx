@@ -34,7 +34,7 @@ import { Changes } from './screens/Changes';
 import { Trade } from './screens/Trade';
 import { Sites } from './screens/Sites';
 import { planetName } from './components/reportText';
-import { planetList, planetMark } from '@slow-matter/core';
+import { currentAim, planetList, planetMark } from '@slow-matter/core';
 import { content } from './i18n';
 import { useUnread } from './game/unread';
 import { ConvoyBadge } from './components/ConvoyBadge';
@@ -168,6 +168,7 @@ function Shell({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => v
             </a>
           </span>
         </div>
+        <AimLine />
         <ResourceBar />
         <HostileBanner />
         <ConvoyBadge />
@@ -232,6 +233,26 @@ function Shell({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => v
       </nav>
     </div>
   );
+}
+
+/** One aim the player can act on, or the ending once the charter's story is told (wave 7). */
+function AimLine() {
+  const { state } = useGame();
+  const ending = state.campaign.ending;
+  if (ending)
+    return (
+      <p className={`aim ending ending-${ending.kind}`} title={t('aim.label')}>
+        {t(`aim.ending.${ending.kind}`, {
+          house: ending.house ? t(`house.${ending.house}.name`) : '',
+        })}
+      </p>
+    );
+  const aim = currentAim(state);
+  return aim ? (
+    <p className="aim" title={t('aim.label')}>
+      {t(`aim.${aim}`)}
+    </p>
+  ) : null;
 }
 
 export function App() {

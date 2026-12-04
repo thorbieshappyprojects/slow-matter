@@ -472,6 +472,9 @@ export type Report = ReportBase &
         value: number;
       }
     | { kind: 'collectionManifest'; period: number; pickupAt: GameTime; lines: CollectionLine[] }
+    | { kind: 'saleWarning'; house: string; at: GameTime }
+    | { kind: 'saleCancelled' }
+    | { kind: 'campaignEnded'; ending: 'independent' | 'forcedSale'; house: string | null }
     | {
         kind: 'exportSold';
         buyer: 'lambda' | 'independent';

@@ -514,6 +514,8 @@ export const charterSchema = z.strictObject({
   manifestHoursBefore: count,
   /** Short pickups in a row that bring the clerk's demand and end the guard on the pads. */
   shortPickupsForDemand: count.min(1),
+  /** Hours between the forced sale's announcement and the sale, if neither condition clears. */
+  reliefHours: count.min(1),
 });
 export type Charter = z.infer<typeof charterSchema>;
 
