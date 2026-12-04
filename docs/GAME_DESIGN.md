@@ -155,7 +155,7 @@ Any two points in the Seam are within about six hours of each other, so reinforc
 | Crystal Mine | 60 / 35 / 0 | 1.4 | - | - | Crystal per hour = 38 x L x 1.1^L. Uses energy 12 x L x 1.1^L. |
 | Fuel Refinery | 250 / 90 / 0 | 1.35 | - | - | Fuel per hour = 22 x L x 1.1^L x cold factor. Uses energy 24 x L x 1.1^L. |
 | Solar Array | 90 / 40 / 0 | 1.35 | - | - | Energy = 28 x L x 1.1^L x sun factor x (1 + 1% x Energy Systems). |
-| Fusion Plant | 1,000 / 450 / 200 | 1.6 | - | Fuel Refinery 5, Energy Systems 3 | Energy = 45 x L x 1.1^L x (1 + 3% x Energy Systems). Burns fuel 6 x L x 1.1^L per hour. |
+| Fusion Plant (Light Well) | 1,000 / 450 / 200 | 1.4 | - | Fuel Refinery 5, Energy Systems 3 | Energy = 45 x L x 1.1^L x (1 + 3% x Energy Systems). Burns fuel 6 x L x 1.1^L per hour. |
 | Metal Depot | 800 / 0 / 0 | 1.75 | - | - | Metal capacity = 10,000 x 1.8^L. |
 | Crystal Depot | 800 / 400 / 0 | 1.75 | - | - | Crystal capacity = 10,000 x 1.8^L. |
 | Fuel Tank | 800 / 800 / 0 | 1.75 | - | - | Fuel capacity = 10,000 x 1.8^L. |
@@ -469,6 +469,10 @@ Destroying a base lowers pirate strength in its region as described above. A des
 - A won raid on a base destroys it. The player's old probe report on it is cleared when it returns.
 - The pause between raids in a region counts from the end of the last raid.
 
+**Answers to an attack (story wave 6).** An attack on a Chair's holding draws an answer. The Lambda Chair records the damages (value of what it lost and what was taken) on the next statement, added to the return, and for the 5 hostile days reviews an exposed holding at once, without the 72-hour grace. The Quench Chair answers 12 hours later with a stock raid by the breaker rules, under its bond, at the holding the attack came from, or, if that was the charter world, at the holding with the most unprotected stock. Neither answers during the Commitment.
+
+**Map version 2 (new games).** Half of all planets carry a trait, by weight: Old works (ruins) 10, Lapsed works 15, the five others 7 each, out of 60. So about 1 planet in 12 has old works and 1 in 8 lapsed works, a founder's abandoned holding with a find of 0.15 days of empire production. Breaker yards start at their region's tier plus or minus one, by seed, instead of one more per region away. Saves made before keep map version 1.
+
 ### 11.2 The Tenured (houses)
 
 Two houses in version 1, one at each end of the Seam: the Lambda Chair in region 1 and the Quench Chair in region 5 (`STORY.md`).
@@ -529,6 +533,8 @@ Rules:
 
 ### 11.4 Events
 
+Only the Solar flare is built (`STORY_PLAN.md` 10.5). The Light Well's case against solar is fields, not cost: on a cold, small world it gives the same energy in far fewer fields (QUESTIONS 125).
+
 About one event every 18 hours at Standard. Hazards scale with difficulty.
 
 | Event | Type | Effect |
@@ -536,7 +542,7 @@ About one event every 18 hours at Standard. Hazards scale with difficulty.
 | Derelict hull | Opportunity | A debris field worth a tenth of a day of planet production appears near one planet. |
 | Rock shower | Opportunity | A metal-only debris field in the home system. |
 | Broker's discount | Opportunity | One exchange at no fee for 6 hours. |
-| Solar flare | Hazard | One planet's Solar Arrays at half output for 6 hours. Fleets in that system arrive an hour late. |
+| Solar flare | Hazard | Built (story wave 6). One planet's Solar Arrays at half output for 6 hours, every 3 to 6 days from day 3. A Light Well is not affected. The fleet delay is not built. |
 | Coolant leak | Hazard | One planet's Fuel Refinery at half output for 8 hours, or pay a tenth of a day of its production to fix it now. |
 | Distress call | Dilemma | Send a fleet: 60% chance of a reward, 40% chance of an ambush by a fleet worth 30% of pirate strength. |
 | Refugee convoy | Dilemma | Accept: +5% production on one planet for 3 days, and its greed threshold is halved for those 3 days. |

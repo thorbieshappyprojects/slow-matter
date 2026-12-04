@@ -26,7 +26,7 @@ function freePlanets(s: GameState, system: number): Coordinates[] {
   const out: Coordinates[] = [];
   for (let slot = 1; slot <= content.planets.slotsPerSystem; slot++) {
     const c = { system, slot };
-    if (mapSlot(s.seed, content, c).kind !== 'planet') continue;
+    if (mapSlot(s, content, c).kind !== 'planet') continue;
     if (Object.values(s.planets).some((p) => p.system === system && p.slot === slot)) continue;
     out.push(c);
   }
@@ -57,7 +57,7 @@ function firstFree(s: GameState, pred: (c: Coordinates) => boolean = () => true)
 }
 
 function traitAt(s: GameState, c: Coordinates): string | null {
-  const site = mapSlot(s.seed, content, c);
+  const site = mapSlot(s, content, c);
   return site.kind === 'planet' ? site.trait : null;
 }
 
@@ -96,7 +96,7 @@ describe('colonisation', () => {
     if (!sent.ok) throw new Error(sent.error);
     const s = arrive(sent.state);
     const colony = s.planets.p2 as Planet;
-    const site = mapSlot(s.seed, content, target);
+    const site = mapSlot(s, content, target);
     if (site.kind !== 'planet') throw new Error('target is not a planet');
     expect(colony.homeworld).toBe(false);
     expect({ system: colony.system, slot: colony.slot }).toEqual(target);
@@ -156,7 +156,7 @@ describe('colonisation', () => {
     let empty: Coordinates | null = null;
     for (let slot = 1; slot <= 9 && !empty; slot++) {
       const c = { system: target.system, slot };
-      if (mapSlot(s0.seed, content, c).kind === 'empty') empty = c;
+      if (mapSlot(s0, content, c).kind === 'empty') empty = c;
     }
     if (empty) expect(colonise(s0, empty)).toEqual({ ok: false, error: 'notAPlanet' });
     expect(colonise(s0, target, none, { freighter: 1 })).toEqual({
@@ -492,7 +492,7 @@ describe('contracts', () => {
     const ratio = (c.reward.amount * w[c.reward.resource]) / (c.amount * w[c.resource]);
     expect(ratio).toBeGreaterThanOrEqual(1.29);
     expect(ratio).toBeLessThanOrEqual(1.6);
-    expect(mapSlot(s.seed, content, c.target).kind).toBe('planet');
+    expect(mapSlot(s, content, c.target).kind).toBe('planet');
   });
 
   it('pay the reward when delivered in time; it rides home', () => {
@@ -591,7 +591,7 @@ describe('colony sites', () => {
     expect(sites.length).toBeGreaterThan(0);
     for (const site of sites) {
       expect(s.discovered).toContain(site.target.system);
-      expect(mapSlot(s.seed, content, site.target).kind).toBe('planet');
+      expect(mapSlot(s, content, site.target).kind).toBe('planet');
       expect(site.seconds).toBeGreaterThan(0);
     }
     // The homeworld's own slot is not a site.

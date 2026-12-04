@@ -35,17 +35,41 @@ export function isValidCoordinates(c: Coordinates, content: Content): boolean {
   );
 }
 
-/** About half of all slots hold a planet. Half of all planets have no trait. */
-export function mapSlot(seed: number, content: Content, c: Coordinates): SlotContent {
+/** The map version of new games (STORY_PLAN.md 10.4 and 10.6): weighted traits, regional yards. */
+export const MAP_VERSION = 2;
+
+/**
+ * About half of all slots hold a planet. Half of all planets have no trait. Map version 1 draws the
+ * other half evenly from the traits there since version 1; version 2 by the traits' weights, which
+ * adds the lapsed works. A save keeps the version it was made with, so its map never changes.
+ */
+export function mapSlot(
+  state: { seed: number; mapVersion?: number },
+  content: Content,
+  c: Coordinates,
+): SlotContent {
   const stream = `map:${String(c.system)}:${String(c.slot)}`;
-  const roll = (k: number) => randomUint32(seed, stream, k);
+  const roll = (k: number) => randomUint32(state.seed, stream, k);
   if (roll(0) % 2 === 1) return { kind: 'empty' };
   const slot = content.planets.slots[c.slot - 1];
   if (!slot) return { kind: 'empty' };
   const range = slot.fieldsMax - slot.fieldsMin + 1;
-  const traits = content.planets.traits;
-  const trait =
-    roll(2) % 2 === 0 || traits.length === 0 ? null : (traits[roll(3) % traits.length]?.id ?? null);
+  const version = state.mapVersion ?? 1;
+  const traits = content.planets.traits.filter((t) => (t.since ?? 1) <= version);
+  let trait: string | null = null;
+  if (roll(2) % 2 === 1 && traits.length > 0) {
+    if (version >= 2) {
+      const total = traits.reduce((n, t) => n + t.weight, 0);
+      let pick = roll(3) % total;
+      for (const t of traits) {
+        if (pick < t.weight) {
+          trait = t.id;
+          break;
+        }
+        pick -= t.weight;
+      }
+    } else trait = traits[roll(3) % traits.length]?.id ?? null;
+  }
   const traitFields = traits.find((t) => t.id === trait)?.fields ?? 0;
   return { kind: 'planet', fields: slot.fieldsMin + (roll(1) % range) + traitFields, trait };
 }
@@ -95,6 +119,24 @@ export function equipBase(base: PirateBase, content: Content): void {
 }
 
 /**
+ * A yard's starting tier. Map version 1: one more per region away from home. Version 2: the
+ * region's tier, plus or minus one by seed, so strength does not rise in a straight line with
+ * distance (STORY_PLAN.md 10.6). Never below 1 or above the highest tier.
+ */
+function yardTier(
+  draft: GameState,
+  content: Content,
+  region: number,
+  homeRegion: number,
+  n: number,
+): number {
+  const base = 1 + Math.abs(region - homeRegion);
+  if (draft.mapVersion < 2) return base;
+  const shift = (randomUint32(draft.seed, 'yards', n) % 3) - 1;
+  return Math.max(1, Math.min(content.pirates.baseTiers.length, base + shift));
+}
+
+/**
  * Places pirate bases on empty slots, a fixed number per region, never in the home system.
  * Bases near the homeworld start at tier 1; tier rises by one per region further away. Mutates.
  */
@@ -116,7 +158,7 @@ export function placePirateBases(draft: GameState, content: Content, homeSystem:
       } while (
         c.system === homeSystem ||
         taken.has(`${String(c.system)}:${String(c.slot)}`) ||
-        mapSlot(draft.seed, content, c).kind !== 'empty'
+        mapSlot(draft, content, c).kind !== 'empty'
       );
       taken.add(`${String(c.system)}:${String(c.slot)}`);
       const base: PirateBase = {
@@ -124,7 +166,7 @@ export function placePirateBases(draft: GameState, content: Content, homeSystem:
         region,
         system: c.system,
         slot: c.slot,
-        tier: 1 + Math.abs(region - homeRegion),
+        tier: yardTier(draft, content, region, homeRegion, next),
         generation: 1,
         ships: {},
         defences: {},

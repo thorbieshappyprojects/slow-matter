@@ -80,38 +80,51 @@
       "production": {
         "metal": "1.15"
       },
-      "fields": 0
+      "fields": 0,
+      "weight": 7
     },
     {
       "id": "crystalline",
       "production": {
         "crystal": "1.15"
       },
-      "fields": 0
+      "fields": 0,
+      "weight": 7
     },
     {
       "id": "cryogenic",
       "production": {
         "fuel": "1.15"
       },
-      "fields": 0
+      "fields": 0,
+      "weight": 7
     },
     {
       "id": "dense",
       "production": {},
-      "fields": 30
+      "fields": 30,
+      "weight": 7
     },
     {
       "id": "barren",
       "production": {
         "metal": "1.20"
       },
-      "fields": -30
+      "fields": -30,
+      "weight": 7
     },
     {
       "id": "ruins",
       "production": {},
-      "fields": 0
+      "fields": 0,
+      "weight": 10
+    },
+    {
+      "id": "lapsedWorks",
+      "production": {},
+      "fields": 0,
+      "weight": 15,
+      "since": 2
     }
   ],
   "colonyNames": [

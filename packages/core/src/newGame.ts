@@ -1,6 +1,6 @@
 import type { Content } from '@slow-matter/content';
 import { recompute } from './economy';
-import { discover, placePirateBases } from './map';
+import { MAP_VERSION, discover, placePirateBases } from './map';
 import { schedulePirateChecks } from './pirates';
 import { drawInt } from './rng';
 import { makePlanet } from './colonies';
@@ -8,6 +8,7 @@ import { scheduleSample, takeSample } from './history';
 import { initialCorrespondence, startCorrespondence } from './letters';
 import { initialStory } from './story';
 import { initialVigil, scheduleVigil } from './vigil';
+import { scheduleFlare } from './flares';
 import { initialHouses, placeHouseColonies, scheduleHouseChecks } from './houses';
 import { SCHEMA_VERSION, type GameState } from './state';
 import { initialTraders, scheduleTraders } from './traders';
@@ -32,6 +33,7 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
   const state: GameState = {
     schemaVersion: SCHEMA_VERSION,
     seed: seed >>> 0,
+    mapVersion: MAP_VERSION,
     time: 0,
     nextEventSeq: 0,
     nextId: 1,
@@ -86,6 +88,7 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
   takeSample(state, content);
   scheduleSample(state, content);
   scheduleVigil(state, content);
+  scheduleFlare(state, content, 0);
   return state;
 }
 

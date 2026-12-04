@@ -1,4 +1,5 @@
 import type { Content } from '@slow-matter/content';
+import { solarFlare, solarFlareEnd } from './flares';
 import { cloneState } from './clone';
 import { completeBuild, payWaiting } from './commands';
 import { recompute, settle } from './economy';
@@ -6,7 +7,7 @@ import { fleetArrives, fleetReturns } from './fleets';
 import { statement } from './letters';
 import { sample } from './history';
 import { colonyRefit, conquestArrives, conquestStage, houseCheck, updateExposure } from './houses';
-import { hostileArrives, hostileReview, pirateCheck, respawnBase } from './pirates';
+import { hostileArrives, hostileReview, pirateCheck, quenchAnswer, respawnBase } from './pirates';
 import { commitmentStep, finaleCheck, operationResult, operationStrike } from './finale';
 import { vigilArrives, vigilCheck, vigilReview, vigilWorld, yardRefilled } from './vigil';
 import { completeResearch } from './research';
@@ -121,6 +122,15 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
       return;
     case 'mercenariesLeave':
       mercenariesLeave(draft, event);
+      return;
+    case 'solarFlare':
+      solarFlare(draft, event, content);
+      return;
+    case 'solarFlareEnd':
+      solarFlareEnd(draft, event, content);
+      return;
+    case 'quenchAnswer':
+      quenchAnswer(draft, event, content);
       return;
   }
 }

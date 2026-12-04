@@ -1,5 +1,5 @@
 import { readBattle, type GameState, type Report } from '@slow-matter/core';
-import { formatAmounts, formatCoords, formatDuration, formatUnits } from '../format';
+import { formatAmounts, formatCoords, formatDuration, formatMoment, formatUnits } from '../format';
 import { content, t } from '../i18n';
 import { houseName, planetName } from './reportText';
 
@@ -12,6 +12,7 @@ export interface Dispatch {
 
 const URGENT: ReadonlySet<Report['kind']> = new Set([
   'battle',
+  'solarFlare',
   'raidWarning',
   'raidCalledOff',
   'vigilWarning',
@@ -124,14 +125,28 @@ export function dispatchFor(report: Report, state: GameState | null): Dispatch |
   switch (report.kind) {
     case 'battle':
       return battleDispatch(report, state);
-    case 'raidWarning':
-      return tell('raidWarning', {
+    case 'raidWarning': {
+      const params = {
         planet: planetName(state, report.planetId),
         time: formatDuration(report.arriveAt - report.time),
+        house: report.house ? houseName(report.house) : '',
         reading: report.ships
           ? t('dispatch.raidWarning.ships', { ships: formatUnits(report.ships) })
           : t('dispatch.raidWarning.far'),
-      });
+      };
+      const told = tell('raidWarning', params);
+      return report.house
+        ? { ...told, title: t('dispatch.raidWarning.bondedTitle', params) }
+        : told;
+    }
+    case 'solarFlare': {
+      const params = {
+        planet: planetName(state, report.planetId),
+        percent: content.settings.solarFlare.solarPercent,
+        when: formatMoment(report.until),
+      };
+      return tell('solarFlare', params);
+    }
     case 'raidCalledOff':
       return tell('raidCalledOff', { planet: planetName(state, report.planetId) });
     case 'vigilWarning':

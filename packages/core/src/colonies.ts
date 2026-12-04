@@ -54,6 +54,7 @@ export function makePlanet(
     defences: {},
     shipyard: [],
     fusionThrottle: null,
+    wellFuel: { perHour: 0, since: time, total: 0 },
     mercenaries: [],
     foundedAt: time,
     exposedSince: null,
@@ -106,9 +107,13 @@ export function nextPlanetId(state: GameState): string {
 }
 
 /** The Ruins trait: a one-time find worth part of a day of empire production, split by value. */
-export function ruinsFind(state: GameState, content: Content): ResourceAmounts {
+export function ruinsFind(
+  state: GameState,
+  content: Content,
+  days = content.traders.ruinsFindDays,
+): ResourceAmounts {
   const tr = content.traders;
-  const value = floorToNumber(product(empireDayValue(state, content), tr.ruinsFindDays));
+  const value = floorToNumber(product(empireDayValue(state, content), days));
   const w = content.economy.valueWeights;
   const out = { metal: 0, crystal: 0, fuel: 0 };
   for (const r of RESOURCES) {
@@ -128,7 +133,7 @@ export function coloniseArrives(
   _event: EventOf<'fleetArrive'>,
   content: Content,
 ): boolean {
-  const site = mapSlot(draft.seed, content, fleet.target);
+  const site = mapSlot(draft, content, fleet.target);
   const report = { id: `r${String(draft.nextId++)}`, time: draft.time };
   if (
     site.kind !== 'planet' ||
@@ -154,7 +159,11 @@ export function coloniseArrives(
     return false;
   }
   const find =
-    site.trait === 'ruins' ? ruinsFind(draft, content) : { metal: 0, crystal: 0, fuel: 0 };
+    site.trait === 'ruins'
+      ? ruinsFind(draft, content)
+      : site.trait === 'lapsedWorks'
+        ? ruinsFind(draft, content, content.traders.lapsedFindDays)
+        : { metal: 0, crystal: 0, fuel: 0 };
   // The Colony Ship is broken down on landing: part of what it cost becomes the colony's first stock.
   const shipCost = content.shipsById.colonyShip?.cost ?? { metal: 0, crystal: 0, fuel: 0 };
   const landed = { metal: 0, crystal: 0, fuel: 0 };
@@ -187,6 +196,7 @@ export function coloniseArrives(
     planetId: planet.id,
   });
   logOnce(draft, content, 'firstColony', { planetId: planet.id });
+  if (site.trait === 'lapsedWorks') logOnce(draft, content, 'lapsedWorks', { planetId: planet.id });
   if (site.trait === 'ruins') {
     logOnce(draft, content, 'ruins', { planetId: planet.id });
     // The Factor guesses, and is wrong once, in public (S11).

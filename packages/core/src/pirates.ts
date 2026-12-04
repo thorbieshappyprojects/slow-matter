@@ -3,7 +3,7 @@ import { addDebris, fight, takeLoot } from './battle';
 import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
 import { dayValue, difficultyOf, planetEconomy, recompute, settle, unprotectedAt } from './economy';
-import { charterHouse, logOnce, sendOnce } from './letters';
+import { charterHouse, logOnce, sendLetter, sendOnce } from './letters';
 import { storyBeat } from './story';
 import { sandboxOf } from './state';
 import { compose, equipBase, regionOf, splitStockValue } from './map';
@@ -312,6 +312,7 @@ export function createHostileArrival(
       planetId: hostile.target,
       arriveAt: hostile.arriveAt,
       ships: null,
+      ...(arrival.house ? { house: arrival.house } : {}),
     });
     logOnce(draft, content, 'breakers', { planetId: hostile.target });
   }
@@ -538,4 +539,68 @@ export function hostileArrives(draft: GameState, hostile: HostileFleet, content:
     logOnce(draft, content, 'raidRepelled', { planetId: planet.id });
   }
   if (outcome.outcome === 'attacker') logOnce(draft, content, 'raidLost', { planetId: planet.id });
+  // A raid carried under a Chair's bond: the Chair thanks the founder afterwards (STORY_PLAN.md 10.1).
+  if (hostile.house)
+    sendLetter(draft, content, hostile.house, 'raidAnswered', { planetId: planet.id });
+}
+
+/**
+ * The Quench Chair answers an attack on its holding (STORY_PLAN.md 10.1): a stock raid by the
+ * breaker rules (size, warning, deterrence, calling off), through the single hostile-arrival
+ * function, at the holding the attack came from. Never at the charter world: then the holding with
+ * the most unprotected stock. Nothing if no holding qualifies. Mutates.
+ */
+export function quenchAnswer(
+  draft: GameState,
+  event: EventOf<'quenchAnswer'>,
+  content: Content,
+): void {
+  const from = draft.planets[event.planetId];
+  const holdings = playerPlanets(draft).filter((p) => !p.homeworld);
+  const target =
+    from && !from.homeworld && !from.occupation
+      ? from
+      : [...holdings].sort(
+          (a, b) =>
+            unprotectedValue(draft, b, content, draft.time) -
+              unprotectedValue(draft, a, content, draft.time) ||
+            Number(a.id.slice(1)) - Number(b.id.slice(1)),
+        )[0];
+  if (!target) return;
+  const region = regionOf(target.system, content);
+  const strength = pirateStrength(draft, region, content, draft.time);
+  const defence = defenceValue(target, content);
+  if (strength <= 0 || deters(defence, strength, content)) return;
+  const p = content.pirates;
+  const value = Math.min(strength, Math.max(p.fleetDefenceMultiplier * defence, p.minFleetValue));
+  const composition = raidComposition(content, draft.time);
+  const ships = compose(composition, value, content);
+  if (Object.keys(ships).length === 0) {
+    const first = Object.keys(composition)[0];
+    if (first) ships[first] = 1;
+  }
+  const d = difficultyOf(draft, content);
+  const stock = unprotectedAt(draft, target, content, draft.time);
+  const expected = floorToNumber(product(stock.metal + stock.crystal + stock.fuel, d.lootShare));
+  const freighter = content.shipsById.freighter;
+  if (freighter && expected > 0) ships.freighter = Math.ceil(expected / freighter.cargo);
+  const hours = Math.max(
+    d.pirateWarningHours + planetEconomy(draft, target, content).warningHours,
+    content.settings.pirateWarningFloorHours,
+  );
+  createHostileArrival(
+    draft,
+    content,
+    {
+      kind: 'pirateRaid',
+      house: 'quench',
+      region,
+      target: target.id,
+      ships,
+      value,
+      combatResearch: pirateCombatLevel(draft, content),
+      launchStockValue: unprotectedValue(draft, target, content, draft.time),
+    },
+    hours * HOUR,
+  );
 }

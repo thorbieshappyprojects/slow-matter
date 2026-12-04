@@ -144,7 +144,7 @@ export function targetBlocker(
       return state.debris[coordKey(c)] ? null : 'noDebris';
     case 'colonise':
       if (!state.discovered.includes(c.system)) return 'systemNotSurveyed';
-      if (mapSlot(state.seed, content, c).kind !== 'planet') return 'notAPlanet';
+      if (mapSlot(state, content, c).kind !== 'planet') return 'notAPlanet';
       if (target || houseColonyAt(state, c)) return 'slotOccupied';
       if (coloniesPlanned(state) >= coloniesAllowed(state, content)) return 'colonyLimitReached';
       return null;
@@ -664,6 +664,15 @@ export function fleetArrives(
         draft.inbox.push({ ...report(draft), kind: 'systemSurveyed', system: fleet.target.system });
         logOnce(draft, content, 'firstSurvey', { target: fleet.target });
         storyBeat(draft, content, 'factorFirstSurvey', { target: fleet.target });
+        // The first old site of each kind a survey shows: the Factor reads it (STORY_PLAN.md 10.4).
+        for (let slot = 1; slot <= content.planets.slotsPerSystem; slot++) {
+          const c = { system: fleet.target.system, slot };
+          const trait = mapSlot(draft, content, c);
+          if (trait.kind !== 'planet') continue;
+          if (trait.trait === 'ruins') storyBeat(draft, content, 'factorOldWorks', { target: c });
+          if (trait.trait === 'lapsedWorks')
+            storyBeat(draft, content, 'factorLapsed', { target: c });
+        }
         // The first breaker yard a survey turns up is where the log explains who breakers are.
         const yard = Object.values(draft.pirates.bases).find(
           (b) => b.system === fleet.target.system && b.destroyedAt === null,

@@ -206,7 +206,7 @@ function freePlanets(state: GameState) {
       const c = { system, slot };
       if (Object.values(state.planets).some((p) => p.system === system && p.slot === slot))
         continue;
-      if (mapSlot(state.seed, content, c).kind === 'planet') out.push(c);
+      if (mapSlot(state, content, c).kind === 'planet') out.push(c);
     }
   }
   return out;

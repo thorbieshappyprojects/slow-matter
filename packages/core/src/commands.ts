@@ -32,7 +32,7 @@ import { charterHouse, logOnce, sendOnce } from './letters';
 import { startNextResearch } from './research';
 import { startNextOrder } from './shipyard';
 import { endRoute, startRoute, updateRoute, type StartRoute } from './routes';
-import { seeChapter, storyBeat, storyCheck } from './story';
+import { seeChapter, storyBeat, storyCheck, wellsAfterProof } from './story';
 import { moveQueueItem, type MoveQueueItem } from './reorder';
 import { chooseEnding, finaleCheck, finaleDue } from './finale';
 
@@ -243,8 +243,10 @@ export function completeBuild(
       logOnce(draft, content, 'fieldsTight', { planetId: planet.id });
   }
   // The first Light Well: the Factor has not seen one this far out (S10).
-  if (head.building === 'fusionPlant')
+  if (head.building === 'fusionPlant') {
     storyBeat(draft, content, 'factorLightWell', { planetId: planet.id });
+    wellsAfterProof(draft, content);
+  }
   startNextIfIdle(draft, planet, content);
 }
 

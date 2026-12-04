@@ -184,6 +184,7 @@ Enforce these in one place in `core` and cover each with property tests.
 6. Threat is evaluated on recurring events: every 6 hours per region for pirates, every 12 hours per house for conquest. Pirate raids key on stock above protected storage and on the deterrence line. Conquest raids key on a colony staying exposed for a sustained period. The exact rules are in section 11 of `GAME_DESIGN.md`.
 7. Difficulty settings can lengthen warnings but never shorten them below the floors in point 1.
 8. The third opponent's strikes (`CAMPAIGN.md` section 7) obey points 1 and 2 with a 10-hour floor, never change a planet's owner, never take stock, and leave no debris. Strikes are evaluated every 12 hours and key on the value of ships gathered at one planet.
+9. The Chairs' answers to an attack on their holdings (`STORY_PLAN.md` 10.1). The Quench Chair's answer is a stock raid by the breaker rules for size, warning, deterrence and calling off, created through the function in point 2, warned at least 10 hours ahead, and never aimed at the charter world. The Lambda Chair's answer changes no arrival: it records damages and, while it is hostile, reviews an exposed holding without the grace period. Both are suspended during the Commitment; Lambda's ends at Registry.
 
 ## 12. Rivals in version 1
 
@@ -205,7 +206,7 @@ Enforce these in one place in `core` and cover each with property tests.
 - `app` defines a `SaveStore` interface with two implementations: the device filesystem through Capacitor on phones, and browser storage on the web.
 - Save after every command and when the app goes to the background.
 - Write to a temporary file and rename it. Keep the previous save as a backup.
-- Every save carries `schemaVersion`. Loading runs migrations in sequence. An old save must always load. Schema 17 (story wave 1) adds `story.actBegan`, what opened each act; schema 18 (wave 2) adds `correspondence.stayFees`; schema 19 (wave 3) moves research to the new tree (`migrateResearchTree`); the story plan (`STORY_PLAN.md` section 11) adds one migration per wave that changes state.
+- Every save carries `schemaVersion`. Loading runs migrations in sequence. An old save must always load. Schema 17 (story wave 1) adds `story.actBegan`, what opened each act; schema 20 (wave 6) adds `mapVersion` (old saves keep version 1, their map unchanged), `correspondence.damages`, the solar flare and the Light Wells' fuel count; schema 18 (wave 2) adds `correspondence.stayFees`; schema 19 (wave 3) moves research to the new tree (`migrateResearchTree`); the story plan (`STORY_PLAN.md` section 11) adds one migration per wave that changes state.
 - The player can export a save to a file and import one.
 
 ## 15. App shell

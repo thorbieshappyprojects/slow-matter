@@ -159,5 +159,12 @@
   },
   "testBoostMultipliers": [100, 1000],
   "clockRates": [1, 2, 5, 10, 20, 50, 100],
-  "clockRateRevealTaps": 5
+  "clockRateRevealTaps": 5,
+  "solarFlare": {
+    "fromDay": 3,
+    "everyDaysMin": 3,
+    "everyDaysMax": 6,
+    "hours": 6,
+    "solarPercent": 50
+  }
 }

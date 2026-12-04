@@ -43,7 +43,9 @@
     "threeHoldings": "business",
     "tenderBuilt": "business",
     "worksBegun": "business",
-    "holdingBattle": "business"
+    "holdingBattle": "business",
+    "raidAnswered": "business",
+    "damages": "business"
   },
   "researchNotices": [
     {
@@ -227,12 +229,22 @@
         "terms": ["closed"]
       },
       {
+        "id": "lapsedWorks",
+        "sender": "log",
+        "trigger": "action"
+      },
+      {
         "id": "ruins",
         "sender": "log",
         "trigger": "action"
       },
       {
         "id": "factorOldWorks",
+        "sender": "factor",
+        "trigger": "action"
+      },
+      {
+        "id": "factorLapsed",
         "sender": "factor",
         "trigger": "action"
       },
@@ -462,6 +474,16 @@
         "id": "factorRelief",
         "sender": "log",
         "trigger": "action"
+      },
+      {
+        "id": "wellsAfterProof",
+        "sender": "log",
+        "trigger": "action"
+      },
+      {
+        "id": "entriesComplete",
+        "sender": "log",
+        "trigger": "action"
       }
     ],
     "records": [
@@ -606,9 +628,13 @@
         "letter.log.findingFile7": ["record:proof"],
         "letter.log.findingFile8": ["record:proof"],
         "letter.field.stillSeenPassing": ["beat:stillSeen"],
-        "letter.factor.factorStrike": ["beat:stillSeen"]
+        "letter.factor.factorStrike": ["beat:stillSeen"],
+        "letter.log.wellsAfterProof": ["record:proof"]
       },
       "waived": {}
+    },
+    "lightWell": {
+      "fuelPerTonne": 10
     }
   },
   "factor": {

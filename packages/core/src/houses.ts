@@ -42,7 +42,7 @@ import {
   type ResourceAmounts,
   type UnitCounts,
 } from './state';
-import { addCounts, cleanCounts, subtractCounts, unitValue, valueOf } from './units';
+import { addCounts, cleanCounts, countsValue, subtractCounts, unitValue, valueOf } from './units';
 
 /** The Tenured, GAME_DESIGN.md section 11.2. */
 
@@ -113,7 +113,7 @@ export function placeHouseColonies(draft: GameState, content: Content, homeSyste
       for (let slot = 1; slot <= planets.slotsPerSystem; slot++) {
         const c = { system, slot };
         if (system === homeSystem || planetAt(draft, c) || houseColonyAt(draft, c)) continue;
-        if (mapSlot(draft.seed, content, c).kind === 'planet') free.push(c);
+        if (mapSlot(draft, content, c).kind === 'planet') free.push(c);
       }
     }
     const chosen: Coordinates[] = [];
@@ -194,10 +194,15 @@ export function updateExposure(draft: GameState, content: Content): void {
   }
 }
 
-export function isExposed(state: GameState, planet: Planet, content: Content): boolean {
+export function isExposed(
+  state: GameState,
+  planet: Planet,
+  content: Content,
+  noGrace = false,
+): boolean {
   return (
     planet.exposedSince !== null &&
-    state.time - planet.exposedSince >= content.houses.exposedHours * HOUR
+    (noGrace || state.time - planet.exposedSince >= content.houses.exposedHours * HOUR)
   );
 }
 
@@ -264,7 +269,9 @@ export function houseCheck(draft: GameState, event: EventOf<'houseCheck'>, conte
   )) {
     const planet = draft.planets[id] as Planet;
     if (planet.homeworld || planet.occupation || targeted.has(planet.id)) continue;
-    if (!isExposed(draft, planet, content)) continue;
+    // Lambda, for some days after an attack on its holding, reviews without the grace (10.1).
+    const noGrace = hostile && house.id === content.houses.charterHouse;
+    if (!isExposed(draft, planet, content, noGrace)) continue;
     if ((house.safeUntil[planet.id] ?? 0) > draft.time) continue;
     const shortfall = conquestThreshold(draft, planet, content) - defenceValue(planet, content);
     if (!best || shortfall > best.shortfall) best = { planet, shortfall };
@@ -632,10 +639,43 @@ export function raidHouseColony(
   }
   push(loot, null);
   holdingBattle(draft, content, colony);
+  chairsAnswer(
+    draft,
+    content,
+    colony,
+    fleet,
+    countsValue({ ...outcome.defenderShipsLost, ...outcome.defenderDefencesLost }, content) +
+      valueOf(loot, content),
+  );
   makeHostile(draft, colony.house, content);
   refitLater(draft, colony, content);
   sendLetter(draft, content, colony.house, 'colonyRaided', {
     target: { system: colony.system, slot: colony.slot },
+  });
+}
+
+/**
+ * The Chairs answer an attack on their holdings (STORY_PLAN.md 10.1). Lambda records the damages
+ * on the next statement, added to the return; its reviews skip the grace while it is hostile.
+ * Quench answers with a stock raid some hours later. Neither during the Commitment; Lambda's ends
+ * for good at Registry (S18). Mutates.
+ */
+function chairsAnswer(
+  draft: GameState,
+  content: Content,
+  colony: HouseColony,
+  fleet: Fleet,
+  damage: number,
+): void {
+  if (commitmentActive(draft)) return;
+  if (colony.house === content.houses.charterHouse) {
+    if (!draft.story.records.includes('registry')) draft.correspondence.damages += damage;
+    return;
+  }
+  schedule(draft, {
+    kind: 'quenchAnswer',
+    time: draft.time + content.houses.quenchAnswerHours * HOUR,
+    planetId: fleet.origin,
   });
 }
 
@@ -678,6 +718,13 @@ export function occupyArrives(draft: GameState, fleet: Fleet, content: Content):
   subtractCounts(colony.defences, outcome.defenderDefencesLost);
   push({ metal: 0, crystal: 0, fuel: 0 }, null);
   holdingBattle(draft, content, colony);
+  chairsAnswer(
+    draft,
+    content,
+    colony,
+    fleet,
+    countsValue({ ...outcome.defenderShipsLost, ...outcome.defenderDefencesLost }, content),
+  );
   makeHostile(draft, colony.house, content);
   if (outcome.outcome === 'attacker') recordWon(draft, colony, content);
   const won = outcome.outcome === 'attacker' && (fleet.ships.garrisonShip ?? 0) > 0;
@@ -693,7 +740,7 @@ export function occupyArrives(draft: GameState, fleet: Fleet, content: Content):
     refitLater(draft, colony, content);
     return false;
   }
-  const site = mapSlot(draft.seed, content, fleet.target);
+  const site = mapSlot(draft, content, fleet.target);
   if (site.kind !== 'planet') return false;
   const h = content.houses;
   const planet = makePlanet(

@@ -4,6 +4,9 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-04
 
+- Story wave 6, new behaviour. The Chairs answer an attack on their holdings: the Lambda Chair records damages on the next statement and reviews faster for a few days; the Quench Chair answers with a stock raid under its bond, with the normal warning, never at the charter world.
+- Solar flares: every few days one planet's Solar Arrays run at half output for six hours. The Light Well is cheaper to raise in levels and gives far more energy per field on cold, small worlds.
+- New games: lapsed works, other founders' abandoned holdings with a small find, appear on about one planet in eight; old works stay rare. Breaker yard strength varies by region instead of rising with distance. Saves made before keep their map.
 - Story wave 5, the Factor: an agent of the Lambda Chair who came with the kit. Briefing page 2 is their handover note. Every probe reading opens with their assessment against the fleet at hand (light, even, heavy, beyond us), the figures below. They write at a few firsts, after the first battle at each Chair holding, and after a total loss.
 - Breaker yards and Chair holdings no longer show a tier or level on the map or in the log.
 - Story wave 4, pacing. An act never starts before its content: the story reaches a founder who never breaks a yard or never draws a strike, by another route.

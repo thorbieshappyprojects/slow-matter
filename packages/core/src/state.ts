@@ -7,7 +7,7 @@ export type GameTime = number;
 export type PlanetId = string;
 export type ResourceAmounts = Record<ResourceId, number>;
 
-export const SCHEMA_VERSION = 19;
+export const SCHEMA_VERSION = 20;
 
 export interface Coordinates {
   system: number;
@@ -69,6 +69,10 @@ export interface Planet {
   foundedAt: GameTime;
   /** Since when the defence has been below the conquest threshold without a break, or null. */
   exposedSince: GameTime | null;
+  /** A solar flare runs until then (STORY_PLAN.md 10.5). */
+  flareUntil?: GameTime;
+  /** Fuel the Light Wells here have burned, kept as a running total (sealed S10). */
+  wellFuel?: { perHour: number; since: GameTime; total: number };
   /** Held by a house: the anchor is dark until retaken. */
   occupation: Occupation | null;
 }
@@ -358,6 +362,11 @@ export type ScheduledEvent = EventBase &
     | { kind: 'conquestStage'; hostileId: string; stage: 'ultimatum' | 'launched' }
     | { kind: 'colonyRefit'; colonyId: string }
     | { kind: 'statement'; period: number }
+    /** A solar flare starts somewhere (STORY_PLAN.md 10.5), and ends at one planet. */
+    | { kind: 'solarFlare' }
+    | { kind: 'solarFlareEnd'; planetId: PlanetId }
+    /** The Quench Chair answers an attack on its holding (STORY_PLAN.md 10.1). */
+    | { kind: 'quenchAnswer'; planetId: PlanetId }
     | { kind: 'sample' }
     /** The planet's stock now covers an unpaid head: of its build queue, or of the research queue. */
     | { kind: 'queueAffordable'; planetId: PlanetId }
@@ -427,7 +436,11 @@ export type Report = ReportBase &
         planetId: PlanetId;
         arriveAt: GameTime;
         ships: UnitCounts | null;
+        /** A raid carried under a Chair's bond: its answer to an attack. Absent otherwise. */
+        house?: string | null;
       }
+    /** A solar flare: the planet's Solar Arrays run low until then. */
+    | { kind: 'solarFlare'; planetId: PlanetId; until: GameTime }
     | { kind: 'raidCalledOff'; planetId: PlanetId }
     /** A falling thermal floor: a Vigil strike on its way. */
     | {
@@ -544,6 +557,8 @@ export interface ResearchState {
 export interface GameState {
   schemaVersion: number;
   seed: number;
+  /** Map generation version (STORY_PLAN.md 10.4, 10.6): 1 for saves made before it, 2 now. */
+  mapVersion: number;
   time: GameTime;
   nextEventSeq: number;
   /** Counter for queue item and report ids. */
@@ -655,6 +670,8 @@ export interface CorrespondenceState {
   occasions: string[];
   /** Stay fees the charter house received since the last statement, as value (STORY_PLAN.md 6.1). */
   stayFees: number;
+  /** Damages the charter house recorded since the last statement, as value (STORY_PLAN.md 10.1). */
+  damages: number;
 }
 
 export function coordKey(c: Coordinates): string {

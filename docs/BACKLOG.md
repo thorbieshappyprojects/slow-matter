@@ -32,3 +32,4 @@ A hidden control in Settings that makes real time run 2x, 5x, 10x or 100x, as if
 
 **Done 2026-12-02:** the clock rate (`app/src/game/timeRate.ts`), see `ARCHITECTURE.md` section 6.
 
+- Story plan, not built by decision (QUESTIONS 121, 125): breakers stripping wreck fields (`STORY_PLAN.md` 10.2), the Derelict hull event (10.5), the Solar flare's fleet delay, the other events of `GAME_DESIGN.md` 11.4.

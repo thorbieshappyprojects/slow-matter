@@ -142,6 +142,10 @@ export const planetsSchema = z.strictObject({
       id,
       production: z.partialRecord(resourceId, decimal),
       fields: z.number().int(),
+      /** Weight among traits on map version 2 and later; version 1 draws evenly. */
+      weight: count.min(1),
+      /** The first map version that has this trait. Older saves keep their maps. */
+      since: count.min(1).optional(),
     }),
   ),
   colonyNames: z.array(id),
@@ -149,6 +153,14 @@ export const planetsSchema = z.strictObject({
 export type Planets = z.infer<typeof planetsSchema>;
 
 export const settingsSchema = z.strictObject({
+  /** The Solar flare (STORY_PLAN.md 10.5): from which day, how often, how long, how much is left. */
+  solarFlare: z.strictObject({
+    fromDay: count,
+    everyDaysMin: count.min(1),
+    everyDaysMax: count.min(1),
+    hours: count.min(1),
+    solarPercent: count.max(100),
+  }),
   difficulties: z.array(
     z.strictObject({
       id,
@@ -418,6 +430,8 @@ export const tradersSchema = z.strictObject({
   contractRewardMinPercent: count,
   contractRewardMaxPercent: count,
   ruinsFindDays: decimal,
+  /** Lapsed works (map version 2): a smaller find, in days of empire production. */
+  lapsedFindDays: decimal,
   ruinsFindSplit: split,
 });
 export type Traders = z.infer<typeof tradersSchema>;
@@ -437,6 +451,8 @@ export const housesSchema = z.strictObject({
   checkHours: count.min(1),
   pauseDays: count,
   exposedHours: count,
+  /** The Quench Chair's answer to an attack on its holding comes this many hours later. */
+  quenchAnswerHours: count,
   ultimatumAt: decimal,
   launchAt: decimal,
   fleetDefenceMultiplier: decimal,
@@ -544,6 +560,8 @@ export const correspondenceSchema = z.strictObject({
       /** Keys that break the rules for a known, recorded reason: reported, not failed. */
       waived: z.record(z.string(), z.string().min(1)).default({}),
     }),
+    /** Light Wells: fuel burned per tonne of ore thawed, for the figure after Proof (S10). */
+    lightWell: z.strictObject({ fuelPerTonne: count.min(1) }),
     /** Proof: research time credited, in hours. */
     proofCreditHours: count,
     /**
@@ -638,6 +656,8 @@ export const vigilSchema = z.strictObject({
     sailBreakerStrength: decimal,
     sailFasterRaidsRegion: count.min(1),
     sailRaidPauseShare: decimal,
+    /** Quiet Seam: the Light Wells relit as plain burners, output changed by this percent (S10). */
+    capWellOutputPercent: z.number().int().min(-100),
   }),
 });
 export type Vigil = z.infer<typeof vigilSchema>;

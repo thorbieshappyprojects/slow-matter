@@ -18,10 +18,7 @@ function twoPlanets(stock = 200_000): GameState {
   const p1 = home(s);
   p1.ships = { freighter: 4, probe: 1 };
   let slot = 1;
-  while (
-    slot === p1.slot ||
-    mapSlot(s.seed, content, { system: p1.system, slot }).kind !== 'planet'
-  )
+  while (slot === p1.slot || mapSlot(s, content, { system: p1.system, slot }).kind !== 'planet')
     slot++;
   const p2 = makePlanet(
     'p2',

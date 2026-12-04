@@ -76,10 +76,18 @@ export function HostileBanner() {
           <a key={h.id} className="hostile" href="#fleet">
             <Icon name="ui/hostile_incoming" />
             <span className="hostile-text">
-              {t(h.kind === 'vigil' ? 'hostile.cold' : 'hostile.banner', {
-                planet: planetName(state, h.target),
-                time: formatWhen(state, h.arriveAt - state.time),
-              })}
+              {t(
+                h.kind === 'vigil'
+                  ? 'hostile.cold'
+                  : h.house
+                    ? 'hostile.bannerBonded'
+                    : 'hostile.banner',
+                {
+                  planet: planetName(state, h.target),
+                  time: formatWhen(state, h.arriveAt - state.time),
+                  house: h.house ? t(`house.${h.house}.name`) : '',
+                },
+              )}
               <span className="hostile-detail">
                 {strength(h, state.story.sent.includes('stillSeen'))}
               </span>

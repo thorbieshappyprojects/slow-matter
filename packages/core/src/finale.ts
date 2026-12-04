@@ -198,7 +198,7 @@ function floorSite(state: GameState, content: Content): { system: number; slot: 
   const system = content.planets.systems;
   for (let slot = content.planets.slotsPerSystem; slot >= 1; slot--) {
     const c = { system, slot };
-    if (mapSlot(state.seed, content, c).kind !== 'empty') continue;
+    if (mapSlot(state, content, c).kind !== 'empty') continue;
     if (planetAt(state, c) || houseColonyAt(state, c) || baseAt(state, c)) continue;
     return c;
   }
@@ -309,6 +309,14 @@ function finishOperation(draft: GameState, content: Content): void {
     storyBeat(draft, content, `epilogue${name}${sender}`, { figure: worlds });
   for (const n of Object.keys(draft.story.openItems)) closeItem(draft, Number(n), 'ending');
   draft.story.act = 7;
+  draft.story.actBegan = {
+    ...draft.story.actBegan,
+    7: { time: draft.time, cause: 'ending', target: null },
+  };
+  // Each ending shows in the next ordinary report (S17). The Open Seam: the first instrument
+  // entry after it says the log is whole.
+  if (ending === 'raise')
+    storyBeat(draft, content, 'entriesComplete', { figure: 201, figure2: draft.story.entry + 1 });
 
   const s = content.vigil.sandbox;
   if (ending === 'sail') {

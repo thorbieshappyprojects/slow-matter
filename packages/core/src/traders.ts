@@ -598,7 +598,7 @@ function contractSites(draft: GameState, content: Content) {
     for (let slot = 1; slot <= content.planets.slotsPerSystem; slot++) {
       const c = { system, slot };
       if (taken.has(coordKey(c)) || planetAt(draft, c) || houseColonyAt(draft, c)) continue;
-      if (mapSlot(draft.seed, content, c).kind === 'planet') sites.push(c);
+      if (mapSlot(draft, content, c).kind === 'planet') sites.push(c);
     }
   }
   return sites;

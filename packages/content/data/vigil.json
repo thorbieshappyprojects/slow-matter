@@ -88,6 +88,7 @@
     "capBreakerStrength": "0.75",
     "sailBreakerStrength": "1.25",
     "sailFasterRaidsRegion": 3,
-    "sailRaidPauseShare": "0.5"
+    "sailRaidPauseShare": "0.5",
+    "capWellOutputPercent": -25
   }
 }

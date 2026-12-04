@@ -356,6 +356,7 @@ export function grantRecord(
     creditResearch(draft, content.correspondence.story.proofCreditHours * HOUR);
     // The Factor's one public mistake, corrected (S11).
     if (draft.story.sent.includes('factorOldWorks')) storyBeat(draft, content, 'factorAmended');
+    wellsAfterProof(draft, content);
   }
   return true;
 }
@@ -417,7 +418,7 @@ function carriedNote(draft: GameState, content: Content): void {
       slot: 1 + (randomUint32(draft.seed, 'story', 101 + 2 * i) % slotsPerSystem),
     };
     const taken =
-      mapSlot(draft.seed, content, c).kind !== 'empty' ||
+      mapSlot(draft, content, c).kind !== 'empty' ||
       Object.values(draft.pirates.bases).some((b) => b.system === c.system && b.slot === c.slot);
     if (!taken) target = c;
   }
@@ -533,4 +534,35 @@ function afterProof(draft: GameState, content: Content): void {
     });
     return;
   }
+}
+
+/**
+ * After Proof, once: the Light Wells in service and the ore they have thawed (sealed S10). At
+ * Proof if a well stands, or with the first well built after it. Mutates.
+ */
+export function wellsAfterProof(draft: GameState, content: Content): void {
+  if (!draft.story.records.includes('proof') || draft.story.sent.includes('wellsAfterProof'))
+    return;
+  const wells = Object.values(draft.planets).reduce(
+    (n, p) => n + ((p.buildings.fusionPlant ?? 0) > 0 ? 1 : 0),
+    0,
+  );
+  if (wells === 0) return;
+  storyBeat(draft, content, 'wellsAfterProof', {
+    figure: wells,
+    figure2: oreThawed(draft, content),
+  });
+}
+
+/** Tonnes of ore the Light Wells have thawed to date: a view over the fuel they burned (S10). */
+export function oreThawed(state: GameState, content: Content, planetId?: string): number {
+  const per = content.correspondence.story.lightWell.fuelPerTonne;
+  let fuel = 0;
+  for (const p of Object.values(state.planets)) {
+    if (planetId !== undefined && p.id !== planetId) continue;
+    const w = p.wellFuel;
+    if (!w) continue;
+    fuel += w.total + Math.floor((w.perHour * (state.time - w.since)) / 3600);
+  }
+  return Math.floor(fuel / per);
 }

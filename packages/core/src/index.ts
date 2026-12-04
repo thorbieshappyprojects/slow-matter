@@ -92,6 +92,8 @@ export { resolveBattle, type BattleResult } from './combat';
 export { countsValue, unitValue, valueOf } from './units';
 export { fleetSpeed } from './travel';
 export { researchRequires } from './research';
+export { oreThawed } from './story';
+export { MAP_VERSION } from './map';
 export { planetResearch, researchRunning, researchStreams } from './research';
 export {
   assayWeights,

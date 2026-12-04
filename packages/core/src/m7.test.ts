@@ -27,7 +27,7 @@ const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 function freePlanet(s: GameState, system: number): Coordinates {
   for (let slot = 1; slot <= content.planets.slotsPerSystem; slot++) {
     const c = { system, slot };
-    if (mapSlot(s.seed, content, c).kind !== 'planet') continue;
+    if (mapSlot(s, content, c).kind !== 'planet') continue;
     if (Object.values(s.planets).some((p) => p.system === system && p.slot === slot)) continue;
     if (Object.values(s.houses.colonies).some((h) => h.system === system && h.slot === slot))
       continue;
@@ -50,7 +50,7 @@ function withColony(colonyDefences: Record<string, number> = {}): GameState {
     (e) => e.kind !== 'pirateCheck' && e.kind !== 'convoyArrive' && e.kind !== 'contractOffer',
   );
   const c = freePlanet(s, home(s).system);
-  const site = mapSlot(s.seed, content, c);
+  const site = mapSlot(s, content, c);
   if (site.kind !== 'planet') throw new Error('not a planet');
   const colony = makePlanet('p2', { ...c, fields: 400, trait: site.trait }, false, 0, content, {
     metal: 50_000,
@@ -92,7 +92,7 @@ describe('house colonies', () => {
       }
       for (const c of colonies) {
         expect(regionOf(c.system, content)).toBe(house.region);
-        expect(mapSlot(s.seed, content, c).kind).toBe('planet');
+        expect(mapSlot(s, content, c).kind).toBe('planet');
       }
       const byDistance = [...colonies].sort(
         (a, b) => Math.abs(a.system - homeSystem) - Math.abs(b.system - homeSystem),

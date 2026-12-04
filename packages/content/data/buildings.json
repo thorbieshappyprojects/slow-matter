@@ -97,7 +97,7 @@
       "crystal": 450,
       "fuel": 200
     },
-    "growth": "1.6",
+    "growth": "1.4",
     "requires": {
       "buildings": {
         "fuelRefinery": 5

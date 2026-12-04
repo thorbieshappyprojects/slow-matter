@@ -14,7 +14,7 @@ import type { Coordinates, CorrespondenceState, EventOf, GameState, PlanetId } f
 const DAY = 86_400;
 
 export function initialCorrespondence(): CorrespondenceState {
-  return { lastSent: {}, occasions: [], stayFees: 0 };
+  return { lastSent: {}, occasions: [], stayFees: 0, damages: 0 };
 }
 
 export interface LetterDetail {
@@ -27,6 +27,8 @@ export interface LetterDetail {
   extra?: string;
   /** Statements: stay fees received in the period, as value. */
   fees?: number;
+  /** A second number the text shows: on statements, the damages recorded. */
+  figure2?: number;
 }
 
 /** Whether a letter waits for the interval: flavour letters do, business letters never. */
@@ -71,6 +73,7 @@ export function sendLetter(
     figure: detail.figure ?? null,
     extra: detail.extra ?? null,
     ...(detail.fees ? { fees: detail.fees } : {}),
+    ...(detail.figure2 ? { figure2: detail.figure2 } : {}),
   });
   return true;
 }
@@ -154,13 +157,17 @@ export function statement(draft: GameState, event: EventOf<'statement'>, content
     .reduce((sum, p) => sum + dayValue(planetEconomy(draft, p, content).ratePerHour, content), 0);
   sendLetter(draft, content, charterHouse(content), letter, {
     period: event.period,
-    figure: returnFigure(perDay, content),
+    // Damages are added to the return they are recorded on.
+    figure: returnFigure(perDay, content) + draft.correspondence.damages,
     ...(draft.story.records.includes('tally') ? { extra: 'statementReissue' } : {}),
     ...(home ? { planetId: home.id } : {}),
     // Where the stay fees went: received, and not applied to the return.
     ...(draft.correspondence.stayFees > 0 ? { fees: draft.correspondence.stayFees } : {}),
+    // Damages recorded against the charter since the last statement (STORY_PLAN.md 10.1).
+    ...(draft.correspondence.damages > 0 ? { figure2: draft.correspondence.damages } : {}),
   });
   draft.correspondence.stayFees = 0;
+  draft.correspondence.damages = 0;
   // The first statement asks the question the rest of the game answers.
   if (event.period === 1) {
     if (draft.story.openItems[6] !== 'closed') draft.story.openItems[6] = 'open';

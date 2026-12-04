@@ -1,6 +1,6 @@
 # Slow Matter: Story Plan
 
-Status: draft 1, 2026-12-03. Written for Claude Code. **Decided 2026-12-03** (`QUESTIONS.md` points 115 to 122): D1 to D6 and D8 as recommended; D7 in part, with the two kinds of old site and the Solar flare, without breakers stripping wreck fields and without the Derelict hull event. Being built wave by wave.
+Status: draft 1, 2026-12-03. Written for Claude Code. **Decided 2026-12-03** (`QUESTIONS.md` points 115 to 122): D1 to D6 and D8 as recommended; D7 in part, with the two kinds of old site and the Solar flare, without breakers stripping wreck fields and without the Derelict hull event. Built: waves 1 to 6, 2026-12-03 and 2026-12-04 (QUESTIONS.md 123 to 125 record the decisions taken on the way).
 
 It turns three player-perspective reviews of the story (`docs/story_audit/`) into decisions and a build order.
 

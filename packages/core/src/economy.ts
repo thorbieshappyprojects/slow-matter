@@ -10,6 +10,7 @@ import { ONE, floorToNumber, invert, power, product, type Fraction } from './fra
 import { fusionBonusPercent, productionBonusPercent, solarBonusPercent } from './modifiers';
 import { valueOf } from './units';
 import { nextToPay } from './payments';
+import { sandboxOf } from './state';
 import {
   type GameState,
   type GameTime,
@@ -108,6 +109,16 @@ export function planetEconomy(
   const fusionBonus: Ratio = { num: 100 + fusionBonusPercent(state, content), den: 100 };
   const solarBonus: Ratio = { num: 100 + solarBonusPercent(state, content), den: 100 };
   const fusionShare: Ratio = { num: throttle ?? 1000, den: 1000 };
+  // A solar flare runs the arrays low (STORY_PLAN.md 10.5); a Light Well does not care.
+  const flare: Ratio =
+    planet.flareUntil !== undefined && state.time < planet.flareUntil
+      ? { num: content.settings.solarFlare.solarPercent, den: 100 }
+      : ONE;
+  // Quiet Seam: the wells relit as plain burners (sealed S10).
+  const well: Ratio =
+    sandboxOf(state) === 'cap'
+      ? { num: 100 + content.vigil.sandbox.capWellOutputPercent, den: 100 }
+      : ONE;
 
   let energySupply = 0;
   let energyDemand = 0;
@@ -156,12 +167,18 @@ export function planetEconomy(
               perLevel(effect.coefficient, effect.growth, level),
               siteFactor(effect.planetFactor),
               solarBonus,
+              flare,
             ),
           );
           break;
         case 'fusion':
           energySupply += floorToNumber(
-            product(perLevel(effect.coefficient, effect.growth, level), fusionBonus, fusionShare),
+            product(
+              perLevel(effect.coefficient, effect.growth, level),
+              fusionBonus,
+              fusionShare,
+              well,
+            ),
           );
           fuelBurn += floorToNumber(
             product(perLevel(effect.fuelCoefficient, effect.growth, level), fusionShare, speed),
@@ -386,6 +403,13 @@ export function recompute(draft: GameState, planet: Planet, content: Content): v
   }
   planet.fusionThrottle = throttle;
   const econ = throttle === null ? full : planetEconomy(draft, planet, content, throttle);
+  // What the Light Wells burned since the last change of rates, kept as a running total (S10).
+  const burned = planet.wellFuel ?? { perHour: 0, since: draft.time, total: 0 };
+  planet.wellFuel = {
+    perHour: econ.fuelBurnPerHour,
+    since: draft.time,
+    total: burned.total + Math.floor((burned.perHour * (draft.time - burned.since)) / 3600),
+  };
   for (const r of RESOURCES) {
     planet.stocks[r].ratePerHour = econ.ratePerHour[r];
     planet.stocks[r].capacity = econ.capacity[r];

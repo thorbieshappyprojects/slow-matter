@@ -446,6 +446,8 @@ What they want from the player is what they could not do. They stopped, and stop
 
 ### The old works
 
+There are two kinds of old site (S16). Old works are the Absent's: rare, capped from the inside, and the Proof record adds the finding that they predate every charter. Lapsed works are other founders' abandoned holdings: common, a struck plate and a small find. A lapsed plate never carries this charter's number: issue 3 never left the charter world. Many lapsed works show how many founders the Seam has used up.
+
 The "Ruins" trait marks the places where the Absent went in: flip works, with bores capped from the inside.
 
 ## The arc

@@ -243,6 +243,9 @@ After an ending the save continues under one of three rule sets. In all three: s
 | Convoys | Normal | Normal | Normal |
 | Log gaps | Continue | Stop | Continue |
 
+
+Light Wells after an ending (S10): in the Quiet Seam they are relit as plain burners, output -25%, and the tonnage line stops; in the Open Seam the card reads "It is only ore now."; in the Third Chair the count goes on. Each ending shows in the next ordinary report (S17): the Quiet Seam's ship cards show the fittings premium, the Open Seam's first instrument entry says the entries are complete, and in the Third Chair the office and the Assay write to "the Chair".
+
 ## 12. Deliberate oddities
 
 These are story. They must not be fixed, and the interface must not explain them.

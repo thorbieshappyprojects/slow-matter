@@ -3,6 +3,7 @@ import { nextColonyNameKey } from './colonies';
 import { payWaiting } from './commands';
 import { recompute, recomputeAll, settle } from './economy';
 import { startNextResearch } from './research';
+import { scheduleFlare } from './flares';
 import { scheduleSample, takeSample } from './history';
 import { initialHouses, updateExposure } from './houses';
 import { initialCorrespondence, scheduleStatement } from './letters';
@@ -264,6 +265,20 @@ const MIGRATIONS: readonly Migration[] = [
   },
   // 18 -> 19: story wave 3, the research tree (STORY_PLAN.md 7 and 11).
   (raw, content) => migrateResearchTree(raw as unknown as GameState, content),
+  // 19 -> 20: story wave 6 (STORY_PLAN.md 10 and 11). The save keeps the map it was made with
+  // (version 1: the old trait table and yard tiers); no damages booked yet; flares from now on;
+  // the Light Wells' fuel is counted from now.
+  (raw, content) => {
+    const state = raw as unknown as GameState;
+    state.mapVersion = 1;
+    state.correspondence = { ...state.correspondence, damages: 0 };
+    for (const p of Object.values(state.planets))
+      p.wellFuel = { perHour: 0, since: state.time, total: 0 };
+    recomputeAll(state, content);
+    if (!state.events.some((e) => e.kind === 'solarFlare'))
+      scheduleFlare(state, content, state.time);
+    return state as unknown as Record<string, unknown>;
+  },
 ];
 
 /** Fields removed in wave 3. */

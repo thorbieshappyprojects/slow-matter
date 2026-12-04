@@ -1,5 +1,12 @@
-import { assayWeights, factorNameKey, type GameState, type Report } from '@slow-matter/core';
 import {
+  assayWeights,
+  factorNameKey,
+  sandboxOf,
+  type GameState,
+  type Report,
+} from '@slow-matter/core';
+import {
+  formatMoment,
   formatAmounts,
   formatCoords,
   formatDuration,
@@ -107,9 +114,17 @@ export function reportText(report: Report, state: GameState | null = null): stri
       return `${head} ${summary}`;
     }
     case 'raidWarning':
-      return t('report.raidWarning', {
+      // A raid under a Chair's bond says whose (STORY_PLAN.md 10.1).
+      return t(report.house ? 'report.raidWarning.bonded' : 'report.raidWarning', {
         planet: planetName(state, report.planetId),
         time: formatDuration(report.arriveAt - report.time),
+        house: report.house ? houseName(report.house) : '',
+      });
+    case 'solarFlare':
+      return t('report.solarFlare', {
+        planet: planetName(state, report.planetId),
+        percent: content.settings.solarFlare.solarPercent,
+        when: formatMoment(report.until),
       });
     case 'raidCalledOff':
       return t('report.raidCalledOff', { planet: planetName(state, report.planetId) });
@@ -269,12 +284,24 @@ export function letterParts(
   const extra = [
     report.extra ? ` ${t(`letter.${report.sender}.${report.extra}`)}` : '',
     report.fees ? ` ${t('letter.lambda.stayFees', { fees: formatNumber(report.fees) })}` : '',
+    // Statements: the damages recorded this period, added to the return.
+    report.letter.startsWith('statement') && report.figure2
+      ? ` ${t('letter.lambda.damages', { damages: formatNumber(report.figure2) })}`
+      : '',
   ].join('');
+  // The Third Chair: the office and the Assay write to the Chair after the ending (S17).
+  const ended = state?.story.actBegan[7]?.time;
+  const toChair =
+    state !== null &&
+    sandboxOf(state) === 'sail' &&
+    ended !== undefined &&
+    report.time > ended &&
+    (report.sender === 'lambda' || report.sender === 'assay');
   return {
     from: t(`letter.from.${report.sender}`, {
       name: state ? t(factorNameKey(state, content)) : '',
     }),
-    body: `${numbered}${body}${extra}`,
+    body: `${toChair ? `${t('letter.toChair')} ` : ''}${numbered}${body}${extra}`,
     text: body,
   };
 }

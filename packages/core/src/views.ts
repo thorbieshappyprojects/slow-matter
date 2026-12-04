@@ -430,7 +430,7 @@ export function colonySites(state: GameState, origin: Planet, content: Content):
   for (const system of [...state.discovered].sort((a, b) => a - b)) {
     for (let slot = 1; slot <= content.planets.slotsPerSystem; slot++) {
       const c = { system, slot };
-      const at = mapSlot(state.seed, content, c);
+      const at = mapSlot(state, content, c);
       if (at.kind !== 'planet' || planetAt(state, c) || houseColonyAt(state, c)) continue;
       const plan = planFleet(state, content, origin, {
         mission: 'colonise',
@@ -467,7 +467,7 @@ export function systemView(
     const base = baseAt(state, c);
     slots.push({
       slot,
-      content: discovered || planet ? mapSlot(state.seed, content, c) : { kind: 'empty' },
+      content: discovered || planet ? mapSlot(state, content, c) : { kind: 'empty' },
       planetId: planet?.id ?? null,
       houseColony: (() => {
         // Tally and Scale put every holding of their house on the map, surveyed or not.
