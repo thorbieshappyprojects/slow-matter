@@ -3,7 +3,7 @@ import { applyCommand } from './commands';
 import { cloneState } from './clone';
 import { recompute } from './economy';
 import { queuedSeq, waitingOn } from './payments';
-import { queueMoves } from './reorder';
+import { canPayFirst, queueMoves } from './reorder';
 import { content, home, must, peaceful, queue, withBuildings } from './testing';
 import type { GameState } from './state';
 
@@ -123,5 +123,82 @@ describe('moving queue items', () => {
         .queue.map(queuedSeq)
         .sort((a, b) => a - b),
     ).toEqual(before);
+  });
+});
+
+describe('paying an item first', () => {
+  /** Stock 0. Payment order: metal mine, crystal mine, research. */
+  function researchBehindBuildings(): GameState {
+    let s = peaceful(withBuildings({ researchLab: 1 }, 0));
+    s = queue(s, 'metalMine');
+    s = queue(s, 'crystalMine');
+    return must(s, { type: 'queueResearch', planetId: 'p1', research: 'energySystems' });
+  }
+  const kinds = (s: GameState) =>
+    waitingOn(s, home(s)).map((w) => (w.kind === 'building' ? w.item.building : w.kind));
+  /** Stock for exactly the research, nothing over. */
+  function fundResearch(s: GameState): GameState {
+    const rich = cloneState(s);
+    const item = rich.research.queue[0];
+    if (!item) throw new Error('research');
+    const p = home(rich);
+    p.stocks.metal.amount = item.cost.metal;
+    p.stocks.crystal.amount = item.cost.crystal;
+    p.stocks.fuel.amount = item.cost.fuel;
+    recompute(rich, p, content);
+    return rich;
+  }
+
+  it('puts research ahead of the buildings queued before it, and pays it first', () => {
+    const s = researchBehindBuildings();
+    expect(kinds(s)).toEqual(['metalMine', 'crystalMine', 'research']);
+    const item = s.research.queue[0];
+    if (!item) throw new Error('research');
+    expect(canPayFirst(s, 'research', undefined, item.id)).toBe(true);
+    const first = must(fundResearch(s), { type: 'payFirst', queue: 'research', itemId: item.id });
+    expect(first.research.queue[0]?.paid).toBe(true);
+    expect(home(first).queue.every((q) => !q.paid)).toBe(true);
+    // Without it, the stock goes to the buildings queued first.
+    const moved = must(fundResearch(s), {
+      type: 'moveQueueItem',
+      queue: 'building',
+      planetId: 'p1',
+      itemId: home(s).queue[1]?.id ?? '',
+      to: 'top',
+    });
+    expect(moved.research.queue[0]?.paid).toBe(false);
+  });
+
+  it('moves a building to the top of its queue and the front of the line', () => {
+    const s = researchBehindBuildings();
+    const crystal = home(s).queue[1];
+    if (!crystal) throw new Error('queue');
+    const after = must(s, {
+      type: 'payFirst',
+      queue: 'building',
+      planetId: 'p1',
+      itemId: crystal.id,
+    });
+    expect(order(after)).toEqual(['crystalMine1', 'metalMine1']);
+    expect(kinds(after)).toEqual(['crystalMine', 'metalMine', 'research']);
+  });
+
+  it('refuses a paid item, and one already first', () => {
+    const s = researchBehindBuildings();
+    const [mine] = home(s).queue;
+    if (!mine) throw new Error('queue');
+    const cmd = { type: 'payFirst', queue: 'building', planetId: 'p1', itemId: mine.id } as const;
+    expect(applyCommand(s, cmd, content)).toEqual({ ok: false, error: 'cannotMove' });
+    expect(canPayFirst(s, 'building', 'p1', mine.id)).toBe(false);
+    const paid = threeWaiting();
+    const crystal = home(paid).queue[1];
+    if (!crystal) throw new Error('queue');
+    expect(
+      applyCommand(
+        paid,
+        { type: 'payFirst', queue: 'building', planetId: 'p1', itemId: crystal.id },
+        content,
+      ),
+    ).toEqual({ ok: false, error: 'alreadyPaid' });
   });
 });

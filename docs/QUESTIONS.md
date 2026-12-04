@@ -354,6 +354,8 @@ Decisions on `STORY_PLAN.md` section 2, answered by the user on 2026-12-03.
 
 125. **Story wave 6 decisions (2026-12-04).** The Light Well cannot be the cheaper energy on a cold world by its cost growth alone (base cost about 16 times solar's for 1.6 times the output, plus fuel). Decided: growth 1.6 to 1.4 only; its case is fields, not cost (on slot 9, 1,200 energy is 10 fields against 16 for solar), and it ignores solar flares. The Solar flare as proposed: one planet with Solar Arrays at half output for 6 hours, every 3 to 6 days from day 3; the fleet delay from `GAME_DESIGN.md` 11.4 is not built. Balance run, model policy, 10 seeds, 30 days, medians: first holding day 4.50; first probe 2.4; Garrison Ship 7.2 against the first conquest on 14.0; production on day 30 unchanged (6.29M against 6.25M), raid losses lower. The Lancer comes on day 13.5 against 13.8 before wave 3, within seed noise but slightly earlier than its target; not changed.
 
+126. **Bypassing the queue.** The user wants quick research or defences done now while a long build queue waits. Research and the shipyard already run beside the build queue; what held them was the payment line, which pays every building queued earlier first, and moving an item only moved it within its own queue. Decided (2026-12-04): "Pay first", free, on any unpaid item: top of its own queue and first in the planet's payment line (`GAME_DESIGN.md` section 5, command `payFirst`). Not built: pausing the building under way, or a paid rush.
+
 ## 11. Standing conditions from the user
 
 These hold for all work until the user changes them.

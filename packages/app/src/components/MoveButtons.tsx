@@ -1,8 +1,11 @@
-import { queueMoves, type QueueKind } from '@slow-matter/core';
+import { canPayFirst, queueMoves, type QueueKind } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { t } from '../i18n';
 
-/** Up, down and to-the-top for a waiting queue item (USABILITY_PLAN.md point 63). */
+/**
+ * Up, down and to-the-top for a waiting queue item (USABILITY_PLAN.md point 63), and Pay first for an
+ * unpaid one: first in the planet's payment line, across all three queues.
+ */
 export function MoveButtons({
   queue,
   planetId,
@@ -14,33 +17,48 @@ export function MoveButtons({
 }) {
   const { state, store } = useGame();
   const moves = queueMoves(state, queue, planetId, itemId);
-  if (!moves.up && !moves.down) return null;
+  const payable = canPayFirst(state, queue, planetId, itemId);
+  if (!moves.up && !moves.down && !payable) return null;
+  const at = planetId === undefined ? {} : { planetId };
   const move = (to: 'up' | 'down' | 'top') => {
     store.dispatch({
       type: 'moveQueueItem',
       queue,
       itemId,
       to,
-      ...(planetId === undefined ? {} : { planetId }),
+      ...at,
     });
   };
   return (
     <span className="move-buttons">
-      {(['top', 'up', 'down'] as const).map((to) => (
+      {payable && (
         <button
-          key={to}
           type="button"
-          className="quiet icon-only"
-          disabled={!moves[to]}
-          aria-label={t(`queue.move${to === 'top' ? 'Top' : to === 'up' ? 'Up' : 'Down'}`)}
-          title={t(`queue.move${to === 'top' ? 'Top' : to === 'up' ? 'Up' : 'Down'}`)}
+          className="quiet"
+          title={t('queue.payFirstHint')}
           onClick={() => {
-            move(to);
+            store.dispatch({ type: 'payFirst', queue, itemId, ...at });
           }}
         >
-          <span aria-hidden="true">{to === 'top' ? '⤒' : to === 'up' ? '↑' : '↓'}</span>
+          {t('queue.payFirst')}
         </button>
-      ))}
+      )}
+      {(moves.up || moves.down) &&
+        (['top', 'up', 'down'] as const).map((to) => (
+          <button
+            key={to}
+            type="button"
+            className="quiet icon-only"
+            disabled={!moves[to]}
+            aria-label={t(`queue.move${to === 'top' ? 'Top' : to === 'up' ? 'Up' : 'Down'}`)}
+            title={t(`queue.move${to === 'top' ? 'Top' : to === 'up' ? 'Up' : 'Down'}`)}
+            onClick={() => {
+              move(to);
+            }}
+          >
+            <span aria-hidden="true">{to === 'top' ? '⤒' : to === 'up' ? '↑' : '↓'}</span>
+          </button>
+        ))}
     </span>
   );
 }

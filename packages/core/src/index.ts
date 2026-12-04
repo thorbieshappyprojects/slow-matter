@@ -83,7 +83,13 @@ export {
   type StorageForecast,
 } from './views';
 export { orderPaysNow } from './shipyard';
-export { queueMoves, type MoveQueueItem, type QueueKind } from './reorder';
+export {
+  canPayFirst,
+  queueMoves,
+  type MoveQueueItem,
+  type PayFirst,
+  type QueueKind,
+} from './reorder';
 export { fitsStorage, orderCost, queuedSeq, type Waiting } from './payments';
 export { levelCost } from './economy';
 export { regionOf, mapSlot, type SlotContent } from './map';

@@ -17,6 +17,7 @@ export const COMMAND_ERROR_CODES = [
   'itemUnderWay',
   'cannotMove',
   'levelOrder',
+  'alreadyPaid',
   'choiceNotOpen',
   'choiceMade',
   'unknownEnding',

@@ -33,7 +33,7 @@ import { startNextResearch } from './research';
 import { startNextOrder } from './shipyard';
 import { endRoute, startRoute, updateRoute, type StartRoute } from './routes';
 import { seeChapter, storyBeat, storyCheck, wellsAfterProof } from './story';
-import { moveQueueItem, type MoveQueueItem } from './reorder';
+import { moveQueueItem, payFirst, type MoveQueueItem, type PayFirst } from './reorder';
 import { chooseEnding, finaleCheck, finaleDue } from './finale';
 
 export type Command =
@@ -53,6 +53,7 @@ export type Command =
   | { type: 'endRoute'; fleetId: string }
   /** Moves a waiting item up, down, or to the top of its queue. */
   | MoveQueueItem
+  | PayFirst
   /** The player has seen an act's chapter card. */
   | { type: 'seenChapter'; act: number }
   /** The finale's choice: one entry, once, never changed (CAMPAIGN.md section 9). */
@@ -389,6 +390,8 @@ function dispatch(state: GameState, command: Command, content: Content): Command
       return endRoute(state, command.fleetId, content);
     case 'moveQueueItem':
       return moveQueueItem(state, command, content, startNextIfIdle);
+    case 'payFirst':
+      return payFirst(state, command, content, startNextIfIdle);
     case 'chooseEnding':
       return chooseEnding(state, command.ending, content);
     case 'seenChapter':
