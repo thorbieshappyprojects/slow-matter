@@ -79,10 +79,9 @@ export function decodeSave(text: string): SaveFile {
       `save is from a newer version (schema ${String(version)}, this build reads ${String(SCHEMA_VERSION)})`,
     );
   }
-  // 2.0 starts over: a save from version 1 cannot be continued.
-  if (version < SCHEMA_VERSION) throw new SaveError('save is from Slow Matter 1');
-  // Saves made during the 2.0 waves before the outpost name pools have no list of names used yet.
-  state.colonyNamesUsed ??= [];
+  // 2.0 starts over: a save from version 1, or from an early 2.0 test, cannot be continued.
+  if (version < 100) throw new SaveError('save is from Slow Matter 1');
+  if (version < SCHEMA_VERSION) throw new SaveError('save is from an earlier 2.0 test build');
   const wall = file.wall as { anchor?: unknown; marks?: unknown } | undefined;
   const anchor = wall?.anchor;
   // Unreadable marks are dropped, not fatal: the client starts a new timeline from the anchor.

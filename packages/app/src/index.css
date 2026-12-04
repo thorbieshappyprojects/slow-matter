@@ -2013,11 +2013,19 @@ main:has(.system-screen) {
   opacity: 0.75;
 }
 .intro-seam.chairs .seam-star.lambda .core {
-  fill: var(--sunlight);
+  fill: var(--cyan);
   opacity: 0.95;
 }
 .intro-seam.chairs .seam-star.quench .core {
-  fill: #f18a59;
+  fill: #c96c6c;
+  opacity: 0.95;
+}
+.intro-seam.chairs .seam-star.vale .core {
+  fill: var(--sunlight);
+  opacity: 0.8;
+}
+.intro-seam.chairs .seam-star.orrel .core {
+  fill: #b08cc9;
   opacity: 0.95;
 }
 .intro-seam.dim .seam-star .core {

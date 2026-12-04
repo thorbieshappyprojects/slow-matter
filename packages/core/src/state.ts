@@ -7,8 +7,11 @@ export type GameTime = number;
 export type PlanetId = string;
 export type ResourceAmounts = Record<ResourceId, number>;
 
-/** 2.0 starts a new line of schemas at 100: anything lower is a version 1 save. */
-export const SCHEMA_VERSION = 100;
+/**
+ * 2.0 starts a new line of schemas at 100: anything lower is a version 1 save. 101: the charter,
+ * campaign and events of waves 4 to 9; saves from the first 2.0 waves cannot be continued either.
+ */
+export const SCHEMA_VERSION = 101;
 
 export interface Coordinates {
   system: number;

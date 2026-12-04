@@ -168,6 +168,8 @@ How the work runs:
 
 ### Wave 10: briefing and voices
 
+**Done on 2026-12-04**, except the Claude doc and the review viewer (see `ASSUMPTIONS.md`).
+
 - **Briefing:** "What you sign": the claim listing, Kit's loan schedule, the chart and the captain's line.
 - **Landing:** the drill or the excavator, with the workshop as the first lead.
 - **Letters:** every remaining letter in the voices of A10.

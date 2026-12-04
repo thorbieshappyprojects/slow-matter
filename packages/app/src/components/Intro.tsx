@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGame } from '../game/hooks';
-import { formatCoords } from '../format';
+import { claimOf } from '@slow-matter/core';
+import { formatCoords, formatNumber } from '../format';
 import { content, t } from '../i18n';
 import { Icon } from './Icon';
 import { planetName } from './reportText';
 
 /**
- * The briefing after the charter is signed: the story so far, then how the game works. It can be
- * skipped at any point and replayed from Settings. The game clock keeps running underneath.
+ * The briefing (docs/story wave 10): the claim you sign, the landing, the sector chart, then how
+ * the game works. It can be skipped at any point and replayed from Settings. The game clock keeps
+ * running underneath.
  */
 
 type Scene = 'wake' | 'seam' | 'chairs' | 'dim' | 'home';
@@ -24,15 +26,16 @@ interface Slide {
 }
 
 const SLIDES: Slide[] = [
-  { id: 'wake', scene: 'wake', log: 4 },
-  { id: 'friends', scene: 'chairs', log: 1, signed: true },
-  { id: 'expand', scene: 'seam', log: 1 },
+  { id: 'sign', scene: 'seam', log: 3 },
+  { id: 'landing', scene: 'wake', log: 2 },
+  { id: 'chart', scene: 'chairs', log: 1 },
   {
     id: 'begin',
     scene: 'home',
     log: 1,
     facts: [
       { icon: 'nav/planet', key: 'build' },
+      { icon: 'nav/trade', key: 'collect' },
       { icon: 'nav/fleet', key: 'reach' },
       { icon: 'ui/timer', key: 'time' },
     ],
@@ -44,8 +47,7 @@ const LINE_MS = 1300;
 const STEP_MS = 900;
 
 function SeamScene({ scene, home }: { scene: Scene; home: number }) {
-  const { systems, systemsPerRegion } = content.planets;
-  const regions = systems / systemsPerRegion;
+  const { systems } = content.planets;
   return (
     <svg className={`intro-seam ${scene}`} viewBox="0 0 1000 300" aria-hidden>
       <defs>
@@ -60,11 +62,12 @@ function SeamScene({ scene, home }: { scene: Scene; home: number }) {
         const x = 40 + (i * 920) / (systems - 1);
         // A long, shallow curve: the Seam seen from above its plane.
         const y = 170 - Math.sin((i / (systems - 1)) * Math.PI) * 40 + Math.sin(i * 1.7) * 6;
-        const region = Math.ceil(n / systemsPerRegion);
+        // The sector chart: recognized systems lit, disputed ones in their rival's colour.
+        const claim = claimOf(n, content);
         const cls = [
           'seam-star',
           n === home ? 'home' : '',
-          region === 1 ? 'lambda' : region === regions ? 'quench' : '',
+          claim.recognized ? 'lambda' : claim.house,
         ]
           .filter(Boolean)
           .join(' ');
@@ -91,8 +94,12 @@ export function Intro({ onDone }: { onDone: () => void }) {
     system: planet.system,
     fields: planet.fields,
     region: t(`region.${String(Math.ceil(planet.system / content.planets.systemsPerRegion))}.name`),
-    // The briefing is rewritten for 2.0 in a later wave; until then the note keeps its old signature.
-    factor: t('factor.name.1'),
+    loan: formatNumber(content.charter.loanPrincipal),
+    royalty: Math.round(
+      (content.charter.royaltyShare.num * 100) / content.charter.royaltyShare.den,
+    ),
+    share: Math.round((content.charter.loanShare.num * 100) / content.charter.loanShare.den),
+    days: content.charter.periodDays,
   };
 
   useEffect(() => {

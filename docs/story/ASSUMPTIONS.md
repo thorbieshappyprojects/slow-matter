@@ -78,3 +78,20 @@ Decisions I made where the story file, the proposals and the plan left a gap. Ea
 - War closing a route stops convoys for a day either way; the local buyer sells a fifth of one world's metal for fuel at 70% of value.
 - Cargo audit: unanswered, the clerk adds 0.05 days of production as metal to the next collection; answering with the receipt closes it at no cost.
 - Derelict ship is an announcement with a single "Noted" choice.
+
+## Wave 10: briefing and voices
+
+- The briefing has four pages: "What you sign", "Someone else's workshop", the sector chart, and how to begin. Their text follows the story file, shortened for a phone screen; the captain's line and Kit's lines are quoted from it.
+- Voices: Kit signs readings, dispatches and the investigation's interpretations; "Instruments" sign raw observations (the scale ticket); the collections clerk signs manifests, the repayment demand and the closing statement; the Chair signs only the impound order; the Assay sends copies of records; Mara writes once. Houses sign their own letters as institutions ("House Lambda").
+- Kit is in the glossary, so the player meets the name there and in the briefing.
+- Not done in this wave: rebuilding the "story as the player meets it" Claude doc and refreshing the review viewer. Both still show version 1. I can rebuild them from the 2.0 texts as a next step.
+
+## Saves
+
+- The save schema is 101: games started on any earlier 2.0 build during these waves are refused ("save is from an earlier 2.0 test build"), as are version 1 saves. The TestFlight build starts a new game.
+- Your version 1 playtest save on port 5173 is still copied under the browser key `slow-matter.save.v1-archive`.
+
+## Not built
+
+- Total destruction (decision O4).
+- Wave 11: no balance pass or bot targets for the new systems yet; the numbers in `charter.json`, `exports.json`, `events.json` and the House demand and sighting blocks are first guesses.

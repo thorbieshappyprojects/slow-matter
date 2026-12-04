@@ -2,6 +2,11 @@
 
 Newest first. Shown in the game at `#changes`, linked from the admin page. One line per change a player or playtester would notice.
 
+## 2.0, wave 10 (2026-12-04)
+
+- A new briefing: the claim you sign, the workshop under the landing foot, the ten recognized systems and the thirty disputed, and how to begin. Replay it from Settings.
+- Games started on earlier 2.0 test builds cannot be continued: start a new game.
+
 ## 2.0, wave 9 (2026-12-04)
 
 - Events in the Seam ask for your answer: a flare (shelter the crews or work through), debris on an approach, a distress call, a war closing a route, a pumping mine, a dead courier, an exposed vein, a derelict ship, discounted cargo, a coolant leak, an evacuation convoy, a cargo audit. Each says what each choice costs and what happens if you do not answer. Answer them on Home.
