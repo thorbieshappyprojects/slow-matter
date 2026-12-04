@@ -4,7 +4,14 @@ import { statement } from './letters';
 import { newGame } from './newGame';
 import type { GameState, Report } from './state';
 import { content } from './testing';
-import { assayWeights, keelsRecoverable, recordTextKey } from './views';
+import {
+  assayWeights,
+  assessTarget,
+  assessmentKey,
+  factorNameKey,
+  keelsRecoverable,
+  recordTextKey,
+} from './views';
 
 type Battle = Extract<Report, { kind: 'battle' }>;
 
@@ -65,5 +72,48 @@ describe('story wave 4', () => {
     expect(w?.out).toBe(30_000);
     expect(30_000 - (w?.in ?? 0)).toBeGreaterThan(0);
     expect(30_000 - (w?.in ?? 0)).toBeLessThanOrEqual(5);
+  });
+});
+
+describe('story wave 5: the Factor', () => {
+  const target = { system: 9, slot: 4 };
+  /** A probe reading of the target, and the given fleet at the homeworld. */
+  function reading(ships: Record<string, number>, defences: Record<string, number>) {
+    const s = cloneState(newGame(4, content));
+    const home = Object.values(s.planets).find((p) => p.homeworld);
+    if (!home) throw new Error('no homeworld');
+    home.ships = ships;
+    s.intel['9:4'] = {
+      target,
+      time: 0,
+      detail: 4,
+      stock: { metal: 0, crystal: 0, fuel: 0 },
+      ships: {},
+      defences,
+      level: null,
+      research: 0,
+    };
+    return { s, home };
+  }
+
+  it('reads the forecast in words: light, heavy, beyond, or no reading', () => {
+    let r = reading({ battleship: 20 }, { flakBattery: 2 });
+    expect(assessTarget(r.s, r.home, target, content)).toBe('light');
+    r = reading({ interceptor: 1 }, { flakBattery: 40, lanceTurret: 10 });
+    expect(['heavy', 'beyond']).toContain(assessTarget(r.s, r.home, target, content));
+    r = reading({}, { flakBattery: 1 });
+    expect(assessTarget(r.s, r.home, target, content)).toBe('beyond');
+    const s = cloneState(newGame(4, content));
+    const home = Object.values(s.planets).find((p) => p.homeworld);
+    if (home) expect(assessTarget(s, home, target, content)).toBe('none');
+  });
+
+  it('picks one of three wordings by id, the same every time, and names the Factor by seed', () => {
+    expect(assessmentKey('light', 'r12')).toBe(assessmentKey('light', 'r12'));
+    expect(assessmentKey('light', 'r12')).toMatch(/^factor\.assess\.light\.[123]$/);
+    expect(assessmentKey('none', 'x')).toBe('factor.assess.none');
+    const a = factorNameKey(newGame(4, content), content);
+    expect(a).toBe(factorNameKey(newGame(4, content), content));
+    expect(a in content.locale).toBe(true);
   });
 });

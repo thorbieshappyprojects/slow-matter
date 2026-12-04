@@ -244,6 +244,8 @@ The Chairs and the Assay write to the founder. These messages add character and 
 
 ## Voices
 
+**The Factor.** An agent of the Lambda Chair on a fixed posting, left with the kit to see the charter worked. They came by ship, so they remember, and they know the names. First person, past tense, tired, exact. Never explains twice. No jokes, no threats. They sign with a surname. Their assessments are the battle forecast in words: light, even, heavy, beyond us, or no reading. Paid by the creditor, so nobody out here is on the founder's side.
+
 Sample lines, for tone only.
 
 **The player's own instruments.** Terse, measured, in the present tense.
@@ -424,6 +426,14 @@ A Tenured is several centuries of memory. A cast into the Seam would take all of
 - **Why the Chair sent itself.** The office wants ground held by someone it can rely on. The Chair's own reason is in its note at Registry: it has too much on file to judge what should be done with the Seam, so it sent itself with nothing on file to find out. Issue 3 stopped instead of deciding. The Chair does not count refusal as a finding, and issued again.
 - **The return** is a debt owed to oneself. It is set at thirty days of whatever the holder currently produces, so it can never be caught. It was never meant to be paid. It is a leash, and it is struck from the record when the holder takes Registry.
 
+### The Factor (sealed)
+
+- **Knows** the names, the Statute, the house's habits. Their handover note says "Day 58 of a ninety-day posting. House custom." The relief falls on charter day 32.
+- **Does not know** the sealed truth. The office does, and withholds it from its own staff. The Seal schedule, clause 4, explains the ninety days.
+- **Is wrong once, in public:** at the first old works, "an earlier charter's, probably". At Proof they correct themselves.
+- **Forgets, in three beats and no more:** in act 4 a reading repeats an earlier one word for word; in act 5 they ask whether they already sent the reading on Standard; from day 32 in act 6 the instruments log that their relief was due and no ship came.
+- After the first strike they say the reversal aloud: it came for the hulls, not the batteries; station ships no longer.
+
 ### The previous holder
 
 Issue 3. Alive, in the Drift, master of a breaker crew. Same pattern as the player, different body. The first yard the player breaks holds a keel from their first hull, which is why its plate reads charter {home}, closed.
@@ -444,7 +454,7 @@ The "Ruins" trait marks the places where the Absent went in: flip works, with bo
 
 1. **The player knows nothing.** Every term is explained in one clause the first time it appears in play, by whoever uses it. "The Assay, the office that weighs cargo and runs the only market here." Never a glossary dump. A Terms list fills in as terms are met.
 2. **One new idea per beat.** A beat is two to five sentences. Records are longer, and are rewards.
-3. **Three channels, three kinds of truth.** The instruments report what happened. Correspondence reports what someone wants the founder to believe. Records report what someone wanted nobody to read. The player learns to weigh them.
+3. **Four channels, four kinds of truth.** The instruments report what happened and never interpret. Correspondence reports what someone wants the founder to believe. Records report what someone wanted nobody to read. The Factor interprets in good faith and is sometimes wrong about history, never about a forecast. The player learns to weigh them.
 4. **The player always holds a question and a lead.** The instruments keep a list of **open items**: unanswered questions in one line each, with the next lead and its coordinates. It is the quest log, in the world's own voice. Items are struck through when answered. The list never tells the player what to do. It says where the answer probably is.
 5. **Every act has a question, a goal the game suggests, an escalation, and a turn** that changes what the previous acts meant.
 6. **Beats follow the player, with floors.** A beat is triggered by something the player does. A day floor keeps a fast player from outrunning the story, and no beat ever depends on luck.

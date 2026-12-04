@@ -23,7 +23,7 @@ import {
   planetBattleReport,
 } from './pirates';
 import { charterHouse, sendLetter, sendOnce } from './letters';
-import { grantRecord } from './story';
+import { grantRecord, storyBeat } from './story';
 import { drawInt } from './rng';
 import { cargoCapacity } from './travel';
 import {
@@ -360,6 +360,8 @@ export function conquestStage(
       tribute: { ...hostile.tribute },
     });
     sendLetter(draft, content, house, 'ultimatum', { planetId: planet.id });
+    // The first notice: the Factor explains the two ways out (STORY_PLAN.md 9).
+    storyBeat(draft, content, 'factorNotice', { planetId: planet.id });
     return;
   }
   const h = content.houses;
@@ -629,9 +631,17 @@ export function raidHouseColony(
     }
   }
   push(loot, null);
+  holdingBattle(draft, content, colony);
   makeHostile(draft, colony.house, content);
   refitLater(draft, colony, content);
   sendLetter(draft, content, colony.house, 'colonyRaided', {
+    target: { system: colony.system, slot: colony.slot },
+  });
+}
+
+/** The Factor's line on the first battle at a Chair's holding, which knows which one it was. */
+function holdingBattle(draft: GameState, content: Content, colony: HouseColony): void {
+  sendOnce(draft, content, `holdingBattle:${colony.id}`, 'factor', 'holdingBattle', {
     target: { system: colony.system, slot: colony.slot },
   });
 }
@@ -667,6 +677,7 @@ export function occupyArrives(draft: GameState, fleet: Fleet, content: Content):
   subtractCounts(colony.ships, outcome.defenderShipsLost);
   subtractCounts(colony.defences, outcome.defenderDefencesLost);
   push({ metal: 0, crystal: 0, fuel: 0 }, null);
+  holdingBattle(draft, content, colony);
   makeHostile(draft, colony.house, content);
   if (outcome.outcome === 'attacker') recordWon(draft, colony, content);
   const won = outcome.outcome === 'attacker' && (fleet.ships.garrisonShip ?? 0) > 0;

@@ -258,6 +258,8 @@ export function vigilArrives(
   if (!draft.story.sent.includes('stillSeen')) {
     storyBeat(draft, content, 'stillSeen', { planetId: planet.id });
     storyBeatAt(draft, content, 'secondNote', draft.time + content.vigil.secondNoteHours * HOUR);
+    // The reversal said aloud (S7).
+    storyBeat(draft, content, 'factorStrike', { planetId: planet.id });
   }
   return battle.outcome.outcome;
 }

@@ -28,6 +28,7 @@ import {
   defenceValue,
   deterrenceLine,
   deters,
+  pirateCombatLevel,
   pirateStrength,
   raidStockLine,
   unprotectedValue,
@@ -42,7 +43,8 @@ import {
   researchPaysNow,
 } from './research';
 import { maxAffordable, orderBlocker, unitsAllowed } from './shipyard';
-import { orderUnitCost, valueOf } from './units';
+import { countsValue, orderUnitCost, valueOf } from './units';
+import { randomUint32 } from './rng';
 import { choiceOpen } from './finale';
 import { sandboxOf } from './state';
 import { planFleet } from './fleets';
@@ -1005,4 +1007,72 @@ export function assayWeights(
   const out = report.contract.amount;
   const trace = 1 + (Number(report.id.slice(1)) % 5);
   return { out, in: Math.max(0, out - trace) };
+}
+
+/** The Factor's reading of a target against the fleet at hand (STORY_PLAN.md 9). */
+export type Assessment = 'light' | 'even' | 'heavy' | 'beyond' | 'none';
+
+/**
+ * The Factor's assessment: the battle forecast in words, never wrong about it (STORY_PLAN.md 9).
+ * Against the armed ships at `planet`, by the latest probe report; a holding of a Chair whose
+ * record shows its holdings on the map needs no probe (S14). Bands follow the battle verdicts:
+ * light, a win that costs little; even, a costly win or a draw; heavy, a loss that hurts them;
+ * beyond, a loss that does not. "none" without a reading.
+ */
+export function assessTarget(
+  state: GameState,
+  planet: Planet,
+  target: Coordinates,
+  content: Content,
+): Assessment {
+  const intel = state.intel[coordKey(target)];
+  const colony = houseColonyAt(state, target);
+  const revealed = content.correspondence.story.records.some(
+    (r) => r.reveals === colony?.house && state.story.records.includes(r.id),
+  );
+  const units =
+    intel?.ships && intel.defences
+      ? { ...intel.ships, ...intel.defences }
+      : revealed && colony
+        ? { ...colony.ships, ...colony.defences }
+        : null;
+  if (!units) return 'none';
+  const armed = Object.fromEntries(
+    Object.entries(planet.ships).filter(([id, n]) => n > 0 && content.shipsById[id]?.armed),
+  );
+  if (Object.keys(armed).length === 0) return 'beyond';
+  const floor = state.vigil.floor;
+  if (floor?.system === target.system && floor.slot === target.slot && !forecastsStills(state))
+    return 'none';
+  const level = intel?.research ?? pirateCombatLevel(state, content);
+  const result = resolveBattle(
+    { units: armed, research: playerCombatResearch(state, content) },
+    { units, research: uniformCombatResearch(level, content) },
+    content,
+    () => 1000,
+  );
+  const share = (lost: UnitCounts, start: UnitCounts) => {
+    const all = countsValue(start, content);
+    return all > 0 ? (countsValue(lost, content) * 100) / all : 0;
+  };
+  const ours = share(result.attackerLost, armed);
+  const theirs = share(result.defenderLost, units);
+  const v = content.combat.verdict;
+  if (result.outcome === 'attacker') return ours < v.easyLossPercent ? 'light' : 'even';
+  if (result.outcome === 'draw') return 'even';
+  return theirs >= v.closeKillPercent ? 'heavy' : 'beyond';
+}
+
+/** Which of the three wordings of a band: by a hash of an id, so no random counter moves. */
+export function assessmentKey(band: Assessment, id: string): string {
+  if (band === 'none') return 'factor.assess.none';
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return `factor.assess.${band}.${String(1 + (h % 3))}`;
+}
+
+/** The Factor's surname, drawn by the seed from the list in content. A locale key. */
+export function factorNameKey(state: GameState, content: Content): string {
+  const n = content.correspondence.factor.names;
+  return `factor.name.${String(1 + (randomUint32(state.seed, 'factor', 0) % n))}`;
 }

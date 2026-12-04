@@ -1,7 +1,8 @@
 import { RESOURCES } from '@slow-matter/content';
 import { useState } from 'react';
 import {
-  battleForecast,
+  assessTarget,
+  assessmentKey,
   forecastsStills,
   fleetBlocker,
   planetList,
@@ -18,6 +19,7 @@ import { useGame } from '../game/hooks';
 import { formatAmounts, formatMoment, formatDuration, formatNumber, formatUnits } from '../format';
 import { content, t } from '../i18n';
 import { planetName } from './reportText';
+import { FactorLine } from './IntelSummary';
 import { MissionSheet } from './MissionSheet';
 
 const signed = (n: number) => (n > 0 ? `+${String(n)}%` : n < 0 ? `−${String(-n)}%` : '±0%');
@@ -46,29 +48,18 @@ function SiteLine({ state, s }: { state: GameState; s: SlotView }) {
   );
 }
 
-/** After a probe: the target's defence against the armed ships the active planet could send. */
+/**
+ * The Factor's reading of a yard or a holding against the armed ships at the active planet
+ * (STORY_PLAN.md 9, S14): strong or weak in words, before any number.
+ */
 function Matchup({ system, slot, floor }: { system: number; slot: number; floor: boolean }) {
   const { state, planet } = useGame();
   // Against stills the tables match only once the Temper record is held.
   if (floor && !forecastsStills(state))
     return <span className="hint">{t('forecast.noTable')}</span>;
-  const armed = Object.fromEntries(
-    Object.entries(planet.ships).filter(([id, n]) => n > 0 && content.shipsById[id]?.armed),
-  );
-  if (Object.keys(armed).length === 0)
-    return (
-      <span className="hint">{t('galaxy.noArmed', { planet: planetName(state, planet.id) })}</span>
-    );
-  const forecast = battleForecast(state, armed, { system, slot }, content);
-  if (!forecast) return null;
-  return (
-    <span className="hint">
-      {t('galaxy.matchup', {
-        planet: planetName(state, planet.id),
-        outcome: t(`outcome.${forecast.outcome}`),
-      })}
-    </span>
-  );
+  const band = assessTarget(state, planet, { system, slot }, content);
+  if (band === 'none') return null;
+  return <FactorLine text={t(assessmentKey(band, `${String(system)}:${String(slot)}`))} />;
 }
 
 /** Debris, probe reports, and waiting consignments at a slot. */
@@ -82,7 +73,7 @@ export function SlotHints({ system, s }: { system: number; s: SlotView }) {
       {s.debris && (
         <span className="hint">{t('galaxy.debris', { debris: formatAmounts(s.debris) })}</span>
       )}
-      {s.intel && (s.base || s.houseColony || s.floor) && (
+      {(s.base || s.houseColony || s.floor) && (
         <Matchup system={system} slot={s.slot} floor={s.floor} />
       )}
       {s.intel && (

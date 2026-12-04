@@ -3216,3 +3216,14 @@ button.launch:disabled {
   font-family: ui-monospace, Menlo, monospace;
   font-size: 0.82rem;
 }
+
+/* The Factor: one signed line in their voice, above the figures. */
+.factor-line {
+  margin: 0 0 6px;
+  color: var(--text);
+  font-style: italic;
+}
+.factor-name {
+  font-style: normal;
+  color: var(--sunlight);
+}

@@ -42,7 +42,8 @@
     "heavyKeels": "business",
     "threeHoldings": "business",
     "tenderBuilt": "business",
-    "worksBegun": "business"
+    "worksBegun": "business",
+    "holdingBattle": "business"
   },
   "researchNotices": [
     {
@@ -115,6 +116,11 @@
         "terms": ["slowMatter", "fuel"]
       },
       {
+        "id": "factorFirstSurvey",
+        "sender": "factor",
+        "trigger": "action"
+      },
+      {
         "id": "assayFirst",
         "sender": "assay",
         "trigger": "action",
@@ -164,6 +170,11 @@
       {
         "id": "fleetLost",
         "sender": "log",
+        "trigger": "action"
+      },
+      {
+        "id": "factorFleetLost",
+        "sender": "factor",
         "trigger": "action"
       },
       {
@@ -221,10 +232,20 @@
         "trigger": "action"
       },
       {
+        "id": "factorOldWorks",
+        "sender": "factor",
+        "trigger": "action"
+      },
+      {
         "id": "afterProof",
         "sender": "log",
         "trigger": "action",
         "terms": ["thaw"]
+      },
+      {
+        "id": "factorAmended",
+        "sender": "factor",
+        "trigger": "action"
       },
       {
         "id": "coldContact",
@@ -264,6 +285,11 @@
         "sender": "field",
         "trigger": "action",
         "terms": ["still"]
+      },
+      {
+        "id": "factorStrike",
+        "sender": "factor",
+        "trigger": "action"
       },
       {
         "id": "secondNote",
@@ -410,6 +436,32 @@
         "id": "epilogueSailChair",
         "sender": "chair",
         "trigger": "action"
+      },
+      {
+        "id": "factorNotice",
+        "sender": "factor",
+        "trigger": "action",
+        "terms": ["cure", "stay"]
+      },
+      {
+        "id": "factorLightWell",
+        "sender": "factor",
+        "trigger": "action"
+      },
+      {
+        "id": "factorRepeat",
+        "sender": "factor",
+        "trigger": "action"
+      },
+      {
+        "id": "factorTwice",
+        "sender": "factor",
+        "trigger": "action"
+      },
+      {
+        "id": "factorRelief",
+        "sender": "log",
+        "trigger": "action"
       }
     ],
     "records": [
@@ -553,9 +605,15 @@
         "letter.log.findingFile6": ["record:proof"],
         "letter.log.findingFile7": ["record:proof"],
         "letter.log.findingFile8": ["record:proof"],
-        "letter.field.stillSeenPassing": ["beat:stillSeen"]
+        "letter.field.stillSeenPassing": ["beat:stillSeen"],
+        "letter.factor.factorStrike": ["beat:stillSeen"]
       },
       "waived": {}
     }
+  },
+  "factor": {
+    "names": 6,
+    "reliefDay": 32,
+    "fleetLostDelayHours": 6
   }
 }

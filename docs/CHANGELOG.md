@@ -4,6 +4,8 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-04
 
+- Story wave 5, the Factor: an agent of the Lambda Chair who came with the kit. Briefing page 2 is their handover note. Every probe reading opens with their assessment against the fleet at hand (light, even, heavy, beyond us), the figures below. They write at a few firsts, after the first battle at each Chair holding, and after a total loss.
+- Breaker yards and Chair holdings no longer show a tier or level on the map or in the log.
 - Story wave 4, pacing. An act never starts before its content: the story reaches a founder who never breaks a yard or never draws a strike, by another route.
 - The Chairs notice what the founder does: the first works, the first Anchor Tender, keels cut beyond the charter's grade, heavy keels, a third holding. The Set anchor sheet says which world the Statute protects.
 - From act 2, consignment reports show the Assay's two weights. An occupied holding's report says why it went dark.

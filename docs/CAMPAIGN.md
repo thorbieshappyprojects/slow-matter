@@ -86,12 +86,12 @@ A record is granted the first time the player wins a battle at that house colony
 
 | Record | Colony | Level | Defence value | Effect in play |
 |---|---|---:|---:|---|
-| Tally | Lambda | 1 | 150k | Every Lambda holding is shown on the map with its level. Statements show the reissue line. |
+| Tally | Lambda | 1 | 150k | Every Lambda holding is shown on the map by name, with the Factor's assessment and no probe needed (S14). Statements show the reissue line. |
 | Proof | Lambda | 3 | 490k | The withheld lab work is released: 41 hours of research time are credited, taken off the research in progress and then off those that follow. |
 | Seal | Lambda | 5 | 1.4M | Tribute to the Lambda Chair costs half. |
 | Standard | Lambda | 7 | 3.4M | The Still Line is shown for every planet, with the current gathered value beside it (section 7). |
 | Registry | Lambda | 9 | 8.5M | The return is struck. The Lambda Chair starts no more conquests, and running ones stand down. Lambda holdings are never hostile again. |
-| Scale | Quench | 2 | 270k | Every Quench holding is shown on the map with its level. |
+| Scale | Quench | 2 | 270k | Every Quench holding is shown on the map by name, with the Factor's assessment and no probe needed (S14). |
 | Brine | Quench | 4 | 870k | Story only. |
 | Temper | Quench | 6 | 2.2M | The battle forecast works against stills. Before this it reports "no table matches". |
 | Anneal | Quench | 8 | 5.2M | Story only. |

@@ -482,6 +482,11 @@ export const correspondenceSchema = z.strictObject({
    * are always sent at once; flavour letters keep the interval and may be dropped.
    */
   letters: z.record(id, z.enum(['business', 'flavour'])),
+  /**
+   * The Factor (STORY_PLAN.md 9): how many surnames the list in the locale has, the charter day
+   * their relief falls due, and how long after a total loss they write.
+   */
+  factor: z.strictObject({ names: count.min(1), reliefDay: count, fleetLostDelayHours: count }),
   /** Research a Chair notices: one business letter the first time a level is completed (P28). */
   researchNotices: z.array(
     z.strictObject({ research: id, level: count.min(1), house: id, letter: id }),

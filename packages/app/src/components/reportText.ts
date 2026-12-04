@@ -1,4 +1,4 @@
-import { assayWeights, type GameState, type Report } from '@slow-matter/core';
+import { assayWeights, factorNameKey, type GameState, type Report } from '@slow-matter/core';
 import {
   formatAmounts,
   formatCoords,
@@ -256,6 +256,7 @@ export function letterParts(
     figure2: formatNumber(report.figure2 ?? 0),
     entry: entry === null ? '' : String(entry).padStart(4, '0'),
     before: entry === null ? '' : String(entry - 2).padStart(4, '0'),
+    holding: holdingName(state, report.target),
     // The holdings where the founder has won a battle, by the records held there.
     entries: (state?.story.records ?? [])
       .filter((r) => `houseColony.${r}` in content.locale)
@@ -270,7 +271,9 @@ export function letterParts(
     report.fees ? ` ${t('letter.lambda.stayFees', { fees: formatNumber(report.fees) })}` : '',
   ].join('');
   return {
-    from: t(`letter.from.${report.sender}`),
+    from: t(`letter.from.${report.sender}`, {
+      name: state ? t(factorNameKey(state, content)) : '',
+    }),
     body: `${numbered}${body}${extra}`,
     text: body,
   };
@@ -280,4 +283,17 @@ export function letterParts(
 export function firstSentence(text: string): string {
   const m = /^.*?[.?](?=\s|$)/s.exec(text);
   return m ? m[0] : text;
+}
+
+/** The name of the Chair's holding at a place, if one stands or stood there. */
+function holdingName(state: GameState | null, at: { system: number; slot: number } | null): string {
+  if (!state || !at) return '';
+  const colony = Object.values(state.houses.colonies).find(
+    (c) => c.system === at.system && c.slot === at.slot,
+  );
+  if (colony) return t(colony.nameKey);
+  const planet = Object.values(state.planets).find(
+    (p) => p.system === at.system && p.slot === at.slot,
+  );
+  return planet?.nameKey ? t(planet.nameKey) : formatCoords(at);
 }

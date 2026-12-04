@@ -4,6 +4,7 @@ import { floorToNumber, product } from './fraction';
 import { houseColonyAt, mapSlot, planetAt } from './map';
 import { coloniesAllowed } from './modifiers';
 import { charterHouse, logOnce, sendOnce } from './letters';
+import { storyBeat } from './story';
 import { empireDayValue } from './pirates';
 import { randomUint32 } from './rng';
 import type {
@@ -186,6 +187,10 @@ export function coloniseArrives(
     planetId: planet.id,
   });
   logOnce(draft, content, 'firstColony', { planetId: planet.id });
-  if (site.trait === 'ruins') logOnce(draft, content, 'ruins', { planetId: planet.id });
+  if (site.trait === 'ruins') {
+    logOnce(draft, content, 'ruins', { planetId: planet.id });
+    // The Factor guesses, and is wrong once, in public (S11).
+    storyBeat(draft, content, 'factorOldWorks', { planetId: planet.id });
+  }
   return true;
 }

@@ -16,12 +16,8 @@ export function slotLabel(slot: SlotView, state: GameState): string {
     return t('galaxy.houseColony', {
       name: t(slot.houseColony.nameKey),
       house: houseName(slot.houseColony.house),
-      level: slot.houseColony.level,
     });
-  if (slot.base)
-    return slot.base.destroyed
-      ? t('galaxy.baseDestroyed')
-      : t('galaxy.base', { tier: slot.base.tier });
+  if (slot.base) return slot.base.destroyed ? t('galaxy.baseDestroyed') : t('galaxy.base');
   if (slot.content.kind === 'planet') {
     const trait = slot.content.trait ? ` · ${t(`trait.${slot.content.trait}.name`)}` : '';
     return `${t('galaxy.planet', { fields: formatNumber(slot.content.fields) })}${trait}`;

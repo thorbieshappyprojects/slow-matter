@@ -19,7 +19,7 @@ import { baseStock, pirateCombatLevel, respawnBaseLater } from './pirates';
 import { contractAt, deliverArrives } from './traders';
 import { charterWorld, logOnce } from './letters';
 import { routeArrives, routeReturns } from './routes';
-import { noteYardBroken, storyBeat } from './story';
+import { noteYardBroken, storyBeat, storyBeatAt } from './story';
 import { coldContactFrom } from './vigil';
 import { floorBroken } from './finale';
 import { seatOf } from './state';
@@ -619,6 +619,9 @@ function raidBase(draft: GameState, fleet: Fleet, base: PirateBase, content: Con
 function logIfFleetLost(draft: GameState, fleet: Fleet, content: Content): void {
   if (Object.values(fleet.ships).some((n) => n > 0)) return;
   logOnce(draft, content, 'fleetLost', { target: fleet.target });
+  // Silence first; the Factor writes some hours later (STORY_PLAN.md 9, review 8.12).
+  const delay = content.correspondence.factor.fleetLostDelayHours * 3600;
+  storyBeatAt(draft, content, 'factorFleetLost', draft.time + delay, { target: fleet.target });
 }
 
 export function fleetArrives(
@@ -660,6 +663,7 @@ export function fleetArrives(
       if (discover(draft, fleet.target.system)) {
         draft.inbox.push({ ...report(draft), kind: 'systemSurveyed', system: fleet.target.system });
         logOnce(draft, content, 'firstSurvey', { target: fleet.target });
+        storyBeat(draft, content, 'factorFirstSurvey', { target: fleet.target });
         // The first breaker yard a survey turns up is where the log explains who breakers are.
         const yard = Object.values(draft.pirates.bases).find(
           (b) => b.system === fleet.target.system && b.destroyedAt === null,

@@ -239,7 +239,16 @@ export function storyCheck(draft: GameState, content: Content): void {
   ) {
     draft.story.act = next;
     draft.story.actBegan = { ...draft.story.actBegan, [next]: actCause(draft, next) };
+    // The Factor forgets, in three beats and no more (S11).
+    if (next === 4) storyBeat(draft, content, 'factorRepeat');
+    if (next === 5) storyBeat(draft, content, 'factorTwice');
   }
+  if (
+    draft.story.act >= 6 &&
+    draft.time >= content.correspondence.factor.reliefDay * DAY &&
+    draft.story.sent.includes('factorTwice')
+  )
+    storyBeat(draft, content, 'factorRelief');
 }
 
 /**
@@ -343,8 +352,11 @@ export function grantRecord(
     if (draft.story.openItems[n] !== 'closed') draft.story.openItems[n] = 'open';
   for (const n of def.closes) closeItem(draft, n, record);
   // Proof releases the withheld lab work: hours credited to research, now and then later.
-  if (record === 'proof')
+  if (record === 'proof') {
     creditResearch(draft, content.correspondence.story.proofCreditHours * HOUR);
+    // The Factor's one public mistake, corrected (S11).
+    if (draft.story.sent.includes('factorOldWorks')) storyBeat(draft, content, 'factorAmended');
+  }
   return true;
 }
 
