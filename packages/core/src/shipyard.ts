@@ -1,6 +1,6 @@
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { cloneState } from './clone';
-import { logOnce } from './letters';
+import { charterHouse, logOnce, sendOnce } from './letters';
 import { fail, type CommandErrorCode, type CommandResult } from './errors';
 import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
@@ -163,6 +163,11 @@ export function completeUnit(
     unit: head.unit,
     count: head.total,
   });
+  // The first anchor tender: the creditor says what a holding will be (STORY_PLAN.md 8, 8.15).
+  if (head.unit === 'colonyShip')
+    sendOnce(draft, content, 'tenderBuilt', charterHouse(content), 'tenderBuilt', {
+      planetId: planet.id,
+    });
   startNextOrder(draft, planet, content);
 }
 

@@ -2,6 +2,7 @@ import type { Content } from '@slow-matter/content';
 import { dayValue, difficultyOf, planetEconomy } from './economy';
 import { floorToNumber, product } from './fraction';
 import { mapSlot } from './map';
+import { keelsRecoverable } from './views';
 import { schedule } from './events';
 import { randomUint32 } from './rng';
 import { sandboxOf } from './state';
@@ -32,6 +33,13 @@ export interface BeatDetail {
   target?: Coordinates;
   /** A number the text shows, such as a percentage. */
   figure?: number;
+  /** A second number the text shows. */
+  figure2?: number;
+  /**
+   * A variant of the beat's text, appended to its key: the same beat, told for another route
+   * (the act 3 and act 5 fallbacks). Only for beats delivered at once.
+   */
+  variant?: string;
 }
 
 export function initialStory(): StoryState {
@@ -80,12 +88,13 @@ function deliver(draft: GameState, content: Content, id: string, detail: BeatDet
     time: draft.time,
     kind: 'letter',
     sender: beat.sender,
-    letter: id,
+    letter: `${id}${detail.variant ?? ''}`,
     planetId: detail.planetId ?? null,
     target: detail.target ? { ...detail.target } : null,
     period: null,
     entry,
     figure: detail.figure ?? null,
+    ...(detail.figure2 !== undefined ? { figure2: detail.figure2 } : {}),
   });
   for (const n of beat.opens)
     if (draft.story.openItems[n] !== 'closed') draft.story.openItems[n] = 'open';
@@ -184,7 +193,6 @@ function firstStrike(state: { vigil?: { firstStrikeAt: number | null } }): numbe
 
 /** The act the gates allow now, one step past the current at most per call (CAMPAIGN.md section 3). */
 function gatedAct(draft: GameState, content: Content): number {
-  const story = content.correspondence.story;
   const d = difficultyOf(draft, content);
   const colonies = Object.values(draft.planets).some((p) => !p.homeworld);
   const act = draft.story.act;
@@ -192,18 +200,13 @@ function gatedAct(draft: GameState, content: Content): number {
     case 1:
       return colonies || draft.story.sent.includes('firstColony') ? 2 : 1;
     case 2:
-      return draft.story.sent.includes('carriedNote') || draft.time >= story.act3FallbackDay * DAY
-        ? 3
-        : 2;
+      // The note always comes, by the yard or by the fallback day: the act follows it (S12).
+      return draft.story.sent.includes('carriedNote') ? 3 : 2;
     case 3:
       return draft.time >= d.conquestStartDay * DAY ? 4 : 3;
     case 4:
-      // The first strike launched at the player, or two days after the first-strikes day without one.
-      return firstStrike(draft) !== null ||
-        draft.time >=
-          (d.conquestStartDay + d.firstStrikeDays + story.act5AfterFirstStrikesDays) * DAY
-        ? 5
-        : 4;
+      // The first strike launched at the player, or the sighting on the fallback day (S12).
+      return firstStrike(draft) !== null || draft.story.sent.includes('stillPassing') ? 5 : 4;
     case 5:
       // The four lower Lambda records, and the floor after conquest start.
       return ['tally', 'proof', 'seal', 'standard'].every((r) => draft.story.records.includes(r)) &&
@@ -227,6 +230,8 @@ export function storyCheck(draft: GameState, content: Content): void {
   }
   carriedNote(draft, content);
   introductions(draft, content);
+  sighting(draft, content);
+  afterProof(draft, content);
   for (
     let next = gatedAct(draft, content);
     next > draft.story.act;
@@ -381,8 +386,15 @@ export function noteYardBroken(draft: GameState): void {
 function carriedNote(draft: GameState, content: Content): void {
   const m = content.correspondence.story.meeting;
   const broken = draft.story.yardBrokenAt;
-  if (broken === undefined || draft.story.sent.includes('carriedNote')) return;
-  if (draft.time < broken + m.afterYardBrokenHours * HOUR || draft.time < m.floorDay * DAY) return;
+  if (draft.story.sent.includes('carriedNote')) return;
+  // By the yard, a day after it broke; or, with no yard broken, on the fallback day (S12).
+  const fallback = content.correspondence.story.act3FallbackDay * DAY;
+  const byYard =
+    broken !== undefined &&
+    draft.time >= broken + m.afterYardBrokenHours * HOUR &&
+    draft.time >= m.floorDay * DAY;
+  const byFallback = broken === undefined && draft.time >= fallback;
+  if (!byYard && !byFallback) return;
   const { systemsPerRegion, slotsPerSystem } = content.planets;
   const first = (m.region - 1) * systemsPerRegion + 1;
   // An empty slot in the Drift, drawn from the story stream.
@@ -422,7 +434,10 @@ function carriedNote(draft: GameState, content: Content): void {
   };
   draft.traders.contracts = [...draft.traders.contracts, contract];
   storyBeat(draft, content, 'carriedNote', { target });
-  storyBeat(draft, content, 'carriedNoteText', { target });
+  storyBeat(draft, content, 'carriedNoteText', {
+    target,
+    ...(byFallback ? { variant: 'Drift' } : {}),
+  });
   storyBeat(draft, content, 'handwriting');
 }
 
@@ -459,4 +474,51 @@ export function logFinding(draft: GameState, content: Content, research: string,
     entry: nextEntry(draft, content),
     figure: null,
   });
+}
+
+/**
+ * Act 5 on the fallback day without a strike (S12): contacts cross one of the founder's systems
+ * and do not turn. No battle, no loss, no hostile arrival. The floor and the crews' word come with
+ * it, and the second note twelve hours later. Mutates.
+ */
+function sighting(draft: GameState, content: Content): void {
+  if (draft.story.act !== 4 || firstStrike(draft) !== null) return;
+  if (draft.story.sent.includes('stillPassing')) return;
+  const d = difficultyOf(draft, content);
+  const story = content.correspondence.story;
+  const due = (d.conquestStartDay + d.firstStrikeDays + story.act5AfterFirstStrikesDays) * DAY;
+  if (draft.time < due) return;
+  const planets = Object.values(draft.planets)
+    .filter((p) => !p.occupation)
+    .sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
+  const at = planets[randomUint32(draft.seed, 'story', 300) % Math.max(1, planets.length)];
+  const target = at ? { system: at.system, slot: at.slot } : undefined;
+  const where = target ? { target } : {};
+  storyBeat(draft, content, 'stillPassing', where);
+  storyBeat(draft, content, 'floorDropping', { ...where, variant: 'Passing' });
+  storyBeat(draft, content, 'stillSeen', { ...where, variant: 'Passing' });
+  storyBeatAt(draft, content, 'secondNote', draft.time + content.vigil.secondNoteHours * HOUR);
+}
+
+/**
+ * After Proof, the first battle in which a hull thawed, on either side, is read again with its
+ * own numbers (S13). Mutates.
+ */
+function afterProof(draft: GameState, content: Content): void {
+  if (!draft.story.records.includes('proof') || draft.story.sent.includes('afterProof')) return;
+  const proofAt = draft.inbox.find(
+    (r) => r.kind === 'letter' && r.sender === 'record' && r.letter === 'proof',
+  )?.time;
+  if (proofAt === undefined) return;
+  for (const r of draft.inbox) {
+    if (r.kind !== 'battle' || r.time < proofAt) continue;
+    const k = keelsRecoverable(draft, r, content);
+    if (k.hulls === 0) continue;
+    storyBeat(draft, content, 'afterProof', {
+      target: r.location,
+      figure: k.hulls,
+      figure2: k.keels,
+    });
+    return;
+  }
 }

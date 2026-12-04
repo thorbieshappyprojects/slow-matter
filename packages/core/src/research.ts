@@ -16,7 +16,7 @@ import {
 import { researchLevel, researchNetworkLevel } from './modifiers';
 import { hasReadyWaiting, isNextToPay, queuedSeq, researchIndex } from './payments';
 import { payWaiting } from './commands';
-import { charterWorld, logOnce } from './letters';
+import { charterWorld, logOnce, sendOnce } from './letters';
 import {
   isUnpaid,
   type EventOf,
@@ -209,6 +209,10 @@ export function completeResearch(
     level: head.level,
   });
   logFinding(draft, content, head.research, head.level);
+  // Research the Chairs notice (STORY_PLAN.md 8, P28).
+  for (const n of content.correspondence.researchNotices)
+    if (n.research === head.research && n.level === head.level)
+      sendOnce(draft, content, `research:${n.letter}`, n.house, n.letter);
   logOnce(draft, content, 'firstResearch', {
     ...(charterWorld(draft) ? { planetId: charterWorld(draft)?.id } : {}),
   });

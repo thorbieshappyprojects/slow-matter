@@ -989,3 +989,20 @@ export function keelsRecoverable(
   const share = difficultyOf(state, content).debrisShare;
   return { hulls, keels: floorToNumber(product({ num: hulls, den: 1 }, share)) };
 }
+
+/**
+ * The Assay's two weights on a delivered consignment (STORY_PLAN.md 8, P7): from act 2 on, what
+ * was weighed out and what was weighed in, a trace apart, "within tolerance". Display only: no
+ * stock is ever lost. The trace comes from the report's own number, so no random counter moves.
+ */
+export function assayWeights(
+  state: GameState,
+  report: Extract<Report, { kind: 'contractFulfilled' }>,
+): { out: number; in: number } | null {
+  const act2 = state.story.actBegan[2]?.time;
+  const shown = act2 !== undefined ? report.time >= act2 : state.story.act >= 2;
+  if (!shown) return null;
+  const out = report.contract.amount;
+  const trace = 1 + (Number(report.id.slice(1)) % 5);
+  return { out, in: Math.max(0, out - trace) };
+}

@@ -28,7 +28,7 @@ import {
   type ResourceAmounts,
 } from './state';
 import { buildIndex, hasReadyWaiting, isNextToPay, nextToPay, toFront } from './payments';
-import { logOnce } from './letters';
+import { charterHouse, logOnce, sendOnce } from './letters';
 import { startNextResearch } from './research';
 import { startNextOrder } from './shipyard';
 import { endRoute, startRoute, updateRoute, type StartRoute } from './routes';
@@ -235,6 +235,9 @@ export function completeBuild(
   });
   if (planet.homeworld) {
     logOnce(draft, content, 'firstBuild', { planetId: planet.id });
+    sendOnce(draft, content, 'worksBegun', charterHouse(content), 'worksBegun', {
+      planetId: planet.id,
+    });
     const econ = planetEconomy(draft, planet, content);
     if (econ.fieldsUsed * 100 >= econ.fieldsTotal * content.correspondence.fieldsTightPercent)
       logOnce(draft, content, 'fieldsTight', { planetId: planet.id });

@@ -69,3 +69,30 @@ describe('story wave 1: the story reaches the player', () => {
     });
   });
 });
+
+describe('story wave 4: an act never starts before its content', () => {
+  it('sends the carried note on the fallback day when no yard was broken, and act 3 follows it', () => {
+    const day = content.correspondence.story.act3FallbackDay;
+    const s = firstHoldingOn(5, day + 1);
+    const got = letters(s);
+    expect(got).toContain('assay.carriedNote');
+    expect(got).toContain('note.carriedNoteTextDrift');
+    expect(s.story.act).toBeGreaterThanOrEqual(3);
+    expect(s.story.actBegan[3]?.cause).toBe('note');
+  });
+
+  it('brings a sighting instead of a strike to a founder who keeps fleets small, and act 5 follows', () => {
+    const d = content.settings.difficulties.find((x) => x.id === 'standard');
+    if (!d) throw new Error('no standard preset');
+    const due =
+      d.conquestStartDay +
+      d.firstStrikeDays +
+      content.correspondence.story.act5AfterFirstStrikesDays;
+    const s = firstHoldingOn(5, due + 1);
+    const got = letters(s);
+    expect(s.vigil.firstStrikeAt).toBeNull();
+    expect(got).toContain('field.stillPassing');
+    expect(got).toContain('field.stillSeenPassing');
+    expect(s.story.act).toBeGreaterThanOrEqual(5);
+  });
+});

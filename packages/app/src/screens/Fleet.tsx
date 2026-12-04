@@ -533,6 +533,7 @@ export function Fleet({ params }: { params: URLSearchParams }) {
             ))}
           </div>
           <p className="hint">{t(`mission.${mission}.description`)}</p>
+          {mission === 'colonise' && <p className="hint">{t('sheet.anchorWatch')}</p>}
           {/* Greyed-out missions say why in words: a phone shows no tooltip. */}
           {MISSIONS.some((m) => m !== mission && !reachable(m)) && (
             <p className="hint">

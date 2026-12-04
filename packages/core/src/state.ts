@@ -520,6 +520,8 @@ export type Report = ReportBase &
         extra?: string | null;
         /** Statements: stay fees received in the period, as value. Absent before schema 18. */
         fees?: number | null;
+        /** A second number the text shows. */
+        figure2?: number | null;
       }
   );
 

@@ -4,6 +4,9 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-04
 
+- Story wave 4, pacing. An act never starts before its content: the story reaches a founder who never breaks a yard or never draws a strike, by another route.
+- The Chairs notice what the founder does: the first works, the first Anchor Tender, keels cut beyond the charter's grade, heavy keels, a third holding. The Set anchor sheet says which world the Statute protects.
+- From act 2, consignment reports show the Assay's two weights. An occupied holding's report says why it went dark.
 - Story wave 3, the research tree. Keel Cutting (which hulls the Cradle Hall can cut, grade by grade) and Depth (+25% speed for every ship per level) replace the three drives; Trim replaces Cargo Engineering and Cryogenics. Fourteen fields.
 - The kit carries the licence for Keel Cutting 1: the first Cradle Hall level builds an Interceptor at once. The Probe needs Cradle Hall 1 and Sensors 1, which opens at Lab 1.
 - Seam Studies writes a finding to the log with each level. The closed charter file shows at the foot of the research list.

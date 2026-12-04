@@ -1,4 +1,4 @@
-import type { GameState, Report } from '@slow-matter/core';
+import { assayWeights, type GameState, type Report } from '@slow-matter/core';
 import {
   formatAmounts,
   formatCoords,
@@ -165,12 +165,18 @@ export function reportText(report: Report, state: GameState | null = null): stri
         reward: formatNumber(report.contract.reward.amount),
         rewardResource: t(`resource.${report.contract.reward.resource}`).toLowerCase(),
       });
-    case 'contractFulfilled':
-      return t('report.contractFulfilled', {
+    case 'contractFulfilled': {
+      const met = t('report.contractFulfilled', {
         target: formatCoords(report.contract.target),
         reward: formatNumber(report.contract.reward.amount),
         rewardResource: t(`resource.${report.contract.reward.resource}`).toLowerCase(),
       });
+      // From act 2 the Assay's two weights, a trace apart (P7).
+      const w = state ? assayWeights(state, report) : null;
+      return w
+        ? `${met} ${t('report.assayWeights', { out: formatNumber(w.out), in: formatNumber(w.in) })}`
+        : met;
+    }
     case 'contractMissed':
       return t('report.contractMissed', { target: placeLabel(state, report.target) });
     case 'conquestScouts':
@@ -247,6 +253,7 @@ export function letterParts(
     period: report.period ?? 0,
     return: formatExact(report.figure ?? 0),
     figure: formatNumber(report.figure ?? 0),
+    figure2: formatNumber(report.figure2 ?? 0),
     entry: entry === null ? '' : String(entry).padStart(4, '0'),
     before: entry === null ? '' : String(entry - 2).padStart(4, '0'),
     // The holdings where the founder has won a battle, by the records held there.

@@ -686,8 +686,6 @@ export function fleetArrives(
       else if (base && base.destroyedAt === null) raidBase(draft, fleet, base, content);
       else if (colony) raidHouseColony(draft, fleet, colony, content);
       logIfFleetLost(draft, fleet, content);
-      // After Proof, the next battle report reads differently.
-      if (draft.story.records.includes('proof')) logOnce(draft, content, 'afterProof');
       break;
     }
     case 'occupy':

@@ -93,7 +93,7 @@ export { countsValue, unitValue, valueOf } from './units';
 export { fleetSpeed } from './travel';
 export { researchRequires } from './research';
 export { planetResearch, researchRunning, researchStreams } from './research';
-export { keelsRecoverable, lineWordKnown, recordTextKey } from './views';
+export { assayWeights, keelsRecoverable, lineWordKnown, recordTextKey } from './views';
 export { readBattle, type BattleReading, type BattleVerdict } from './verdict';
 export { randomUint32 } from './rng';
 export {

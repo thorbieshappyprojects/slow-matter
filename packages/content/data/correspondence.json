@@ -37,8 +37,33 @@
     "colonyTaken": "business",
     "raidSurvived": "flavour",
     "statementReissue": "business",
-    "stayFees": "business"
+    "stayFees": "business",
+    "keelsBeyondGrade": "business",
+    "heavyKeels": "business",
+    "threeHoldings": "business",
+    "tenderBuilt": "business",
+    "worksBegun": "business"
   },
+  "researchNotices": [
+    {
+      "research": "keelCutting",
+      "level": 4,
+      "house": "lambda",
+      "letter": "keelsBeyondGrade"
+    },
+    {
+      "research": "keelCutting",
+      "level": 7,
+      "house": "quench",
+      "letter": "heavyKeels"
+    },
+    {
+      "research": "anchorTheory",
+      "level": 3,
+      "house": "lambda",
+      "letter": "threeHoldings"
+    }
+  ],
   "story": {
     "spacingHours": 2,
     "returnDays": 30,
@@ -174,6 +199,11 @@
         "trigger": "action"
       },
       {
+        "id": "carriedNoteTextDrift",
+        "sender": "note",
+        "trigger": "action"
+      },
+      {
         "id": "handwriting",
         "sender": "log",
         "trigger": "action"
@@ -217,6 +247,11 @@
         "sender": "quench",
         "trigger": "day",
         "opens": [9]
+      },
+      {
+        "id": "stillPassing",
+        "sender": "field",
+        "trigger": "action"
       },
       {
         "id": "floorDropping",
@@ -473,7 +508,8 @@
       "implies": {
         "record:registry": ["act:6"],
         "act:6": ["record:tally", "record:proof", "record:seal", "record:standard", "act:5"],
-        "act:7": ["record:registry"]
+        "act:7": ["record:registry"],
+        "act:5": ["beat:stillSeen"]
       },
       "keys": {
         "record.proof.text": ["record:proof", "record:tally"],
@@ -516,11 +552,10 @@
         "vigil.lineEarly": ["record:standard"],
         "letter.log.findingFile6": ["record:proof"],
         "letter.log.findingFile7": ["record:proof"],
-        "letter.log.findingFile8": ["record:proof"]
+        "letter.log.findingFile8": ["record:proof"],
+        "letter.field.stillSeenPassing": ["beat:stillSeen"]
       },
-      "waived": {
-        "record.notebook2.text": "Until wave 4 (sealed S12): act 5 then always brings its beat."
-      }
+      "waived": {}
     }
   }
 }

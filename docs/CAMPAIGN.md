@@ -64,9 +64,9 @@ Acts are entered in order. An act begins when its gate is met and the previous a
 |---|---|---|
 | 1 | New game | |
 | 2 | First colony founded | None needed: the game cannot go on without one |
-| 3 | `carriedNote` scheduled: `yardBroken` plus 24 hours, floor day 8 | Day 12, with or without a broken yard |
+| 3 | `carriedNote` sent: `yardBroken` plus 24 hours, floor day 8 | Day 12 without a broken yard: `carriedNote` is sent anyway, its text says "Your keels have been seen in the Drift." (`carriedNoteTextDrift`), and the card follows the note. A yard broken later still sends `yardBroken`: the plate confirms the note. (S12, story wave 4) |
 | 4 | Conquest start day | |
-| 5 | First Vigil strike launched at the player | Two days after the "first strikes" day (section 10), act 5 begins without a strike. `floorDropping` and `stillSeen` wait for the first real one. |
+| 5 | First Vigil strike launched at the player, or `stillPassing` | Two days after the "first strikes" day (section 10), with no strike: `stillPassing`, a field dispatch. Contacts cross one of the player's systems and do not turn. It sends `floorDropping` and `stillSeen` in their passing variants, and `secondNote` twelve hours later. No battle, no loss, no hostile arrival. (S12, story wave 4) |
 | 6 | Tally, Proof, Seal, and Standard held, floor conquest start + 10 | None. The open items list carries the leads. |
 | After | An ending completed | |
 
@@ -251,6 +251,7 @@ These are story. They must not be fixed, and the interface must not explain them
 - `coldContact` reports a missing hour. No time is actually lost.
 - `clockDrift` reports two clocks that disagree. The game clock is exact.
 - In the Open Seam, entry numbers stop skipping from the moment the operation is done.
+- From act 2, consignment reports carry two weights, out and in, a trace apart, "within tolerance". They never close. Display only: no stock is ever lost (P7, S15).
 
 ## 13. Notes for the build
 

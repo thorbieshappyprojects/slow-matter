@@ -229,6 +229,7 @@ export function MissionSheet({
             ].join(' · ')
           : t('sheet.pickShips')}
       </p>
+      {mission === 'colonise' && <p className="hint">{t('sheet.anchorWatch')}</p>}
       {plan && (
         <p className="hint">
           {t('sheet.sinkHint', { minutes: Math.round(content.travel.baseSeconds / 60) })}

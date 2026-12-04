@@ -482,6 +482,10 @@ export const correspondenceSchema = z.strictObject({
    * are always sent at once; flavour letters keep the interval and may be dropped.
    */
   letters: z.record(id, z.enum(['business', 'flavour'])),
+  /** Research a Chair notices: one business letter the first time a level is completed (P28). */
+  researchNotices: z.array(
+    z.strictObject({ research: id, level: count.min(1), house: id, letter: id }),
+  ),
   /** The story layer (step 7a): beats in the order of the beat table, sent once per save. */
   story: z.strictObject({
     /** A beat that waits is delivered no sooner than this after the last one. */
