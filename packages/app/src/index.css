@@ -2092,6 +2092,24 @@ main:has(.system-screen) {
   color: var(--text-muted);
   line-height: 1.6;
 }
+.intro-body p {
+  margin: 0;
+}
+.intro-body p + p {
+  margin-top: 0.75em;
+}
+/* A handover note: set apart from the instruments' voice, signed at the foot. */
+.intro-body.note {
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+  font-style: italic;
+}
+.intro-body .intro-sign {
+  margin-top: 1.1em;
+  text-align: right;
+  font-style: normal;
+  letter-spacing: 0.08em;
+}
 .intro-facts {
   display: grid;
   gap: 12px;

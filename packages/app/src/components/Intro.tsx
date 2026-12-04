@@ -18,13 +18,15 @@ interface Slide {
   scene: Scene;
   /** Lines from the founder's instruments, shown first. */
   log: number;
+  /** A note signed by someone in the story: the body reads as a letter, with `${key}.sign` below it. */
+  signed?: boolean;
   /** Facts with icons, for the slides that explain mechanics. */
   facts?: { icon: string; key: string }[];
 }
 
 const SLIDES: Slide[] = [
   { id: 'wake', scene: 'wake', log: 4 },
-  { id: 'friends', scene: 'chairs', log: 1 },
+  { id: 'friends', scene: 'chairs', log: 1, signed: true },
   { id: 'expand', scene: 'seam', log: 1 },
   {
     id: 'begin',
@@ -143,9 +145,18 @@ export function Intro({ onDone }: { onDone: () => void }) {
           ))}
         </ol>
         <h2 style={{ animationDelay: `${String(textAt)}ms` }}>{t(`${key}.title`, params)}</h2>
-        <p className="intro-body" style={{ animationDelay: `${String(textAt + STEP_MS)}ms` }}>
-          {t(`${key}.body`, params)}
-        </p>
+        {/* Blank lines in the text start new paragraphs. */}
+        <div
+          className={`intro-body${slide.signed ? ' note' : ''}`}
+          style={{ animationDelay: `${String(textAt + STEP_MS)}ms` }}
+        >
+          {t(`${key}.body`, params)
+            .split('\n\n')
+            .map((para) => (
+              <p key={para}>{para}</p>
+            ))}
+          {slide.signed && <p className="intro-sign">{t(`${key}.sign`, params)}</p>}
+        </div>
         {slide.facts && (
           <ul className="intro-facts">
             {slide.facts.map((f, i) => (

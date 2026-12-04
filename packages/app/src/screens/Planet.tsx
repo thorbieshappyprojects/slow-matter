@@ -22,6 +22,7 @@ import { PlanetTitle } from '../components/RenamePlanet';
 import { useGame } from '../game/hooks';
 import { formatAmounts, formatDuration, formatNumber } from '../format';
 import { buildingName, content, t } from '../i18n';
+import { PlanetProduction } from '../components/PlanetProduction';
 import { PaymentLine } from '../components/PaymentLine';
 
 const CATEGORIES = ['economy', 'industry', 'colony'] as const;
@@ -333,6 +334,8 @@ export function Planet() {
         <Queue />
         <PaymentLine />
       </section>
+
+      <PlanetProduction />
 
       {error && (
         <p className="notice" role="alert">

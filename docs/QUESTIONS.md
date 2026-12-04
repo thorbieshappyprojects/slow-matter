@@ -356,6 +356,8 @@ Decisions on `STORY_PLAN.md` section 2, answered by the user on 2026-12-03.
 
 126. **Bypassing the queue.** The user wants quick research or defences done now while a long build queue waits. Research and the shipyard already run beside the build queue; what held them was the payment line, which pays every building queued earlier first, and moving an item only moved it within its own queue. Decided (2026-12-04): "Pay first", free, on any unpaid item: top of its own queue and first in the planet's payment line (`GAME_DESIGN.md` section 5, command `payFirst`). Not built: pausing the building under way, or a paid rush.
 
+127. **Home mixed the empire and one planet.** Done (2026-12-04): Home keeps what needs attention, the empire table, the convoy, fleets in flight, the payment waits per world, and the latest reports. The selected planet's production and energy moved to the Buildings screen; its exposure, raid and Vigil panels to the Cradle Hall ("Defence of this world"); its build, research and Cradle Hall queues are on their own screens only. This changes USABILITY_PLAN.md D3, which had this planet below the empire on Home.
+
 ## 11. Standing conditions from the user
 
 These hold for all work until the user changes them.

@@ -18,6 +18,7 @@ import { useGame } from '../game/hooks';
 import { formatAmounts, formatDuration, formatNumber } from '../format';
 import { buildingName, content, t, unitName } from '../i18n';
 import { NumberInput } from '../components/NumberInput';
+import { DefenceStatus } from '../components/DefenceStatus';
 import { PaymentLine } from '../components/PaymentLine';
 
 /**
@@ -295,6 +296,10 @@ export function Shipyard() {
         <h2 className="section-title">{t('shipyard.orders')}</h2>
         <ShipyardQueue />
         <PaymentLine />
+      </section>
+      <section>
+        <h2 className="section-title">{t('shipyard.defenceStatus')}</h2>
+        <DefenceStatus />
       </section>
       {error && (
         <p className="notice" role="alert">

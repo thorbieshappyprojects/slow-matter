@@ -36,7 +36,7 @@ import { Choice } from './screens/Choice';
 import { Trade } from './screens/Trade';
 import { Sites } from './screens/Sites';
 import { planetName } from './components/reportText';
-import { planetList, planetMark } from '@slow-matter/core';
+import { aimKey, planetList, planetMark } from '@slow-matter/core';
 import { content } from './i18n';
 import { useUnread } from './game/unread';
 import { ConvoyBadge } from './components/ConvoyBadge';
@@ -172,7 +172,7 @@ function Shell({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => v
         </div>
         {state.story.act <= 6 && (
           <p className="aim" title={t('aim.label')}>
-            {t(`aim.${String(state.story.act)}`)}
+            {t(aimKey(state))}
           </p>
         )}
         <ResourceBar />

@@ -22,7 +22,7 @@ App Store Connect app id 6841676481, bundle id `com.playslowmatter.slowmatter`, 
 
 The app declares no encryption beyond the system's (`ITSAppUsesNonExemptEncryption` false) and ships a privacy manifest (`App/PrivacyInfo.xcprivacy`): no tracking, no data collected, UserDefaults and file timestamps for its own settings and saves.
 
-Builds so far: 1.0 (1), 2026-12-02, playtest build with test speeds and the old icon, not for review. 1.0 (2), 2026-12-02, first release build. 1.0 (3), 2026-12-02, phone header fix. 1.0 (4), 2026-12-02, hidden clock rate. 1.0 (5), 2026-12-02, real-time display, trade and research reorder, salvage at home, battle verdicts, Occupy refusal, ×20 and ×50 clock. 1.0 (6), 2026-12-04, story waves 1 to 6, per-world research, payment line. 1.0 (7), 2026-12-04, Pay first.
+Builds so far: 1.0 (1), 2026-12-02, playtest build with test speeds and the old icon, not for review. 1.0 (2), 2026-12-02, first release build. 1.0 (3), 2026-12-02, phone header fix. 1.0 (4), 2026-12-02, hidden clock rate. 1.0 (5), 2026-12-02, real-time display, trade and research reorder, salvage at home, battle verdicts, Occupy refusal, ×20 and ×50 clock. 1.0 (6), 2026-12-04, story waves 1 to 6, per-world research, payment line. 1.0 (7), 2026-12-04, Pay first. 1.0 (8), 2026-12-04, "build queue empty" label.
 
 ## Store listing (draft)
 

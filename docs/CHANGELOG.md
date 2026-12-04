@@ -4,6 +4,10 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-04
 
+- Home shows the empire only. A world's production table and energy moved to its Buildings screen; its exposure, raid threat and Vigil panels to the Cradle Hall, under "Defence of this world". The three queues left Home: each has its own screen.
+- The first aim names the capped bore only after the first works have found it; before that it reads "Work the charter world."
+- Briefing page 2 reads as the Factor's own handover note, signed, one paragraph for each power in the Seam, and says plainly what the lien means: no money is asked; an undefended holding is collected. Page 3 says the statute protects the charter world from the Chairs only, not from breakers.
+- The briefing and the Terms entries for slow matter and the Seam say plainly that slow matter is a state of an ordinary element, and that the Seam's ore lies in the ground already in that state.
 - The planet list and the empire table say "build queue empty", not "queue empty": the mark looks at buildings only, while research or the Cradle Hall may still be at work.
 - Pay first: any unpaid building, research or Cradle Hall order can jump the world's payment line, so quick research or defences need not wait for a long build queue to be paid.
 - Story wave 6, new behaviour. The Chairs answer an attack on their holdings: the Lambda Chair records damages on the next statement and reviews faster for a few days; the Quench Chair answers with a stock raid under its bond, with the normal warning, never at the charter world.

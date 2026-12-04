@@ -272,6 +272,24 @@ export function deliveredAt(state: GameState, beat: string): number | null {
   return letter ? letter.time : null;
 }
 
+/** Whether a beat has reached the player: sent, and not still waiting for its delivery time. */
+export function beatArrived(state: GameState, beat: string): boolean {
+  return (
+    state.story.sent.includes(beat) &&
+    !state.events.some((e) => e.kind === 'storyBeat' && e.beat === beat)
+  );
+}
+
+/**
+ * The locale key of the act's aim, under the day counter. Act 1 names the capped bore only once
+ * the first works have found it.
+ */
+export function aimKey(state: GameState): string {
+  const act = state.story.act;
+  if (act === 1 && !beatArrived(state, 'firstBuild')) return 'aim.1.before';
+  return `aim.${String(act)}`;
+}
+
 /** What opened an act, read the moment it begins (STORY_PLAN.md 1.5). */
 function actCause(draft: GameState, act: number): ActStart {
   const at = (cause: string, target: Coordinates | null = null): ActStart => ({
