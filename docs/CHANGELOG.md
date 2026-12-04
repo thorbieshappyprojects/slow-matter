@@ -2,6 +2,15 @@
 
 Newest first. Shown in the game at `#changes`, linked from the admin page. One line per change a player or playtester would notice.
 
+## 2.0, waves 3 to 5 (2026-12-04)
+
+- The sector chart: your charter world is always in system 20. Ten systems are recognized as Lambda's; Orrel, Vale and Quench dispute the other thirty. The Seam strip shows each system's claimant, and the homeward exit at system 1.
+- House Vale and House Orrel arrive, with their places.
+- You start with a Courier. Every week Lambda collects its royalty and a loan payment from what your worlds mine. A day before, the manifest packs the load on each world's pad; the receipt follows the pickup. The Charter panel on Home shows what you owe and lets you load a short pad or pay arrears.
+- Two short collections in a row: the clerk asks for a repayment plan, and Lambda stops guarding the packed loads from breakers until the arrears are paid.
+- Houses object to what you do in their systems: Quench to warships near its places, Vale to fuel sold from a port with its own refinery. A takeover warning names the objection and the Required Defence.
+- Fleet Sighting: a House that counts many ships at one of your ports in its systems sends a strike, called off if the ships disperse.
+
 ## 2.0, wave 2 (2026-12-04)
 
 - New names throughout, after the 2.0 glossary: Operations Centre, Shipyard, Fusion Plant, Bonded Warehouse, Automated Works, Outpost Ship, Survey Probe, Armoured Bunker, Planetary Shield, and research such as Drive Manufacturing, Transit Control and Weapons Engineering.

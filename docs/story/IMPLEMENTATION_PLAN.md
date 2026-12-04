@@ -87,12 +87,16 @@ How the work runs:
 
 ### Wave 3: the sector chart
 
+**Done on 2026-12-04**, committed with waves 4 and 5. Content: `planets.homeSystem` and `planets.exitSystem`, `houses.territory`, a fixed system per House place, and Vale and Orrel with their letters. Core: `territory.ts` (`claimOf`, `rivalOf`). App: claim bands on the Seam strip and the claimant in the system header.
+
 - **Map:** home fixed at system 20. Each House gets its own places with their system numbers, and Vale and Orrel are added to `houses.json` with colony levels.
 - **Territory:** recognized and disputed systems are content data. The map shows the political border and its claimant independently of the region names.
 - **South Cut and Mara's site:** set aside for wave 8.
 - **Breakers:** placement is checked against the new home.
 
 ### Wave 4: collections
+
+**Done on 2026-12-04.** See `ASSUMPTIONS.md` for the choices made.
 
 **Rules:**
 
@@ -106,6 +110,8 @@ How the work runs:
 **App:** the manifest and receipts in the inbox, a collection countdown on Home, and reserved stock shown on the resource bar.
 
 ### Wave 5: House demands and defence
+
+**Done on 2026-12-04.** See `ASSUMPTIONS.md` for the choices made.
 
 **Activity checks:** Quench and Vale per A9. They apply only in the claimant's zone and only from a start day per difficulty.
 

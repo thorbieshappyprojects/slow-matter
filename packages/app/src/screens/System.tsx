@@ -17,6 +17,7 @@ import { useGame } from '../game/hooks';
 import { formatDuration } from '../format';
 import { content, t } from '../i18n';
 import { hashFor } from './screens';
+import { claimText } from '../components/claimText';
 
 /**
  * The opening view: one star system with its planets on their orbits. The motion is decorative,
@@ -357,7 +358,7 @@ export function System({ params }: { params: URLSearchParams }) {
   const time = useOrbitClock(!reduced && !state.settings.paused);
   const view = systemView(state, system, content);
   const list = bodies(view, state, system, time);
-  const hostileTargets = new Set(hostileViews(state).map((h) => h.target));
+  const hostileTargets = new Set(hostileViews(state, content).map((h) => h.target));
   const contracts = new Set(
     state.traders.contracts.filter((c) => c.target.system === system).map((c) => c.target.slot),
   );
@@ -480,6 +481,7 @@ export function System({ params }: { params: URLSearchParams }) {
           <h2>{t('galaxy.system', { system })}</h2>
           <p className="hint">
             {t('system.region', { region: t(`region.${String(region)}.name`) })}
+            {` · ${claimText(system)}`}
             {!view.discovered && ` · ${t('galaxy.unsurveyed')}`}
           </p>
         </div>

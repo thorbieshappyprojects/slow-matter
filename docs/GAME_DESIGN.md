@@ -74,8 +74,22 @@ Energy is a capacity, not a stockpile. If a planet's mines and refinery need mor
 ## 4. The Seam: map and planets
 
 - The Seam is a line of 40 star systems, numbered 1 to 40. Each has 9 orbital slots. About half the slots hold a planet.
-- The line is divided into 5 regions of 8 systems. The player starts in region 3. House colonies sit in regions 1 and 5. Pirate bases are found in every region.
-- The map starts hidden beyond the home system. Probes reveal systems.
+- The line is divided into 5 regions of 8 systems, which keep their geographical names. Pirate bases are found in every region.
+- The map starts hidden beyond the home system. Probes reveal systems. The sector chart below is known from the start.
+
+### Sector chart (2.0, wave 3)
+
+The charter world is always in system 20, in the Gallery. The homeward exit is at system 1, at Registry. Claim boundaries cut across the regions. Each disputed system has one named rival besides Lambda's paper claim (`houses.json`, `territory`).
+
+| Systems | Claim | House places (system, level) |
+|---|---|---|
+| 1 to 5 | Recognized, Lambda | Registry (1, 9), Tally (2, 1), Proof (3, 3), Seal (4, 5), Standard (5, 7) |
+| 6 to 16 | Disputed, Orrel | Mailstop (7, 8), Junction (10, 6), Long Haul (13, 4), Terminus (16, 2) |
+| 17 to 21 | Recognized, Lambda | The charter world (20) |
+| 22 to 30 | Disputed, Vale | Reserve (22, 1), Tank Farm (25, 3), Pump Station (27, 5), Last Stop (30, 7) |
+| 31 to 40 | Disputed, Quench | Scale (32, 2), Brine (34, 4), Temper (36, 6), Anneal (38, 8), Forge (40, 10) |
+
+A House place sits on a free planet of its system, drawn by seed, or of the nearest system that has one. The levels of the Orrel and Vale places rise with distance from the charter world (proposal, to playtest). The Seam strip marks each system's claimant with a coloured band, and the system view names it.
 
 ### Slots
 
@@ -476,11 +490,22 @@ Destroying a base lowers pirate strength in its region as described above. A des
 
 ### 11.2 The Houses
 
-Two Houses so far, one at each end of the Seam: Lambda in region 1 and Quench in region 5. Version 2.0 brings four, with recognized and disputed systems (`docs/story/IMPLEMENTATION_PLAN.md`, waves 3 to 5).
+Four Houses: Lambda, Orrel, Vale and Quench, with places on the sector chart (section 4).
 
 **Strength.** `house strength = house factor x empire production per day` (0.6 at Standard). It is the ceiling on any single conquest fleet.
 
-**When a House acts.** Version 1's blanket exposure is gone (2.0, wave 1). Until the House demands of wave 5 come in, no House begins a takeover on its own. The takeover sequence below stays, and the demands will start it.
+**When a House acts (2.0, wave 5).** A House acts only inside the systems it disputes (section 4, sector chart), and only from the conquest start day of the difficulty. Lambda's recognized systems are safe from rivals. Activity draws a House; fixed defences deter the fleet it sends.
+
+| House | Activity it objects to | What ends it |
+|---|---|---|
+| Quench | Armed ships based at an outpost within 1 system of a Quench place, checked every 12 hours | Move the ships away before the terms, defend the outpost to the Required Defence, or pay for a delay |
+| Vale | Fuel sold through the Assay exchange from an outpost with a Trade Port and a Fuel Refinery | Defend the outpost or pay for a delay. Each later sale starts it again |
+| Orrel | Exports through its systems (wave 6) | |
+| Lambda | Nothing until the break (wave 6) | |
+
+A settled demand comes back only if the activity stops and starts again, or grows by half (`houses.json`, `demands`). The Required Defence is the takeover threshold: half a day of the outpost's own production at Standard.
+
+**Fleet Sighting (wave 5).** Every 12 hours each rival House counts the armed ships at the outposts in its zone. A port holding more than the line (half a day of empire production, at least 60,000) draws a strike: a dated sighting report, then a House fleet worth 80% of what was counted (capped by house strength), with at least the breaker warning floor. If the ships have dispersed below the line by the review an hour before arrival, the strike is called off. A House strikes at most once every 3 days (`houses.json`, `sighting`; proposal, to playtest).
 
 **Takeover.** A takeover of an outpost runs on a total warning period `W` (48 hours at Standard, never less than 24):
 
@@ -513,6 +538,17 @@ The conquest fleet is worth `min(house strength, max(2.5 x defence value, one da
 | 10 | 13M |
 
 Raiding or taking a house colony makes that house hostile for 5 days: its conquest checks ignore the 4-day pause.
+
+### 11.2b The charter and collections (2.0, wave 4)
+
+The charter world starts with a Courier besides its Operations Centre. The loan is the agreed value of that starting kit: 150,000 at the signing prices, which are the value weights (metal 1, crystal 1.5). It is fixed for the run (`charter.json`; proposal, to playtest).
+
+- Each world counts the metal and crystal its mines add. Fuel, salvage, purchases, transfers and starting stock do not count.
+- Every 7 days Lambda collects. A day before, the manifest sets aside 10% of what each world mined since the last manifest as royalty, and another 10% against the loan, capped at what is still owed. The load is packed on that world's pad from its stock, as far as the stock allows. Fractions carry to the next period.
+- At pickup the pads go. The load pays the royalty first, then the loan; principal falls only by what was delivered. The receipt shows royalty, loan paid, principal left, what is carried and arrears.
+- A shortfall rolls forward once, due at the charter world with the next manifest. What is still short then becomes arrears. Arrears are paid only by a delivery from a world's stock.
+- Two short pickups in a row bring the clerk's demand for a repayment plan, and Lambda stops guarding the pads: until the arrears are paid, a breaker raid that wins takes a share of a pad too. Arrears never end the game.
+- A short pad can be topped up from its world's stock at any time before pickup.
 
 ### 11.3 Traders
 

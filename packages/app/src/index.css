@@ -3118,3 +3118,40 @@ button.launch:disabled {
   font-style: normal;
   color: var(--sunlight);
 }
+
+/* The sector chart on the Seam strip: a band under each system in its claimant's colour. */
+.seam-system[class*='claim-'] {
+  box-shadow: inset 0 -3px 0 var(--claim, transparent);
+}
+.claim-recognized {
+  --claim: var(--cyan);
+}
+.claim-orrel {
+  --claim: #b08cc9;
+}
+.claim-vale {
+  --claim: var(--sunlight);
+}
+.claim-quench {
+  --claim: #c96c6c;
+}
+.seam-exit {
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.seam-claims {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.claim-key::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  margin-right: 6px;
+  vertical-align: middle;
+  background: var(--claim);
+}

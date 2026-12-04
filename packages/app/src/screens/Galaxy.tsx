@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { planFleet, systemView, type GameState } from '@slow-matter/core';
+import { claimOf, planFleet, systemView, type GameState } from '@slow-matter/core';
 import { SlotActions, SlotHints } from '../components/SlotInfo';
 import { slotLabel } from '../components/slotLabel';
 import { Icon } from '../components/Icon';
@@ -9,6 +9,7 @@ import { content, t } from '../i18n';
 import { formatDuration } from '../format';
 import { planetName } from '../components/reportText';
 import { hashFor } from './screens';
+import { claimText } from '../components/claimText';
 
 type Filter = 'all' | 'colonies' | 'unsurveyed' | 'yards' | 'sites';
 const FILTERS: readonly Filter[] = ['all', 'colonies', 'unsurveyed', 'yards', 'sites'];
@@ -73,18 +74,23 @@ function SeamStrip({ selected, onPick }: { selected: number; onPick: (n: number)
               {Array.from({ length: planets.systemsPerRegion }, (_, i) => {
                 const n = r * planets.systemsPerRegion + i + 1;
                 const m = marksOf(state, n, homeworld.system);
+                const claim = claimOf(n, content);
                 return (
                   <button
                     key={n}
                     type="button"
-                    className={`seam-system ${m.surveyed ? 'surveyed' : 'unknown'} ${n === selected ? 'selected' : ''}`}
+                    className={`seam-system ${m.surveyed ? 'surveyed' : 'unknown'} ${n === selected ? 'selected' : ''} claim-${claim.recognized ? 'recognized' : claim.house}`}
                     aria-pressed={n === selected}
                     aria-label={t('galaxy.system', { system: n })}
+                    title={claimText(n)}
                     onClick={() => {
                       onPick(n);
                     }}
                   >
                     <span className="seam-number">{n}</span>
+                    {n === planets.exitSystem && (
+                      <span className="seam-exit">{t('territory.exit')}</span>
+                    )}
                     <span className="seam-marks">
                       {m.home && <Icon name="nav/planet" label={t('seam.home')} />}
                       {m.colonies > 0 && <Icon name="mission/colonise" label={t('seam.colony')} />}
@@ -109,6 +115,16 @@ function SeamStrip({ selected, onPick }: { selected: number; onPick: (n: number)
         {t('seam.colony')} · <Icon name="ui/debris" /> {t('seam.yardTier')} ·{' '}
         <Icon name="ui/tribute" /> {t('seam.house')} · <Icon name="nav/fleet" /> {t('seam.fleet')} ·{' '}
         {t('seam.unknown')}
+      </p>
+      <p className="seam-legend hint seam-claims">
+        <span className="claim-key claim-recognized">{t('territory.legend.recognized')}</span>
+        {content.houses.houses
+          .filter((h) => h.id !== content.houses.charterHouse)
+          .map((h) => (
+            <span key={h.id} className={`claim-key claim-${h.id}`}>
+              {t(`house.${h.id}.name`)}
+            </span>
+          ))}
       </p>
     </div>
   );

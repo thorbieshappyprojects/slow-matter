@@ -3,55 +3,145 @@
   "houses": [
     {
       "id": "lambda",
-      "region": 1,
       "colonies": [
         {
+          "level": 9,
+          "name": "registry",
+          "system": 1
+        },
+        {
           "level": 1,
-          "name": "tally"
+          "name": "tally",
+          "system": 2
         },
         {
           "level": 3,
-          "name": "proof"
+          "name": "proof",
+          "system": 3
         },
         {
           "level": 5,
-          "name": "seal"
+          "name": "seal",
+          "system": 4
         },
         {
           "level": 7,
-          "name": "standard"
+          "name": "standard",
+          "system": 5
+        }
+      ]
+    },
+    {
+      "id": "orrel",
+      "colonies": [
+        {
+          "level": 8,
+          "name": "mailstop",
+          "system": 7
         },
         {
-          "level": 9,
-          "name": "registry"
+          "level": 6,
+          "name": "junction",
+          "system": 10
+        },
+        {
+          "level": 4,
+          "name": "longHaul",
+          "system": 13
+        },
+        {
+          "level": 2,
+          "name": "terminus",
+          "system": 16
+        }
+      ]
+    },
+    {
+      "id": "vale",
+      "colonies": [
+        {
+          "level": 1,
+          "name": "reserve",
+          "system": 22
+        },
+        {
+          "level": 3,
+          "name": "tankFarm",
+          "system": 25
+        },
+        {
+          "level": 5,
+          "name": "pumpStation",
+          "system": 27
+        },
+        {
+          "level": 7,
+          "name": "lastStop",
+          "system": 30
         }
       ]
     },
     {
       "id": "quench",
-      "region": 5,
       "colonies": [
         {
           "level": 2,
-          "name": "scale"
+          "name": "scale",
+          "system": 32
         },
         {
           "level": 4,
-          "name": "brine"
+          "name": "brine",
+          "system": 34
         },
         {
           "level": 6,
-          "name": "temper"
+          "name": "temper",
+          "system": 36
         },
         {
           "level": 8,
-          "name": "anneal"
+          "name": "anneal",
+          "system": 38
         },
         {
           "level": 10,
-          "name": "forge"
+          "name": "forge",
+          "system": 40
         }
       ]
+    }
+  ],
+  "territory": [
+    {
+      "from": 1,
+      "to": 5,
+      "house": "lambda",
+      "recognized": true
+    },
+    {
+      "from": 6,
+      "to": 16,
+      "house": "orrel",
+      "recognized": false
+    },
+    {
+      "from": 17,
+      "to": 21,
+      "house": "lambda",
+      "recognized": true
+    },
+    {
+      "from": 22,
+      "to": 30,
+      "house": "vale",
+      "recognized": false
+    },
+    {
+      "from": 31,
+      "to": 40,
+      "house": "quench",
+      "recognized": false
     }
   ],
   "checkHours": 12,
@@ -153,5 +243,16 @@
   "capturedMineBase": 10,
   "capturedMinePerLevel": 2,
   "capturedBuildings": ["metalMine", "crystalMine", "fuelRefinery", "solarArray"],
-  "quenchAnswerHours": 12
+  "quenchAnswerHours": 12,
+  "demands": {
+    "reachSystems": 1,
+    "growthPercent": 50
+  },
+  "sighting": {
+    "lineDays": "0.5",
+    "lineMin": 60000,
+    "strikeShare": "0.8",
+    "warningHours": 12,
+    "pauseDays": 3
+  }
 }

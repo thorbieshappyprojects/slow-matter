@@ -1,6 +1,7 @@
 import { Icon } from '../components/Icon';
 import { ReportList } from '../components/ReportList';
 import { WaitingList } from '../components/WaitingList';
+import { CharterPanel } from '../components/CharterPanel';
 import { planetName } from '../components/reportText';
 import { ShipNames } from '../components/ShipNames';
 import { useGame } from '../game/hooks';
@@ -11,7 +12,7 @@ import type { ScreenId } from './screens';
 /**
  * The empire below Home's table: the convoy, fleets in flight, what waits for payment on each
  * world, and the latest reports. A single planet's production is on the Buildings screen, its
- * defence in the Cradle Hall.
+ * defence in the Shipyard. The charter panel comes first.
  */
 export function Overview({ go }: { go: (screen: ScreenId) => void }) {
   const { state } = useGame();
@@ -24,6 +25,7 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
 
   return (
     <div className="screen">
+      <CharterPanel />
       {convoy && (
         <p className="hint">
           <Icon name="nav/trade" />

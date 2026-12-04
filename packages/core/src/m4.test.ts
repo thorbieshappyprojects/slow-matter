@@ -145,7 +145,7 @@ describe('shipyard', () => {
     s = must(s, { type: 'orderUnits', planetId: 'p1', unit: 'interceptor', count: 1 });
     expect(home(s).shipyard[1]?.paid).toBe(false);
     s = advance(s, 6 * 3600, content);
-    expect(home(s).ships).toEqual({ interceptor: 3 });
+    expect(home(s).ships).toEqual({ courier: 1, interceptor: 3 });
     expect(home(s).shipyard).toEqual([]);
   });
 
@@ -155,7 +155,7 @@ describe('shipyard', () => {
     // 3600 x 3200 / (20000 x 2) = 288 s per unit.
     expect(home(s).shipyard[0]).toMatchObject({ unitSeconds: 288, nextAt: 288 });
     s = advance(s, 600, content);
-    expect(home(s).ships).toEqual({ interceptor: 2 });
+    expect(home(s).ships).toEqual({ courier: 1, interceptor: 2 });
     const order = home(s).shipyard[0];
     s = must(s, { type: 'cancelOrder', planetId: 'p1', orderId: order?.id ?? '' });
     // Paid 7,200 / 2,400 for three; the third was in progress: half back.

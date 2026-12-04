@@ -129,9 +129,15 @@ export function dispatchFor(report: Report, state: GameState | null): Dispatch |
           : t('dispatch.raidWarning.far'),
       };
       const told = tell('raidWarning', params);
-      return report.house
-        ? { ...told, title: t('dispatch.raidWarning.bondedTitle', params) }
-        : told;
+      return report.sighting
+        ? {
+            ...told,
+            title: t('dispatch.raidWarning.sightingTitle', params),
+            body: t('report.raidWarning.sighting', params),
+          }
+        : report.house
+          ? { ...told, title: t('dispatch.raidWarning.bondedTitle', params) }
+          : told;
     }
     case 'solarFlare': {
       const params = {

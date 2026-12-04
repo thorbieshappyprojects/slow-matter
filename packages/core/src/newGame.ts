@@ -2,10 +2,11 @@ import type { Content } from '@slow-matter/content';
 import { recompute } from './economy';
 import { MAP_VERSION, discover, placePirateBases } from './map';
 import { schedulePirateChecks } from './pirates';
-import { drawInt } from './rng';
 import { makePlanet } from './colonies';
 import { scheduleSample, takeSample } from './history';
 import { initialCorrespondence } from './letters';
+import { initialCharter, scheduleCollection } from './collection';
+import { scheduleHouseChecks } from './demands';
 import { scheduleFlare } from './flares';
 import { initialHouses, placeHouseColonies } from './houses';
 import { SCHEMA_VERSION, type GameState } from './state';
@@ -50,21 +51,17 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
     traders: initialTraders(),
     houses: initialHouses(content),
     correspondence: initialCorrespondence(),
+    charter: initialCharter(content),
     colonyNamesUsed: [],
     history: [],
   };
 
   const { planets, economy } = content;
-  const firstHomeSystem = (planets.homeRegion - 1) * planets.systemsPerRegion + 1;
   const homeworld = makePlanet(
     HOMEWORLD_ID,
     {
-      system: drawInt(
-        state,
-        'map',
-        firstHomeSystem,
-        firstHomeSystem + planets.systemsPerRegion - 1,
-      ),
+      // The proven claim in system 20 of the sector chart.
+      system: planets.homeSystem,
       slot: planets.homeworld.slot,
       fields: planets.homeworld.fields,
       trait: null,
@@ -75,6 +72,8 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
     economy.startStock,
     'planet.homeworld',
   );
+  // The starting ship comes with the equipment and is counted in the loan.
+  homeworld.ships = { ...content.economy.startShips };
   state.planets[homeworld.id] = homeworld;
   recompute(state, homeworld, content);
   setUpSeam(state, content, homeworld.system);
@@ -83,6 +82,7 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
   takeSample(state, content);
   scheduleSample(state, content);
   scheduleFlare(state, content, 0);
+  scheduleCollection(state, content);
   return state;
 }
 
@@ -96,4 +96,5 @@ export function setUpSeam(draft: GameState, content: Content, homeSystem: number
 /** House colonies and conquest checks. Also used to migrate schema 3 saves. */
 export function setUpHouses(draft: GameState, content: Content, homeSystem: number): void {
   placeHouseColonies(draft, content, homeSystem);
+  scheduleHouseChecks(draft, content);
 }

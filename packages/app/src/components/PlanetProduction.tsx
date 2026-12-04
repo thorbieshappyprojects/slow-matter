@@ -1,7 +1,7 @@
 import { RESOURCES } from '@slow-matter/content';
 import { planetEconomy, resourcesAt, routeFuelPerHour } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { formatNumber } from '../format';
+import { formatAmounts, formatNumber } from '../format';
 import { content, t } from '../i18n';
 import { Icon } from './Icon';
 
@@ -44,6 +44,9 @@ export function PlanetProduction() {
           ))}
         </tbody>
       </table>
+      {planet.pad && (planet.pad.metal > 0 || planet.pad.crystal > 0) && (
+        <p className="hint">{t('planet.pad', { load: formatAmounts(planet.pad) })}</p>
+      )}
       <p className={`energy ${shortage ? 'warning' : ''}`}>
         <Icon name="resource/energy" />
         {shortage

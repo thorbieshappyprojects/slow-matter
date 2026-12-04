@@ -14,6 +14,7 @@ import tradersJson from '../data/traders.json';
 import housesJson from '../data/houses.json';
 import correspondenceJson from '../data/correspondence.json';
 import glossaryJson from '../data/glossary.json';
+import charterJson from '../data/charter.json';
 import {
   buildingSchema,
   combatSchema,
@@ -24,6 +25,7 @@ import {
   housesSchema,
   correspondenceSchema,
   glossarySchema,
+  charterSchema,
   researchSchema,
   shipSchema,
   travelSchema,
@@ -39,6 +41,7 @@ import {
   type Houses,
   type Correspondence,
   type Glossary,
+  type Charter,
   type Research,
   type Ship,
   type Travel,
@@ -72,6 +75,7 @@ export interface Content {
   readonly houses: Houses;
   readonly correspondence: Correspondence;
   readonly glossary: Glossary;
+  readonly charter: Charter;
 }
 
 export interface RawContent {
@@ -90,6 +94,7 @@ export interface RawContent {
   houses: unknown;
   correspondence: unknown;
   glossary: unknown;
+  charter: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -108,6 +113,7 @@ export const bundledContent: RawContent = {
   houses: housesJson,
   correspondence: correspondenceJson,
   glossary: glossaryJson,
+  charter: charterJson,
 };
 
 export class ContentError extends Error {
@@ -154,6 +160,7 @@ export function validateContent(raw: RawContent): Content {
     raw.correspondence,
   );
   const glossary = parse(problems, 'data/glossary.json', glossarySchema, raw.glossary);
+  const charter = parse(problems, 'data/charter.json', charterSchema, raw.charter);
   if (
     !locale ||
     !buildings ||
@@ -169,7 +176,8 @@ export function validateContent(raw: RawContent): Content {
     !traders ||
     !houses ||
     !correspondence ||
-    !glossary
+    !glossary ||
+    !charter
   ) {
     throw new ContentError(problems);
   }
@@ -274,6 +282,29 @@ export function validateContent(raw: RawContent): Content {
   for (const term of glossary.terms)
     if (!(`term.${term}.name` in locale) || !(`term.${term}.text` in locale))
       problems.push(`locales/en.json: missing the term "${term}"`);
+  // The chart covers every system once, in order, and names known Houses.
+  let nextSystem = 1;
+  for (const run of houses.territory) {
+    if (run.from !== nextSystem || run.to < run.from)
+      problems.push(
+        `data/houses.json: territory must cover systems in order from ${String(nextSystem)}`,
+      );
+    nextSystem = run.to + 1;
+    if (!houses.houses.some((h) => h.id === run.house))
+      problems.push(`data/houses.json: territory names unknown house "${run.house}"`);
+  }
+  if (nextSystem !== planets.systems + 1)
+    problems.push(`data/houses.json: territory must end at system ${String(planets.systems)}`);
+  for (const h of houses.houses) {
+    for (const c of h.colonies) {
+      if (c.system > planets.systems)
+        problems.push(`data/houses.json: ${c.name} lies beyond system ${String(planets.systems)}`);
+      if (!(`houseColony.${c.name}` in locale))
+        problems.push(`locales/en.json: missing "houseColony.${c.name}"`);
+    }
+    for (const key of [`house.${h.id}.name`, `letter.from.${h.id}`])
+      if (!(key in locale)) problems.push(`locales/en.json: missing "${key}"`);
+  }
   if (!houses.houses.some((h) => h.id === houses.charterHouse))
     problems.push(`data/houses.json: unknown charter house "${houses.charterHouse}"`);
   if (!('garrisonShip' in shipsById)) problems.push('data/ships.json: no garrisonShip');
@@ -323,6 +354,7 @@ export function validateContent(raw: RawContent): Content {
     houses,
     correspondence,
     glossary,
+    charter,
   };
 }
 

@@ -18,6 +18,8 @@ import {
 } from './traders';
 import type { GameState, GameTime, ScheduledEvent } from './state';
 import { routeDepart } from './routes';
+import { collectionManifest, collectionPickup } from './collection';
+import { houseCheck } from './demands';
 
 function handle(draft: GameState, event: ScheduledEvent, content: Content): void {
   switch (event.kind) {
@@ -66,6 +68,15 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
       return;
     case 'routeDepart':
       routeDepart(draft, event, content);
+      return;
+    case 'houseCheck':
+      houseCheck(draft, event, content);
+      return;
+    case 'collectionManifest':
+      collectionManifest(draft, event, content);
+      return;
+    case 'collectionPickup':
+      collectionPickup(draft, event, content);
       return;
     case 'queueAffordable': {
       const planet = draft.planets[event.planetId];

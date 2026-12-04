@@ -116,3 +116,6 @@ export { PLANET_NAME_MAX } from './commands';
 export { decodeSave, encodeSave, SaveError, type SaveFile, type WallMark } from './save';
 export type { Content } from '@slow-matter/content';
 export { awaySummary, type AwaySummary, type PlanetAway } from './away';
+export { claimOf, rivalOf, type Claim } from './territory';
+export { charterView, pairValue, type CharterView, type MakeUpDelivery } from './collection';
+export { gatheredValue, sightingLine } from './demands';

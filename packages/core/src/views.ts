@@ -32,7 +32,7 @@ import {
   raidStockLine,
   unprotectedValue,
 } from './pirates';
-import { garrisonAt, houseStrength } from './houses';
+import { conquestThreshold, garrisonAt, houseStrength } from './houses';
 import {
   labLevels,
   nextResearchLevel,
@@ -49,6 +49,7 @@ import {
   isUnpaid,
   coordKey,
   type ConquestStage,
+  type Demand,
   type Coordinates,
   type Debris,
   type HostileFleet,
@@ -487,9 +488,15 @@ export interface HostileView {
   size: number | null;
   types: string[] | null;
   ships: UnitCounts | null;
+  /** A takeover: the activity objected to, the defence that deters it, and the defence now. */
+  demand: Demand | null;
+  requiredDefence: number | null;
+  defence: number | null;
+  /** A House strike drawn by a Fleet Sighting. */
+  sighting: boolean;
 }
 
-export function hostileViews(state: GameState): HostileView[] {
+export function hostileViews(state: GameState, content?: Content): HostileView[] {
   return Object.values(state.hostiles)
     .sort((a, b) => a.arriveAt - b.arriveAt || a.id.localeCompare(b.id))
     .map((h) => {
@@ -512,6 +519,13 @@ export function hostileViews(state: GameState): HostileView[] {
         size: assembled && level >= 1 ? Object.values(h.ships).reduce((a, b) => a + b, 0) : null,
         types: assembled && level >= 3 ? Object.keys(armed).sort() : null,
         ships: assembled && level >= 5 ? { ...h.ships } : null,
+        demand: h.demand ?? null,
+        requiredDefence:
+          h.kind === 'conquest' && planet && content
+            ? conquestThreshold(state, planet, content)
+            : null,
+        defence: h.kind === 'conquest' && planet && content ? defenceValue(planet, content) : null,
+        sighting: h.sighting !== undefined,
       };
     });
 }
@@ -631,6 +645,7 @@ export type AttentionRow =
       conquest: boolean;
     }
   | { kind: 'tribute'; planetId: PlanetId; at: GameTime; hostileId: string }
+  | { kind: 'collectionShort'; planetId: PlanetId; at: GameTime }
   | { kind: 'exposed'; planetId: PlanetId }
   | { kind: 'storage'; planetId: PlanetId; resource: ResourceId; at: GameTime }
   | { kind: 'convoy'; planetId: PlanetId; at: GameTime }
@@ -643,6 +658,7 @@ export type AttentionRow =
 const ATTENTION_ORDER: Record<AttentionRow['kind'], number> = {
   hostile: 1,
   tribute: 2,
+  collectionShort: 2,
   exposed: 3,
   storage: 4,
   convoy: 5,
@@ -666,6 +682,17 @@ export function attentionList(state: GameState, content: Content): AttentionRow[
     if (h.kind === 'conquest' && h.tribute)
       rows.push({ kind: 'tribute', planetId: h.target, at: h.arriveAt, hostileId: h.id });
   }
+  // A pad short of its manifest line before pickup: load it from stock while there is time.
+  const manifest = state.charter.manifest;
+  if (manifest)
+    for (const l of manifest.lines) {
+      const pad = state.planets[l.planetId]?.pad ?? { metal: 0, crystal: 0 };
+      if (
+        pad.metal < l.royalty.metal + l.loan.metal ||
+        pad.crystal < l.royalty.crystal + l.loan.crystal
+      )
+        rows.push({ kind: 'collectionShort', planetId: l.planetId, at: manifest.pickupAt });
+    }
   const planets = planetList(state).filter((p) => !p.occupation);
   for (const p of planets) {
     if (planetThreat(state, p, content).state === 'exposed')
@@ -700,7 +727,8 @@ export function attentionList(state: GameState, content: Content): AttentionRow[
   if (!state.research.queue.some((q) => q.startedAt !== null) && state.research.queue.length === 0)
     rows.push({ kind: 'researchIdle' });
   const slotsFree = Object.keys(state.fleets).length < fleetSlots(state, content);
-  if (slotsFree) {
+  // Idle freight matters only with a second world to carry to.
+  if (slotsFree && planets.length > 1) {
     for (const p of planets) {
       // Freight ships, not probes with a little hold space.
       const carriers = Object.entries(p.ships).some(([id, n]) => {

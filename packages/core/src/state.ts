@@ -72,6 +72,10 @@ export interface Planet {
   flareUntil?: GameTime;
   /** Held by a house: the anchor is dark until retaken. */
   occupation: Occupation | null;
+  /** Metal and crystal mined here since founding, counted as the stock settles. */
+  mined?: { metal: number; crystal: number };
+  /** The load packed for the next collection, from the manifest until pickup. */
+  pad?: { metal: number; crystal: number };
 }
 
 export interface Occupation {
@@ -98,9 +102,15 @@ export interface HouseColony {
   raidedAt: GameTime | null;
 }
 
+/** What a House objects to at an outpost (wave 5). */
+export type Demand = 'warships' | 'fuelSales';
+
 export interface HouseRecord {
   id: string;
-  region: number;
+  /** Per outpost: the activity the last demand answered, and whether it stopped since. */
+  demands: Record<PlanetId, { value: number; stopped: boolean }>;
+  /** When its scouts last reported a sighting that drew a strike. */
+  lastSightingAt: GameTime | null;
   lastConquestEnd: GameTime | null;
   /** Raided or robbed of a colony: conquest checks ignore the pause until then. */
   hostileUntil: GameTime;
@@ -231,6 +241,10 @@ export interface HostileFleet {
   warnedAt: GameTime;
   arriveAt: GameTime;
   launchStockValue: number;
+  /** A takeover's reason: the activity the House objects to. */
+  demand?: Demand;
+  /** A strike drawn by a Fleet Sighting: the ship value the scout counted. */
+  sighting?: number;
 }
 
 export interface PirateBase {
@@ -343,11 +357,15 @@ export type ScheduledEvent = EventBase &
     | { kind: 'solarFlare' }
     | { kind: 'solarFlareEnd'; planetId: PlanetId }
     /** The Quench Chair answers an attack on its holding (STORY_PLAN.md 10.1). */
-    | { kind: 'quenchAnswer'; planetId: PlanetId }
+    | { kind: 'quenchAnswer'; planetId: PlanetId; house?: string }
+    | { kind: 'houseCheck'; house: string }
     | { kind: 'sample' }
     /** The planet's stock now covers an unpaid head: of its build queue, or of the research queue. */
     | { kind: 'queueAffordable'; planetId: PlanetId }
     | { kind: 'routeDepart'; fleetId: string }
+    /** The weekly collection: the manifest a day ahead, then the pickup. */
+    | { kind: 'collectionManifest' }
+    | { kind: 'collectionPickup' }
   );
 
 export type EventKind = ScheduledEvent['kind'];
@@ -405,13 +423,33 @@ export type Report = ReportBase &
         planetId: PlanetId;
         arriveAt: GameTime;
         ships: UnitCounts | null;
-        /** A raid carried under a Chair's bond: its answer to an attack. Absent otherwise. */
+        /** A raid carried under a House's bond: its answer to an attack. Absent otherwise. */
         house?: string | null;
+        /** A House strike drawn by a Fleet Sighting. */
+        sighting?: boolean;
       }
     /** A solar flare: the planet's Solar Arrays run low until then. */
     | { kind: 'solarFlare'; planetId: PlanetId; until: GameTime }
     | { kind: 'raidCalledOff'; planetId: PlanetId }
     | { kind: 'salvaged'; target: Coordinates; collected: Debris }
+    | {
+        kind: 'fleetSighting';
+        house: string;
+        planetId: PlanetId;
+        observedAt: GameTime;
+        value: number;
+      }
+    | { kind: 'collectionManifest'; period: number; pickupAt: GameTime; lines: CollectionLine[] }
+    | {
+        kind: 'collectionReceipt';
+        period: number;
+        lines: CollectionLine[];
+        royaltyValue: number;
+        loanValue: number;
+        principal: number;
+        carried: number;
+        arrears: number;
+      }
     | {
         kind: 'colonyFounded';
         planetId: PlanetId;
@@ -469,7 +507,7 @@ export type Report = ReportBase &
         kind: 'conquestStoodDown';
         house: string;
         planetId: PlanetId;
-        reason: 'defended' | 'tribute';
+        reason: 'defended' | 'tribute' | 'withdrawn';
       }
     | { kind: 'planetOccupied'; house: string; planetId: PlanetId }
     | { kind: 'planetRetaken'; planetId: PlanetId }
@@ -535,6 +573,8 @@ export interface GameState {
   traders: TraderState;
   houses: HouseState;
   correspondence: CorrespondenceState;
+  /** The charter's loan, royalty and weekly collections (wave 4). */
+  charter: CharterState;
   /** How many default colony names have been used. */
   colonyNamesUsed: string[];
   /** Recent production samples, oldest first, for the dashboard. */
@@ -557,6 +597,36 @@ export interface PlanetSample {
 export interface HistorySample {
   time: GameTime;
   planets: Record<string, PlanetSample>;
+}
+
+type Pair = { metal: number; crystal: number };
+
+/** One world's line of a collection: due (royalty, loan) and what its pad holds or paid. */
+export interface CollectionLine {
+  planetId: PlanetId;
+  royalty: Pair;
+  loan: Pair;
+  /** On a manifest: what was loaded on the pad. On a receipt: what was left short. */
+  loaded: Pair;
+}
+
+export interface CharterState {
+  /** Good; suspended after two short pickups until the arrears are paid; broken with Lambda. */
+  standing: 'good' | 'suspended' | 'broken';
+  /** Loan value still owed, at the signing prices. */
+  principal: number;
+  /** Pickups so far. */
+  period: number;
+  manifest: { at: GameTime; pickupAt: GameTime; lines: CollectionLine[] } | null;
+  /** Left short at the last pickup: due again, once, at the charter world. */
+  carried: { royalty: Pair; loan: Pair };
+  /** Short twice: paid only by a make-up delivery. */
+  arrears: { royalty: Pair; loan: Pair };
+  shortStreak: number;
+  /** Value delivered so far. */
+  delivered: { royalty: number; loan: number };
+  /** Per world: royalty and loan shares already claimed from its mining, in units. */
+  claimed: Record<PlanetId, { royalty: Pair; loan: Pair }>;
 }
 
 export interface CorrespondenceState {

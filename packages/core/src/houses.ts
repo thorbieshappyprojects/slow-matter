@@ -1,3 +1,4 @@
+import { activityStopped, demandSettled } from './demands';
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { addDebris, fight, takeLoot } from './battle';
 import { cloneState } from './clone';
@@ -26,6 +27,7 @@ import { drawInt } from './rng';
 import { cargoCapacity } from './travel';
 import {
   coordKey,
+  type Demand,
   type Coordinates,
   type EventOf,
   type Fleet,
@@ -42,7 +44,7 @@ import {
 } from './state';
 import { addCounts, cleanCounts, subtractCounts, unitValue } from './units';
 
-/** The Tenured, GAME_DESIGN.md section 11.2. */
+/** The Houses, GAME_DESIGN.md section 11.2. */
 
 const HOUR = 3600;
 const DAY = 86_400;
@@ -58,7 +60,8 @@ export function initialHouses(content: Content): HouseState {
   for (const h of content.houses.houses) {
     houses[h.id] = {
       id: h.id,
-      region: h.region,
+      demands: {},
+      lastSightingAt: null,
       lastConquestEnd: null,
       hostileUntil: 0,
       safeUntil: {},
@@ -98,39 +101,34 @@ export function equipColony(colony: HouseColony, content: Content): void {
 }
 
 /**
- * Places each house's colonies on free planets in its region. The lowest levels sit closest to the
- * player's home system. Mutates.
+ * Places each House's places on the system the sector chart gives them: a free planet there, drawn
+ * by seed, or the nearest system with one. Never in the home system. Mutates.
  */
 export function placeHouseColonies(draft: GameState, content: Content, homeSystem: number): void {
   const { planets } = content;
   let next = 1;
-  for (const house of content.houses.houses) {
-    const first = (house.region - 1) * planets.systemsPerRegion + 1;
+  const freeIn = (system: number): Coordinates[] => {
     const free: Coordinates[] = [];
-    for (let system = first; system < first + planets.systemsPerRegion; system++) {
-      for (let slot = 1; slot <= planets.slotsPerSystem; slot++) {
-        const c = { system, slot };
-        if (system === homeSystem || planetAt(draft, c) || houseColonyAt(draft, c)) continue;
-        if (mapSlot(draft, content, c).kind === 'planet') free.push(c);
-      }
+    if (system < 1 || system > planets.systems || system === homeSystem) return free;
+    for (let slot = 1; slot <= planets.slotsPerSystem; slot++) {
+      const c = { system, slot };
+      if (planetAt(draft, c) || houseColonyAt(draft, c)) continue;
+      if (mapSlot(draft, content, c).kind === 'planet') free.push(c);
     }
-    const chosen: Coordinates[] = [];
-    while (chosen.length < house.colonies.length && free.length > 0) {
-      const i = drawInt(draft, 'houses', 0, free.length - 1);
-      chosen.push(...free.splice(i, 1));
-    }
-    chosen.sort(
-      (a, b) =>
-        Math.abs(a.system - homeSystem) - Math.abs(b.system - homeSystem) || a.slot - b.slot,
-    );
-    const named = [...house.colonies].sort((a, b) => a.level - b.level);
-    chosen.forEach((c, i) => {
-      const entry = named[i];
+    return free;
+  };
+  for (const house of content.houses.houses) {
+    for (const entry of house.colonies) {
+      let free: Coordinates[] = [];
+      for (let d = 0; free.length === 0 && d < planets.systems; d++)
+        free = [...freeIn(entry.system - d), ...(d > 0 ? freeIn(entry.system + d) : [])];
+      const c = free[drawInt(draft, 'houses', 0, free.length - 1)];
+      if (!c) continue;
       const colony: HouseColony = {
         id: `hc${String(next++)}`,
         house: house.id,
-        level: entry?.level ?? 1,
-        nameKey: `houseColony.${entry?.name ?? ''}`,
+        level: entry.level,
+        nameKey: `houseColony.${entry.name}`,
         system: c.system,
         slot: c.slot,
         ships: {},
@@ -140,7 +138,7 @@ export function placeHouseColonies(draft: GameState, content: Content, homeSyste
       };
       equipColony(colony, content);
       draft.houses.colonies[colony.id] = colony;
-    });
+    }
   }
 }
 
@@ -189,6 +187,7 @@ export function beginConquest(
   content: Content,
   houseId: string,
   planetId: string,
+  demand?: Demand,
 ): HostileFleet | null {
   const house = draft.houses.houses[houseId];
   const planet = draft.planets[planetId];
@@ -201,7 +200,10 @@ export function beginConquest(
     content.settings.conquestWarningFloorHours,
     d.conquestWarningHours + planetEconomy(draft, planet, content).warningHours,
   );
-  sendLetter(draft, content, house.id, 'scouts', { planetId: planet.id });
+  sendLetter(draft, content, house.id, 'scouts', {
+    planetId: planet.id,
+    ...(demand ? { extra: `demand.${demand}` } : {}),
+  });
   return createHostileArrival(
     draft,
     content,
@@ -214,6 +216,7 @@ export function beginConquest(
       value: 0,
       combatResearch: 0,
       launchStockValue: 0,
+      ...(demand ? { demand } : {}),
     },
     hours * HOUR,
   );
@@ -227,6 +230,7 @@ function endConquest(draft: GameState, hostile: HostileFleet): void {
   );
   const house = hostile.house ? draft.houses.houses[hostile.house] : undefined;
   if (house) house.lastConquestEnd = draft.time;
+  demandSettled(draft, hostile);
 }
 
 /** The conquest fleet: the house mix, plus Garrison Ships to hold the planet. */
@@ -257,6 +261,19 @@ export function conquestStage(
     return;
   }
   if (event.stage === 'ultimatum') {
+    // The activity the House objected to has stopped: it stands down.
+    if (activityStopped(draft, hostile, content)) {
+      endConquest(draft, hostile);
+      draft.inbox.push({
+        ...report(draft),
+        kind: 'conquestStoodDown',
+        house,
+        planetId: planet.id,
+        reason: 'withdrawn',
+      });
+      sendLetter(draft, content, house, 'closed', { planetId: planet.id });
+      return;
+    }
     if (!belowThreshold(draft, planet, content)) {
       endConquest(draft, hostile);
       draft.inbox.push({
@@ -541,6 +558,7 @@ function houseAnswers(draft: GameState, content: Content, colony: HouseColony, f
   if (colony.house === content.houses.charterHouse) return;
   schedule(draft, {
     kind: 'quenchAnswer',
+    house: colony.house,
     time: draft.time + content.houses.quenchAnswerHours * HOUR,
     planetId: fleet.origin,
   });

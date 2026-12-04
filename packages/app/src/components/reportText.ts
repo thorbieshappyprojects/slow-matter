@@ -99,10 +99,24 @@ export function reportText(report: Report, state: GameState | null = null): stri
     }
     case 'raidWarning':
       // A raid under a Chair's bond says whose (STORY_PLAN.md 10.1).
-      return t(report.house ? 'report.raidWarning.bonded' : 'report.raidWarning', {
+      return t(
+        report.sighting
+          ? 'report.raidWarning.sighting'
+          : report.house
+            ? 'report.raidWarning.bonded'
+            : 'report.raidWarning',
+        {
+          planet: planetName(state, report.planetId),
+          time: formatDuration(report.arriveAt - report.time),
+          house: report.house ? houseName(report.house) : '',
+        },
+      );
+    case 'fleetSighting':
+      return t('report.fleetSighting', {
+        house: houseName(report.house),
         planet: planetName(state, report.planetId),
-        time: formatDuration(report.arriveAt - report.time),
-        house: report.house ? houseName(report.house) : '',
+        when: formatMoment(report.observedAt),
+        value: formatNumber(report.value),
       });
     case 'solarFlare':
       return t('report.solarFlare', {
@@ -112,6 +126,30 @@ export function reportText(report: Report, state: GameState | null = null): stri
       });
     case 'raidCalledOff':
       return t('report.raidCalledOff', { planet: planetName(state, report.planetId) });
+    case 'collectionManifest': {
+      const loaded = { metal: 0, crystal: 0 };
+      const short = { metal: 0, crystal: 0 };
+      for (const l of report.lines)
+        for (const r of ['metal', 'crystal'] as const) {
+          loaded[r] += l.loaded[r];
+          short[r] += Math.max(0, l.royalty[r] + l.loan[r] - l.loaded[r]);
+        }
+      return t('report.collectionManifest', {
+        period: report.period,
+        loaded: formatAmounts(loaded),
+        short: formatAmounts(short),
+        when: formatMoment(report.pickupAt),
+      });
+    }
+    case 'collectionReceipt':
+      return t('report.collectionReceipt', {
+        period: report.period,
+        royalty: formatNumber(report.royaltyValue),
+        loan: formatNumber(report.loanValue),
+        principal: formatNumber(report.principal),
+        carried: formatNumber(report.carried),
+        arrears: formatNumber(report.arrears),
+      });
     case 'salvaged':
       return t('report.salvaged', {
         target: placeLabel(state, report.target),

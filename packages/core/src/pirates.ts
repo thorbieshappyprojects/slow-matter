@@ -4,9 +4,12 @@ import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
 import { dayValue, difficultyOf, planetEconomy, recompute, settle, unprotectedAt } from './economy';
 import { sendLetter } from './letters';
+import { lootPad } from './collection';
+import { sightingDispersed } from './demands';
 import { compose, equipBase, regionOf, splitStockValue } from './map';
 import { averageCombatLevel, playerCombatResearch, uniformCombatResearch } from './modifiers';
 import type {
+  Demand,
   EventOf,
   ResourceAmounts,
   GameState,
@@ -209,8 +212,10 @@ export interface HostileArrival {
   value: number;
   combatResearch: number;
   launchStockValue: number;
-  /** A strike of the last operation. */
-  operation?: boolean;
+  /** A takeover's reason. */
+  demand?: Demand;
+  /** A strike drawn by a Fleet Sighting: the ship value counted. */
+  sighting?: number;
 }
 
 /** The notice floor for a kind of hostile arrival, in seconds (ARCHITECTURE.md section 11). */
@@ -279,6 +284,7 @@ export function createHostileArrival(
       arriveAt: hostile.arriveAt,
       ships: null,
       ...(arrival.house ? { house: arrival.house } : {}),
+      ...(arrival.sighting !== undefined ? { sighting: true } : {}),
     });
   }
   schedule(draft, { kind: 'hostileArrive', time: hostile.arriveAt, hostileId: hostile.id });
@@ -366,6 +372,14 @@ export function hostileReview(
   const hostile = draft.hostiles[event.hostileId];
   if (!hostile) return;
   const planet = draft.planets[hostile.target];
+  // A strike drawn by a sighting looks only at the ships it came for.
+  if (hostile.sighting !== undefined) {
+    if (!sightingDispersed(draft, hostile, content)) return;
+    unschedule(draft, (e) => e.kind === 'hostileArrive' && e.hostileId === hostile.id);
+    endRaid(draft, hostile);
+    draft.inbox.push({ ...report(draft), kind: 'raidCalledOff', planetId: hostile.target });
+    return;
+  }
   const share = content.pirates.callOffStockShare;
   const stockGone =
     !planet ||
@@ -485,6 +499,14 @@ export function hostileArrives(draft: GameState, hostile: HostileFleet, content:
       cargo,
     );
     for (const r of RESOURCES) planet.stocks[r].amount -= loot[r];
+    // A pad Lambda no longer guards is taken too, in what cargo space is left.
+    const fromPad = lootPad(
+      draft,
+      planet,
+      difficultyOf(draft, content).lootShare,
+      cargo - loot.metal - loot.crystal - loot.fuel,
+    );
+    for (const r of RESOURCES) loot[r] += fromPad[r];
     recompute(draft, planet, content);
   }
   planetBattleReport(draft, planet, battle, attacker, loot, content);
@@ -542,7 +564,7 @@ export function quenchAnswer(
     content,
     {
       kind: 'pirateRaid',
-      house: 'quench',
+      house: event.house ?? 'quench',
       region,
       target: target.id,
       ships,

@@ -100,8 +100,10 @@ export const economySchema = z.strictObject({
   startStock: resourceAmounts,
   baseIncomePerHour: resourceAmounts,
   startBuildings: z.record(id, count),
-  /** Research the kit carries: a charter is a licence, and it licenses the lightest keel. */
+  /** Research the starting equipment carries: grade 1 of Drive Manufacturing. */
   startResearch: z.record(id, count),
+  /** Ships the charter world starts with, counted in the loan. */
+  startShips: z.record(id, count),
   buildQueueBaseSlots: count,
   buildRatePerHour: count,
   minBuildSeconds: count,
@@ -121,7 +123,9 @@ export const planetsSchema = z.strictObject({
   systems: count,
   slotsPerSystem: count,
   systemsPerRegion: count,
-  homeRegion: count,
+  /** The charter world's system, and the system of the homeward exit. */
+  homeSystem: count.min(1),
+  exitSystem: count.min(1),
   homeworld: z.strictObject({
     slot: count,
     fields: count,
@@ -432,13 +436,35 @@ export const housesSchema = z.strictObject({
     .array(
       z.strictObject({
         id,
-        region: count.min(1),
-        colonies: z.array(z.strictObject({ level: count.min(1), name: id })),
+        /** Each place on its fixed system of the sector chart. */
+        colonies: z.array(z.strictObject({ level: count.min(1), name: id, system: count.min(1) })),
       }),
+    )
+    .min(1),
+  /**
+   * The sector chart: who claims each run of systems. Recognized systems are Lambda's by agreement;
+   * in a disputed run the named House claims operating rights against Lambda's paper claim.
+   */
+  territory: z
+    .array(
+      z.strictObject({ from: count.min(1), to: count.min(1), house: id, recognized: z.boolean() }),
     )
     .min(1),
   checkHours: count.min(1),
   pauseDays: count,
+  /** House demands (wave 5): how near a House place counts as within reach, and what growth re-triggers. */
+  demands: z.strictObject({ reachSystems: count, growthPercent: count }),
+  /**
+   * Fleet Sighting (wave 5): the ships at one port, in days of empire production and at least a
+   * minimum value, that draw a House strike; its share of what was counted, warning and rest.
+   */
+  sighting: z.strictObject({
+    lineDays: decimal,
+    lineMin: count,
+    strikeShare: decimal,
+    warningHours: count,
+    pauseDays: count,
+  }),
   /** The Quench Chair's answer to an attack on its holding comes this many hours later. */
   quenchAnswerHours: count,
   ultimatumAt: decimal,
@@ -476,5 +502,19 @@ export type Correspondence = z.infer<typeof correspondenceSchema>;
 /** The in-game Terms list, in the order it is shown. Each id needs term.<id>.name and .text. */
 export const glossarySchema = z.strictObject({ terms: z.array(id).min(1) });
 export type Glossary = z.infer<typeof glossarySchema>;
+
+/** The charter (wave 4): the equipment loan, the royalty, and the weekly collection. */
+export const charterSchema = z.strictObject({
+  /** The loan at signing, as value at the signing prices: the fitted starting kit. */
+  loanPrincipal: count,
+  /** Shares of newly mined metal and crystal: Lambda's royalty, and the loan repayment. */
+  royaltyShare: decimal,
+  loanShare: decimal,
+  periodDays: count.min(1),
+  manifestHoursBefore: count,
+  /** Short pickups in a row that bring the clerk's demand and end the guard on the pads. */
+  shortPickupsForDemand: count.min(1),
+});
+export type Charter = z.infer<typeof charterSchema>;
 
 export const localeSchema = z.record(z.string(), z.string().trim().min(1));

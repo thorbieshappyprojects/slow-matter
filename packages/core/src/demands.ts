@@ -1,0 +1,239 @@
+import type { Content } from '@slow-matter/content';
+import { difficultyOf } from './economy';
+import { schedule } from './events';
+import { floorToNumber, product } from './fraction';
+import { beginConquest } from './houses';
+import { regionOf } from './map';
+import { createHostileArrival, empireDayValue, pirateCombatLevel } from './pirates';
+import { houseStrength } from './houses';
+import { compose } from './map';
+import type { Demand, EventOf, GameState, HostileFleet, Planet } from './state';
+import { rivalOf } from './territory';
+import { countsValue, defendingShips } from './units';
+
+/**
+ * House demands and Fleet Sighting (GAME_DESIGN.md section 11.2, docs/story wave 5). Activity draws
+ * a House's attention; fixed defences deter the fleet it assigns. A House acts only inside the zone
+ * it disputes, so the recognized systems are safe from rivals. Each House has one demand:
+ *
+ * - Quench: warships based at an outpost within reach of a Quench place.
+ * - Vale: fuel sold from an outpost with a Trade Port and a Fuel Refinery.
+ *
+ * A settled demand comes back only if the activity stops and restarts, or grows by half.
+ */
+
+const HOUR = 3600;
+const DAY = 86_400;
+
+/** Armed ships based at a world, as value: what a scout counts. */
+export function gatheredValue(planet: Planet, content: Content): number {
+  return countsValue(defendingShips(planet), content, true);
+}
+
+/** The ships gathered at one port that make a House strike it, as value. */
+export function sightingLine(state: GameState, content: Content): number {
+  const s = content.houses.sighting;
+  return Math.max(s.lineMin, floorToNumber(product(empireDayValue(state, content), s.lineDays)));
+}
+
+function started(state: GameState, content: Content): boolean {
+  return state.time >= difficultyOf(state, content).conquestStartDay * DAY;
+}
+
+function outposts(state: GameState, house: string, content: Content): Planet[] {
+  return Object.values(state.planets)
+    .filter((p) => !p.homeworld && !p.occupation && rivalOf(p.system, content) === house)
+    .sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
+}
+
+/** A House may begin: it is not resting after its last takeover, and none runs at this world. */
+function mayBegin(draft: GameState, house: string, planet: Planet, content: Content): boolean {
+  const record = draft.houses.houses[house];
+  if (!record) return false;
+  const resting =
+    record.lastConquestEnd !== null &&
+    draft.time < record.lastConquestEnd + content.houses.pauseDays * DAY &&
+    draft.time >= record.hostileUntil;
+  if (resting) return false;
+  if ((record.safeUntil[planet.id] ?? 0) > draft.time) return false;
+  return !Object.values(draft.hostiles).some(
+    (h) => h.kind === 'conquest' && h.target === planet.id,
+  );
+}
+
+/**
+ * The re-trigger rule: a demand fires the first time the activity is seen; after that only if it
+ * stopped in between, or grew by the set share over what the last demand answered. Mutates.
+ */
+function activitySeen(
+  draft: GameState,
+  house: string,
+  planet: Planet,
+  value: number,
+  content: Content,
+): boolean {
+  const record = draft.houses.houses[house];
+  if (!record) return false;
+  const basis = record.demands[planet.id];
+  if (value <= 0) {
+    if (basis) record.demands[planet.id] = { ...basis, stopped: true };
+    return false;
+  }
+  if (!basis) return true;
+  const grown = value * 100 >= basis.value * (100 + content.houses.demands.growthPercent);
+  return basis.stopped || grown;
+}
+
+function demand(
+  draft: GameState,
+  house: string,
+  planet: Planet,
+  kind: Demand,
+  value: number,
+  content: Content,
+): HostileFleet | null {
+  if (!mayBegin(draft, house, planet, content)) return null;
+  const hostile = beginConquest(draft, content, house, planet.id, kind);
+  if (!hostile) return null;
+  const record = draft.houses.houses[house];
+  if (record) record.demands[planet.id] = { value, stopped: false };
+  return hostile;
+}
+
+/** Quench: warships based at an outpost within reach of one of its places. */
+function quenchCheck(draft: GameState, content: Content): void {
+  const reach = content.houses.demands.reachSystems;
+  const places = Object.values(draft.houses.colonies).filter((c) => c.house === 'quench');
+  for (const planet of outposts(draft, 'quench', content)) {
+    const near = places.some((c) => Math.abs(c.system - planet.system) <= reach);
+    const value = near ? gatheredValue(planet, content) : 0;
+    if (activitySeen(draft, 'quench', planet, value, content))
+      demand(draft, 'quench', planet, 'warships', value, content);
+  }
+}
+
+/**
+ * Vale: a fuel sale from an outpost in its zone with a Trade Port and a working Fuel Refinery. A
+ * tank for the mine's own use is safe. Called by the exchange. Mutates.
+ */
+export function fuelSold(draft: GameState, planet: Planet, content: Content): void {
+  if (!started(draft, content) || planet.homeworld || planet.occupation) return;
+  if (rivalOf(planet.system, content) !== 'vale') return;
+  if ((planet.buildings.tradePort ?? 0) < 1 || (planet.buildings.fuelRefinery ?? 0) < 1) return;
+  const record = draft.houses.houses.vale;
+  if (!record) return;
+  const basis = record.demands[planet.id];
+  // Each sale after a settled demand is a restart.
+  if (basis && !basis.stopped) return;
+  demand(draft, 'vale', planet, 'fuelSales', 1, content);
+}
+
+/** After a Vale demand is settled, the next sale starts it again. Mutates. */
+export function demandSettled(draft: GameState, hostile: HostileFleet): void {
+  if (!hostile.house || hostile.demand !== 'fuelSales') return;
+  const record = draft.houses.houses[hostile.house];
+  const basis = record?.demands[hostile.target];
+  if (record && basis) record.demands[hostile.target] = { ...basis, stopped: true };
+}
+
+/** Whether the activity behind a demand has stopped, so the House can stand down. */
+export function activityStopped(
+  state: GameState,
+  hostile: HostileFleet,
+  content: Content,
+): boolean {
+  const planet = state.planets[hostile.target];
+  if (!planet || hostile.demand !== 'warships') return false;
+  return gatheredValue(planet, content) === 0;
+}
+
+/**
+ * Fleet Sighting: a House scout counts the ships at each outpost in the House's zone. A port
+ * holding more than the line draws a strike on it, if the House has rested since its last one.
+ * The report gives the time of the sighting; the strike is called off if the ships have gone.
+ */
+function sightingCheck(draft: GameState, house: string, content: Content): void {
+  const s = content.houses.sighting;
+  const record = draft.houses.houses[house];
+  if (!record) return;
+  if (record.lastSightingAt !== null && draft.time < record.lastSightingAt + s.pauseDays * DAY)
+    return;
+  const line = sightingLine(draft, content);
+  const target = outposts(draft, house, content)
+    .map((p) => ({ p, value: gatheredValue(p, content) }))
+    .filter((x) => x.value > line)
+    .sort((a, b) => b.value - a.value)[0];
+  if (!target) return;
+  if (Object.values(draft.hostiles).some((h) => h.target === target.p.id)) return;
+  const value = Math.min(
+    houseStrength(draft, content),
+    floorToNumber(product(target.value, s.strikeShare)),
+  );
+  if (value <= 0) return;
+  const ships = compose(content.houses.composition, value, content);
+  // A small strike still sends one hull of the House's first class.
+  if (Object.keys(ships).length === 0) {
+    const first = Object.keys(content.houses.composition)[0];
+    if (first) ships[first] = 1;
+  }
+  record.lastSightingAt = draft.time;
+  draft.inbox.push({
+    id: `r${String(draft.nextId++)}`,
+    time: draft.time,
+    kind: 'fleetSighting',
+    house,
+    planetId: target.p.id,
+    observedAt: draft.time,
+    value: target.value,
+  });
+  const hours = Math.max(s.warningHours, content.settings.pirateWarningFloorHours);
+  createHostileArrival(
+    draft,
+    content,
+    {
+      kind: 'pirateRaid',
+      house,
+      region: regionOf(target.p.system, content),
+      target: target.p.id,
+      ships,
+      value,
+      combatResearch: pirateCombatLevel(draft, content),
+      launchStockValue: 0,
+      sighting: target.value,
+    },
+    hours * HOUR,
+  );
+}
+
+/** Every few hours per House: its demand check and its scouts. Mutates. */
+export function houseCheck(draft: GameState, event: EventOf<'houseCheck'>, content: Content): void {
+  schedule(draft, {
+    kind: 'houseCheck',
+    time: draft.time + content.houses.checkHours * HOUR,
+    house: event.house,
+  });
+  if (!started(draft, content)) return;
+  if (event.house === 'quench') quenchCheck(draft, content);
+  if (event.house !== content.houses.charterHouse) sightingCheck(draft, event.house, content);
+}
+
+/** House checks run from the start; each does nothing before the conquest start day. Mutates. */
+export function scheduleHouseChecks(draft: GameState, content: Content): void {
+  for (const h of content.houses.houses)
+    schedule(draft, {
+      kind: 'houseCheck',
+      time: draft.time + content.houses.checkHours * HOUR,
+      house: h.id,
+    });
+}
+
+/** A strike that answered a sighting is called off once the ships it counted have dispersed. */
+export function sightingDispersed(
+  state: GameState,
+  hostile: HostileFleet,
+  content: Content,
+): boolean {
+  if (hostile.sighting === undefined) return false;
+  const planet = state.planets[hostile.target];
+  return !planet || gatheredValue(planet, content) <= sightingLine(state, content);
+}

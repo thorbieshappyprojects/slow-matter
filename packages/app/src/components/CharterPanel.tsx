@@ -1,0 +1,90 @@
+import { charterView, type PlanetId } from '@slow-matter/core';
+import { useGame } from '../game/hooks';
+import { formatAmounts, formatNumber, formatWhen } from '../format';
+import { content, t } from '../i18n';
+import { planetName } from './reportText';
+
+/**
+ * The charter on Home: what is still owed, when Lambda collects next, what the pads are short of,
+ * and any arrears, with a make-up delivery for each.
+ */
+export function CharterPanel() {
+  const { state, store, planet } = useGame();
+  const v = charterView(state, content);
+  const makeUp = (planetId: PlanetId) => {
+    store.dispatch({ type: 'makeUpDelivery', planetId });
+  };
+  return (
+    <section className="charter-panel">
+      <h2 className="section-title">{t('charter.title')}</h2>
+      <p className={v.standing === 'good' ? 'hint' : 'warning'}>
+        {t(`charter.standing.${v.standing}`)}
+      </p>
+      <ul className="compact">
+        <li>
+          <span>{t('charter.loan')}</span>
+          <span>
+            {t('charter.loanLeft', {
+              left: formatNumber(v.principal),
+              total: formatNumber(v.loanTotal),
+            })}
+          </span>
+        </li>
+        {v.standing !== 'broken' && (
+          <li>
+            <span>{t(v.manifestOpen ? 'charter.pickup' : 'charter.manifest')}</span>
+            <span>
+              {formatWhen(state, (v.manifestOpen ? v.nextPickupAt : v.manifestAt) - state.time)}
+            </span>
+          </li>
+        )}
+        <li>
+          <span>{t('charter.delivered')}</span>
+          <span>
+            {t('charter.deliveredValue', {
+              royalty: formatNumber(v.delivered.royalty),
+              loan: formatNumber(v.delivered.loan),
+            })}
+          </span>
+        </li>
+        {v.carried > 0 && (
+          <li>
+            <span>{t('charter.carried')}</span>
+            <span>{formatNumber(v.carried)}</span>
+          </li>
+        )}
+      </ul>
+      {v.short.map((s) => (
+        <p key={s.planetId} className="charter-short">
+          {t('charter.short', {
+            planet: planetName(state, s.planetId),
+            missing: formatAmounts(s.missing),
+          })}{' '}
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => {
+              makeUp(s.planetId);
+            }}
+          >
+            {t('charter.load')}
+          </button>
+        </p>
+      ))}
+      {v.arrears > 0 && (
+        <p className="charter-short">
+          {t('charter.arrears', { value: formatNumber(v.arrears) })}{' '}
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => {
+              makeUp(planet.id);
+            }}
+          >
+            {t('charter.payArrears', { planet: planetName(state, planet.id) })}
+          </button>
+        </p>
+      )}
+    </section>
+  );
+}

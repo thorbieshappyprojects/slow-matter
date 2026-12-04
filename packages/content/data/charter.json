@@ -1,0 +1,8 @@
+{
+  "loanPrincipal": 150000,
+  "royaltyShare": "0.1",
+  "loanShare": "0.1",
+  "periodDays": 7,
+  "manifestHoursBefore": 24,
+  "shortPickupsForDemand": 2
+}

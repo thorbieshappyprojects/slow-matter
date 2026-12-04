@@ -25,6 +25,7 @@ import { startNextResearch } from './research';
 import { startNextOrder } from './shipyard';
 import { endRoute, startRoute, updateRoute, type StartRoute } from './routes';
 import { moveQueueItem, payFirst, type MoveQueueItem, type PayFirst } from './reorder';
+import { makeUpDelivery, type MakeUpDelivery } from './collection';
 
 export type Command =
   | { type: 'queueBuilding'; planetId: string; building: string }
@@ -44,6 +45,7 @@ export type Command =
   /** Moves a waiting item up, down, or to the top of its queue. */
   | MoveQueueItem
   | PayFirst
+  | MakeUpDelivery
   | { type: 'exchange'; planetId: string; sell: ResourceId; buy: ResourceId; amount: number }
   | { type: 'acceptOffer'; offerId: string; amount: number }
   | { type: 'raidConvoy' }
@@ -355,6 +357,8 @@ function dispatch(state: GameState, command: Command, content: Content): Command
       return moveQueueItem(state, command, content, startNextIfIdle);
     case 'payFirst':
       return payFirst(state, command, content, startNextIfIdle);
+    case 'makeUpDelivery':
+      return makeUpDelivery(state, command, content);
     case 'exchange':
       return exchange(state, command.planetId, command.sell, command.buy, command.amount, content);
     case 'acceptOffer':

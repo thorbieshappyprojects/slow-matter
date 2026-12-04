@@ -2,7 +2,8 @@
   "systems": 40,
   "slotsPerSystem": 9,
   "systemsPerRegion": 8,
-  "homeRegion": 3,
+  "homeSystem": 20,
+  "exitSystem": 1,
   "homeworld": {
     "slot": 5,
     "fields": 230,

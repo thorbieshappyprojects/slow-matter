@@ -30,12 +30,8 @@ describe('new game', () => {
     });
   });
 
-  it('places the homeworld by seed, the same way every time', () => {
-    expect(home(newGame(7, content)).system).toBe(home(newGame(7, content)).system);
-    const systems = new Set(
-      Array.from({ length: 50 }, (_, seed) => home(newGame(seed, content)).system),
-    );
-    expect(systems.size).toBeGreaterThan(4);
+  it('places the homeworld on the proven claim of the sector chart, whatever the seed', () => {
+    for (const seed of [1, 7, 42]) expect(home(newGame(seed, content)).system).toBe(20);
   });
 });
 

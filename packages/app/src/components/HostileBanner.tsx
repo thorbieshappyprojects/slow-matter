@@ -35,6 +35,15 @@ function Conquest({ h }: { h: HostileView }) {
           time: formatWhen(state, h.arriveAt - state.time),
         })}
         <span className="hostile-detail">{strength(h)}</span>
+        {h.demand && <span className="hostile-detail">{t(`hostile.demand.${h.demand}`)}</span>}
+        {h.requiredDefence !== null && (
+          <span className="hostile-detail">
+            {t('hostile.requiredDefence', {
+              need: formatNumber(h.requiredDefence),
+              have: formatNumber(h.defence ?? 0),
+            })}
+          </span>
+        )}
         {tribute && (
           <span className="hostile-detail">
             {t('hostile.tribute', {
@@ -62,7 +71,7 @@ function Conquest({ h }: { h: HostileView }) {
 /** Every incoming hostile is visible from every screen, with its countdown (ARCHITECTURE.md section 15). */
 export function HostileBanner() {
   const { state } = useGame();
-  const hostiles = hostileViews(state);
+  const hostiles = hostileViews(state, content);
   if (hostiles.length === 0) return null;
   return (
     <div className="hostiles" role="alert">
@@ -73,11 +82,18 @@ export function HostileBanner() {
           <a key={h.id} className="hostile" href="#fleet">
             <Icon name="ui/hostile_incoming" />
             <span className="hostile-text">
-              {t(h.house ? 'hostile.bannerBonded' : 'hostile.banner', {
-                planet: planetName(state, h.target),
-                time: formatWhen(state, h.arriveAt - state.time),
-                house: h.house ? t(`house.${h.house}.name`) : '',
-              })}
+              {t(
+                h.sighting
+                  ? 'hostile.bannerSighting'
+                  : h.house
+                    ? 'hostile.bannerBonded'
+                    : 'hostile.banner',
+                {
+                  planet: planetName(state, h.target),
+                  time: formatWhen(state, h.arriveAt - state.time),
+                  house: h.house ? t(`house.${h.house}.name`) : '',
+                },
+              )}
               <span className="hostile-detail">{strength(h)}</span>
             </span>
           </a>

@@ -13,6 +13,7 @@ import {
   uniformCombatResearch,
 } from './modifiers';
 import { difficultyOf } from './economy';
+import { fuelSold } from './demands';
 import { empireDayValue, pirateCombatLevel, playerPlanets, raidComposition } from './pirates';
 import { drawInt } from './rng';
 import {
@@ -266,6 +267,8 @@ export function exchange(
   p.stocks[sell].amount -= amount;
   p.stocks[buy].amount += quote.receive;
   recompute(draft, p, content);
+  // Fuel sold from a Vale-disputed outpost with its own refinery and port draws Vale (wave 5).
+  if (sell === 'fuel') fuelSold(draft, p, content);
   for (const r of RESOURCES)
     draft.traders.shifts[r] = { permille: quote.shiftsAfter[r], since: draft.time };
   return { ok: true, state: draft };

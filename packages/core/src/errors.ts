@@ -18,6 +18,7 @@ export const COMMAND_ERROR_CODES = [
   'cannotMove',
   'levelOrder',
   'alreadyPaid',
+  'nothingToMakeUp',
   'unknownResearch',
   'researchQueueFull',
   'unknownUnit',

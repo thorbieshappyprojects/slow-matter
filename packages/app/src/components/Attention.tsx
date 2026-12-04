@@ -54,6 +54,18 @@ export function Attention() {
           planetId: r.planetId,
           hostile: true,
         };
+      case 'collectionShort':
+        return {
+          key,
+          text: t('attention.collectionShort', {
+            planet: planetName(state, r.planetId),
+            when: when(r.at),
+          }),
+          action: t('attention.openCharter'),
+          hash: 'home',
+          anchor: '.charter-panel',
+          planetId: r.planetId,
+        };
       case 'exposed':
         return {
           key,

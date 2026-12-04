@@ -358,7 +358,13 @@ export function resourcesAt(planet: Planet, t: GameTime): ResourceAmounts {
 export function settle(planet: Planet, t: GameTime): void {
   for (const r of RESOURCES) {
     const stock = planet.stocks[r];
-    stock.amount = amountAt(stock, t);
+    const next = amountAt(stock, t);
+    // What the mines added counts toward the royalty and the loan share (wave 4).
+    if ((r === 'metal' || r === 'crystal') && stock.ratePerHour > 0 && next > stock.amount) {
+      planet.mined ??= { metal: 0, crystal: 0 };
+      planet.mined[r] += next - stock.amount;
+    }
+    stock.amount = next;
     stock.since = t;
   }
 }

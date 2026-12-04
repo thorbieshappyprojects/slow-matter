@@ -15,6 +15,9 @@
   "startResearch": {
     "keelCutting": 1
   },
+  "startShips": {
+    "courier": 1
+  },
   "buildQueueBaseSlots": 9,
   "buildRatePerHour": 5000,
   "minBuildSeconds": 5,

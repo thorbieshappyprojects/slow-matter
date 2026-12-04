@@ -10,6 +10,7 @@
     "occupied": "business",
     "colonyRaided": "business",
     "colonyTaken": "business",
-    "raidAnswered": "business"
+    "raidAnswered": "business",
+    "repaymentPlan": "business"
   }
 }

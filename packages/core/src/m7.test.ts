@@ -6,7 +6,7 @@ import { schedule } from './events';
 import { makePlanet } from './colonies';
 import { recompute, resourcesAt } from './economy';
 import { beginConquest, colonySensors, equipColony, garrisonAt } from './houses';
-import { mapSlot, regionOf } from './map';
+import { mapSlot } from './map';
 import { content, home, must, withBuildings } from './testing';
 import { hostileViews } from './views';
 import type { Coordinates, GameState, HostileFleet, HouseColony, Planet, Report } from './state';
@@ -69,28 +69,21 @@ function untilConquest(start: GameState): GameState {
 }
 
 describe('house colonies', () => {
-  it('sit in their house region on free planets, lowest levels nearest the player', () => {
+  it('sit on their system of the sector chart, on free planets, never at home', () => {
     const s = withColony();
     const homeSystem = home(s).system;
+    expect(homeSystem).toBe(content.planets.homeSystem);
     for (const house of content.houses.houses) {
       const colonies = Object.values(s.houses.colonies).filter((c) => c.house === house.id);
-      expect(colonies.map((c) => c.level).sort((a, b) => a - b)).toEqual(
-        house.colonies.map((c) => c.level).sort((a, b) => a - b),
-      );
+      expect(colonies).toHaveLength(house.colonies.length);
       for (const c of colonies) {
-        const name = house.colonies.find((x) => x.level === c.level)?.name;
-        expect(c.nameKey).toBe(`houseColony.${name ?? ''}`);
-      }
-      for (const c of colonies) {
-        expect(regionOf(c.system, content)).toBe(house.region);
+        const entry = house.colonies.find((x) => `houseColony.${x.name}` === c.nameKey);
+        expect(entry?.level).toBe(c.level);
+        // On its own system when that system has a free planet, else the nearest that has one.
+        expect(Math.abs(c.system - (entry?.system ?? 0))).toBeLessThanOrEqual(2);
+        expect(c.system).not.toBe(homeSystem);
         expect(mapSlot(s, content, c).kind).toBe('planet');
       }
-      const byDistance = [...colonies].sort(
-        (a, b) => Math.abs(a.system - homeSystem) - Math.abs(b.system - homeSystem),
-      );
-      expect(byDistance.map((c) => c.level)).toEqual(
-        [...byDistance.map((c) => c.level)].sort((a, b) => a - b),
-      );
     }
   });
 

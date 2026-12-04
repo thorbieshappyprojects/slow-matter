@@ -4,7 +4,7 @@ import { applyCommand } from './commands';
 import { cloneState } from './clone';
 import { ruinsFind } from './colonies';
 import { planetEconomy, resourcesAt } from './economy';
-import { mapSlot } from './map';
+import { houseColonyAt, mapSlot } from './map';
 import { newGame } from './newGame';
 import { defenceValue, empireDayValue } from './pirates';
 import { content, home, must, peaceful, withBuildings } from './testing';
@@ -28,6 +28,7 @@ function freePlanets(s: GameState, system: number): Coordinates[] {
     const c = { system, slot };
     if (mapSlot(s, content, c).kind !== 'planet') continue;
     if (Object.values(s.planets).some((p) => p.system === system && p.slot === slot)) continue;
+    if (houseColonyAt(s, c)) continue;
     out.push(c);
   }
   return out;
