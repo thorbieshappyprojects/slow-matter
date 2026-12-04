@@ -4,6 +4,7 @@ Newest first. Shown in the game at `#changes`, linked from the admin page. One l
 
 ## 2026-12-04
 
+- The planet list and the empire table say "build queue empty", not "queue empty": the mark looks at buildings only, while research or the Cradle Hall may still be at work.
 - Pay first: any unpaid building, research or Cradle Hall order can jump the world's payment line, so quick research or defences need not wait for a long build queue to be paid.
 - Story wave 6, new behaviour. The Chairs answer an attack on their holdings: the Lambda Chair records damages on the next statement and reviews faster for a few days; the Quench Chair answers with a stock raid under its bond, with the normal warning, never at the charter world.
 - Solar flares: every few days one planet's Solar Arrays run at half output for six hours. The Light Well is cheaper to raise in levels and gives far more energy per field on cold, small worlds.
