@@ -148,7 +148,9 @@ export const planetsSchema = z.strictObject({
       since: count.min(1).optional(),
     }),
   ),
+  /** Names for new outposts, and a pool used only on Icy worlds. */
   colonyNames: z.array(id),
+  icyColonyNames: z.array(id),
 });
 export type Planets = z.infer<typeof planetsSchema>;
 
@@ -470,5 +472,9 @@ export const correspondenceSchema = z.strictObject({
   letters: z.record(id, z.enum(['business', 'flavour'])),
 });
 export type Correspondence = z.infer<typeof correspondenceSchema>;
+
+/** The in-game Terms list, in the order it is shown. Each id needs term.<id>.name and .text. */
+export const glossarySchema = z.strictObject({ terms: z.array(id).min(1) });
+export type Glossary = z.infer<typeof glossarySchema>;
 
 export const localeSchema = z.record(z.string(), z.string().trim().min(1));

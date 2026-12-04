@@ -2,6 +2,14 @@
 
 Newest first. Shown in the game at `#changes`, linked from the admin page. One line per change a player or playtester would notice.
 
+## 2.0, wave 2 (2026-12-04)
+
+- New names throughout, after the 2.0 glossary: Operations Centre, Shipyard, Fusion Plant, Bonded Warehouse, Automated Works, Outpost Ship, Survey Probe, Armoured Bunker, Planetary Shield, and research such as Drive Manufacturing, Transit Control and Weapons Engineering.
+- Your worlds beyond the charter world are outposts. Houses are House Lambda and House Quench; a takeover warning can be answered by reinforcing or by paying for a delay.
+- Battle figures read Damage, Hull (Structure on defences) and Shields; losses read Destroyed. Fleets enter and leave transit.
+- Terms in the Inbox now lists the whole glossary.
+- New outposts take plain place names; ice names go to Icy worlds only. Cryogenic worlds are now Icy, lapsed works are Abandoned Mines.
+
 ## 2.0, wave 1 (2026-12-04)
 
 - Version 2.0 starts over. A game from version 1 cannot be continued; start a new game.

@@ -83,17 +83,27 @@ export function coloniesPlanned(state: GameState): number {
 }
 
 /**
- * The next default colony name: the list from content in an order set by the seed. When the list
- * runs out, colonies are known by their coordinates (null). Mutates the counter.
+ * The next default outpost name: the first unused name of a pool from content, in an order set by
+ * the seed. Icy worlds draw from the ice names first. When both run out, outposts are known by
+ * their coordinates (null). Mutates the list of names used.
  */
-export function nextColonyNameKey(draft: GameState, content: Content): string | null {
-  const names = content.planets.colonyNames;
-  const order = names
-    .map((n, i) => ({ n, key: randomUint32(draft.seed, 'colonyNames', i) }))
-    .sort((a, b) => a.key - b.key || a.n.localeCompare(b.n));
-  const pickedName = order[draft.nextColonyName]?.n;
-  draft.nextColonyName += 1;
-  return pickedName === undefined ? null : `colonyName.${pickedName}`;
+export function nextColonyNameKey(
+  draft: GameState,
+  content: Content,
+  trait: string | null = null,
+): string | null {
+  const pick = (names: readonly string[], stream: string) =>
+    names
+      .map((n, i) => ({ n, key: randomUint32(draft.seed, stream, i) }))
+      .sort((a, b) => a.key - b.key || a.n.localeCompare(b.n))
+      .find(({ n }) => !draft.colonyNamesUsed.includes(n))?.n;
+  // Ice names belong to Icy worlds; when they run out, the general pool takes over.
+  const name =
+    (trait === 'cryogenic' ? pick(content.planets.icyColonyNames, 'icyColonyNames') : undefined) ??
+    pick(content.planets.colonyNames, 'colonyNames');
+  if (name === undefined) return null;
+  draft.colonyNamesUsed = [...draft.colonyNamesUsed, name];
+  return `colonyName.${name}`;
 }
 
 /** Planet ids are p1, p2, ... in founding order. */
@@ -174,7 +184,7 @@ export function coloniseArrives(
     draft.time,
     content,
     stock,
-    nextColonyNameKey(draft, content),
+    nextColonyNameKey(draft, content, site.trait),
   );
   subtractCounts(fleet.ships, { colonyShip: 1 });
   addCounts(planet.ships, fleet.ships);

@@ -535,10 +535,8 @@ export interface GameState {
   traders: TraderState;
   houses: HouseState;
   correspondence: CorrespondenceState;
-  /** Terms the player has met, for the Terms list. */
-  story: StoryState;
   /** How many default colony names have been used. */
-  nextColonyName: number;
+  colonyNamesUsed: string[];
   /** Recent production samples, oldest first, for the dashboard. */
   history: HistorySample[];
 }
@@ -559,10 +557,6 @@ export interface PlanetSample {
 export interface HistorySample {
   time: GameTime;
   planets: Record<string, PlanetSample>;
-}
-
-export interface StoryState {
-  terms: string[];
 }
 
 export interface CorrespondenceState {

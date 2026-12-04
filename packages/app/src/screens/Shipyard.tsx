@@ -62,9 +62,9 @@ function Stats({ unit }: { unit: Ship | Defence }) {
         <span className="stat-label">{t('stat.heatOutput')}</span>
         {formatNumber(unit.heatOutput)}
       </li>
-      <li title={t('stat.heatCapacity')}>
+      <li title={t(ship ? 'stat.heatCapacity' : 'stat.structure')}>
         <Icon name="ui/heat_capacity" />
-        <span className="stat-label">{t('stat.heatCapacity')}</span>
+        <span className="stat-label">{t(ship ? 'stat.heatCapacity' : 'stat.structure')}</span>
         {formatNumber(unit.heatCapacity)}
       </li>
       <li title={t('stat.cooling')}>

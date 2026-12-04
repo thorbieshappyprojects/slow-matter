@@ -13,6 +13,7 @@ import piratesJson from '../data/pirates.json';
 import tradersJson from '../data/traders.json';
 import housesJson from '../data/houses.json';
 import correspondenceJson from '../data/correspondence.json';
+import glossaryJson from '../data/glossary.json';
 import {
   buildingSchema,
   combatSchema,
@@ -22,6 +23,7 @@ import {
   tradersSchema,
   housesSchema,
   correspondenceSchema,
+  glossarySchema,
   researchSchema,
   shipSchema,
   travelSchema,
@@ -36,6 +38,7 @@ import {
   type Traders,
   type Houses,
   type Correspondence,
+  type Glossary,
   type Research,
   type Ship,
   type Travel,
@@ -68,6 +71,7 @@ export interface Content {
   readonly traders: Traders;
   readonly houses: Houses;
   readonly correspondence: Correspondence;
+  readonly glossary: Glossary;
 }
 
 export interface RawContent {
@@ -85,6 +89,7 @@ export interface RawContent {
   traders: unknown;
   houses: unknown;
   correspondence: unknown;
+  glossary: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -102,6 +107,7 @@ export const bundledContent: RawContent = {
   traders: tradersJson,
   houses: housesJson,
   correspondence: correspondenceJson,
+  glossary: glossaryJson,
 };
 
 export class ContentError extends Error {
@@ -147,6 +153,7 @@ export function validateContent(raw: RawContent): Content {
     correspondenceSchema,
     raw.correspondence,
   );
+  const glossary = parse(problems, 'data/glossary.json', glossarySchema, raw.glossary);
   if (
     !locale ||
     !buildings ||
@@ -161,7 +168,8 @@ export function validateContent(raw: RawContent): Content {
     !pirates ||
     !traders ||
     !houses ||
-    !correspondence
+    !correspondence ||
+    !glossary
   ) {
     throw new ContentError(problems);
   }
@@ -256,13 +264,16 @@ export function validateContent(raw: RawContent): Content {
     if (!(`house.${h.id}.name` in locale))
       problems.push(`locales/en.json: missing "house.${h.id}.name"`);
   }
-  for (const n of planets.colonyNames)
+  for (const n of [...planets.colonyNames, ...planets.icyColonyNames])
     if (!(`colonyName.${n}` in locale)) problems.push(`locales/en.json: missing "colonyName.${n}"`);
   for (const n of traders.convoyNames)
     if (!(`convoy.${n}` in locale)) problems.push(`locales/en.json: missing "convoy.${n}"`);
   for (let r = 1; r <= planets.systems / Math.max(1, planets.systemsPerRegion); r++)
     if (!(`region.${String(r)}.name` in locale))
       problems.push(`locales/en.json: missing "region.${String(r)}.name"`);
+  for (const term of glossary.terms)
+    if (!(`term.${term}.name` in locale) || !(`term.${term}.text` in locale))
+      problems.push(`locales/en.json: missing the term "${term}"`);
   if (!houses.houses.some((h) => h.id === houses.charterHouse))
     problems.push(`data/houses.json: unknown charter house "${houses.charterHouse}"`);
   if (!('garrisonShip' in shipsById)) problems.push('data/ships.json: no garrisonShip');
@@ -311,6 +322,7 @@ export function validateContent(raw: RawContent): Content {
     traders,
     houses,
     correspondence,
+    glossary,
   };
 }
 

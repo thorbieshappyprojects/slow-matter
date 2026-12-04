@@ -72,6 +72,12 @@ How the work runs:
 
 ### Wave 2: words and names
 
+**Done on 2026-12-04** (uncommitted). Differences from the plan:
+
+- **Terms:** the list shows a fixed glossary from `content/data/glossary.json`, and the empty story state is gone.
+- **Outpost names:** two pools (`colonyNames`, `icyColonyNames`). Used names are kept in `colonyNamesUsed`.
+- **Briefing:** the `intro.*` pages still use the old words until wave 10.
+
 - Every name, description and Terms entry follows section 5 of the story file. New Terms entries: Charter, Royalty, Loan, Consignment, Collection, Recognized system, Disputed system, Kit, Export.
 - Combat and travel words follow A19 and A20 throughout reports, forecasts, ship cards and the Sensor Array.
 - The outpost name pool is the general pool of 12 plus the 12 kept names. Ice names are used only on Icy worlds.
