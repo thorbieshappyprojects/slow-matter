@@ -11,6 +11,8 @@
     "colonyRaided": "business",
     "colonyTaken": "business",
     "raidAnswered": "business",
-    "repaymentPlan": "business"
+    "repaymentPlan": "business",
+    "interceptNotice": "business",
+    "closingStatement": "business"
   }
 }

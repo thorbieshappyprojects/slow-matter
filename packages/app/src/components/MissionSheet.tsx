@@ -47,6 +47,7 @@ function startingShips(ships: UnitCounts, mission: Mission): UnitCounts {
       return { ...all(armed), ...(has('garrisonShip') ? { garrisonShip: 1 } : {}) };
     case 'transport':
     case 'deliver':
+    case 'export':
       return all(freight);
     case 'station':
       return {};

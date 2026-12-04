@@ -52,6 +52,15 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
     houses: initialHouses(content),
     correspondence: initialCorrespondence(),
     charter: initialCharter(content),
+    campaign: {
+      brokeAt: null,
+      exports: 0,
+      independentExports: 0,
+      milestones: [],
+      hadShipyard: false,
+      saleDueAt: null,
+      ending: null,
+    },
     colonyNamesUsed: [],
     history: [],
   };

@@ -103,7 +103,7 @@ export interface HouseColony {
 }
 
 /** What a House objects to at an outpost (wave 5). */
-export type Demand = 'warships' | 'fuelSales';
+export type Demand = 'warships' | 'fuelSales' | 'charterBroken';
 
 export interface HouseRecord {
   id: string;
@@ -187,6 +187,7 @@ export const MISSIONS = [
   'salvage',
   'deliver',
   'occupy',
+  'export',
 ] as const;
 export type Mission = (typeof MISSIONS)[number];
 
@@ -205,6 +206,33 @@ export interface Fleet {
   phase: 'outbound' | 'returning' | 'docked';
   /** Set on a trade route's shuttle: it flies transport round trips until the route ends. */
   route?: TradeRoute;
+  /** Set on an export: the buyer and how it pays (wave 6). */
+  export?: ExportOrder;
+}
+
+export interface ExportOrder {
+  buyer: 'lambda' | 'independent';
+  payIn: ResourceId;
+  /** Orrel's passage paid from the hold: Orrel lets it through. */
+  passagePaid: boolean;
+  /** Dispatched while the founder held Forge and Registry: the shipment that can win (wave 7). */
+  whileHeld: boolean;
+  /** Carries Mara's lot eighteen as well (wave 8). */
+  lot?: boolean;
+}
+
+/** The campaign (waves 6 and 7): the break with Lambda, exports, milestones and the ending. */
+export interface CampaignState {
+  brokeAt: GameTime | null;
+  exports: number;
+  independentExports: number;
+  /** Aim milestones reached, by id. */
+  milestones: string[];
+  /** A Shipyard has stood on one of the founder's worlds: from then on a forced sale is possible. */
+  hadShipyard: boolean;
+  /** The forced sale is pending: both conditions hold, and the relief window runs until then. */
+  saleDueAt: GameTime | null;
+  ending: { kind: 'independent' | 'forcedSale'; at: GameTime; house?: string } | null;
 }
 
 /** A standing transport between two own planets (GAME_DESIGN.md, trade routes). */
@@ -365,6 +393,10 @@ export type ScheduledEvent = EventBase &
     | { kind: 'routeDepart'; fleetId: string }
     /** The weekly collection: the manifest a day ahead, then the pickup. */
     | { kind: 'collectionManifest' }
+    /** A House meets an export in flight (wave 6). */
+    | { kind: 'interception'; fleetId: string; house: string }
+    /** The forced sale's relief window ends (wave 7). */
+    | { kind: 'forcedSale' }
     | { kind: 'collectionPickup' }
   );
 
@@ -440,6 +472,14 @@ export type Report = ReportBase &
         value: number;
       }
     | { kind: 'collectionManifest'; period: number; pickupAt: GameTime; lines: CollectionLine[] }
+    | {
+        kind: 'exportSold';
+        buyer: 'lambda' | 'independent';
+        sold: ResourceAmounts;
+        payIn: ResourceId;
+        proceeds: number;
+        lot: boolean;
+      }
     | {
         kind: 'collectionReceipt';
         period: number;
@@ -575,6 +615,7 @@ export interface GameState {
   correspondence: CorrespondenceState;
   /** The charter's loan, royalty and weekly collections (wave 4). */
   charter: CharterState;
+  campaign: CampaignState;
   /** How many default colony names have been used. */
   colonyNamesUsed: string[];
   /** Recent production samples, oldest first, for the dashboard. */

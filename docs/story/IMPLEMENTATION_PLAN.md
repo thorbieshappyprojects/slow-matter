@@ -131,6 +131,8 @@ How the work runs:
 
 ### Wave 6: exports, interception and Lambda's break
 
+**Done on 2026-12-04.** See `ASSUMPTIONS.md`.
+
 - **Export desk:** buyer, price, Assay fee, net proceeds, risk, and the protection that would be lost.
 - **Export flight:** a cargo fleet flies to the exit at system 1. The goods are reserved aboard and the sale settles on delivery.
 - **Interception (new):** a House fleet meets a fleet in flight. See O3 for where and when.

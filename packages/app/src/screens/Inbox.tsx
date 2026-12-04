@@ -38,6 +38,7 @@ const CATEGORY: Partial<Record<Report['kind'], Filter>> = {
   probeReport: 'fleet',
   salvaged: 'fleet',
   collectionManifest: 'trade',
+  exportSold: 'trade',
   fleetSighting: 'combat',
   collectionReceipt: 'trade',
   colonyFounded: 'fleet',

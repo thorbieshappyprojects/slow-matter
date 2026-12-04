@@ -1,0 +1,99 @@
+import { exportProceeds, lotReady, type ResourceAmounts } from '@slow-matter/core';
+import { useGame } from '../game/hooks';
+import { formatNumber } from '../format';
+import { content, t } from '../i18n';
+
+type Pay = 'metal' | 'crystal' | 'fuel';
+
+/**
+ * The export desk in the Fleet form: who buys, what they pay and in what, the risk, and what the
+ * founder gives up by selling outside Lambda's list (docs/story wave 6).
+ */
+export function ExportDesk(props: {
+  buyer: 'lambda' | 'independent';
+  setBuyer: (b: 'lambda' | 'independent') => void;
+  payIn: Pay;
+  setPayIn: (r: Pay) => void;
+  passage: boolean;
+  setPassage: (v: boolean) => void;
+  carryLot: boolean;
+  setCarryLot: (v: boolean) => void;
+  cargo: ResourceAmounts;
+}) {
+  const { state } = useGame();
+  const broken = state.charter.standing === 'broken';
+  const proceeds = (b: 'lambda' | 'independent') =>
+    formatNumber(exportProceeds(state, props.cargo, b, props.payIn, content));
+  return (
+    <div className="export-desk">
+      <div className="mission-choices">
+        {(['lambda', 'independent'] as const).map((b) => (
+          <button
+            key={b}
+            type="button"
+            className={props.buyer === b ? 'selected' : undefined}
+            aria-pressed={props.buyer === b}
+            disabled={b === 'lambda' && broken}
+            onClick={() => {
+              props.setBuyer(b);
+            }}
+          >
+            {t(`export.buyer.${b}`)}
+          </button>
+        ))}
+      </div>
+      <label>
+        {t('export.payIn')}{' '}
+        <select
+          value={props.payIn}
+          onChange={(e) => {
+            props.setPayIn(e.target.value as Pay);
+          }}
+        >
+          {(['fuel', 'metal', 'crystal'] as const).map((r) => (
+            <option key={r} value={r}>
+              {t(`resource.${r}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="hint">
+        {t(`export.terms.${props.buyer}`, {
+          proceeds: proceeds(props.buyer),
+          resource: t(`resource.${props.payIn}`).toLowerCase(),
+        })}
+      </p>
+      {props.buyer === 'independent' && (
+        <>
+          <p className="hint">{t(broken ? 'export.risk.broken' : 'export.risk')}</p>
+          <label>
+            <input
+              type="checkbox"
+              checked={props.passage}
+              onChange={(e) => {
+                props.setPassage(e.target.checked);
+              }}
+            />{' '}
+            {t('export.passage', {
+              percent: Math.round(
+                (content.exports.passageShare.num * 100) / content.exports.passageShare.den,
+              ),
+            })}
+          </label>
+        </>
+      )}
+      {lotReady(state) && (
+        <label>
+          <input
+            type="checkbox"
+            checked={props.carryLot}
+            onChange={(e) => {
+              props.setCarryLot(e.target.checked);
+            }}
+          />{' '}
+          {t('export.carryLot')}
+        </label>
+      )}
+    </div>
+  );
+}

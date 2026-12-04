@@ -20,6 +20,7 @@ import type { GameState, GameTime, ScheduledEvent } from './state';
 import { routeDepart } from './routes';
 import { collectionManifest, collectionPickup } from './collection';
 import { houseCheck } from './demands';
+import { interception } from './exports';
 
 function handle(draft: GameState, event: ScheduledEvent, content: Content): void {
   switch (event.kind) {
@@ -68,6 +69,11 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
       return;
     case 'routeDepart':
       routeDepart(draft, event, content);
+      return;
+    case 'interception':
+      interception(draft, event, content);
+      return;
+    case 'forcedSale':
       return;
     case 'houseCheck':
       houseCheck(draft, event, content);

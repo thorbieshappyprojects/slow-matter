@@ -550,6 +550,13 @@ The charter world starts with a Courier besides its Operations Centre. The loan 
 - Two short pickups in a row bring the clerk's demand for a repayment plan, and Lambda stops guarding the pads: until the arrears are paid, a breaker raid that wins takes a share of a pad too. Arrears never end the game.
 - A short pad can be topped up from its world's stock at any time before pickup.
 
+### 11.2c Exports and the break with Lambda (2.0, wave 6)
+
+- **Export** is a mission: Freighters or Couriers carry metal and crystal to the homeward exit at system 1. The buyer pays in fuel, metal or crystal, chosen at dispatch, and the payment rides home.
+- **Price.** The ore's value at the signing prices, less the Assay fee of the difficulty. A Lambda buyer pays that; an independent tender pays 10% more (`exports.json`).
+- **The break.** Dispatching to an independent buyer, or attacking a Lambda place, needs a confirmation that shows the Chair's impound order. Confirmed, it breaks the charter once: collections stop, packed loads go back to stock, and the clerk sends the closing statement. From then on Lambda buyers are gone, and Lambda can move against the founder's worlds in the recognized systems, the charter world included, and counts ships there like any rival.
+- **Interception.** An independent export meets Orrel where it enters Orrel's systems, unless Orrel's passage (10% of the cargo, from the hold) was paid at dispatch or in flight. After the break, Lambda's collection captain meets it on the approach to the exit. The House force is the larger of half the cargo's value and 1.5 times the escort, capped by house strength. If it wins, the cargo is taken and the survivors turn home. The House writes when contact will come; the export desk shows the risk before dispatch.
+
 ### 11.3 Traders
 
 - **Exchange.** Base rates are 3 metal = 2 crystal = 1 fuel. The trader keeps a fee (15% at Standard), reduced by 1 point per Trade Port level on the planet, to a floor of 5%.

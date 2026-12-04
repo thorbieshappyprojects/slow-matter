@@ -15,6 +15,7 @@ import housesJson from '../data/houses.json';
 import correspondenceJson from '../data/correspondence.json';
 import glossaryJson from '../data/glossary.json';
 import charterJson from '../data/charter.json';
+import exportsJson from '../data/exports.json';
 import {
   buildingSchema,
   combatSchema,
@@ -26,6 +27,7 @@ import {
   correspondenceSchema,
   glossarySchema,
   charterSchema,
+  exportsSchema,
   researchSchema,
   shipSchema,
   travelSchema,
@@ -42,6 +44,7 @@ import {
   type Correspondence,
   type Glossary,
   type Charter,
+  type Exports,
   type Research,
   type Ship,
   type Travel,
@@ -76,6 +79,7 @@ export interface Content {
   readonly correspondence: Correspondence;
   readonly glossary: Glossary;
   readonly charter: Charter;
+  readonly exports: Exports;
 }
 
 export interface RawContent {
@@ -95,6 +99,7 @@ export interface RawContent {
   correspondence: unknown;
   glossary: unknown;
   charter: unknown;
+  exports: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -114,6 +119,7 @@ export const bundledContent: RawContent = {
   correspondence: correspondenceJson,
   glossary: glossaryJson,
   charter: charterJson,
+  exports: exportsJson,
 };
 
 export class ContentError extends Error {
@@ -161,6 +167,7 @@ export function validateContent(raw: RawContent): Content {
   );
   const glossary = parse(problems, 'data/glossary.json', glossarySchema, raw.glossary);
   const charter = parse(problems, 'data/charter.json', charterSchema, raw.charter);
+  const exportsData = parse(problems, 'data/exports.json', exportsSchema, raw.exports);
   if (
     !locale ||
     !buildings ||
@@ -177,7 +184,8 @@ export function validateContent(raw: RawContent): Content {
     !houses ||
     !correspondence ||
     !glossary ||
-    !charter
+    !charter ||
+    !exportsData
   ) {
     throw new ContentError(problems);
   }
@@ -355,6 +363,7 @@ export function validateContent(raw: RawContent): Content {
     correspondence,
     glossary,
     charter,
+    exports: exportsData,
   };
 }
 

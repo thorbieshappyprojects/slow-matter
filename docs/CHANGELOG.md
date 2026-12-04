@@ -2,6 +2,12 @@
 
 Newest first. Shown in the game at `#changes`, linked from the admin page. One line per change a player or playtester would notice.
 
+## 2.0, wave 6 (2026-12-04)
+
+- Export: fly ore to the homeward exit at system 1 and sell it. A Lambda buyer pays the Assay quote; an independent tender pays more, in the resource you choose.
+- Selling to an independent buyer, or attacking a Lambda place, breaks the charter after you confirm the Chair's impound order. Collections end, and Lambda can move against your worlds in its systems, the charter world too.
+- Independent cargo can be intercepted: by Orrel where it enters Orrel's systems unless you pay passage, and after the break by Lambda near the exit. Escort it, or lose it.
+
 ## 2.0, waves 3 to 5 (2026-12-04)
 
 - The sector chart: your charter world is always in system 20. Ten systems are recognized as Lambda's; Orrel, Vale and Quench dispute the other thirty. The Seam strip shows each system's claimant, and the homeward exit at system 1.

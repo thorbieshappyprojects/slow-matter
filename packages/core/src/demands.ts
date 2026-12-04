@@ -152,14 +152,24 @@ export function activityStopped(
  * holding more than the line draws a strike on it, if the House has rested since its last one.
  * The report gives the time of the sighting; the strike is called off if the ships have gone.
  */
-function sightingCheck(draft: GameState, house: string, content: Content): void {
+function sightingCheck(
+  draft: GameState,
+  house: string,
+  content: Content,
+  recognized = false,
+): void {
   const s = content.houses.sighting;
   const record = draft.houses.houses[house];
   if (!record) return;
   if (record.lastSightingAt !== null && draft.time < record.lastSightingAt + s.pauseDays * DAY)
     return;
   const line = sightingLine(draft, content);
-  const target = outposts(draft, house, content)
+  const ports = recognized
+    ? Object.values(draft.planets).filter(
+        (p) => !p.homeworld && !p.occupation && rivalOf(p.system, content) === null,
+      )
+    : outposts(draft, house, content);
+  const target = ports
     .map((p) => ({ p, value: gatheredValue(p, content) }))
     .filter((x) => x.value > line)
     .sort((a, b) => b.value - a.value)[0];
@@ -205,6 +215,20 @@ function sightingCheck(draft: GameState, house: string, content: Content): void 
   );
 }
 
+/**
+ * After the break Lambda wants its systems back: it moves against the weakest of the founder's
+ * worlds in the recognized systems, the charter world included, and counts ships there like any
+ * rival. Mutates.
+ */
+function lambdaCheck(draft: GameState, content: Content): void {
+  const mine = Object.values(draft.planets)
+    .filter((p) => !p.occupation && rivalOf(p.system, content) === null)
+    .sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
+  const target = mine.find((p) => mayBegin(draft, 'lambda', p, content));
+  if (target) beginConquest(draft, content, 'lambda', target.id, 'charterBroken');
+  sightingCheck(draft, 'lambda', content, true);
+}
+
 /** Every few hours per House: its demand check and its scouts. Mutates. */
 export function houseCheck(draft: GameState, event: EventOf<'houseCheck'>, content: Content): void {
   schedule(draft, {
@@ -214,7 +238,11 @@ export function houseCheck(draft: GameState, event: EventOf<'houseCheck'>, conte
   });
   if (!started(draft, content)) return;
   if (event.house === 'quench') quenchCheck(draft, content);
-  if (event.house !== content.houses.charterHouse) sightingCheck(draft, event.house, content);
+  if (event.house === content.houses.charterHouse) {
+    if (draft.charter.standing === 'broken') lambdaCheck(draft, content);
+    return;
+  }
+  sightingCheck(draft, event.house, content);
 }
 
 /** House checks run from the start; each does nothing before the conquest start day. Mutates. */

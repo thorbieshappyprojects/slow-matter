@@ -517,4 +517,15 @@ export const charterSchema = z.strictObject({
 });
 export type Charter = z.infer<typeof charterSchema>;
 
+/** Exports (wave 6): the independent premium, Orrel's passage, and an interception's force. */
+export const exportsSchema = z.strictObject({
+  independentPremium: decimal,
+  /** Share of the cargo Orrel takes as passage. */
+  passageShare: decimal,
+  /** An interception's force: this share of the cargo value, or this many times the escort. */
+  interceptCargoShare: decimal,
+  interceptEscortFactor: decimal,
+});
+export type Exports = z.infer<typeof exportsSchema>;
+
 export const localeSchema = z.record(z.string(), z.string().trim().min(1));

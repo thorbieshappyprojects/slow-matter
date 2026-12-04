@@ -26,6 +26,7 @@ import { startNextOrder } from './shipyard';
 import { endRoute, startRoute, updateRoute, type StartRoute } from './routes';
 import { moveQueueItem, payFirst, type MoveQueueItem, type PayFirst } from './reorder';
 import { makeUpDelivery, type MakeUpDelivery } from './collection';
+import { payPassage, type PayPassage } from './exports';
 
 export type Command =
   | { type: 'queueBuilding'; planetId: string; building: string }
@@ -46,6 +47,7 @@ export type Command =
   | MoveQueueItem
   | PayFirst
   | MakeUpDelivery
+  | PayPassage
   | { type: 'exchange'; planetId: string; sell: ResourceId; buy: ResourceId; amount: number }
   | { type: 'acceptOffer'; offerId: string; amount: number }
   | { type: 'raidConvoy' }
@@ -359,6 +361,8 @@ function dispatch(state: GameState, command: Command, content: Content): Command
       return payFirst(state, command, content, startNextIfIdle);
     case 'makeUpDelivery':
       return makeUpDelivery(state, command, content);
+    case 'payPassage':
+      return payPassage(state, command, content);
     case 'exchange':
       return exchange(state, command.planetId, command.sell, command.buy, command.amount, content);
     case 'acceptOffer':

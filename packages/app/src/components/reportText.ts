@@ -141,6 +141,12 @@ export function reportText(report: Report, state: GameState | null = null): stri
         when: formatMoment(report.pickupAt),
       });
     }
+    case 'exportSold':
+      return t(report.lot ? 'report.exportSold.lot' : `report.exportSold.${report.buyer}`, {
+        sold: formatAmounts(report.sold),
+        proceeds: formatNumber(report.proceeds),
+        resource: t(`resource.${report.payIn}`).toLowerCase(),
+      });
     case 'collectionReceipt':
       return t('report.collectionReceipt', {
         period: report.period,

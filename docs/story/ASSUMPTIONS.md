@@ -36,3 +36,15 @@ Decisions I made where the story file, the proposals and the plan left a gap. Ea
 - Fleet Sighting applies to every rival House in its own zone. The line is half a day of empire production, at least 60,000; the strike is 80% of what was counted, capped by house strength, one per House every 3 days. It is called off if the ships have dispersed by the review an hour before arrival.
 - Lambda's answer to an attack stays as before (none); every other House answers with a stock raid under bond.
 - Waves 3 to 5 went into one commit, because they share the same files (content, locales, House code).
+
+## Wave 6: exports and the break
+
+- An export is a mission to any slot of system 1. It carries metal and crystal only, in Freighters or Couriers.
+- There is no money in the game: a buyer pays in a resource the player picks (fuel, metal or crystal), converted at the value weights after the Assay fee.
+- Lambda-buyer exports are never intercepted: they sail under Lambda's arrangement with Orrel. Only independent exports meet Orrel, and Lambda after the break.
+- The warning for an interception is the export desk itself (the risk is shown before dispatch) plus the House's letter at dispatch. Exports are short flights, so no warning floor applies.
+- Passage can be paid at dispatch or in flight; it costs 10% of the cargo, taken from the hold.
+- Contact happens where the cargo enters the House's run of systems, as a share of the flight by system count (decision O3).
+- The interception force is the larger of half the cargo value and 1.5 times the escort, capped by house strength.
+- The break: an independent dispatch or an attack on a Lambda place, each confirmed in the Fleet form (decision O11). Collections stop and packed loads go back to stock.
+- After the break Lambda moves against the founder's worlds in the recognized systems one at a time, every few days, the charter world included. This is what makes a forced sale possible.

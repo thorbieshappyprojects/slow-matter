@@ -28,6 +28,7 @@ import { TradeRoutes } from '../components/TradeRoutes';
 import { UnitImage } from '../components/UnitImage';
 import { planetName } from '../components/reportText';
 import { useGame } from '../game/hooks';
+import { ExportDesk } from '../components/ExportDesk';
 import {
   formatAmounts,
   formatMoment,
@@ -50,9 +51,16 @@ const MISSION_ICON: Record<Mission, string> = {
   colonise: 'mission/colonise',
   deliver: 'mission/deliver',
   occupy: 'mission/occupy',
+  export: 'nav/trade',
 };
 
-const CARGO_MISSIONS: readonly Mission[] = ['transport', 'station', 'colonise', 'deliver'];
+const CARGO_MISSIONS: readonly Mission[] = [
+  'transport',
+  'station',
+  'colonise',
+  'deliver',
+  'export',
+];
 
 function contractAt(state: GameState, system: number, slot: number) {
   return state.traders.contracts.find((c) => c.target.system === system && c.target.slot === slot);
@@ -228,6 +236,14 @@ export function Fleet({ params }: { params: URLSearchParams }) {
     }
   }, [planet.id, mission, system, slot, ships, cargo, throttle, targets]);
   const [message, setMessage] = useState<string | null>(null);
+  // Export orders: buyer, payment, Orrel's passage, Mara's lot, and the confirmed break.
+  const [buyer, setBuyer] = useState<'lambda' | 'independent'>(
+    state.charter.standing === 'broken' ? 'independent' : 'lambda',
+  );
+  const [payIn, setPayIn] = useState<'metal' | 'crystal' | 'fuel'>('fuel');
+  const [passage, setPassage] = useState(false);
+  const [carryLot, setCarryLot] = useState(false);
+  const [confirmBreak, setConfirmBreak] = useState(false);
 
   const stationed = Object.entries(planet.ships).filter(([, n]) => n > 0);
   // Only the ships this mission takes are offered; the rest are named beneath.
@@ -285,7 +301,18 @@ export function Fleet({ params }: { params: URLSearchParams }) {
     ships: chosen,
     cargo: withCargo ? cargo : { metal: 0, crystal: 0, fuel: 0 },
     throttle,
+    ...(mission === 'export'
+      ? { buyer, payIn, payPassage: passage, ...(carryLot ? { carryLot: true } : {}) }
+      : {}),
+    ...(confirmBreak ? { breakCharter: true } : {}),
   };
+  const breaksCharter =
+    state.charter.standing !== 'broken' &&
+    ((mission === 'export' && buyer === 'independent') ||
+      ((mission === 'raid' || mission === 'occupy') &&
+        Object.values(state.houses.colonies).some(
+          (c) => c.house === 'lambda' && c.system === system && c.slot === slot,
+        )));
   const blocker = fleetBlocker(state, content, cmd);
   const hasShips = Object.keys(chosen).length > 0;
   const plan = hasShips ? planFleet(state, content, planet, cmd) : null;
@@ -534,6 +561,35 @@ export function Fleet({ params }: { params: URLSearchParams }) {
           </div>
           <p className="hint">{t(`mission.${mission}.description`)}</p>
           {mission === 'colonise' && <p className="hint">{t('sheet.anchorWatch')}</p>}
+          {mission === 'export' && (
+            <ExportDesk
+              buyer={buyer}
+              setBuyer={setBuyer}
+              payIn={payIn}
+              setPayIn={setPayIn}
+              passage={passage}
+              setPassage={setPassage}
+              carryLot={carryLot}
+              setCarryLot={setCarryLot}
+              cargo={cargo}
+            />
+          )}
+          {breaksCharter && (
+            <div className="impound-notice">
+              <p>{t(mission === 'export' ? 'export.impound' : 'export.attackLambda')}</p>
+              <p className="hint">{t('export.impoundSign')}</p>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={confirmBreak}
+                  onChange={(e) => {
+                    setConfirmBreak(e.target.checked);
+                  }}
+                />{' '}
+                {t('export.confirmBreak')}
+              </label>
+            </div>
+          )}
           {/* Greyed-out missions say why in words: a phone shows no tooltip. */}
           {MISSIONS.some((m) => m !== mission && !reachable(m)) && (
             <p className="hint">

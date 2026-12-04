@@ -1,6 +1,7 @@
-import { RESOURCES, type Content } from '@slow-matter/content';
+import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
 import { addDebris, fight, takeLoot } from './battle';
 import { cloneState } from './clone';
+import { floorToNumber, product } from './fraction';
 import { fail, type CommandErrorCode, type CommandResult } from './errors';
 import { schedule, unschedule } from './events';
 import { difficultyOf, recompute, resourcesAt, settle } from './economy';
@@ -19,6 +20,8 @@ import { baseStock, respawnBaseLater } from './pirates';
 import { contractAt, deliverArrives } from './traders';
 import { routeArrives, routeReturns } from './routes';
 import { seatOf } from './state';
+import { breakCharter, exportArrives, scheduleInterceptions } from './exports';
+import { lotReady } from './leads';
 import {
   coordKey,
   type Coordinates,
@@ -45,6 +48,15 @@ export interface SendFleet {
   cargo: ResourceAmounts;
   /** Percent of full speed, 50 to 100. Fuel scales with its square. */
   throttle: number;
+  /** Export only: who buys, and in what the buyer pays. Independent breaks the charter. */
+  buyer?: 'lambda' | 'independent';
+  payIn?: ResourceId;
+  /** Confirms an order that breaks the charter with Lambda: an independent export, or an attack on a Lambda place. */
+  breakCharter?: boolean;
+  /** Export only: carries Mara's lot eighteen as well (wave 8). */
+  carryLot?: boolean;
+  /** Export only: pays Orrel's passage from the hold at dispatch. */
+  payPassage?: boolean;
 }
 
 /** Missions that come back. Station is one way. */
@@ -57,6 +69,7 @@ const ROUND_TRIP: Record<Mission, boolean> = {
   colonise: false,
   deliver: true,
   occupy: true,
+  export: true,
 };
 
 /** Whether the fleet comes back. Station and Colonise are one way. */
@@ -74,6 +87,7 @@ const CARRIES_CARGO: Record<Mission, boolean> = {
   colonise: true,
   deliver: true,
   occupy: false,
+  export: true,
 };
 
 export interface FleetPlan {
@@ -157,6 +171,8 @@ export function targetBlocker(
     }
     case 'deliver':
       return contractAt(state, c) ? null : 'noContract';
+    case 'export':
+      return c.system === content.planets.exitSystem ? null : 'notTheExit';
   }
 }
 
@@ -168,6 +184,7 @@ function shipBlocker(content: Content, cmd: SendFleet): CommandErrorCode | null 
   switch (cmd.mission) {
     case 'transport':
     case 'deliver':
+    case 'export':
       return has(cargo) ? null : 'missionNeedsCargoShips';
     case 'probe':
       return ships.every(([id]) => missionAccepts('probe', id)) ? null : 'probesOnly';
@@ -260,6 +277,9 @@ export function defaultTarget(
       const soonest = [...state.traders.contracts].sort((a, b) => a.deadline - b.deadline)[0];
       return soonest && valid(soonest.target) ? { ...soonest.target } : null;
     }
+    case 'export':
+      // The homeward exit, beside Registry.
+      return { system: content.planets.exitSystem, slot: 1 };
   }
 }
 
@@ -311,6 +331,8 @@ export function fleetBlocker(
     const contract = contractAt(state, cmd.target);
     if (contract && cmd.cargo[contract.resource] < contract.amount) return 'contractCargoShort';
   }
+  const charterBlocker = exportBlocker(state, cmd);
+  if (charterBlocker) return charterBlocker;
 
   for (const r of RESOURCES) {
     if (!Number.isInteger(cmd.cargo[r]) || cmd.cargo[r] < 0) return 'invalidCount';
@@ -324,6 +346,35 @@ export function fleetBlocker(
     return 'insufficientResources';
   if (have.fuel < cmd.cargo.fuel + plan.fuel) return 'insufficientFuel';
   return null;
+}
+
+/** Whether this order breaks the charter: an independent export, or an attack on a Lambda place. */
+function breaksCharter(state: GameState, cmd: SendFleet): boolean {
+  if (state.charter.standing === 'broken') return false;
+  if (cmd.mission === 'export') return cmd.buyer === 'independent';
+  if (cmd.mission !== 'raid' && cmd.mission !== 'occupy') return false;
+  return houseColonyAt(state, cmd.target)?.house === 'lambda';
+}
+
+/** Exports carry ore only; Lambda buys only while the charter stands; a break must be confirmed. */
+function exportBlocker(state: GameState, cmd: SendFleet): CommandErrorCode | null {
+  if (cmd.mission === 'export') {
+    if (cmd.cargo.fuel > 0 || cmd.cargo.metal + cmd.cargo.crystal <= 0) return 'exportOreOnly';
+    if (cmd.buyer === 'lambda' && state.charter.standing === 'broken') return 'noLambdaBuyer';
+    if (cmd.carryLot && !lotReady(state)) return 'noLot';
+  }
+  if (breaksCharter(state, cmd) && !cmd.breakCharter) return 'wouldBreakCharter';
+  return null;
+}
+
+/** The founder holds both seats now: Forge and Registry. */
+export function seatsHeld(state: GameState): boolean {
+  const held = new Set(
+    Object.values(state.planets)
+      .filter((p) => !p.occupation)
+      .map((p) => seatOf(p.nameKey)),
+  );
+  return held.has('forge') && held.has('registry');
 }
 
 export function sendFleet(state: GameState, cmd: SendFleet, content: Content): CommandResult {
@@ -352,8 +403,23 @@ export function sendFleet(state: GameState, cmd: SendFleet, content: Content): C
     returnAt: null,
     phase: 'outbound',
   };
+  if (cmd.mission === 'export') {
+    if (cmd.payPassage && cmd.buyer === 'independent')
+      for (const r of RESOURCES)
+        fleet.cargo[r] -= floorToNumber(product(fleet.cargo[r], content.exports.passageShare));
+    fleet.export = {
+      buyer: cmd.buyer ?? 'lambda',
+      payIn: cmd.payIn ?? 'fuel',
+      passagePaid: cmd.payPassage === true && cmd.buyer === 'independent',
+      whileHeld: seatsHeld(draft),
+      ...(cmd.carryLot ? { lot: true } : {}),
+    };
+  }
+  // An independent buyer, or an attack on Lambda's places, breaks the charter (confirmed).
+  if (cmd.breakCharter && breaksCharter(draft, cmd)) breakCharter(draft, content);
   draft.fleets[fleet.id] = fleet;
   schedule(draft, { kind: 'fleetArrive', time: fleet.arriveAt, fleetId: fleet.id });
+  scheduleInterceptions(draft, fleet, origin, content);
   return { ok: true, state: draft };
 }
 
@@ -603,6 +669,9 @@ export function fleetArrives(
       break;
     case 'deliver':
       deliverArrives(draft, fleet);
+      break;
+    case 'export':
+      exportArrives(draft, fleet, content);
       break;
     case 'salvage': {
       const key = coordKey(fleet.target);

@@ -1,0 +1,243 @@
+import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
+import { fight } from './battle';
+import { cloneState } from './clone';
+import { difficultyOf } from './economy';
+import { fail, type CommandResult } from './errors';
+import { schedule, unschedule } from './events';
+import { floorToNumber, product } from './fraction';
+import { houseStrength } from './houses';
+import { sendLetter } from './letters';
+import { compose } from './map';
+import { playerCombatResearch, uniformCombatResearch } from './modifiers';
+import { pirateCombatLevel } from './pirates';
+import type { EventOf, ExportOrder, Fleet, GameState, Planet, ResourceAmounts } from './state';
+import { cleanCounts, countsValue, subtractCounts, valueOf } from './units';
+
+/**
+ * Exports (GAME_DESIGN.md section 11.2c, docs/story wave 6): ore flown to the homeward exit and
+ * sold to a home-market buyer. A Lambda buyer pays the Assay quote; an independent tender pays a
+ * premium, and dispatching to one breaks the charter with Lambda. Independent cargo can be
+ * intercepted: by Orrel where it enters Orrel's systems, unless passage is paid, and after the
+ * break by Lambda on the approach to the exit. A won interception takes the cargo; the survivors
+ * turn home.
+ */
+
+const HOUR = 3600;
+
+export type Buyer = 'lambda' | 'independent';
+
+/** The ore value of a cargo at the signing prices: metal and crystal only. */
+export function cargoValue(cargo: ResourceAmounts, content: Content): number {
+  return valueOf({ metal: cargo.metal, crystal: cargo.crystal, fuel: 0 }, content);
+}
+
+/** What a buyer pays for a cargo, in the resource asked for: the Assay quote less its fee. */
+export function exportProceeds(
+  state: GameState,
+  cargo: ResourceAmounts,
+  buyer: Buyer,
+  payIn: ResourceId,
+  content: Content,
+): number {
+  const e = content.exports;
+  const fee = { num: 100 - difficultyOf(state, content).traderFeePercent, den: 100 };
+  const premium = buyer === 'independent' ? e.independentPremium : { num: 1, den: 1 };
+  const w = content.economy.valueWeights[payIn];
+  return floorToNumber(
+    product(cargoValue(cargo, content), fee, premium, { num: w.den, den: w.num }),
+  );
+}
+
+/** Breaks the charter with Lambda, once: collections stop, pads are unpacked, the clerk closes the account. */
+export function breakCharter(draft: GameState, content: Content): void {
+  const ch = draft.charter;
+  if (ch.standing === 'broken') return;
+  ch.standing = 'broken';
+  ch.manifest = null;
+  for (const p of Object.values(draft.planets)) {
+    if (!p.pad) continue;
+    p.stocks.metal.amount += p.pad.metal;
+    p.stocks.crystal.amount += p.pad.crystal;
+    p.pad = { metal: 0, crystal: 0 };
+  }
+  unschedule(draft, (e) => e.kind === 'collectionManifest' || e.kind === 'collectionPickup');
+  draft.campaign.brokeAt = draft.time;
+  sendLetter(draft, content, 'clerk', 'closingStatement', { figure: ch.principal });
+}
+
+/** Where along its flight a fleet from `from` to the exit enters `system`, as a share of the trip. */
+function entryShare(from: number, exit: number, system: number): number {
+  if (from <= system) return 0;
+  return (from - system) / Math.max(1, from - exit);
+}
+
+/**
+ * Schedules the interceptions an independent export meets on its way: Orrel where it enters
+ * Orrel's systems (unless passage was paid), Lambda on the approach to the exit once broken. Each
+ * House writes when the cargo will meet it. Mutates.
+ */
+export function scheduleInterceptions(
+  draft: GameState,
+  fleet: Fleet,
+  origin: Planet,
+  content: Content,
+): void {
+  const order = fleet.export;
+  if (!order || order.buyer !== 'independent') return;
+  const exit = content.planets.exitSystem;
+  const trip = fleet.arriveAt - fleet.departAt;
+  // The risk is shown at the export desk before dispatch: that is the warning (wave 6).
+  const stops: { house: string; system: number }[] = [];
+  for (const run of content.houses.territory) {
+    // Each run the cargo crosses between origin and exit, met where the cargo enters it.
+    if (run.from >= origin.system || run.to < exit) continue;
+    // Lambda impounds on the approach to the exit only, and only once the charter is broken.
+    const approach = run.from <= exit && exit <= run.to;
+    const house = run.recognized
+      ? approach && draft.charter.standing === 'broken'
+        ? 'lambda'
+        : null
+      : run.house;
+    if (house === 'orrel' && order.passagePaid) continue;
+    if (house === 'orrel' || house === 'lambda')
+      stops.push({ house, system: Math.min(run.to, origin.system) });
+  }
+  for (const stop of stops) {
+    const share = Math.round(entryShare(origin.system, exit, stop.system) * 1000);
+    const at =
+      fleet.departAt + Math.max(1, floorToNumber(product(trip, { num: share, den: 1000 })));
+    if (at >= fleet.arriveAt) continue;
+    schedule(draft, { kind: 'interception', time: at, fleetId: fleet.id, house: stop.house });
+    sendLetter(draft, content, stop.house, 'interceptNotice', {
+      target: { system: stop.system, slot: 1 },
+      figure: Math.round((at - draft.time) / HOUR),
+    });
+  }
+}
+
+/** Orrel's passage: a share of the cargo, paid from the hold, and Orrel lets it through. */
+export interface PayPassage {
+  type: 'payPassage';
+  fleetId: string;
+}
+
+export function payPassage(state: GameState, cmd: PayPassage, content: Content): CommandResult {
+  const fleet = state.fleets[cmd.fleetId];
+  if (fleet?.export?.buyer !== 'independent' || fleet.phase !== 'outbound')
+    return fail('unknownFleet');
+  if (fleet.export.passagePaid) return fail('alreadyPaid');
+  const draft = cloneState(state);
+  const f = draft.fleets[cmd.fleetId] as Fleet;
+  const order = f.export as ExportOrder;
+  for (const r of RESOURCES)
+    f.cargo[r] -= floorToNumber(product(f.cargo[r], content.exports.passageShare));
+  order.passagePaid = true;
+  unschedule(draft, (e) => e.kind === 'interception' && e.fleetId === f.id && e.house === 'orrel');
+  return { ok: true, state: draft };
+}
+
+/**
+ * A House fleet meets an export in flight. Its force answers the escort and the cargo's worth; if
+ * it wins, the cargo is taken and the survivors turn home. Mutates.
+ */
+export function interception(
+  draft: GameState,
+  event: EventOf<'interception'>,
+  content: Content,
+): void {
+  const fleet = draft.fleets[event.fleetId];
+  if (fleet?.phase !== 'outbound' || !fleet.export) return;
+  const e = content.exports;
+  const escort = countsValue(fleet.ships, content, true);
+  const value = Math.min(
+    Math.max(houseStrength(draft, content), 1),
+    Math.max(
+      floorToNumber(product(cargoValue(fleet.cargo, content), e.interceptCargoShare)),
+      floorToNumber(product(escort, e.interceptEscortFactor)),
+    ),
+  );
+  const ships = compose(content.houses.composition, value, content);
+  if (Object.keys(ships).length === 0) {
+    const first = Object.keys(content.houses.composition)[0];
+    if (first) ships[first] = 1;
+  }
+  const level = pirateCombatLevel(draft, content);
+  const start = { ...fleet.ships };
+  const outcome = fight(
+    draft,
+    {
+      location: { system: claimLine(event.house, content), slot: 1 },
+      attacker: { owner: 'house', ships, research: uniformCombatResearch(level, content) },
+      defender: {
+        owner: 'player',
+        ships: fleet.ships,
+        defences: {},
+        research: playerCombatResearch(draft, content),
+        rebuildPoints: 0,
+        recoveryPercent: 0,
+      },
+    },
+    content,
+  );
+  subtractCounts(fleet.ships, outcome.defenderShipsLost);
+  fleet.ships = cleanCounts(fleet.ships);
+  const lost = outcome.outcome === 'attacker' || Object.keys(fleet.ships).length === 0;
+  const taken = lost ? { ...fleet.cargo } : { metal: 0, crystal: 0, fuel: 0 };
+  draft.inbox.push({
+    id: `r${String(draft.nextId++)}`,
+    time: draft.time,
+    kind: 'battle',
+    location: { system: claimLine(event.house, content), slot: 1 },
+    planetId: null,
+    attacker: { owner: 'house', start: ships, lost: outcome.attackerLost, research: level },
+    defender: { owner: 'player', start, lost: outcome.defenderShipsLost, research: level },
+    outcome: outcome.outcome,
+    rounds: outcome.rounds,
+    loot: taken,
+    debris: outcome.debris,
+    rebuilt: {},
+    baseDestroyed: false,
+  });
+  if (!lost) return;
+  fleet.cargo = { metal: 0, crystal: 0, fuel: 0 };
+  unschedule(draft, (x) => x.kind === 'interception' && x.fleetId === fleet.id);
+  unschedule(draft, (x) => x.kind === 'fleetArrive' && x.fleetId === fleet.id);
+  if (Object.keys(fleet.ships).length === 0) {
+    Reflect.deleteProperty(draft.fleets, fleet.id);
+    return;
+  }
+  fleet.phase = 'returning';
+  fleet.returnAt = draft.time + (draft.time - fleet.departAt);
+  schedule(draft, { kind: 'fleetReturn', time: fleet.returnAt, fleetId: fleet.id });
+}
+
+/** The system where a House meets cargo: the edge of its run nearest the charter world. */
+function claimLine(house: string, content: Content): number {
+  const exit = content.planets.exitSystem;
+  const runs = content.houses.territory.filter((r) =>
+    house === 'lambda' ? r.recognized && r.from <= exit : !r.recognized && r.house === house,
+  );
+  return Math.max(...runs.map((r) => r.to), exit);
+}
+
+/** At the exit: the buyer signs, the Assay settles, and the payment rides home. Mutates. */
+export function exportArrives(draft: GameState, fleet: Fleet, content: Content): void {
+  const order = fleet.export;
+  if (!order) return;
+  const proceeds = exportProceeds(draft, fleet.cargo, order.buyer, order.payIn, content);
+  const sold = { ...fleet.cargo };
+  fleet.cargo = { metal: 0, crystal: 0, fuel: 0 };
+  fleet.cargo[order.payIn] = proceeds;
+  draft.campaign.exports += 1;
+  if (order.buyer === 'independent') draft.campaign.independentExports += 1;
+  draft.inbox.push({
+    id: `r${String(draft.nextId++)}`,
+    time: draft.time,
+    kind: 'exportSold',
+    buyer: order.buyer,
+    sold,
+    payIn: order.payIn,
+    proceeds,
+    lot: order.lot ?? false,
+  });
+}

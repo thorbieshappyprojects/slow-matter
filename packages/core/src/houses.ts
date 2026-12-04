@@ -191,7 +191,10 @@ export function beginConquest(
 ): HostileFleet | null {
   const house = draft.houses.houses[houseId];
   const planet = draft.planets[planetId];
-  if (!house || !planet || planet.homeworld || planet.occupation) return null;
+  if (!house || !planet || planet.occupation) return null;
+  // The charter world is Lambda's to take back once the charter is broken; no one else's.
+  if (planet.homeworld && !(houseId === 'lambda' && draft.charter.standing === 'broken'))
+    return null;
   if ((house.safeUntil[planet.id] ?? 0) > draft.time) return null;
   if (Object.values(draft.hostiles).some((h) => h.kind === 'conquest' && h.target === planet.id))
     return null;
