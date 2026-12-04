@@ -1,6 +1,5 @@
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { cloneState } from './clone';
-import { charterHouse, logOnce, sendOnce } from './letters';
 import { fail, type CommandErrorCode, type CommandResult } from './errors';
 import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
@@ -80,7 +79,7 @@ export function orderPaysNow(
   count: number,
   content: Content,
 ): boolean {
-  const cost = totalCost(orderUnitCost(state, content, unit), count);
+  const cost = totalCost(orderUnitCost(content, unit), count);
   const have = resourcesAt(planet, state.time);
   return (
     RESOURCES.every((r) => have[r] >= cost[r]) &&
@@ -96,7 +95,7 @@ export function maxAffordable(
   unit: string,
   content: Content,
 ): number {
-  const cost = orderUnitCost(state, content, unit);
+  const cost = orderUnitCost(content, unit);
   const have = resourcesAt(planet, state.time);
   let n = Infinity;
   for (const r of RESOURCES) if (cost[r] > 0) n = Math.min(n, Math.floor(have[r] / cost[r]));
@@ -141,7 +140,6 @@ export function completeUnit(
     throw new Error(`unitBuilt ${event.orderId} does not match the shipyard on ${event.planetId}`);
   }
   head.built += 1;
-  if (head.kind === 'ship') logOnce(draft, content, 'firstShip', { planetId: planet.id });
   const into = head.kind === 'ship' ? planet.ships : planet.defences;
   into[head.unit] = (into[head.unit] ?? 0) + 1;
   if (head.built < head.total) {
@@ -163,11 +161,6 @@ export function completeUnit(
     unit: head.unit,
     count: head.total,
   });
-  // The first anchor tender: the creditor says what a holding will be (STORY_PLAN.md 8, 8.15).
-  if (head.unit === 'colonyShip')
-    sendOnce(draft, content, 'tenderBuilt', charterHouse(content), 'tenderBuilt', {
-      planetId: planet.id,
-    });
   startNextOrder(draft, planet, content);
 }
 
@@ -185,7 +178,7 @@ export function orderUnits(
   const draft = cloneState(state);
   const p = draft.planets[planetId] as Planet;
   const u = unitOf(content, unit);
-  const each = orderUnitCost(draft, content, unit);
+  const each = orderUnitCost(content, unit);
   const cost = totalCost(each, count);
   payWaiting(draft, p, content);
   const paid = orderPaysNow(draft, p, unit, count, content);

@@ -52,7 +52,6 @@ export {
   colonyLimit,
   convoyRaidForecast,
   energyBreakdown,
-  exposureView,
   garrisonView,
   houseStrength,
   hostileViews,
@@ -69,7 +68,6 @@ export {
   type BuildOption,
   type ColonyLimit,
   type EnergyLine,
-  type ExposureView,
   type HostileView,
   type PlanetEconomy,
   type PlanetThreat,
@@ -98,19 +96,9 @@ export { resolveBattle, type BattleResult } from './combat';
 export { countsValue, unitValue, valueOf } from './units';
 export { fleetSpeed } from './travel';
 export { researchRequires } from './research';
-export { aimKey, oreThawed } from './story';
 export { MAP_VERSION } from './map';
 export { planetResearch, researchRunning, researchStreams } from './research';
-export {
-  assayWeights,
-  assessTarget,
-  assessmentKey,
-  factorNameKey,
-  keelsRecoverable,
-  lineWordKnown,
-  recordTextKey,
-  type Assessment,
-} from './views';
+export { assessTarget, assessmentKey, type Assessment } from './views';
 export { readBattle, type BattleReading, type BattleVerdict } from './verdict';
 export { randomUint32 } from './rng';
 export {
@@ -127,6 +115,4 @@ export { defendingShips } from './units';
 export { PLANET_NAME_MAX } from './commands';
 export { decodeSave, encodeSave, SaveError, type SaveFile, type WallMark } from './save';
 export type { Content } from '@slow-matter/content';
-export { gatheredValue, stillLine, vigilView } from './vigil';
-export { finaleView, forecastsStills, type FinaleView } from './views';
 export { awaySummary, type AwaySummary, type PlanetAway } from './away';

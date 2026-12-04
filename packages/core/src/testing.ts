@@ -49,19 +49,15 @@ export function deepFreeze<T>(value: T): T {
   return value;
 }
 
-/** A game without pirate, house, or Vigil threat checks, traders, letters, or flares, for tests of the economy alone. */
+/** A game without pirate threat checks, traders, letters, or flares, for tests of the economy alone. */
 export function peaceful(state: GameState): GameState {
   const copy = cloneState(state);
   copy.events = copy.events.filter(
     (e) =>
       e.kind !== 'pirateCheck' &&
-      e.kind !== 'houseCheck' &&
-      e.kind !== 'statement' &&
       e.kind !== 'sample' &&
       e.kind !== 'convoyArrive' &&
       e.kind !== 'contractOffer' &&
-      e.kind !== 'vigilCheck' &&
-      e.kind !== 'vigilWorld' &&
       e.kind !== 'solarFlare',
   );
   copy.inbox = copy.inbox.filter((r) => r.kind !== 'letter');

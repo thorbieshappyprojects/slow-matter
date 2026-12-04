@@ -61,10 +61,6 @@ const COLUMNS: [string, (r: DayRow) => string | number][] = [
   ['yards', (r) => r.yardsBroken],
   ['holdings', (r) => `${String(r.holdingsWon)} (L${String(r.topHolding)})`],
   ['lost/retaken', (r) => `${String(r.coloniesLost)}/${String(r.coloniesRetaken)}`],
-  ['gathered/line', (r) => `${short(r.topGathered)}/${short(r.stillLine)}`],
-  ['strikes', (r) => `${String(r.strikes)}/${String(r.strikesLost)}`],
-  ['act', (r) => r.act],
-  ['records', (r) => r.records],
   ['research', (r) => `${String(r.researchLevels)} (RN${String(r.researchNetwork)})`],
   ['contracts', (r) => `${String(r.contractsFulfilled)}/${String(r.contractsOffered)}`],
   [
@@ -111,11 +107,6 @@ if (values.json) {
   for (const row of table) console.log(line(row));
   console.log('');
   console.log(`first colony: day ${String(first.firstColonyDay ?? '-')}`);
-  console.log(
-    `acts began: ${Object.entries(first.actDays)
-      .map(([act, day]) => `${act} on day ${String(day)}`)
-      .join(', ')}`,
-  );
   console.log(`commands: ${String(first.commands)}, refused: ${JSON.stringify(first.rejected)}`);
   if (runs.length > 1) {
     const at = (run: RunResult, d: number) => run.days[d - 1];
@@ -137,23 +128,11 @@ if (values.json) {
       spread(`day ${String(d)} planets`, (r) => at(r, d)?.planets);
       spread(`day ${String(d)} production/day`, (r) => at(r, d)?.productionPerDay);
     }
-    for (let act = 2; act <= 7; act++) spread(`act ${String(act)} day`, (r) => r.actDays[act]);
-    for (const rec of ['tally', 'proof', 'seal', 'standard', 'registry', 'forge'])
-      spread(`record ${rec} day`, (r) => r.recordDays[rec]);
     spread('holdings won', (r) => r.days[r.days.length - 1]?.holdingsWon);
     spread('top holding level', (r) => r.days[r.days.length - 1]?.topHolding);
     spread('colonies lost', (r) => r.days[r.days.length - 1]?.coloniesLost);
     spread('raids suffered', (r) => r.days[r.days.length - 1]?.raidsSuffered);
     spread('raids lost', (r) => r.days[r.days.length - 1]?.raidsLost);
-    spread(
-      'first day over the Still Line',
-      (r) => r.days.find((d) => d.topGathered > d.stillLine)?.day,
-    );
-    spread('strikes warned', (r) => r.days[r.days.length - 1]?.strikesWarned);
-    spread('strikes withdrawn', (r) => r.days[r.days.length - 1]?.strikesWithdrawn);
-    spread('strikes met', (r) => r.days[r.days.length - 1]?.strikes);
-    spread('strikes lost', (r) => r.days[r.days.length - 1]?.strikesLost);
-    spread('strikes held', (r) => r.days[r.days.length - 1]?.strikesHeld);
   }
 }
 console.error(`${String(runs.length)} run(s) in ${seconds.toFixed(1)} s`);

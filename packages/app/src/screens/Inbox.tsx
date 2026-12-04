@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { planetList, type Report } from '@slow-matter/core';
 import { ReportList } from '../components/ReportList';
-import { OpenItems, Records, Terms } from '../components/StoryLists';
+import { Terms } from '../components/StoryLists';
 import { planetName, placeLabel } from '../components/reportText';
 import { useGame } from '../game/hooks';
 import { markSeen, reportSeq, useUnread } from '../game/unread';
@@ -10,16 +10,7 @@ import { t } from '../i18n';
 import { hashFor } from './screens';
 import { ShipNames } from '../components/ShipNames';
 
-type Filter =
-  | 'all'
-  | 'combat'
-  | 'fleet'
-  | 'build'
-  | 'trade'
-  | 'correspondence'
-  | 'openItems'
-  | 'records'
-  | 'terms';
+type Filter = 'all' | 'combat' | 'fleet' | 'build' | 'trade' | 'correspondence' | 'terms';
 const FILTERS: readonly Filter[] = [
   'all',
   'combat',
@@ -27,8 +18,6 @@ const FILTERS: readonly Filter[] = [
   'build',
   'trade',
   'correspondence',
-  'openItems',
-  'records',
   'terms',
 ];
 
@@ -82,7 +71,7 @@ function Pinned() {
               when,
               tribute: h.tribute ? formatAmounts(h.tribute) : '',
             })
-          : t(h.kind === 'vigil' ? 'pinned.cold' : 'pinned.raid', {
+          : t('pinned.raid', {
               planet: planetName(state, h.target),
               when,
             }),
@@ -105,14 +94,12 @@ function Pinned() {
   for (const c of state.traders.contracts)
     rows.push({
       key: c.id,
-      text: c.special
-        ? t('trade.meeting', { target: placeLabel(state, c.target) })
-        : t('pinned.contract', {
-            amount: formatNumber(c.amount),
-            resource: t(`resource.${c.resource}`).toLowerCase(),
-            target: placeLabel(state, c.target),
-            when: formatWhen(state, c.deadline - state.time),
-          }),
+      text: t('pinned.contract', {
+        amount: formatNumber(c.amount),
+        resource: t(`resource.${c.resource}`).toLowerCase(),
+        target: placeLabel(state, c.target),
+        when: formatWhen(state, c.deadline - state.time),
+      }),
       href: hashFor('fleet', { mission: 'deliver', system: c.target.system, slot: c.target.slot }),
       action: t('pinned.deliver'),
     });
@@ -200,11 +187,7 @@ export function Inbox() {
           </select>
         </label>
       </div>
-      {filter === 'openItems' ? (
-        <OpenItems />
-      ) : filter === 'records' ? (
-        <Records />
-      ) : filter === 'terms' ? (
+      {filter === 'terms' ? (
         <Terms />
       ) : shown.length === 0 ? (
         <p className="empty">

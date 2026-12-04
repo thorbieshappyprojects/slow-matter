@@ -1,10 +1,10 @@
-import { attentionList, finaleView, type AttentionRow, type PlanetId } from '@slow-matter/core';
+import { attentionList, type AttentionRow, type PlanetId } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { useUnread } from '../game/unread';
 import { Capacitor } from '@capacitor/core';
 import { exportDue } from '../game/exported';
 import { alertState, isNativeAlerts } from '../game/alerts';
-import { formatAmounts, formatCoords, formatNumber, formatWhen } from '../format';
+import { formatAmounts, formatNumber, formatWhen } from '../format';
 import { content, t } from '../i18n';
 import { Icon } from './Icon';
 import { placeLabel, planetName } from './reportText';
@@ -32,31 +32,15 @@ export function Attention() {
   const line = (r: AttentionRow, i: number): Line => {
     const key = `${r.kind}-${String(i)}`;
     switch (r.kind) {
-      case 'choice':
-        return { key, text: t('choice.open'), action: t('choice.openScreen'), hash: 'choice' };
-      case 'operation': {
-        const f = finaleView(state);
-        return {
-          key,
-          text: t(`operation.${r.ending}`, {
-            done: f.halves,
-            coords: f.floor ? formatCoords(f.floor) : '',
-          }),
-          action: t(r.ending === 'sail' ? 'choice.openFloor' : 'choice.openScreen'),
-          hash:
-            r.ending === 'sail' && f.floor ? `system?system=${String(f.floor.system)}` : 'choice',
-        };
-      }
       case 'hostile':
         return {
           key,
-          text: t(
-            r.conquest ? 'attention.conquest' : r.cold ? 'attention.cold' : 'attention.hostile',
-            { planet: planetName(state, r.planetId), when: when(r.at) },
-          ),
-          // Cold contact keys on the hulls gathered there: the answer starts in the Fleet form.
-          action: t(r.cold && !r.operation ? 'attention.moveShips' : 'attention.openDefence'),
-          hash: r.cold && !r.operation ? 'fleet' : 'shipyard',
+          text: t(r.conquest ? 'attention.conquest' : 'attention.hostile', {
+            planet: planetName(state, r.planetId),
+            when: when(r.at),
+          }),
+          action: t('attention.openDefence'),
+          hash: 'shipyard',
           planetId: r.planetId,
           hostile: true,
         };
@@ -73,9 +57,9 @@ export function Attention() {
       case 'exposed':
         return {
           key,
-          text: t(`attention.exposed.${r.to}`, { planet: planetName(state, r.planetId) }),
+          text: t('attention.exposed.breakers', { planet: planetName(state, r.planetId) }),
           action: t('attention.openThreat'),
-          hash: 'home',
+          hash: 'shipyard',
           anchor: '.threat-panel',
           planetId: r.planetId,
         };
@@ -115,15 +99,13 @@ export function Attention() {
         const c = state.traders.contracts.find((x) => x.id === r.contractId);
         return {
           key,
-          text: c?.special
-            ? t('trade.meeting', { target: placeLabel(state, c.target) })
-            : c
-              ? t('attention.contract', {
-                  amounts: formatAmounts({ [c.resource]: c.amount }),
-                  target: placeLabel(state, c.target),
-                  when: when(r.at),
-                })
-              : '',
+          text: c
+            ? t('attention.contract', {
+                amounts: formatAmounts({ [c.resource]: c.amount }),
+                target: placeLabel(state, c.target),
+                when: when(r.at),
+              })
+            : '',
           action: t('attention.openOffers'),
           hash: 'trade',
         };

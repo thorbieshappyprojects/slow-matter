@@ -1716,11 +1716,7 @@ img.thumb.small {
   stroke-width: 2;
   stroke-dasharray: none;
 }
-.body .still-standing {
-  fill: #0b1224;
-  stroke: rgba(160, 180, 210, 0.35);
-  stroke-width: 0.75;
-}
+
 .body .ring.hostile {
   stroke: #fbb315;
   stroke-width: 2;
@@ -2948,70 +2944,7 @@ button.launch:disabled {
   vertical-align: -0.15em;
 }
 
-/* Chapter cards: one full-screen card when an act begins. */
-.chapter-card {
-  position: fixed;
-  z-index: 60;
-  inset: 0;
-  display: grid;
-  place-items: end start;
-  padding: 10vh 8vw;
-  background-color: #05070f;
-  background-position: center;
-  background-size: cover;
-  cursor: pointer;
-  animation: intro-fade 0.8s ease-out both;
-}
-.chapter-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgb(5 7 15 / 92%), rgb(5 7 15 / 30%) 60%, rgb(5 7 15 / 10%));
-}
-.chapter-text {
-  position: relative;
-  max-width: 560px;
-  padding-top: 18px;
-  border-top: 1px solid var(--line-strong);
-}
-.chapter-numeral {
-  margin: 0;
-  color: var(--text-faint);
-  letter-spacing: 0.3em;
-}
-.chapter-text h2 {
-  margin: 6px 0 10px;
-  font-size: 2.2rem;
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.chapter-cause {
-  margin: 12px 0 0;
-  font-size: 0.8rem;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
-}
-.chapter-line {
-  margin: 0 0 22px;
-  color: var(--text-muted);
-  font-size: 1.1rem;
-}
-/* Open items and terms. */
-.open-items {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding-left: 22px;
-}
-.open-items li {
-  display: grid;
-  gap: 2px;
-}
-.open-items li.closed .open-item-question {
-  text-decoration: line-through;
-  color: var(--text-faint);
-}
+/* Terms. */
 .terms {
   display: grid;
   gap: 8px;
@@ -3024,24 +2957,6 @@ button.launch:disabled {
   margin: 0;
   color: var(--text-muted);
 }
-.records {
-  display: grid;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.records h3 {
-  margin: 0 0 4px;
-}
-.record-text {
-  margin: 0;
-  color: var(--text-muted);
-  white-space: pre-line;
-  line-height: 1.55;
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 0.84rem;
-}
 
 /* Disposal of the Seam: three entries in a fixed order, none marked (CAMPAIGN.md section 9). */
 .disposal {
@@ -3051,32 +2966,6 @@ button.launch:disabled {
 .disposal h2 {
   letter-spacing: 0.04em;
   margin-bottom: 16px;
-}
-.choice-entries {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 12px;
-}
-.choice-entries li {
-  border: 1px solid var(--line, rgb(108 183 201 / 20%));
-  border-radius: 8px;
-  padding: 14px 16px;
-}
-.choice-entries li.picked {
-  border-color: var(--text-muted);
-}
-.choice-entries h3 {
-  margin: 0 0 6px;
-}
-.choice-entries button {
-  min-height: 44px;
-}
-.choice-confirm {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 /* The hidden clock rate (timeRate.ts): its setting in Settings, and the mark in the header. */
@@ -3194,11 +3083,6 @@ button.launch:disabled {
   gap: 2px 8px;
 }
 
-/* Story entries from the instruments in the inbox: a thin mark at the left, so they read apart. */
-.reports li.story-entry {
-  box-shadow: inset 2px 0 0 var(--cyan);
-}
-
 .away-letters strong {
   font-weight: 500;
   color: var(--text);
@@ -3222,17 +3106,6 @@ button.launch:disabled {
   font-size: 0.82rem;
   color: var(--cyan);
   text-align: center;
-}
-
-/* The closed charter file: a greyed row under the research list, not a field. */
-.closed-file {
-  margin: 12px 0 0;
-  padding: 12px 14px;
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--radius);
-  color: var(--text-faint);
-  font-family: ui-monospace, Menlo, monospace;
-  font-size: 0.82rem;
 }
 
 /* The Factor: one signed line in their voice, above the figures. */

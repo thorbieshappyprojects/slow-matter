@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { factorNameKey } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatCoords } from '../format';
 import { content, t } from '../i18n';
@@ -92,7 +91,8 @@ export function Intro({ onDone }: { onDone: () => void }) {
     system: planet.system,
     fields: planet.fields,
     region: t(`region.${String(Math.ceil(planet.system / content.planets.systemsPerRegion))}.name`),
-    factor: t(factorNameKey(state, content)),
+    // The briefing is rewritten for 2.0 in a later wave; until then the note keeps its old signature.
+    factor: t('factor.name.1'),
   };
 
   useEffect(() => {

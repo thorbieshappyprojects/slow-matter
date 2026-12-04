@@ -2,6 +2,14 @@
 
 Newest first. Shown in the game at `#changes`, linked from the admin page. One line per change a player or playtester would notice.
 
+## 2.0, wave 1 (2026-12-04)
+
+- Version 2.0 starts over. A game from version 1 cannot be continued; start a new game.
+- The version 1 story is taken out: the Vigil and its strikes, the acts and chapter cards, the open items, records and the ending choice, the statements and the return.
+- Houses no longer threaten every world beyond the first. Until the new House demands arrive, no House begins a takeover on its own.
+- The Inbox keeps Terms; Open items and Records are gone. Probe readings are signed by Kit.
+- The breaker warning in "Needs attention" opens the Cradle Hall, where the defence panel now is.
+
 ## 2026-12-04
 
 - Home shows the empire only. A world's production table and energy moved to its Buildings screen; its exposure, raid threat and Vigil panels to the Cradle Hall, under "Defence of this world". The three queues left Home: each has its own screen.

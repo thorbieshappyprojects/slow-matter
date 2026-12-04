@@ -1,16 +1,9 @@
-import {
-  assayWeights,
-  factorNameKey,
-  sandboxOf,
-  type GameState,
-  type Report,
-} from '@slow-matter/core';
+import type { GameState, Report } from '@slow-matter/core';
 import {
   formatMoment,
   formatAmounts,
   formatCoords,
   formatDuration,
-  formatExact,
   formatNumber,
   formatUnits,
 } from '../format';
@@ -82,35 +75,26 @@ export function reportText(report: Report, state: GameState | null = null): stri
       const ours = raid ? report.attacker : report.defender;
       const theirs = raid ? report.defender : report.attacker;
       const kind =
-        report.attacker.owner === 'vigil'
-          ? 'cold'
-          : report.defender.owner === 'vigil'
-            ? 'floor'
-            : report.defender.owner === 'traders'
-              ? 'convoy'
-              : report.defender.owner === 'house'
-                ? 'houseRaid'
-                : report.attacker.owner === 'house'
-                  ? 'conquest'
-                  : raid
-                    ? 'raid'
-                    : 'defence';
+        report.defender.owner === 'traders'
+          ? 'convoy'
+          : report.defender.owner === 'house'
+            ? 'houseRaid'
+            : report.attacker.owner === 'house'
+              ? 'conquest'
+              : raid
+                ? 'raid'
+                : 'defence';
       const head = t(`report.battle.${kind}.${report.outcome}`, {
         target: placeLabel(state, report.location),
         planet: planetName(state, report.planetId),
         loot: formatAmounts(report.loot),
       });
-      const summary = t(
-        report.attacker.owner === 'vigil' || report.defender.owner === 'vigil'
-          ? 'report.battle.coldSummary'
-          : 'report.battle.summary',
-        {
-          rounds: report.rounds,
-          ours: formatNumber(total(ours.lost)),
-          theirs: formatNumber(total(theirs.lost)),
-          debris: formatAmounts(report.debris),
-        },
-      );
+      const summary = t('report.battle.summary', {
+        rounds: report.rounds,
+        ours: formatNumber(total(ours.lost)),
+        theirs: formatNumber(total(theirs.lost)),
+        debris: formatAmounts(report.debris),
+      });
       return `${head} ${summary}`;
     }
     case 'raidWarning':
@@ -128,13 +112,6 @@ export function reportText(report: Report, state: GameState | null = null): stri
       });
     case 'raidCalledOff':
       return t('report.raidCalledOff', { planet: planetName(state, report.planetId) });
-    case 'vigilWarning':
-      return t('report.vigilWarning', {
-        planet: planetName(state, report.planetId),
-        time: formatDuration(report.arriveAt - report.time),
-      });
-    case 'vigilWithdrawn':
-      return t('report.vigilWithdrawn', { planet: planetName(state, report.planetId) });
     case 'salvaged':
       return t('report.salvaged', {
         target: placeLabel(state, report.target),
@@ -181,16 +158,11 @@ export function reportText(report: Report, state: GameState | null = null): stri
         rewardResource: t(`resource.${report.contract.reward.resource}`).toLowerCase(),
       });
     case 'contractFulfilled': {
-      const met = t('report.contractFulfilled', {
+      return t('report.contractFulfilled', {
         target: formatCoords(report.contract.target),
         reward: formatNumber(report.contract.reward.amount),
         rewardResource: t(`resource.${report.contract.reward.resource}`).toLowerCase(),
       });
-      // From act 2 the Assay's two weights, a trace apart (P7).
-      const w = state ? assayWeights(state, report) : null;
-      return w
-        ? `${met} ${t('report.assayWeights', { out: formatNumber(w.out), in: formatNumber(w.in) })}`
-        : met;
     }
     case 'contractMissed':
       return t('report.contractMissed', { target: placeLabel(state, report.target) });
@@ -253,55 +225,26 @@ export function reportText(report: Report, state: GameState | null = null): stri
 
 export { planetName };
 
-/** A letter's sender and its text, with the entry number for instrument entries. */
+/** A letter's sender and its text. */
 export function letterParts(
   report: Extract<Report, { kind: 'letter' }>,
   state: GameState | null,
 ): { from: string; body: string; text: string } {
   const at = report.planetId ? state?.planets[report.planetId] : undefined;
   const coords = at ? formatCoords(at) : report.target ? formatCoords(report.target) : '';
-  const entry = report.entry ?? null;
   const charter = state ? Object.values(state.planets).find((p) => p.homeworld) : undefined;
   const body = t(`letter.${report.sender}.${report.letter}`, {
     coords,
     home: charter ? formatCoords(charter) : '',
     period: report.period ?? 0,
-    return: formatExact(report.figure ?? 0),
     figure: formatNumber(report.figure ?? 0),
     figure2: formatNumber(report.figure2 ?? 0),
-    entry: entry === null ? '' : String(entry).padStart(4, '0'),
-    before: entry === null ? '' : String(entry - 2).padStart(4, '0'),
     holding: holdingName(state, report.target),
-    // The holdings where the founder has won a battle, by the records held there.
-    entries: (state?.story.records ?? [])
-      .filter((r) => `houseColony.${r}` in content.locale)
-      .map((r) => t(`houseColony.${r}`))
-      .join(', '),
   });
-  // Instrument entries carry their running number. It skips now and then: that is not a fault.
-  const numbered =
-    entry === null ? '' : `${t('letter.entry', { entry: String(entry).padStart(4, '0') })} `;
-  const extra = [
-    report.extra ? ` ${t(`letter.${report.sender}.${report.extra}`)}` : '',
-    report.fees ? ` ${t('letter.lambda.stayFees', { fees: formatNumber(report.fees) })}` : '',
-    // Statements: the damages recorded this period, added to the return.
-    report.letter.startsWith('statement') && report.figure2
-      ? ` ${t('letter.lambda.damages', { damages: formatNumber(report.figure2) })}`
-      : '',
-  ].join('');
-  // The Third Chair: the office and the Assay write to the Chair after the ending (S17).
-  const ended = state?.story.actBegan[7]?.time;
-  const toChair =
-    state !== null &&
-    sandboxOf(state) === 'sail' &&
-    ended !== undefined &&
-    report.time > ended &&
-    (report.sender === 'lambda' || report.sender === 'assay');
+  const extra = report.extra ? ` ${t(`letter.${report.sender}.${report.extra}`)}` : '';
   return {
-    from: t(`letter.from.${report.sender}`, {
-      name: state ? t(factorNameKey(state, content)) : '',
-    }),
-    body: `${toChair ? `${t('letter.toChair')} ` : ''}${numbered}${body}${extra}`,
+    from: t(`letter.from.${report.sender}`),
+    body: `${body}${extra}`,
     text: body,
   };
 }

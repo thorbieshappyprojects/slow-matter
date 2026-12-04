@@ -56,7 +56,6 @@
   ],
   "checkHours": 12,
   "pauseDays": 4,
-  "exposedHours": 72,
   "ultimatumAt": "0.25",
   "launchAt": "0.5",
   "fleetDefenceMultiplier": "2.5",

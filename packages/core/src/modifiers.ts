@@ -1,4 +1,3 @@
-import { sandboxOf } from './state';
 import type { Content, ResearchEffect } from '@slow-matter/content';
 import type { GameState } from './state';
 
@@ -32,17 +31,7 @@ export const fusionBonusPercent = (s: GameState, c: Content) =>
 export const solarBonusPercent = (s: GameState, c: Content) =>
   sum(s, c, 'solarOutput', (e) => e.percentPerLevel);
 export const productionBonusPercent = (s: GameState, c: Content) =>
-  sum(s, c, 'production', (e) => e.percentPerLevel) + sandboxProductionPercent(s, c);
-
-/** After an ending: the Open Seam and the Third Chair produce more (CAMPAIGN.md section 11). */
-function sandboxProductionPercent(s: GameState, c: Content): number {
-  const ending = sandboxOf(s);
-  return ending === 'raise'
-    ? c.vigil.sandbox.raiseProductionPercent
-    : ending === 'sail'
-      ? c.vigil.sandbox.sailProductionPercent
-      : 0;
-}
+  sum(s, c, 'production', (e) => e.percentPerLevel);
 export const cargoBonusPercent = (s: GameState, c: Content) =>
   sum(s, c, 'cargo', (e) => e.percentPerLevel);
 export const debrisBonusPercent = (s: GameState, c: Content) =>

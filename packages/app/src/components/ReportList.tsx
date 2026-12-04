@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { keelsRecoverable, readBattle, type Report } from '@slow-matter/core';
+import { readBattle, type Report } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatAmounts, formatMoment, formatNumber, formatUnits } from '../format';
 import { IntelSummary } from './IntelSummary';
@@ -10,7 +10,6 @@ import { ShipNames } from './ShipNames';
 
 /** The fight, unit by unit for both sides, with how it went and what it left behind. */
 function BattleDetail({ report }: { report: Extract<Report, { kind: 'battle' }> }) {
-  const { state } = useGame();
   const reading = readBattle(report, content);
   const side = (label: string, s: typeof report.attacker) => {
     const ids = Object.keys(s.start).filter((id) => (s.start[id] ?? 0) > 0);
@@ -53,14 +52,6 @@ function BattleDetail({ report }: { report: Extract<Report, { kind: 'battle' }> 
         </p>
       )}
       <p className="hint">{t('battle.rounds', { rounds: report.rounds })}</p>
-      {(() => {
-        const k = keelsRecoverable(state, report, content);
-        return k.hulls > 0 ? (
-          <p className="hint">
-            {t('battle.keels', { hulls: formatNumber(k.hulls), keels: formatNumber(k.keels) })}
-          </p>
-        ) : null;
-      })()}
       {side(t('battle.attacker'), report.attacker)}
       {side(t('battle.defender'), report.defender)}
       {Object.keys(report.rebuilt).length > 0 && (
@@ -141,9 +132,7 @@ export function ReportList({
         const told = isUrgent(r) ? dispatchFor(r, state) : null;
         const expandable = r.kind === 'battle' || r.kind === 'probeReport' || told !== null;
         const hostile =
-          r.kind === 'raidWarning' ||
-          r.kind === 'vigilWarning' ||
-          (r.kind === 'battle' && (r.attacker.owner === 'pirates' || r.attacker.owner === 'vigil'));
+          r.kind === 'raidWarning' || (r.kind === 'battle' && r.attacker.owner === 'pirates');
         return (
           <li
             key={r.id}
@@ -157,8 +146,6 @@ export function ReportList({
                 )
                   ? 'unread'
                   : '',
-                // Story entries from the instruments carry a mark, so they read apart from reports.
-                r.kind === 'letter' && r.sender === 'log' && r.entry !== null ? 'story-entry' : '',
                 r.kind === 'letter' ? 'letter-row' : '',
               ]
                 .filter(Boolean)

@@ -18,23 +18,13 @@ import { recallFleet, sendFleet, type SendFleet } from './fleets';
 import { cancelResearch, nextResearchLevel, queueResearch } from './research';
 import { cancelOrder, orderUnits } from './shipyard';
 import { acceptOffer, exchange, raidConvoy } from './traders';
-import { payTribute, updateExposure } from './houses';
-import {
-  isUnpaid,
-  type Ending,
-  type EventOf,
-  type GameState,
-  type Planet,
-  type ResourceAmounts,
-} from './state';
+import { payTribute } from './houses';
+import { isUnpaid, type EventOf, type GameState, type Planet, type ResourceAmounts } from './state';
 import { buildIndex, hasReadyWaiting, isNextToPay, nextToPay, toFront } from './payments';
-import { charterHouse, logOnce, sendOnce } from './letters';
 import { startNextResearch } from './research';
 import { startNextOrder } from './shipyard';
 import { endRoute, startRoute, updateRoute, type StartRoute } from './routes';
-import { seeChapter, storyBeat, storyCheck, wellsAfterProof } from './story';
 import { moveQueueItem, payFirst, type MoveQueueItem, type PayFirst } from './reorder';
-import { chooseEnding, finaleCheck, finaleDue } from './finale';
 
 export type Command =
   | { type: 'queueBuilding'; planetId: string; building: string }
@@ -54,10 +44,6 @@ export type Command =
   /** Moves a waiting item up, down, or to the top of its queue. */
   | MoveQueueItem
   | PayFirst
-  /** The player has seen an act's chapter card. */
-  | { type: 'seenChapter'; act: number }
-  /** The finale's choice: one entry, once, never changed (CAMPAIGN.md section 9). */
-  | { type: 'chooseEnding'; ending: Ending }
   | { type: 'exchange'; planetId: string; sell: ResourceId; buy: ResourceId; amount: number }
   | { type: 'acceptOffer'; offerId: string; amount: number }
   | { type: 'raidConvoy' }
@@ -234,20 +220,6 @@ export function completeBuild(
     building: head.building,
     level: head.level,
   });
-  if (planet.homeworld) {
-    logOnce(draft, content, 'firstBuild', { planetId: planet.id });
-    sendOnce(draft, content, 'worksBegun', charterHouse(content), 'worksBegun', {
-      planetId: planet.id,
-    });
-    const econ = planetEconomy(draft, planet, content);
-    if (econ.fieldsUsed * 100 >= econ.fieldsTotal * content.correspondence.fieldsTightPercent)
-      logOnce(draft, content, 'fieldsTight', { planetId: planet.id });
-  }
-  // The first Light Well: the Factor has not seen one this far out (S10).
-  if (head.building === 'fusionPlant') {
-    storyBeat(draft, content, 'factorLightWell', { planetId: planet.id });
-    wellsAfterProof(draft, content);
-  }
   startNextIfIdle(draft, planet, content);
 }
 
@@ -345,16 +317,7 @@ export function applyCommand(state: GameState, command: Command, content: Conten
   // An occupied planet's anchor is dark: it cannot be commanded until retaken.
   const planetId = 'planetId' in command ? command.planetId : undefined;
   if (planetId !== undefined && state.planets[planetId]?.occupation) return fail('planetOccupied');
-  const result = dispatch(state, command, content);
-  if (!result.ok) return result;
-  updateExposure(result.state, content);
-  storyCheck(result.state, content);
-  if (finaleDue(result.state)) {
-    const draft = cloneState(result.state);
-    finaleCheck(draft, content);
-    return { ok: true, state: draft };
-  }
-  return result;
+  return dispatch(state, command, content);
 }
 
 function dispatch(state: GameState, command: Command, content: Content): CommandResult {
@@ -392,10 +355,6 @@ function dispatch(state: GameState, command: Command, content: Content): Command
       return moveQueueItem(state, command, content, startNextIfIdle);
     case 'payFirst':
       return payFirst(state, command, content, startNextIfIdle);
-    case 'chooseEnding':
-      return chooseEnding(state, command.ending, content);
-    case 'seenChapter':
-      return { ok: true, state: seeChapter(state, command.act) };
     case 'exchange':
       return exchange(state, command.planetId, command.sell, command.buy, command.amount, content);
     case 'acceptOffer':

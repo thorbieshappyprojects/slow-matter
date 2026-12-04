@@ -180,19 +180,6 @@ export const settingsSchema = z.strictObject({
       enemyCombatResearch: z.number().int(),
       traderFeePercent: count,
       conquestStartDay: count,
-      /** Days after conquest start when the first strikes come (CAMPAIGN.md section 10). */
-      firstStrikeDays: count,
-      /** The Vigil (CAMPAIGN.md section 10): strength in days of empire production... */
-      vigilStrength: decimal,
-      /** ...the Still Line in days of empire production, in ships at one planet... */
-      stillLine: decimal,
-      /** ...hours of warning before a strike (never below the floor), and the pause after one. */
-      strikeWarningHours: count,
-      strikePauseHours: count,
-      /** Days after conquest start before the Commitment can begin (step 7c). */
-      commitmentFloorDays: count,
-      /** Share of their original defence the seats keep at step 5 (step 7c). */
-      seatsAtStep5: decimal,
       conquestDefenceDays: decimal,
       houseStrength: decimal,
       conquestWarningHours: count,
@@ -450,7 +437,6 @@ export const housesSchema = z.strictObject({
     .min(1),
   checkHours: count.min(1),
   pauseDays: count,
-  exposedHours: count,
   /** The Quench Chair's answer to an attack on its holding comes this many hours later. */
   quenchAnswerHours: count,
   ultimatumAt: decimal,
@@ -477,187 +463,12 @@ export type Houses = z.infer<typeof housesSchema>;
 
 export const correspondenceSchema = z.strictObject({
   minDaysBetween: count,
-  statementDays: count.min(1),
-  /** The first statements have their own text (statement1, statement2, ...). */
-  statementVariants: count,
-  /** Day on which the log notes the charter world's clock running slow. */
-  clockDriftDays: count,
-  /** Share of the charter world's fields built at which the log notes the ground running out. */
-  fieldsTightPercent: count.max(100),
-  /** Houses that write ahead of conquest reviews, and how many days before they begin. */
-  conquestNotices: z.array(
-    z.strictObject({
-      house: id,
-      daysBefore: count,
-      /** The beat in which this house introduces itself: the notice never comes before it. */
-      introducedBy: id.optional(),
-    }),
-  ),
   /**
-   * Every letter id sent outside the story beats, by class (STORY_PLAN.md 1.3). Business letters
-   * are always sent at once; flavour letters keep the interval and may be dropped.
+   * Every letter id, by class. Business letters are always sent at once; flavour letters keep the
+   * interval and may be dropped.
    */
   letters: z.record(id, z.enum(['business', 'flavour'])),
-  /**
-   * The Factor (STORY_PLAN.md 9): how many surnames the list in the locale has, the charter day
-   * their relief falls due, and how long after a total loss they write.
-   */
-  factor: z.strictObject({ names: count.min(1), reliefDay: count, fleetLostDelayHours: count }),
-  /** Research a Chair notices: one business letter the first time a level is completed (P28). */
-  researchNotices: z.array(
-    z.strictObject({ research: id, level: count.min(1), house: id, letter: id }),
-  ),
-  /** The story layer (step 7a): beats in the order of the beat table, sent once per save. */
-  story: z.strictObject({
-    /** A beat that waits is delivered no sooner than this after the last one. */
-    spacingHours: count,
-    /** The return shown in statements: this many days of empire production, as value. */
-    returnDays: count,
-    /** From this day, about one instrument entry in this many takes two numbers. */
-    logSkip: z.strictObject({ fromDay: count, oneIn: count.min(2) }),
-    /** Act 3 begins by this day even without a broken yard. */
-    act3FallbackDay: count,
-    /** Act 5 begins this many days after the first strikes day even without a strike. */
-    act5AfterFirstStrikesDays: count,
-    /** The second Chair introduces itself at least this many days before its review notice. */
-    introBeforeNoticeDays: count,
-    beats: z.array(
-      z.strictObject({
-        id,
-        /** "log" for the instruments, a house id, or "assay". */
-        sender: id,
-        /** "action": answers something the player did, sent at once. "day": waits for the day. */
-        trigger: z.enum(['action', 'day']),
-        day: count.optional(),
-        /** Open items this beat opens and closes, by number. */
-        opens: z.array(count.min(1)).default([]),
-        closes: z.array(count.min(1)).default([]),
-        /** Terms this beat uses for the first time. */
-        terms: z.array(id).default([]),
-      }),
-    ),
-    /** Records won at house colonies, by colony name, and the open items each closes or opens. */
-    records: z.array(
-      z.strictObject({
-        id,
-        opens: z.array(count.min(1)).default([]),
-        closes: z.array(count.min(1)).default([]),
-        /** A record that puts every holding of this house on the map. */
-        reveals: id.optional(),
-        /** Records that must be held for the full text; before, a neutral one (QUESTIONS 123). */
-        fullAfter: z.array(id).default([]),
-      }),
-    ),
-    /**
-     * Reveal rules (STORY.md Part 2): locked words, what unlocks each, what an unlock implies, and
-     * per text key that uses a locked word, the unlocks it is shown behind ("plain" for an ordinary
-     * sense of the word). The content check enforces it. Sealed.
-     */
-    reveal: z.strictObject({
-      words: z.array(z.strictObject({ id, pattern: z.string().min(1), unlock: z.string() })),
-      implies: z.record(z.string(), z.array(z.string())),
-      keys: z.record(z.string(), z.array(z.string()).min(1)),
-      /** Keys that break the rules for a known, recorded reason: reported, not failed. */
-      waived: z.record(z.string(), z.string().min(1)).default({}),
-    }),
-    /** Light Wells: fuel burned per tonne of ore thawed, for the figure after Proof (S10). */
-    lightWell: z.strictObject({ fuelPerTonne: count.min(1) }),
-    /** Proof: research time credited, in hours. */
-    proofCreditHours: count,
-    /**
-     * Seam Studies writes findings (STORY_PLAN.md 7.3, P24): one log entry per completed level, up
-     * to `count`. From `fileFromLevel` on each has a second text, used once Proof is held.
-     */
-    findings: z.strictObject({ field: id, count: count, fileFromLevel: count.min(1) }),
-    /** Seal: the share of tribute the Lambda Chair still asks. */
-    sealTributeShare: decimal,
-    /** The meeting (CAMPAIGN.md section 6). */
-    meeting: z.strictObject({
-      afterYardBrokenHours: count,
-      floorDay: count,
-      fuelDays: decimal,
-      minFuel: count,
-      /** Where the meeting point is drawn, and where breakers are set back after it. */
-      region: count.min(1),
-      breakerRegion: count.min(1),
-    }),
-  }),
 });
 export type Correspondence = z.infer<typeof correspondenceSchema>;
 
 export const localeSchema = z.record(z.string(), z.string().trim().min(1));
-
-const stillComposition = z.record(id, decimal);
-
-/** The third opponent (CAMPAIGN.md section 7). Its units are not buildable. */
-export const vigilSchema = z.strictObject({
-  coldContactBeforeConquestDays: count,
-  worldEventsAfterConquestDays: count,
-  firstConvoyLostAfterConquestDays: count,
-  worldEventEveryDays: count.min(1),
-  yardEmptyDays: count.min(1),
-  convoyPauseDays: count.min(1),
-  checkHours: count.min(1),
-  reviewHoursBefore: count,
-  stageRampDays: count.min(1),
-  stageFactorStart: decimal,
-  stageFactorEnd: decimal,
-  strikeShareOfGathered: decimal,
-  stillLineMin: count,
-  warningFloorHours: count.min(10),
-  secondNoteHours: count,
-  units: z.array(
-    z.strictObject({
-      id,
-      class: z.enum(['light', 'medium', 'heavy', 'capital']),
-      value: count.min(1),
-      heatOutput: count,
-      heatCapacity: count.min(1),
-      cooling: count,
-    }),
-  ),
-  compositions: z.strictObject({
-    strikes: stillComposition,
-    commitmentEarly: stillComposition,
-    commitmentLate: stillComposition,
-  }),
-  /** The finale phase (CAMPAIGN.md section 8). */
-  commitment: z.strictObject({
-    stepHours: count.min(1),
-    steps: count.min(1),
-    stillLineDropPerStep: decimal,
-    stageFactorPerStep: decimal,
-    shortPauseFromStep: count,
-    shortPauseHours: count,
-    lateCompositionFromStep: count,
-    /** Convoys keep away from this region during the Commitment. */
-    faceRegion: count.min(1),
-  }),
-  /** The last operations (CAMPAIGN.md section 9). Warnings never below 12 hours. */
-  operations: z.strictObject({
-    warningHours: count.min(12),
-    retryHours: count.min(1),
-    capSecondShare: decimal,
-    /** Raise the anchors: the strike's size by attempt, the last one repeating. */
-    raiseShares: z.array(decimal).min(1),
-    floorValue: decimal,
-    floorSensors: count,
-  }),
-  /** The rules of the Seam after an ending (CAMPAIGN.md section 11). */
-  sandbox: z.strictObject({
-    capShipCostPercent: count,
-    raiseProductionPercent: count,
-    sailProductionPercent: count,
-    sailPayoutDays: count,
-    sailPayoutSplit: z.strictObject({ metal: decimal, crystal: decimal, fuel: decimal }),
-    quenchStrength: decimal,
-    raiseQuenchPauseDays: count,
-    capBreakerStrength: decimal,
-    sailBreakerStrength: decimal,
-    sailFasterRaidsRegion: count.min(1),
-    sailRaidPauseShare: decimal,
-    /** Quiet Seam: the Light Wells relit as plain burners, output changed by this percent (S10). */
-    capWellOutputPercent: z.number().int().min(-100),
-  }),
-});
-export type Vigil = z.infer<typeof vigilSchema>;

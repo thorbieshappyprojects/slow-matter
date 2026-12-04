@@ -3,9 +3,7 @@ import { addDebris, fight, takeLoot } from './battle';
 import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
 import { dayValue, difficultyOf, planetEconomy, recompute, settle, unprotectedAt } from './economy';
-import { charterHouse, logOnce, sendLetter, sendOnce } from './letters';
-import { storyBeat } from './story';
-import { sandboxOf } from './state';
+import { sendLetter } from './letters';
 import { compose, equipBase, regionOf, splitStockValue } from './map';
 import { averageCombatLevel, playerCombatResearch, uniformCombatResearch } from './modifiers';
 import type {
@@ -70,8 +68,6 @@ export function respawnBase(
   base.generation += 1;
   equipBase(base, content);
   Reflect.deleteProperty(draft.intel, `${String(base.system)}:${String(base.slot)}`);
-  if (draft.discovered.includes(base.system))
-    logOnce(draft, content, 'yardReturned', { target: { system: base.system, slot: base.slot } });
 }
 
 /** The player's planets in id order, without occupied ones: those produce nothing and hold nothing. */
@@ -172,18 +168,7 @@ export function pirateStrength(
   const floor = p.destroyedBaseFloor;
   let factor = { num: cut.den - cut.num * recent, den: cut.den };
   if (factor.num * floor.den < floor.num * factor.den) factor = floor;
-  // After an ending: fewer crews turn breaker in the Quiet Seam, more under the Third Chair.
-  const ending = sandboxOf(state);
-  const sb = content.vigil.sandbox;
-  const after =
-    ending === 'cap'
-      ? sb.capBreakerStrength
-      : ending === 'sail'
-        ? sb.sailBreakerStrength
-        : { num: 1, den: 1 };
-  return floorToNumber(
-    product(d.pirateStrength, empireDayValue(state, content), ramp, factor, after),
-  );
+  return floorToNumber(product(d.pirateStrength, empireDayValue(state, content), ramp, factor));
 }
 
 /** The composition tier for the current game day. */
@@ -231,12 +216,7 @@ export interface HostileArrival {
 /** The notice floor for a kind of hostile arrival, in seconds (ARCHITECTURE.md section 11). */
 export function noticeFloor(kind: HostileFleet['kind'], content: Content): number {
   const s = content.settings;
-  const hours =
-    kind === 'conquest'
-      ? s.conquestWarningFloorHours
-      : kind === 'vigil'
-        ? content.vigil.warningFloorHours
-        : s.pirateWarningFloorHours;
+  const hours = kind === 'conquest' ? s.conquestWarningFloorHours : s.pirateWarningFloorHours;
   return hours * HOUR;
 }
 
@@ -287,20 +267,6 @@ export function createHostileArrival(
       planetId: hostile.target,
       arriveAt: hostile.arriveAt,
     });
-  } else if (arrival.kind === 'vigil') {
-    // The warning reads as a falling thermal floor, not as a fleet.
-    const review = hostile.arriveAt - content.vigil.reviewHoursBefore * HOUR;
-    if (review > draft.time)
-      schedule(draft, { kind: 'hostileReview', time: review, hostileId: hostile.id });
-    draft.inbox.push({
-      ...report(draft),
-      kind: 'vigilWarning',
-      hostileId: hostile.id,
-      planetId: hostile.target,
-      arriveAt: hostile.arriveAt,
-      ...(arrival.operation ? { operation: true } : {}),
-    });
-    storyBeat(draft, content, 'floorDropping', { planetId: hostile.target });
   } else {
     const review = hostile.arriveAt - content.pirates.callOffHoursBefore * HOUR;
     if (review > draft.time)
@@ -314,7 +280,6 @@ export function createHostileArrival(
       ships: null,
       ...(arrival.house ? { house: arrival.house } : {}),
     });
-    logOnce(draft, content, 'breakers', { planetId: hostile.target });
   }
   schedule(draft, { kind: 'hostileArrive', time: hostile.arriveAt, hostileId: hostile.id });
   return hostile;
@@ -337,11 +302,7 @@ export function pirateCheck(
   if (Object.values(draft.hostiles).some((h) => h.kind === 'pirateRaid' && h.region === region))
     return;
   const last = draft.pirates.lastRaid[String(region)];
-  const sb = content.vigil.sandbox;
-  const pause =
-    sandboxOf(draft) === 'sail' && region === sb.sailFasterRaidsRegion
-      ? floorToNumber(product(d.raidPauseHours * HOUR, sb.sailRaidPauseShare))
-      : d.raidPauseHours * HOUR;
+  const pause = d.raidPauseHours * HOUR;
   if (last !== undefined && draft.time < last + pause) return;
   const strength = pirateStrength(draft, region, content, draft.time);
   if (strength <= 0) return;
@@ -427,11 +388,9 @@ export interface PlanetBattle {
 export function defendPlanet(
   draft: GameState,
   planet: Planet,
-  attacker: { owner: 'pirates' | 'house' | 'vigil'; ships: UnitCounts; research: number },
+  attacker: { owner: 'pirates' | 'house'; ships: UnitCounts; research: number },
   content: Content,
 ): PlanetBattle {
-  // Stills take keels: no debris, and the Salvage Yard recovers nothing from them.
-  const stills = attacker.owner === 'vigil';
   const econ = planetEconomy(draft, planet, content);
   const research = playerCombatResearch(draft, content);
   const shipsBefore = defendingShips(planet);
@@ -453,16 +412,13 @@ export function defendPlanet(
         rebuildPoints:
           econ.salvageYardLevel * content.combat.salvageYardRebuildPointsPerLevel +
           research.rebuildPoints,
-        recoveryPercent: stills
-          ? 0
-          : econ.salvageYardLevel * content.combat.salvageYardRecoveryPercentPerLevel,
+        recoveryPercent: econ.salvageYardLevel * content.combat.salvageYardRecoveryPercentPerLevel,
       },
     },
     content,
   );
   applyShipLosses(planet, outcome.defenderShipsLost);
   subtractCounts(planet.defences, outcome.defenderDefencesLost);
-  if (stills) outcome.debris = { metal: 0, crystal: 0 };
   addDebris(draft, { system: planet.system, slot: planet.slot }, outcome.debris);
   return { outcome, shipsBefore, defencesBefore };
 }
@@ -471,7 +427,7 @@ export function planetBattleReport(
   draft: GameState,
   planet: Planet,
   battle: PlanetBattle,
-  attacker: { owner: 'pirates' | 'house' | 'vigil'; ships: UnitCounts; research: number },
+  attacker: { owner: 'pirates' | 'house'; ships: UnitCounts; research: number },
   loot: ResourceAmounts,
   content: Content,
 ): void {
@@ -532,13 +488,6 @@ export function hostileArrives(draft: GameState, hostile: HostileFleet, content:
     recompute(draft, planet, content);
   }
   planetBattleReport(draft, planet, battle, attacker, loot, content);
-  if (outcome.outcome === 'defender') {
-    sendOnce(draft, content, 'raidSurvived', charterHouse(content), 'raidSurvived', {
-      planetId: planet.id,
-    });
-    logOnce(draft, content, 'raidRepelled', { planetId: planet.id });
-  }
-  if (outcome.outcome === 'attacker') logOnce(draft, content, 'raidLost', { planetId: planet.id });
   // A raid carried under a Chair's bond: the Chair thanks the founder afterwards (STORY_PLAN.md 10.1).
   if (hostile.house)
     sendLetter(draft, content, hostile.house, 'raidAnswered', { planetId: planet.id });

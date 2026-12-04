@@ -5,11 +5,10 @@ import { schedulePirateChecks } from './pirates';
 import { drawInt } from './rng';
 import { makePlanet } from './colonies';
 import { scheduleSample, takeSample } from './history';
-import { initialCorrespondence, startCorrespondence } from './letters';
+import { initialCorrespondence } from './letters';
 import { initialStory } from './story';
-import { initialVigil, scheduleVigil } from './vigil';
 import { scheduleFlare } from './flares';
-import { initialHouses, placeHouseColonies, scheduleHouseChecks } from './houses';
+import { initialHouses, placeHouseColonies } from './houses';
 import { SCHEMA_VERSION, type GameState } from './state';
 import { initialTraders, scheduleTraders } from './traders';
 
@@ -53,7 +52,6 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
     houses: initialHouses(content),
     correspondence: initialCorrespondence(),
     story: initialStory(),
-    vigil: initialVigil(),
     nextColonyName: 0,
     history: [],
   };
@@ -84,10 +82,8 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
   setUpSeam(state, content, homeworld.system);
   scheduleTraders(state, content);
   setUpHouses(state, content, homeworld.system);
-  startCorrespondence(state, content);
   takeSample(state, content);
   scheduleSample(state, content);
-  scheduleVigil(state, content);
   scheduleFlare(state, content, 0);
   return state;
 }
@@ -102,5 +98,4 @@ export function setUpSeam(draft: GameState, content: Content, homeSystem: number
 /** House colonies and conquest checks. Also used to migrate schema 3 saves. */
 export function setUpHouses(draft: GameState, content: Content, homeSystem: number): void {
   placeHouseColonies(draft, content, homeSystem);
-  scheduleHouseChecks(draft, content);
 }

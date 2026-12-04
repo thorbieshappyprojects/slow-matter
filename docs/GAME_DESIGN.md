@@ -470,23 +470,23 @@ Destroying a base lowers pirate strength in its region as described above. A des
 - A won raid on a base destroys it. The player's old probe report on it is cleared when it returns.
 - The pause between raids in a region counts from the end of the last raid.
 
-**Answers to an attack (story wave 6).** An attack on a Chair's holding draws an answer. The Lambda Chair records the damages (value of what it lost and what was taken) on the next statement, added to the return, and for the 5 hostile days reviews an exposed holding at once, without the 72-hour grace. The Quench Chair answers 12 hours later with a stock raid by the breaker rules, under its bond, at the holding the attack came from, or, if that was the charter world, at the holding with the most unprotected stock. Neither answers during the Commitment.
+**Answers to an attack.** An attack on a House's holding draws an answer from every House but Lambda: 12 hours later a stock raid by the breaker rules, under its bond, at the holding the attack came from, or, if that was the charter world, at the holding with the most unprotected stock.
 
-**Map version 2 (new games).** Half of all planets carry a trait, by weight: Old works (ruins) 10, Lapsed works 15, the five others 7 each, out of 60. So about 1 planet in 12 has old works and 1 in 8 lapsed works, a founder's abandoned holding with a find of 0.15 days of empire production. Breaker yards start at their region's tier plus or minus one, by seed, instead of one more per region away. Saves made before keep map version 1.
+**Map version 2 (new games).** Half of all planets carry a trait, by weight: Old works (ruins) 10, Lapsed works 15, the five others 7 each, out of 60. So about 1 planet in 12 has old works and 1 in 8 lapsed works, a founder's abandoned holding with a find of 0.15 days of empire production. Breaker yards start at their region's tier plus or minus one, by seed, instead of one more per region away.
 
-### 11.2 The Tenured (houses)
+### 11.2 The Houses
 
-Two houses in version 1, one at each end of the Seam: the Lambda Chair in region 1 and the Quench Chair in region 5 (`STORY.md`).
+Two Houses so far, one at each end of the Seam: Lambda in region 1 and Quench in region 5. Version 2.0 brings four, with recognized and disputed systems (`docs/story/IMPLEMENTATION_PLAN.md`, waves 3 to 5).
 
 **Strength.** `house strength = house factor x empire production per day` (0.6 at Standard). It is the ceiling on any single conquest fleet.
 
-**Exposure.** A colony is exposed when its defence value has been below the conquest threshold (half a day of that colony's own production at Standard) for 72 hours without a break. The homeworld is never exposed. The threshold and the current defence value are shown as the colony's exposure rating.
+**When a House acts.** Version 1's blanket exposure is gone (2.0, wave 1). Until the House demands of wave 5 come in, no House begins a takeover on its own. The takeover sequence below stays, and the demands will start it.
 
-**Conquest.** From the conquest start day, each house checks every 12 hours. If it has no conquest under way and none in the last 4 days, it picks the most exposed colony and begins, with a total warning period `W` (48 hours at Standard, never less than 24):
+**Takeover.** A takeover of an outpost runs on a total warning period `W` (48 hours at Standard, never less than 24):
 
 | Time | Stage | What the player can do |
 |---|---|---|
-| 0 | Scouts sighted | Build defences, station ships. If the colony is no longer exposed at the next stage, the house stands down. |
+| 0 | Scouts sighted | Build defences, station ships. If the outpost's defence has reached the threshold (half a day of its own production at Standard) by the next stage, the House stands down. |
 | 0.25 W | Ultimatum | Pay tribute (one day of the colony's production at Standard) to end it. The colony is then safe from that house for 5 days. |
 | 0.5 W | Fleet launched | Tribute now costs double. Standing down is no longer automatic. |
 | W | Arrival | Battle. |
@@ -616,7 +616,7 @@ Difficulty is chosen when a game is created and cannot be changed afterwards. Th
 | Depot share that is always protected |  | 20% | 10% | 10% | 5% | Added to Cold Vault protection. |
 | Pirate raid warning | hours | 16 | 12 | 10 | 10 | Never below 10. |
 | Conquest raids start | day | 21 | 14 | 10 | 7 |  |
-| Defence a colony needs to stay safe | days of planet production | 0.25 | 0.5 | 0.75 | 1 | Below this for 72 hours, the colony is exposed. |
+| Defence a colony needs to stay safe | days of planet production | 0.25 | 0.5 | 0.75 | 1 | A takeover stands down at the terms if the outpost's defence reaches it. |
 | House strength | days of empire production | 0.4 | 0.6 | 0.9 | 1.3 | Cap on a conquest fleet's value. |
 | Conquest warning | hours | 72 | 48 | 36 | 24 | Never below 24. |
 | Tribute to call off a conquest | days of planet production | 0.5 | 1 | 1.5 | 2 | Doubles after the fleet has launched. |
@@ -648,7 +648,7 @@ Not in version 1. Listed so that names and data structures leave room.
 | Officer Academy | Building | Trains admirals and governors, who can be recovered from wrecks. |
 | Cast Operations Centre | Building | Covert operatives cast into enemy anchors: espionage and sabotage with no travel time. |
 | Relics | Resource | Found only in ruins and wrecks. Tied to the open question about the Seam. |
-| Campaign threat and endings | Content | Blocked on the open question in `STORY.md`. |
+| Campaign threat and endings | Content | Replaced by the 2.0 campaign in `docs/story/`. |
 | New sectors | Mode | A fresh Seam with modifiers and a few legacy perks. |
 
 ## 14. Open points

@@ -1,4 +1,4 @@
-import { assessTarget, assessmentKey, factorNameKey, type ProbeIntel } from '@slow-matter/core';
+import { assessTarget, assessmentKey, type ProbeIntel } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatAmounts, formatMoment, formatUnits } from '../format';
 import { content, t } from '../i18n';
@@ -51,15 +51,11 @@ export function IntelSummary({ intel, dated = false }: { intel: ProbeIntel; date
   );
 }
 
-/** One line in the Factor's voice, signed. */
+/** One line in Kit's voice, signed. */
 export function FactorLine({ text }: { text: string }) {
-  const { state } = useGame();
   return (
     <p className="factor-line">
-      <span className="factor-name">
-        {t('letter.from.factor', { name: t(factorNameKey(state, content)) })}:
-      </span>{' '}
-      {text}
+      <span className="factor-name">{t('letter.from.kit')}:</span> {text}
     </p>
   );
 }

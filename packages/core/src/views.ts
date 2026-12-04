@@ -4,7 +4,6 @@ import {
   affordableAt,
   buildSeconds,
   dayValue,
-  difficultyOf,
   levelCost,
   levelOf,
   planetEconomy,
@@ -33,7 +32,7 @@ import {
   raidStockLine,
   unprotectedValue,
 } from './pirates';
-import { conquestThreshold, garrisonAt, houseStrength, isExposed } from './houses';
+import { garrisonAt, houseStrength } from './houses';
 import {
   labLevels,
   nextResearchLevel,
@@ -44,9 +43,6 @@ import {
 } from './research';
 import { maxAffordable, orderBlocker, unitsAllowed } from './shipyard';
 import { countsValue, orderUnitCost, valueOf } from './units';
-import { randomUint32 } from './rng';
-import { choiceOpen } from './finale';
-import { sandboxOf } from './state';
 import { planFleet } from './fleets';
 import { hasReadyWaiting, nextToPay, waitingOn, type Waiting } from './payments';
 import {
@@ -54,7 +50,6 @@ import {
   coordKey,
   type ConquestStage,
   type Coordinates,
-  type Ending,
   type Debris,
   type HostileFleet,
   type GameState,
@@ -62,11 +57,9 @@ import {
   type PlanetId,
   type Planet,
   type ProbeIntel,
-  type Report,
   type ResourceAmounts,
   type UnitCounts,
 } from './state';
-import { floorToNumber, product } from './fraction';
 
 /** Pure read-only views for display. They never change state. */
 
@@ -358,7 +351,7 @@ export function unitOptions(
     onOrder: planet.shipyard
       .filter((o) => o.unit === u.id)
       .reduce((n, o) => n + o.total - o.built, 0),
-    cost: orderUnitCost(state, content, u.id),
+    cost: orderUnitCost(content, u.id),
     seconds: unitSeconds(state, planet, u.cost, content),
     max: maxAffordable(state, planet, u.id, content),
     allowed: unitsAllowed(state, planet, u.id, content),
@@ -377,10 +370,6 @@ export interface SlotView {
   occupiedBy: string | null;
   debris: Debris | null;
   intel: ProbeIntel | null;
-  /** The Sail target, beyond the chart (CAMPAIGN.md section 9). */
-  floor: boolean;
-  /** In the Open Seam a still stands off each of the player's worlds, and does nothing. */
-  stillStanding: boolean;
 }
 
 /** One system as the player knows it. Undiscovered systems show nothing but the player's own planets. */
@@ -470,14 +459,7 @@ export function systemView(
       content: discovered || planet ? mapSlot(state, content, c) : { kind: 'empty' },
       planetId: planet?.id ?? null,
       houseColony: (() => {
-        // Tally and Scale put every holding of their house on the map, surveyed or not.
-        const any = houseColonyAt(state, c);
-        const revealed =
-          any !== undefined &&
-          content.correspondence.story.records.some(
-            (r) => r.reveals === any.house && state.story.records.includes(r.id),
-          );
-        const hc = discovered || revealed ? any : undefined;
+        const hc = discovered ? houseColonyAt(state, c) : undefined;
         return hc ? { id: hc.id, house: hc.house, level: hc.level, nameKey: hc.nameKey } : null;
       })(),
       occupiedBy: planet?.occupation?.house ?? null,
@@ -487,8 +469,6 @@ export function systemView(
           : null,
       debris: state.debris[coordKey(c)] ?? null,
       intel: state.intel[coordKey(c)] ?? null,
-      floor: state.vigil.floor?.system === system && state.vigil.floor.slot === slot,
-      stillStanding: planet !== undefined && !planet.occupation && sandboxOf(state) === 'raise',
     });
   }
   return { discovered, slots };
@@ -545,10 +525,6 @@ export function battleForecast(
 ): BattleResult | null {
   const intel = state.intel[coordKey(target)];
   if (!intel?.ships || !intel.defences) return null;
-  // Against stills the tables match only after the Temper record.
-  const floor = state.vigil.floor;
-  if (floor?.system === target.system && floor.slot === target.slot && !forecastsStills(state))
-    return null;
   return resolveBattle(
     { units: ships, research: playerCombatResearch(state, content) },
     {
@@ -637,7 +613,6 @@ export function planetMark(state: GameState, planet: Planet, content: Content): 
   if (planet.occupation) return null;
   if (Object.values(state.hostiles).some((h) => h.target === planet.id)) return 'hostile';
   if (planetThreat(state, planet, content).state === 'exposed') return 'exposed';
-  if (!planet.homeworld && isExposed(state, planet, content)) return 'exposed';
   const have = resourcesAt(planet, state.time);
   if (RESOURCES.some((r) => have[r] >= planet.stocks[r].capacity)) return 'full';
   if (planet.queue.length === 0) return 'idle';
@@ -654,26 +629,18 @@ export type AttentionRow =
       planetId: PlanetId;
       at: GameTime;
       conquest: boolean;
-      cold: boolean;
-      /** A strike of the last operation: to be held, not avoided. */
-      operation: boolean;
     }
   | { kind: 'tribute'; planetId: PlanetId; at: GameTime; hostileId: string }
-  | { kind: 'exposed'; planetId: PlanetId; to: 'breakers' | 'house' }
+  | { kind: 'exposed'; planetId: PlanetId }
   | { kind: 'storage'; planetId: PlanetId; resource: ResourceId; at: GameTime }
   | { kind: 'convoy'; planetId: PlanetId; at: GameTime }
   | { kind: 'contract'; contractId: string; at: GameTime }
   | { kind: 'energy'; planetId: PlanetId; percent: number }
   | { kind: 'idle'; planetId: PlanetId }
   | { kind: 'researchIdle' }
-  | { kind: 'shipsIdle'; planetId: PlanetId }
-  /** The finale: the choice is open, or the chosen entry's operation runs. */
-  | { kind: 'choice' }
-  | { kind: 'operation'; ending: Ending };
+  | { kind: 'shipsIdle'; planetId: PlanetId };
 
 const ATTENTION_ORDER: Record<AttentionRow['kind'], number> = {
-  choice: 0,
-  operation: 0,
   hostile: 1,
   tribute: 2,
   exposed: 3,
@@ -688,9 +655,6 @@ const ATTENTION_ORDER: Record<AttentionRow['kind'], number> = {
 
 export function attentionList(state: GameState, content: Content): AttentionRow[] {
   const rows: AttentionRow[] = [];
-  if (choiceOpen(state)) rows.push({ kind: 'choice' });
-  const v = state.vigil;
-  if (v.ending !== null && !v.operationDone) rows.push({ kind: 'operation', ending: v.ending });
   const a = content.settings.attention;
   for (const h of Object.values(state.hostiles)) {
     rows.push({
@@ -698,8 +662,6 @@ export function attentionList(state: GameState, content: Content): AttentionRow[
       planetId: h.target,
       at: h.arriveAt,
       conquest: h.kind === 'conquest',
-      cold: h.kind === 'vigil',
-      operation: h.operation === true,
     });
     if (h.kind === 'conquest' && h.tribute)
       rows.push({ kind: 'tribute', planetId: h.target, at: h.arriveAt, hostileId: h.id });
@@ -707,9 +669,7 @@ export function attentionList(state: GameState, content: Content): AttentionRow[
   const planets = planetList(state).filter((p) => !p.occupation);
   for (const p of planets) {
     if (planetThreat(state, p, content).state === 'exposed')
-      rows.push({ kind: 'exposed', planetId: p.id, to: 'breakers' });
-    else if (!p.homeworld && isExposed(state, p, content))
-      rows.push({ kind: 'exposed', planetId: p.id, to: 'house' });
+      rows.push({ kind: 'exposed', planetId: p.id });
     const have = resourcesAt(p, state.time);
     for (const r of RESOURCES) {
       const stock = p.stocks[r];
@@ -818,34 +778,6 @@ export function convoyRaidForecast(state: GameState, content: Content): BattleRe
 
 // --- Milestone 7 --------------------------------------------------------------------------------
 
-export interface ExposureView {
-  /** The defence the colony needs to stay safe. */
-  threshold: number;
-  defenceValue: number;
-  /** Seconds below the threshold without a break, or null. */
-  exposedFor: number | null;
-  /** Hours below the threshold before a house may act. */
-  graceHours: number;
-  /** Below the threshold for the whole grace period: a house may begin a conquest. */
-  exposed: boolean;
-}
-
-/** The colony's exposure rating. Null for the homeworld and occupied planets. */
-export function exposureView(
-  state: GameState,
-  planet: Planet,
-  content: Content,
-): ExposureView | null {
-  if (planet.homeworld || planet.occupation) return null;
-  return {
-    threshold: conquestThreshold(state, planet, content),
-    defenceValue: defenceValue(planet, content),
-    exposedFor: planet.exposedSince === null ? null : state.time - planet.exposedSince,
-    graceHours: content.houses.exposedHours,
-    exposed: isExposed(state, planet, content),
-  };
-}
-
 /** The garrison holding an occupied planet now. */
 export function garrisonView(
   state: GameState,
@@ -931,84 +863,6 @@ export function storageForecast(state: GameState, planet: Planet, hours = 24): S
   return { hours: steps, percent, fullIn };
 }
 
-/** Whether the battle forecast can read stills: once the Temper record is held. */
-export function forecastsStills(state: GameState): boolean {
-  return state.story.records.includes('temper');
-}
-
-export interface FinaleView {
-  /** 0 before the Commitment, 1 to 5 during it. */
-  step: number;
-  choiceOpen: boolean;
-  ending: Ending | null;
-  /** Cap it: halves lowered so far. */
-  halves: number;
-  /** Sail it: where the Floor stands. */
-  floor: Coordinates | null;
-  done: boolean;
-}
-
-export function finaleView(state: GameState): FinaleView {
-  const v = state.vigil;
-  return {
-    step: v.commitmentStep,
-    choiceOpen: choiceOpen(state),
-    ending: v.ending,
-    halves: v.operation?.halves ?? 0,
-    floor: v.floor ? { system: v.floor.system, slot: v.floor.slot } : null,
-    done: v.operationDone,
-  };
-}
-
-/**
- * Which text a record shows (QUESTIONS 123): the full text once every record it names is held,
- * and a neutral one before. A locale key suffix: `record.{id}.{text|textEarly}`.
- */
-export function recordTextKey(state: GameState, record: string, content: Content): string {
-  const def = content.correspondence.story.records.find((r) => r.id === record);
-  const held = (def?.fullAfter ?? []).every((r) => state.story.records.includes(r));
-  return held ? 'text' : 'textEarly';
-}
-
-/** Whether the crews' word for what the limit answers is known yet: the line's name uses it. */
-export function lineWordKnown(state: GameState): boolean {
-  return state.story.sent.includes('stillSeen');
-}
-
-/**
- * Hulls thawed in a battle and the keels left in its wreck field (STORY_PLAN.md 6.3): a thaw is
- * rarely complete, and the keel that did not thaw is the wreck field's share of the hulls lost.
- * Defences have no keel and stills leave nothing, so only ships count.
- */
-export function keelsRecoverable(
-  state: GameState,
-  report: Extract<Report, { kind: 'battle' }>,
-  content: Content,
-): { hulls: number; keels: number } {
-  const ships = (counts: UnitCounts) =>
-    Object.entries(counts).reduce((n, [id, c]) => n + (content.shipsById[id] ? c : 0), 0);
-  const hulls = ships(report.attacker.lost) + ships(report.defender.lost);
-  const share = difficultyOf(state, content).debrisShare;
-  return { hulls, keels: floorToNumber(product({ num: hulls, den: 1 }, share)) };
-}
-
-/**
- * The Assay's two weights on a delivered consignment (STORY_PLAN.md 8, P7): from act 2 on, what
- * was weighed out and what was weighed in, a trace apart, "within tolerance". Display only: no
- * stock is ever lost. The trace comes from the report's own number, so no random counter moves.
- */
-export function assayWeights(
-  state: GameState,
-  report: Extract<Report, { kind: 'contractFulfilled' }>,
-): { out: number; in: number } | null {
-  const act2 = state.story.actBegan[2]?.time;
-  const shown = act2 !== undefined ? report.time >= act2 : state.story.act >= 2;
-  if (!shown) return null;
-  const out = report.contract.amount;
-  const trace = 1 + (Number(report.id.slice(1)) % 5);
-  return { out, in: Math.max(0, out - trace) };
-}
-
 /** The Factor's reading of a target against the fleet at hand (STORY_PLAN.md 9). */
 export type Assessment = 'light' | 'even' | 'heavy' | 'beyond' | 'none';
 
@@ -1026,24 +880,12 @@ export function assessTarget(
   content: Content,
 ): Assessment {
   const intel = state.intel[coordKey(target)];
-  const colony = houseColonyAt(state, target);
-  const revealed = content.correspondence.story.records.some(
-    (r) => r.reveals === colony?.house && state.story.records.includes(r.id),
-  );
-  const units =
-    intel?.ships && intel.defences
-      ? { ...intel.ships, ...intel.defences }
-      : revealed && colony
-        ? { ...colony.ships, ...colony.defences }
-        : null;
+  const units = intel?.ships && intel.defences ? { ...intel.ships, ...intel.defences } : null;
   if (!units) return 'none';
   const armed = Object.fromEntries(
     Object.entries(planet.ships).filter(([id, n]) => n > 0 && content.shipsById[id]?.armed),
   );
   if (Object.keys(armed).length === 0) return 'beyond';
-  const floor = state.vigil.floor;
-  if (floor?.system === target.system && floor.slot === target.slot && !forecastsStills(state))
-    return 'none';
   const level = intel?.research ?? pirateCombatLevel(state, content);
   const result = resolveBattle(
     { units: armed, research: playerCombatResearch(state, content) },
@@ -1069,10 +911,4 @@ export function assessmentKey(band: Assessment, id: string): string {
   let h = 0;
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return `factor.assess.${band}.${String(1 + (h % 3))}`;
-}
-
-/** The Factor's surname, drawn by the seed from the list in content. A locale key. */
-export function factorNameKey(state: GameState, content: Content): string {
-  const n = content.correspondence.factor.names;
-  return `factor.name.${String(1 + (randomUint32(state.seed, 'factor', 0) % n))}`;
 }

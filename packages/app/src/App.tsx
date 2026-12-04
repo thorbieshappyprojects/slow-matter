@@ -4,7 +4,6 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Intro } from './components/Intro';
 import { AwaySummary } from './components/AwaySummary';
 import { Dispatches } from './components/Dispatches';
-import { ChapterCard } from './components/ChapterCard';
 import { FastForward } from './components/FastForward';
 import { HostileBanner } from './components/HostileBanner';
 import { ResourceBar } from './components/ResourceBar';
@@ -32,11 +31,10 @@ import { System } from './screens/System';
 import { Admin } from './screens/Admin';
 import { TEST_MODE } from './testMode';
 import { Changes } from './screens/Changes';
-import { Choice } from './screens/Choice';
 import { Trade } from './screens/Trade';
 import { Sites } from './screens/Sites';
 import { planetName } from './components/reportText';
-import { aimKey, planetList, planetMark } from '@slow-matter/core';
+import { planetList, planetMark } from '@slow-matter/core';
 import { content } from './i18n';
 import { useUnread } from './game/unread';
 import { ConvoyBadge } from './components/ConvoyBadge';
@@ -170,11 +168,6 @@ function Shell({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => v
             </a>
           </span>
         </div>
-        {state.story.act <= 6 && (
-          <p className="aim" title={t('aim.label')}>
-            {t(aimKey(state))}
-          </p>
-        )}
         <ResourceBar />
         <HostileBanner />
         <ConvoyBadge />
@@ -207,7 +200,6 @@ function Shell({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => v
           {screen === 'settings' && <Settings onNewGame={onNewGame} onIntro={onIntro} />}
           {screen === 'admin' && TEST_MODE && <Admin />}
           {screen === 'changes' && <Changes />}
-          {screen === 'choice' && <Choice />}
         </ErrorBoundary>
       </main>
 
@@ -247,8 +239,6 @@ export function App() {
   const { state, loadError, away } = useSnapshot();
   const [creating, setCreating] = useState(false);
   const [intro, setIntro] = useState(false);
-  // A chapter card waits for any dispatch on screen to be acknowledged.
-  const [dispatchShowing, setDispatchShowing] = useState(false);
 
   if (state === null || creating) {
     return (
@@ -282,15 +272,7 @@ export function App() {
       />
       {!intro && <AwaySummary />}
       {/* Keyed by seed: a new game or an imported save starts from its own inbox. */}
-      <Dispatches
-        key={state.seed}
-        blocked={intro || away !== null}
-        onShowing={setDispatchShowing}
-      />
-      <ChapterCard
-        key={`card-${String(state.seed)}`}
-        blocked={intro || away !== null || dispatchShowing}
-      />
+      <Dispatches key={state.seed} blocked={intro || away !== null} />
       {intro && (
         <Intro
           onDone={() => {

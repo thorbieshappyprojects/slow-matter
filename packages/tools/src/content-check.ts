@@ -10,7 +10,7 @@ import {
   bundledContent,
   validateContent,
 } from '@slow-matter/content';
-import { letterClassProblems, revealProblems } from './reveal';
+import { letterClassProblems } from './letters';
 
 const problems: string[] = [];
 try {
@@ -30,9 +30,7 @@ try {
   for (const key of required) {
     if (!(key in content.locale)) problems.push(`locales/en.json: missing "${key}"`);
   }
-  const waived: string[] = [];
-  problems.push(...revealProblems(content, waived), ...letterClassProblems(content));
-  if (waived.length > 0) console.warn(`Reveal rules, waived for now:\n${waived.join('\n')}`);
+  problems.push(...letterClassProblems(content));
   if (problems.length === 0) {
     console.log(
       `Content check passed: ${String(content.buildings.length)} buildings, ${String(Object.keys(content.locale).length)} messages.`,

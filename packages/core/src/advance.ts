@@ -4,12 +4,9 @@ import { cloneState } from './clone';
 import { completeBuild, payWaiting } from './commands';
 import { recompute, settle } from './economy';
 import { fleetArrives, fleetReturns } from './fleets';
-import { statement } from './letters';
 import { sample } from './history';
-import { colonyRefit, conquestArrives, conquestStage, houseCheck, updateExposure } from './houses';
+import { colonyRefit, conquestArrives, conquestStage } from './houses';
 import { hostileArrives, hostileReview, pirateCheck, quenchAnswer, respawnBase } from './pirates';
-import { commitmentStep, finaleCheck, operationResult, operationStrike } from './finale';
-import { vigilArrives, vigilCheck, vigilReview, vigilWorld, yardRefilled } from './vigil';
 import { completeResearch } from './research';
 import { completeUnit } from './shipyard';
 import {
@@ -21,7 +18,6 @@ import {
 } from './traders';
 import type { GameState, GameTime, ScheduledEvent } from './state';
 import { routeDepart } from './routes';
-import { storyBeatDue, storyCheck } from './story';
 
 function handle(draft: GameState, event: ScheduledEvent, content: Content): void {
   switch (event.kind) {
@@ -50,52 +46,23 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
     case 'pirateCheck':
       pirateCheck(draft, event, content);
       return;
-    case 'hostileReview': {
-      const hostile = draft.hostiles[event.hostileId];
-      if (hostile?.kind === 'vigil') vigilReview(draft, hostile, content);
-      else hostileReview(draft, event, content);
+    case 'hostileReview':
+      hostileReview(draft, event, content);
       return;
-    }
     case 'hostileArrive': {
       const hostile = draft.hostiles[event.hostileId];
       if (hostile?.kind === 'conquest') conquestArrives(draft, hostile, content);
-      else if (hostile?.kind === 'vigil')
-        operationResult(draft, hostile, vigilArrives(draft, hostile, content), content);
       else if (hostile) hostileArrives(draft, hostile, content);
       return;
     }
-    case 'vigilCheck':
-      vigilCheck(draft, event, content);
-      return;
-    case 'vigilWorld':
-      vigilWorld(draft, event, content);
-      return;
-    case 'yardRefilled':
-      yardRefilled(draft, event, content);
-      return;
-    case 'commitmentStep':
-      commitmentStep(draft, event, content);
-      return;
-    case 'operationStrike':
-      operationStrike(draft, event, content);
-      return;
-    case 'houseCheck':
-      houseCheck(draft, event, content);
-      return;
     case 'conquestStage':
       conquestStage(draft, event, content);
       return;
     case 'colonyRefit':
       colonyRefit(draft, event, content);
       return;
-    case 'statement':
-      statement(draft, event, content);
-      return;
     case 'sample':
       sample(draft, event, content);
-      return;
-    case 'storyBeat':
-      storyBeatDue(draft, event, content);
       return;
     case 'routeDepart':
       routeDepart(draft, event, content);
@@ -155,9 +122,6 @@ export function advance(state: GameState, t: GameTime, content: Content): GameSt
     draft.events.shift();
     draft.time = event.time;
     handle(draft, event, content);
-    updateExposure(draft, content);
-    storyCheck(draft, content);
-    finaleCheck(draft, content);
   }
   draft.time = t;
   return draft;

@@ -3,7 +3,6 @@ import { useState } from 'react';
 import {
   assessTarget,
   assessmentKey,
-  forecastsStills,
   fleetBlocker,
   planetList,
   targetBlocker,
@@ -52,11 +51,8 @@ function SiteLine({ state, s }: { state: GameState; s: SlotView }) {
  * The Factor's reading of a yard or a holding against the armed ships at the active planet
  * (STORY_PLAN.md 9, S14): strong or weak in words, before any number.
  */
-function Matchup({ system, slot, floor }: { system: number; slot: number; floor: boolean }) {
+function Matchup({ system, slot }: { system: number; slot: number }) {
   const { state, planet } = useGame();
-  // Against stills the tables match only once the Temper record is held.
-  if (floor && !forecastsStills(state))
-    return <span className="hint">{t('forecast.noTable')}</span>;
   const band = assessTarget(state, planet, { system, slot }, content);
   if (band === 'none') return null;
   return <FactorLine text={t(assessmentKey(band, `${String(system)}:${String(slot)}`))} />;
@@ -69,13 +65,10 @@ export function SlotHints({ system, s }: { system: number; s: SlotView }) {
   return (
     <>
       <SiteLine state={state} s={s} />
-      {s.stillStanding && <span className="hint">{t('slot.stillStanding')}</span>}
       {s.debris && (
         <span className="hint">{t('galaxy.debris', { debris: formatAmounts(s.debris) })}</span>
       )}
-      {(s.base || s.houseColony || s.floor) && (
-        <Matchup system={system} slot={s.slot} floor={s.floor} />
-      )}
+      {(s.base || s.houseColony) && <Matchup system={system} slot={s.slot} />}
       {s.intel && (
         <span className="hint">
           {t('galaxy.intel', { time: formatMoment(s.intel.time) })}
@@ -258,7 +251,7 @@ export function SlotActions({
           {t('galaxy.raid')}
         </button>
       )}
-      {((s.base && !s.base.destroyed) || s.floor) && (
+      {s.base && !s.base.destroyed && (
         <button
           type="button"
           className="quiet"

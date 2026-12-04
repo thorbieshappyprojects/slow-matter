@@ -11,7 +11,6 @@ export function slotLabel(slot: SlotView, state: GameState): string {
       house: houseName(slot.occupiedBy),
     });
   if (slot.planetId) return planetName(state, slot.planetId);
-  if (slot.floor) return t('slot.floor');
   if (slot.houseColony)
     return t('galaxy.houseColony', {
       name: t(slot.houseColony.nameKey),

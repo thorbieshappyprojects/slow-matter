@@ -14,11 +14,8 @@ import {
   buildOptions,
   colonyLimit,
   colonySites,
-  exposureView,
   countsValue,
   fleetSlots,
-  gatheredValue,
-  stillLine,
   newGame,
   planetEconomy,
   planetList,
@@ -131,22 +128,9 @@ export interface DayRow {
   /** Colonies occupied by houses, and retaken. */
   coloniesLost: number;
   coloniesRetaken: number;
-  /** Vigil strikes met, and those the stills won. */
-  strikes: number;
-  strikesLost: number;
-  /** Vigil strikes warned, and those that turned back because the ships had gone. */
-  strikesWarned: number;
-  strikesWithdrawn: number;
-  strikesHeld: number;
-  /** The largest ship value gathered at one planet, against the Still Line. */
-  topGathered: number;
-  stillLine: number;
-  act: number;
-  records: number;
   /** All research levels added up, and the Research Network level. */
   researchLevels: number;
   researchNetwork: number;
-  storyEntries: number;
   contractsOffered: number;
   contractsFulfilled: number;
   contractsMissed: number;
@@ -160,10 +144,6 @@ export interface RunResult {
   difficulty: string;
   days: DayRow[];
   firstColonyDay: number | null;
-  /** Day each act began. */
-  actDays: Record<number, number>;
-  /** Day each record was won. */
-  recordDays: Record<string, number>;
   /** Commands the game refused, by error code: a high count means the policy is confused. */
   rejected: Record<string, number>;
   commands: number;
@@ -184,11 +164,6 @@ interface Tally {
   topHolding: number;
   coloniesLost: number;
   coloniesRetaken: number;
-  strikes: number;
-  strikesLost: number;
-  strikesWarned: number;
-  strikesWithdrawn: number;
-  strikesHeld: number;
   contractsOffered: number;
   contractsFulfilled: number;
   contractsMissed: number;
@@ -200,8 +175,6 @@ export class Bot {
   rejected: Record<string, number> = {};
   commands = 0;
   private seen = new Set<string>();
-  /** Day each record was won, from the inbox as it comes in. */
-  recordDays: Record<string, number> = {};
   tally: Tally = {
     raidsSuffered: 0,
     raidsLost: 0,
@@ -211,11 +184,6 @@ export class Bot {
     topHolding: 0,
     coloniesLost: 0,
     coloniesRetaken: 0,
-    strikes: 0,
-    strikesLost: 0,
-    strikesWarned: 0,
-    strikesWithdrawn: 0,
-    strikesHeld: 0,
     contractsOffered: 0,
     contractsFulfilled: 0,
     contractsMissed: 0,
@@ -277,8 +245,6 @@ export class Bot {
 
   session(): void {
     this.scanInbox();
-    for (let act = 1; act <= this.state.story.act; act++)
-      if (!this.state.story.cardsShown.includes(act)) this.apply({ type: 'seenChapter', act });
     this.answerHostiles();
     const short: { planet: Planet; need: ResourceAmounts }[] = [];
     for (const p of this.planets()) {
@@ -502,10 +468,8 @@ export class Bot {
     // warships at home and more defence on colonies. Stock kept low is stock no one raids.
     for (const p of this.planets()) {
       const threat = planetThreat(this.state, p, c);
-      // The higher of the breakers' line and the houses' threshold, with a margin.
-      const house = exposureView(this.state, p, c)?.threshold ?? 0;
-      const line =
-        this.policy !== 'turtle' && !p.homeworld ? house : Math.max(threat.deterrenceLine, house);
+      // The breakers' line, with a margin.
+      const line = threat.deterrenceLine;
       const gap = Math.floor((line * 11) / 10) - threat.defenceValue;
       const excess = threat.unprotectedValue - Math.floor((threat.stockLine * 7) / 10);
       this.holdRoute(p, gap > 0);
@@ -860,15 +824,6 @@ export class Bot {
   private answerHostiles(): void {
     for (const h of Object.values(this.state.hostiles)) {
       if (h.kind === 'conquest' && h.tribute) this.apply({ type: 'payTribute', hostileId: h.id });
-      // A strike keys on ships gathered: the model player puts them in flight, out and back.
-      if (h.kind === 'vigil' && !h.operation && this.policy === 'model' && !this.stand) {
-        const p = this.state.planets[h.target];
-        if (!p) continue;
-        const ships = Object.fromEntries(Object.entries(p.ships).filter(([, n]) => n > 0));
-        const other = this.planets().find((q) => q.id !== p.id);
-        if (other && Object.keys(ships).length > 0)
-          this.send(p, 'transport', { system: other.system, slot: other.slot }, ships);
-      }
     }
   }
 
@@ -885,18 +840,8 @@ export class Bot {
 
   private count(r: Report, c: Content): void {
     switch (r.kind) {
-      case 'vigilWarning':
-        this.tally.strikesWarned++;
-        break;
-      case 'vigilWithdrawn':
-        this.tally.strikesWithdrawn++;
-        break;
       case 'battle':
-        if (r.attacker.owner === 'vigil') {
-          this.tally.strikes++;
-          if (r.outcome === 'attacker') this.tally.strikesLost++;
-          if (r.outcome === 'defender') this.tally.strikesHeld++;
-        } else if (r.defender.owner === 'player' && r.attacker.owner !== 'player') {
+        if (r.defender.owner === 'player' && r.attacker.owner !== 'player') {
           this.tally.raidsSuffered++;
           if (r.outcome === 'attacker') this.tally.raidsLost++;
           this.tally.lostValue += countsValue(r.defender.lost, c) + valueOf(r.loot, c);
@@ -918,10 +863,6 @@ export class Bot {
         break;
       case 'planetRetaken':
         this.tally.coloniesRetaken++;
-        break;
-      case 'letter':
-        if (r.sender === 'record')
-          this.recordDays[r.letter] ??= Math.round((r.time / DAY) * 10) / 10;
         break;
       case 'contractOffered':
         this.tally.contractsOffered++;
@@ -988,9 +929,7 @@ export class Bot {
     }
     let cargo = 0;
     for (const id of FREIGHT) cargo += this.owned(id) * (c.shipsById[id]?.cargo ?? 0);
-    const open = this.state.traders.contracts
-      .filter((k) => !k.special)
-      .sort((a, b) => b.amount - a.amount)[0];
+    const open = [...this.state.traders.contracts].sort((a, b) => b.amount - a.amount)[0];
     return {
       day,
       planets: planets.length,
@@ -1009,18 +948,8 @@ export class Bot {
       topHolding: this.tally.topHolding,
       coloniesLost: this.tally.coloniesLost,
       coloniesRetaken: this.tally.coloniesRetaken,
-      strikes: this.tally.strikes,
-      strikesLost: this.tally.strikesLost,
-      strikesWarned: this.tally.strikesWarned,
-      strikesWithdrawn: this.tally.strikesWithdrawn,
-      strikesHeld: this.tally.strikesHeld,
-      topGathered: Math.max(0, ...planets.map((p) => gatheredValue(p, c))),
-      stillLine: stillLine(this.state, c),
-      act: this.state.story.act,
-      records: this.state.story.records.length,
       researchLevels: Object.values(this.state.research.levels).reduce((a, b) => a + b, 0),
       researchNetwork: this.state.research.levels.researchNetwork ?? 0,
-      storyEntries: this.state.story.sent.length,
       contractsOffered: this.tally.contractsOffered,
       contractsFulfilled: this.tally.contractsFulfilled,
       contractsMissed: this.tally.contractsMissed,
@@ -1048,7 +977,6 @@ export function runBot(
 ): RunResult {
   const bot = new Bot(options.seed, options.difficulty, content, options.policy, options.stand);
   const rows: DayRow[] = [];
-  const actDays: Record<number, number> = { 1: 0 };
   const milestones: Record<string, number> = {};
   for (let day = 0; day < options.days; day++) {
     for (const offset of SESSIONS) {
@@ -1056,8 +984,6 @@ export function runBot(
       bot.state = advance(bot.state, t, content);
       bot.session();
       readMilestones(bot.state, content, milestones);
-      const act = bot.state.story.act;
-      if (actDays[act] === undefined) actDays[act] = Math.round((t / DAY) * 10) / 10;
     }
     bot.state = advance(bot.state, (day + 1) * DAY, content);
     rows.push(bot.row(day + 1));
@@ -1069,8 +995,6 @@ export function runBot(
     difficulty: options.difficulty,
     days: rows,
     firstColonyDay: first === null ? null : Math.round((first / DAY) * 100) / 100,
-    actDays,
-    recordDays: bot.recordDays,
     rejected: bot.rejected,
     commands: bot.commands,
     milestones,

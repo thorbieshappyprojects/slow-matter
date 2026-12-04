@@ -15,13 +15,9 @@ import {
   uniformCombatResearch,
 } from './modifiers';
 import { colonySensors, garrisonAt, occupyArrives, raidHouseColony } from './houses';
-import { baseStock, pirateCombatLevel, respawnBaseLater } from './pirates';
+import { baseStock, respawnBaseLater } from './pirates';
 import { contractAt, deliverArrives } from './traders';
-import { charterWorld, logOnce } from './letters';
 import { routeArrives, routeReturns } from './routes';
-import { noteYardBroken, storyBeat, storyBeatAt } from './story';
-import { coldContactFrom } from './vigil';
-import { floorBroken } from './finale';
 import { seatOf } from './state';
 import {
   coordKey,
@@ -137,7 +133,6 @@ export function targetBlocker(
     case 'raid': {
       const base = baseAt(state, c);
       const colony = houseColonyAt(state, c);
-      if (floorAt(state, c)) return null;
       return !colony && (!base || base.destroyedAt !== null) ? 'invalidTarget' : null;
     }
     case 'salvage':
@@ -421,15 +416,6 @@ function probeTargetAt(
   }
   const colony = houseColonyAt(draft, c);
   if (colony) return { sensors: colonySensors(colony.level), ...colony };
-  const floor = floorAt(draft, c);
-  if (floor) {
-    return {
-      sensors: content.vigil.operations.floorSensors,
-      stock: { metal: 0, crystal: 0, fuel: 0 },
-      ships: floor.ships,
-      defences: {},
-    };
-  }
   const occupied = planetAt(draft, c)?.occupation;
   if (occupied) {
     return {
@@ -478,66 +464,6 @@ function probeIntel(
     research: detail >= 4 ? enemyLevel : null,
     level: detail >= 3 ? (target.level ?? null) : null,
   };
-}
-
-/** The Sail target, if it stands at these coordinates. */
-export function floorAt(state: GameState, c: Coordinates) {
-  const floor = state.vigil.floor;
-  return floor && floor.system === c.system && floor.slot === c.slot ? floor : null;
-}
-
-/**
- * A raid on the Floor: all stills, no loot, nothing left behind. It does not refit; its losses
- * stay. A won battle ends the last operation.
- */
-function raidFloor(draft: GameState, fleet: Fleet, content: Content): void {
-  const floor = draft.vigil.floor;
-  if (!floor) return;
-  const level = pirateCombatLevel(draft, content);
-  const before = { ...fleet.ships };
-  const start = { ...floor.ships };
-  const outcome = fight(
-    draft,
-    {
-      location: fleet.target,
-      attacker: {
-        owner: 'player',
-        ships: fleet.ships,
-        research: playerCombatResearch(draft, content),
-      },
-      defender: {
-        owner: 'vigil',
-        ships: floor.ships,
-        defences: {},
-        research: uniformCombatResearch(level, content),
-        rebuildPoints: 0,
-        recoveryPercent: 0,
-      },
-    },
-    content,
-  );
-  subtractCounts(fleet.ships, outcome.attackerLost);
-  subtractCounts(floor.ships, outcome.defenderShipsLost);
-  draft.inbox.push({
-    ...report(draft),
-    kind: 'battle',
-    location: { ...fleet.target },
-    planetId: null,
-    attacker: {
-      owner: 'player',
-      start: before,
-      lost: outcome.attackerLost,
-      research: averageCombatLevel(draft, content),
-    },
-    defender: { owner: 'vigil', start, lost: outcome.defenderShipsLost, research: level },
-    outcome: outcome.outcome,
-    rounds: outcome.rounds,
-    loot: zeroAmounts(),
-    debris: { metal: 0, crystal: 0 },
-    rebuilt: {},
-    baseDestroyed: false,
-  });
-  if (outcome.outcome === 'attacker') floorBroken(draft, content);
 }
 
 function raidBase(draft: GameState, fleet: Fleet, base: PirateBase, content: Content): void {
@@ -607,21 +533,6 @@ function raidBase(draft: GameState, fleet: Fleet, base: PirateBase, content: Con
     rebuilt: outcome.rebuilt,
     baseDestroyed: won,
   });
-  if (won) {
-    // The keel in the cradles carries this world's own closed charter (STORY.md, the charter world).
-    const home = charterWorld(draft);
-    logOnce(draft, content, 'yardBroken', home ? { planetId: home.id } : {});
-    noteYardBroken(draft);
-  }
-}
-
-/** Nobody came back: the log says so once, and what to do next time. */
-function logIfFleetLost(draft: GameState, fleet: Fleet, content: Content): void {
-  if (Object.values(fleet.ships).some((n) => n > 0)) return;
-  logOnce(draft, content, 'fleetLost', { target: fleet.target });
-  // Silence first; the Factor writes some hours later (STORY_PLAN.md 9, review 8.12).
-  const delay = content.correspondence.factor.fleetLostDelayHours * 3600;
-  storyBeatAt(draft, content, 'factorFleetLost', draft.time + delay, { target: fleet.target });
 }
 
 export function fleetArrives(
@@ -662,43 +573,20 @@ export function fleetArrives(
     case 'probe': {
       if (discover(draft, fleet.target.system)) {
         draft.inbox.push({ ...report(draft), kind: 'systemSurveyed', system: fleet.target.system });
-        logOnce(draft, content, 'firstSurvey', { target: fleet.target });
-        storyBeat(draft, content, 'factorFirstSurvey', { target: fleet.target });
-        // The first old site of each kind a survey shows: the Factor reads it (STORY_PLAN.md 10.4).
-        for (let slot = 1; slot <= content.planets.slotsPerSystem; slot++) {
-          const c = { system: fleet.target.system, slot };
-          const trait = mapSlot(draft, content, c);
-          if (trait.kind !== 'planet') continue;
-          if (trait.trait === 'ruins') storyBeat(draft, content, 'factorOldWorks', { target: c });
-          if (trait.trait === 'lapsedWorks')
-            storyBeat(draft, content, 'factorLapsed', { target: c });
-        }
-        // The first breaker yard a survey turns up is where the log explains who breakers are.
-        const yard = Object.values(draft.pirates.bases).find(
-          (b) => b.system === fleet.target.system && b.destroyedAt === null,
-        );
-        if (yard)
-          logOnce(draft, content, 'firstYard', {
-            target: { system: yard.system, slot: yard.slot },
-          });
       }
       const seen = probeTargetAt(draft, fleet.target, content);
       if (seen) {
         const intel = probeIntel(draft, fleet, seen, content);
         draft.intel[coordKey(fleet.target)] = intel;
         draft.inbox.push({ ...report(draft), kind: 'probeReport', intel });
-        if (baseAt(draft, fleet.target))
-          logOnce(draft, content, 'breakers', { target: fleet.target });
       }
       break;
     }
     case 'raid': {
       const base = baseAt(draft, fleet.target);
       const colony = houseColonyAt(draft, fleet.target);
-      if (floorAt(draft, fleet.target)) raidFloor(draft, fleet, content);
-      else if (base && base.destroyedAt === null) raidBase(draft, fleet, base, content);
+      if (base && base.destroyedAt === null) raidBase(draft, fleet, base, content);
       else if (colony) raidHouseColony(draft, fleet, colony, content);
-      logIfFleetLost(draft, fleet, content);
       break;
     }
     case 'occupy':
@@ -714,7 +602,7 @@ export function fleetArrives(
       }
       break;
     case 'deliver':
-      deliverArrives(draft, fleet, content);
+      deliverArrives(draft, fleet);
       break;
     case 'salvage': {
       const key = coordKey(fleet.target);
@@ -735,7 +623,6 @@ export function fleetArrives(
       }
       fleet.cargo.metal += collected.metal;
       fleet.cargo.crystal += collected.crystal;
-      logOnce(draft, content, 'derelict', { target: fleet.target });
       draft.inbox.push({
         ...report(draft),
         kind: 'salvaged',
@@ -780,8 +667,4 @@ export function fleetReturns(
     ships: { ...fleet.ships },
     cargo: { ...fleet.cargo },
   });
-  // Two days before conquest start, the next fleet home reports an hour it did not have. Nothing is
-  // actually lost (CAMPAIGN.md section 12).
-  if (draft.time >= coldContactFrom(draft, content))
-    storyBeat(draft, content, 'coldContact', { planetId: home.id });
 }

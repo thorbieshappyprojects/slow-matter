@@ -464,18 +464,6 @@ export function System({ params }: { params: URLSearchParams }) {
         {contracts.has(s.slot) && (
           <circle cx={b.x + b.r} cy={b.y - b.r} r={3.5} className="agent" />
         )}
-        {s.stillStanding && (
-          // It stands a little off the world, on the dark side, and does nothing.
-          <ellipse
-            cx={b.x + b.r + 14}
-            cy={b.y + b.r * 0.2}
-            rx={3}
-            ry={7.5}
-            className="still-standing"
-          >
-            <title>{t('slot.stillStanding')}</title>
-          </ellipse>
-        )}
         {label && (
           <text x={b.x} y={b.y + b.r + 18} className="body-label" textAnchor="middle">
             {label}

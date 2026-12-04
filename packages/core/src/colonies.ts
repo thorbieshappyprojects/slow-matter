@@ -3,8 +3,6 @@ import { recompute } from './economy';
 import { floorToNumber, product } from './fraction';
 import { houseColonyAt, mapSlot, planetAt } from './map';
 import { coloniesAllowed } from './modifiers';
-import { charterHouse, logOnce, sendOnce } from './letters';
-import { storyBeat } from './story';
 import { empireDayValue } from './pirates';
 import { randomUint32 } from './rng';
 import type {
@@ -54,10 +52,8 @@ export function makePlanet(
     defences: {},
     shipyard: [],
     fusionThrottle: null,
-    wellFuel: { perHour: 0, since: time, total: 0 },
     mercenaries: [],
     foundedAt: time,
-    exposedSince: null,
     occupation: null,
   };
 }
@@ -192,15 +188,5 @@ export function coloniseArrives(
     landed,
     cargo: { ...fleet.cargo },
   });
-  sendOnce(draft, content, 'firstColony', charterHouse(content), 'firstColony', {
-    planetId: planet.id,
-  });
-  logOnce(draft, content, 'firstColony', { planetId: planet.id });
-  if (site.trait === 'lapsedWorks') logOnce(draft, content, 'lapsedWorks', { planetId: planet.id });
-  if (site.trait === 'ruins') {
-    logOnce(draft, content, 'ruins', { planetId: planet.id });
-    // The Factor guesses, and is wrong once, in public (S11).
-    storyBeat(draft, content, 'factorOldWorks', { planetId: planet.id });
-  }
   return true;
 }

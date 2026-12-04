@@ -5,16 +5,10 @@ import { cloneState } from './clone';
 import { schedule } from './events';
 import { makePlanet } from './colonies';
 import { recompute, resourcesAt } from './economy';
-import {
-  colonySensors,
-  conquestThreshold,
-  equipColony,
-  garrisonAt,
-  updateExposure,
-} from './houses';
+import { beginConquest, colonySensors, equipColony, garrisonAt } from './houses';
 import { mapSlot, regionOf } from './map';
 import { content, home, must, withBuildings } from './testing';
-import { exposureView, hostileViews } from './views';
+import { hostileViews } from './views';
 import type { Coordinates, GameState, HostileFleet, HouseColony, Planet, Report } from './state';
 
 const HOUR = 3600;
@@ -61,19 +55,16 @@ function withColony(colonyDefences: Record<string, number> = {}): GameState {
   colony.defences = colonyDefences;
   s.planets.p2 = colony;
   recompute(s, colony, content);
-  updateExposure(s, content);
   return s;
 }
 
 const colonyOf = (s: GameState) => s.planets.p2 as Planet;
 const conquest = (s: GameState) => Object.values(s.hostiles).find((h) => h.kind === 'conquest');
 
+/** On the conquest start day, Quench begins a takeover of the colony. */
 function untilConquest(start: GameState): GameState {
-  let s = start;
-  while (!conquest(s)) {
-    if (s.time > 40 * DAY) throw new Error('no conquest within 40 days');
-    s = advance(s, s.time + 12 * HOUR, content);
-  }
+  const s = cloneState(advance(start, 14 * DAY, content));
+  if (!beginConquest(s, content, 'quench', 'p2')) throw new Error('no conquest');
   return s;
 }
 
@@ -114,25 +105,8 @@ describe('house colonies', () => {
   });
 });
 
-describe('exposure', () => {
-  it('runs while defence is below the threshold and restarts when it rises above', () => {
-    let s = withColony();
-    const view = exposureView(s, colonyOf(s), content);
-    expect(view?.threshold).toBe(conquestThreshold(s, colonyOf(s), content));
-    expect(view?.exposedFor).toBe(0);
-    s = advance(s, 72 * HOUR, content);
-    expect(exposureView(s, colonyOf(s), content)?.exposed).toBe(true);
-    // Enough defence stops the clock at once.
-    const defended = cloneState(s);
-    colonyOf(defended).defences = { heavyLance: 400 };
-    updateExposure(defended, content);
-    expect(exposureView(defended, colonyOf(defended), content)?.exposedFor).toBeNull();
-    expect(exposureView(s, home(s), content)).toBeNull();
-  });
-});
-
 describe('conquest', () => {
-  it('begins on the conquest start day, warns in stages, and occupies an undefended colony', () => {
+  it('warns in stages and occupies an undefended colony', () => {
     let s = untilConquest(withColony());
     const h = conquest(s) as HostileFleet;
     const W = h.arriveAt - h.warnedAt;
@@ -200,19 +174,13 @@ describe('conquest', () => {
     expect(resourcesAt(colonyOf(s), s.time).metal).toBe(before.metal - tribute.metal);
     const house = s.houses.houses[h.house ?? ''];
     expect(house?.safeUntil.p2).toBe(s.time + 5 * DAY);
-    // Tribute buys safety from that house only. The other house may still come.
-    const later = advance(s, s.time + 5 * DAY - 1, content);
-    const fromSame = reports(later, 'conquestScouts').filter(
-      (r) => r.kind === 'conquestScouts' && r.house === h.house,
-    );
-    expect(fromSame).toHaveLength(1);
+    // Tribute buys safety from that house: it cannot begin again while it lasts.
+    expect(beginConquest(cloneState(s), content, h.house ?? '', 'p2')).toBeNull();
   });
 
   it('never targets the homeworld', () => {
     const s = cloneState(withColony());
-    Reflect.deleteProperty(s.planets, 'p2');
-    const later = advance(s, 30 * DAY, content);
-    expect(reports(later, 'conquestScouts')).toHaveLength(0);
+    expect(beginConquest(s, content, 'quench', 'p1')).toBeNull();
   });
 
   it('never warns less than 24 hours ahead, even on Brutal', () => {
@@ -369,20 +337,6 @@ describe('the player against house colonies', () => {
     expect(raided?.raidedAt).toBe(s.time);
     const refit = advance(s, s.time + 5 * DAY, content);
     expect(refit.houses.colonies[colony.id]).toEqual(colony);
-  });
-
-  it('a first win at a holding recovers its record, once, and closes its open items', () => {
-    const s0 = strong();
-    const colony = nearest(s0);
-    const record = colony.nameKey.split('.').at(-1) ?? '';
-    const sent = send(s0, 'raid', colony, { dreadnought: 600, freighter: 40 });
-    if (!sent.ok) throw new Error(sent.error);
-    const s = arrive(sent.state);
-    expect(s.story.records).toEqual([record]);
-    const filed = s.inbox.filter((r) => r.kind === 'letter' && r.sender === 'record');
-    expect(filed).toHaveLength(1);
-    const def = content.correspondence.story.records.find((r) => r.id === record);
-    for (const n of def?.closes ?? []) expect(s.story.openItems[n]).toBe('closed');
   });
 
   it('Occupy takes a house colony as a developed planet, inside the colony limit', () => {

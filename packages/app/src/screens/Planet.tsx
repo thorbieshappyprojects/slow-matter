@@ -2,8 +2,6 @@ import { useState } from 'react';
 import type { Building } from '@slow-matter/content';
 import { RESOURCES } from '@slow-matter/content';
 import {
-  oreThawed,
-  sandboxOf,
   buildOptions,
   buildingOutcome,
   planetEconomy,
@@ -225,23 +223,6 @@ function Opens({ building, level }: { building: string; level: number }) {
   return <p className="hint">{t('planet.opens', { level, list: all.join('; ') })}</p>;
 }
 
-/**
- * A Light Well, once Proof is held (sealed S10): the ore it has thawed here. After an ending:
- * the Quiet Seam relit it as a plain burner, in the Open Seam it is only ore now.
- */
-function WellLine() {
-  const { state, planet } = useGame();
-  if (!state.story.records.includes('proof')) return null;
-  const ending = sandboxOf(state);
-  if (ending === 'cap') return <p className="hint">{t('planet.wellBurner')}</p>;
-  if (ending === 'raise') return <p className="hint">{t('planet.wellOnlyOre')}</p>;
-  return (
-    <p className="hint">
-      {t('planet.wellTonnes', { tonnes: formatNumber(oreThawed(state, content, planet.id)) })}
-    </p>
-  );
-}
-
 function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: string) => void }) {
   const { state, planet } = useGame();
   const building = content.buildingsById[option.building];
@@ -264,7 +245,6 @@ function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: 
         <p className="description">{t(`building.${building.id}.description`)}</p>
         {!locked && option.blocker !== 'maxLevel' && <Outcome building={building.id} />}
         {option.blocker !== 'maxLevel' && <Opens building={building.id} level={option.nextLevel} />}
-        {building.id === 'fusionPlant' && option.level > 0 && <WellLine />}
         <div className="building-meta">
           <Cost cost={option.cost} have={resourcesAt(planet, state.time)} />
           <EnergyChange drawn={option.energyDrawn} supplied={option.energySupplied} />

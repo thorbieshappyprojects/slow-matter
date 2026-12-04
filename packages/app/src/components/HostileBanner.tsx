@@ -6,17 +6,14 @@ import { content, t } from '../i18n';
 import { Icon } from './Icon';
 import { planetName } from './reportText';
 
-function strength(h: HostileView, named: boolean): string {
+function strength(h: HostileView): string {
   if (h.kind === 'conquest' && h.stage !== 'launched')
     return t(`hostile.notLaunched.${h.stage ?? 'scouts'}`);
   return h.size === null
     ? t('hostile.unknown')
     : [
         t('hostile.size', { count: formatNumber(h.size) }),
-        // Stills have no name until the crews have met them.
-        ...(h.kind === 'vigil' && !named
-          ? [t('unit.coldContact')]
-          : (h.types ?? []).map((u) => t(`unit.${u}.name`))),
+        ...(h.types ?? []).map((u) => t(`unit.${u}.name`)),
       ].join(' · ');
 }
 
@@ -37,7 +34,7 @@ function Conquest({ h }: { h: HostileView }) {
           planet: planetName(state, h.target),
           time: formatWhen(state, h.arriveAt - state.time),
         })}
-        <span className="hostile-detail">{strength(h, true)}</span>
+        <span className="hostile-detail">{strength(h)}</span>
         {tribute && (
           <span className="hostile-detail">
             {t('hostile.tribute', {
@@ -76,21 +73,12 @@ export function HostileBanner() {
           <a key={h.id} className="hostile" href="#fleet">
             <Icon name="ui/hostile_incoming" />
             <span className="hostile-text">
-              {t(
-                h.kind === 'vigil'
-                  ? 'hostile.cold'
-                  : h.house
-                    ? 'hostile.bannerBonded'
-                    : 'hostile.banner',
-                {
-                  planet: planetName(state, h.target),
-                  time: formatWhen(state, h.arriveAt - state.time),
-                  house: h.house ? t(`house.${h.house}.name`) : '',
-                },
-              )}
-              <span className="hostile-detail">
-                {strength(h, state.story.sent.includes('stillSeen'))}
-              </span>
+              {t(h.house ? 'hostile.bannerBonded' : 'hostile.banner', {
+                planet: planetName(state, h.target),
+                time: formatWhen(state, h.arriveAt - state.time),
+                house: h.house ? t(`house.${h.house}.name`) : '',
+              })}
+              <span className="hostile-detail">{strength(h)}</span>
             </span>
           </a>
         ),

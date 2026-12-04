@@ -200,10 +200,6 @@ describe('raiding pirate bases', () => {
     expect(battle.outcome).toBe('attacker');
     expect(battle.baseDestroyed).toBe(true);
     expect(battle.loot.metal).toBe(Math.floor(base.stock.metal / 2));
-    // The broken yard's cradles hold a keel with this world's own closed charter.
-    expect(s.inbox.filter((r) => r.kind === 'letter' && r.letter === 'yardBroken')).toMatchObject([
-      { sender: 'log', planetId: 'p1' },
-    ]);
     expect(s.pirates.bases[base.id]?.destroyedAt).toBe(s.time);
     expect(s.debris[`${String(base.system)}:${String(base.slot)}`]).toBeDefined();
 
@@ -214,41 +210,6 @@ describe('raiding pirate bases', () => {
     // A yard in a surveyed system coming back is noted once.
     const returned = s.inbox.some((r) => r.kind === 'letter' && r.letter === 'yardReturned');
     expect(returned).toBe(s.discovered.includes(base.system));
-  });
-
-  it('a fleet that nobody survives is logged, and a survey that finds a yard explains breakers', () => {
-    let s = cloneState(
-      peaceful(
-        withBuildings({}, 200_000, { research: { sensors: 2, keelCutting: 2, logistics: 1 } }),
-      ),
-    );
-    const base = Object.values(s.pirates.bases).find((b) => b.tier === 1);
-    if (!base) throw new Error('no tier 1 base');
-    s.discovered = s.discovered.filter((n) => n !== base.system);
-    home(s).ships = { interceptor: 1, probe: 1 };
-    const target = { system: base.system, slot: base.slot };
-    s = must(s, {
-      type: 'sendFleet',
-      origin: 'p1',
-      mission: 'probe',
-      target,
-      ships: { probe: 1 },
-      cargo: none,
-      throttle: 100,
-    });
-    s = must(s, {
-      type: 'sendFleet',
-      origin: 'p1',
-      mission: 'raid',
-      target,
-      ships: { interceptor: 1 },
-      cargo: none,
-      throttle: 100,
-    });
-    s = advance(s, s.time + DAY, content);
-    const log = s.inbox.flatMap((r) => (r.kind === 'letter' && r.sender === 'log' ? [r] : []));
-    expect(log.find((l) => l.letter === 'firstYard')).toMatchObject({ target });
-    expect(log.find((l) => l.letter === 'fleetLost')).toMatchObject({ target });
   });
 
   it('salvagers collect a debris field up to their cargo', () => {

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { RESOURCES, type Defence, type Ship } from '@slow-matter/content';
 import {
   orderPaysNow,
-  sandboxOf,
   resourcesAt,
   unitOptions,
   type CommandErrorCode,
@@ -160,11 +159,6 @@ function UnitCard({
           </span>
         </div>
         <p className="description">{t(`unit.${option.unit}.description`)}</p>
-        {sandboxOf(state) === 'cap' && option.kind === 'ship' && (
-          <p className="hint">
-            {t('shipyard.capPremium', { percent: content.vigil.sandbox.capShipCostPercent })}
-          </p>
-        )}
         <Role unit={unit} />
         <details className="unit-figures">
           <summary>{t('shipyard.figures')}</summary>

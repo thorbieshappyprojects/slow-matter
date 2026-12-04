@@ -17,17 +17,10 @@
       "enemyCombatResearch": -2,
       "traderFeePercent": 10,
       "conquestStartDay": 21,
-      "firstStrikeDays": 10,
       "conquestDefenceDays": "0.25",
       "houseStrength": "0.4",
       "conquestWarningHours": 72,
-      "tributeDays": "0.5",
-      "vigilStrength": "0.25",
-      "stillLine": "0.3",
-      "strikeWarningHours": 16,
-      "strikePauseHours": 48,
-      "commitmentFloorDays": 12,
-      "seatsAtStep5": "0.3"
+      "tributeDays": "0.5"
     },
     {
       "id": "standard",
@@ -46,17 +39,10 @@
       "enemyCombatResearch": -1,
       "traderFeePercent": 15,
       "conquestStartDay": 14,
-      "firstStrikeDays": 7,
       "conquestDefenceDays": "0.5",
       "houseStrength": "0.6",
       "conquestWarningHours": 48,
-      "tributeDays": "1",
-      "vigilStrength": "0.4",
-      "stillLine": "0.2",
-      "strikeWarningHours": 12,
-      "strikePauseHours": 36,
-      "commitmentFloorDays": 10,
-      "seatsAtStep5": "0.35"
+      "tributeDays": "1"
     },
     {
       "id": "hard",
@@ -75,17 +61,10 @@
       "enemyCombatResearch": 0,
       "traderFeePercent": 20,
       "conquestStartDay": 10,
-      "firstStrikeDays": 6,
       "conquestDefenceDays": "0.75",
       "houseStrength": "0.9",
       "conquestWarningHours": 36,
-      "tributeDays": "1.5",
-      "vigilStrength": "0.55",
-      "stillLine": "0.15",
-      "strikeWarningHours": 10,
-      "strikePauseHours": 24,
-      "commitmentFloorDays": 9,
-      "seatsAtStep5": "0.45"
+      "tributeDays": "1.5"
     },
     {
       "id": "brutal",
@@ -104,17 +83,10 @@
       "enemyCombatResearch": 1,
       "traderFeePercent": 25,
       "conquestStartDay": 7,
-      "firstStrikeDays": 5,
       "conquestDefenceDays": "1",
       "houseStrength": "1.3",
       "conquestWarningHours": 24,
-      "tributeDays": "2",
-      "vigilStrength": "0.8",
-      "stillLine": "0.1",
-      "strikeWarningHours": 10,
-      "strikePauseHours": 18,
-      "commitmentFloorDays": 8,
-      "seatsAtStep5": "0.55"
+      "tributeDays": "2"
     }
   ],
   "defaultDifficulty": "standard",

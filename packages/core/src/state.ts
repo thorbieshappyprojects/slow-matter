@@ -7,7 +7,8 @@ export type GameTime = number;
 export type PlanetId = string;
 export type ResourceAmounts = Record<ResourceId, number>;
 
-export const SCHEMA_VERSION = 20;
+/** 2.0 starts a new line of schemas at 100: anything lower is a version 1 save. */
+export const SCHEMA_VERSION = 100;
 
 export interface Coordinates {
   system: number;
@@ -67,12 +68,8 @@ export interface Planet {
   mercenaries: MercenaryGroup[];
   /** When the anchor was set: 0 for the homeworld. */
   foundedAt: GameTime;
-  /** Since when the defence has been below the conquest threshold without a break, or null. */
-  exposedSince: GameTime | null;
   /** A solar flare runs until then (STORY_PLAN.md 10.5). */
   flareUntil?: GameTime;
-  /** Fuel the Light Wells here have burned, kept as a running total (sealed S10). */
-  wellFuel?: { perHour: number; since: GameTime; total: number };
   /** Held by a house: the anchor is dark until retaken. */
   occupation: Occupation | null;
 }
@@ -126,28 +123,14 @@ export interface MercenaryGroup {
  * True for an item queued without payment. Items from saves before schema 7 have no flag and were
  * all paid, so only an explicit false counts.
  */
-/** The two seats of the finale, by the holding's fixed name (CAMPAIGN.md section 9). */
+/**
+ * Forge and Registry, the two places the campaign is won at, by the holding's fixed name. Held, they
+ * do not count toward the outpost limit.
+ */
 export function seatOf(nameKey: string | null): 'registry' | 'forge' | null {
   if (nameKey === 'houseColony.registry') return 'registry';
   if (nameKey === 'houseColony.forge') return 'forge';
   return null;
-}
-
-/**
- * The ending whose sandbox rules are in force, or null while the arc runs. Older saves read here
- * during migration have no Vigil state yet.
- */
-export function sandboxOf(state: {
-  vigil?: { operationDone?: boolean; ending?: Ending | null };
-}): Ending | null {
-  return state.vigil?.operationDone ? (state.vigil.ending ?? null) : null;
-}
-
-/** The Commitment is under way: from its first step until an ending is played out. */
-export function commitmentActive(state: {
-  vigil?: { commitmentStep?: number; operationDone?: boolean };
-}): boolean {
-  return (state.vigil?.commitmentStep ?? 0) > 0 && !state.vigil?.operationDone;
 }
 
 export function isUnpaid(item: { paid?: boolean }): boolean {
@@ -233,7 +216,7 @@ export type ConquestStage = 'scouts' | 'ultimatum' | 'launched';
 
 export interface HostileFleet {
   id: string;
-  kind: 'pirateRaid' | 'conquest' | 'vigil';
+  kind: 'pirateRaid' | 'conquest';
   /** Conquest only. */
   house: string | null;
   stage: ConquestStage | null;
@@ -248,8 +231,6 @@ export interface HostileFleet {
   warnedAt: GameTime;
   arriveAt: GameTime;
   launchStockValue: number;
-  /** A Vigil strike of the last operation: no turning back, and its result counts. */
-  operation?: boolean;
 }
 
 export interface PirateBase {
@@ -305,8 +286,6 @@ export interface Contract {
   target: Coordinates;
   offeredAt: GameTime;
   deadline: GameTime;
-  /** A story consignment: no expiry, no payment, outside the limit. */
-  special?: 'meeting';
 }
 
 export interface TraderState {
@@ -358,10 +337,8 @@ export type ScheduledEvent = EventBase &
     | { kind: 'contractOffer' }
     | { kind: 'contractExpire'; contractId: string }
     | { kind: 'mercenariesLeave'; planetId: PlanetId; groupId: string }
-    | { kind: 'houseCheck'; house: string }
     | { kind: 'conquestStage'; hostileId: string; stage: 'ultimatum' | 'launched' }
     | { kind: 'colonyRefit'; colonyId: string }
-    | { kind: 'statement'; period: number }
     /** A solar flare starts somewhere (STORY_PLAN.md 10.5), and ends at one planet. */
     | { kind: 'solarFlare' }
     | { kind: 'solarFlareEnd'; planetId: PlanetId }
@@ -371,21 +348,13 @@ export type ScheduledEvent = EventBase &
     /** The planet's stock now covers an unpaid head: of its build queue, or of the research queue. */
     | { kind: 'queueAffordable'; planetId: PlanetId }
     | { kind: 'routeDepart'; fleetId: string }
-    | { kind: 'storyBeat'; beat: string; planetId: PlanetId | null; target: Coordinates | null }
-    /** The Vigil (CAMPAIGN.md section 7): the strike check, a world event, an emptied yard refilled. */
-    | { kind: 'vigilCheck' }
-    | { kind: 'vigilWorld' }
-    | { kind: 'yardRefilled'; baseId: string }
-    /** The finale: the next Commitment step, and a last-operation strike to launch. */
-    | { kind: 'commitmentStep' }
-    | { kind: 'operationStrike' }
   );
 
 export type EventKind = ScheduledEvent['kind'];
 export type EventOf<K extends EventKind> = Extract<ScheduledEvent, { kind: K }>;
 
 export interface BattleSide {
-  owner: 'player' | 'pirates' | 'traders' | 'house' | 'vigil';
+  owner: 'player' | 'pirates' | 'traders' | 'house';
   start: UnitCounts;
   lost: UnitCounts;
   research: number;
@@ -442,17 +411,6 @@ export type Report = ReportBase &
     /** A solar flare: the planet's Solar Arrays run low until then. */
     | { kind: 'solarFlare'; planetId: PlanetId; until: GameTime }
     | { kind: 'raidCalledOff'; planetId: PlanetId }
-    /** A falling thermal floor: a Vigil strike on its way. */
-    | {
-        kind: 'vigilWarning';
-        hostileId: string;
-        planetId: PlanetId;
-        arriveAt: GameTime;
-        /** A strike of the last operation: it is held, not avoided. Absent before schema 16. */
-        operation?: boolean;
-      }
-    /** The floor at the planet recovered: the strike turned back. */
-    | { kind: 'vigilWithdrawn'; planetId: PlanetId }
     | { kind: 'salvaged'; target: Coordinates; collected: Debris }
     | {
         kind: 'colonyFounded';
@@ -525,14 +483,10 @@ export type Report = ReportBase &
         planetId: PlanetId | null;
         target: Coordinates | null;
         period: number | null;
-        /** Instruments only: the running entry number. Absent before schema 13. */
-        entry?: number | null;
-        /** Statements: the return as value, read when issued. Absent before schema 13. */
+        /** A number the text shows. */
         figure?: number | null;
         /** A second line from the same sender: a locale key suffix. */
         extra?: string | null;
-        /** Statements: stay fees received in the period, as value. Absent before schema 18. */
-        fees?: number | null;
         /** A second number the text shows. */
         figure2?: number | null;
       }
@@ -581,10 +535,8 @@ export interface GameState {
   traders: TraderState;
   houses: HouseState;
   correspondence: CorrespondenceState;
-  /** The story layer: acts, beats sent, open items, terms, records (CAMPAIGN.md, step 7a). */
+  /** Terms the player has met, for the Terms list. */
   story: StoryState;
-  /** The third opponent (CAMPAIGN.md section 7, step 7b). */
-  vigil: VigilState;
   /** How many default colony names have been used. */
   nextColonyName: number;
   /** Recent production samples, oldest first, for the dashboard. */
@@ -609,58 +561,8 @@ export interface HistorySample {
   planets: Record<string, PlanetSample>;
 }
 
-export interface VigilState {
-  /** When the first strike was launched at the player, or null. */
-  firstStrikeAt: GameTime | null;
-  /** When the last strike ended (met, turned back, or called off), or null. */
-  lastStrikeEnd: GameTime | null;
-  /** World events so far. They alternate: an emptied yard, then a lost convoy. */
-  worldEvents: number;
-  /** The Commitment (CAMPAIGN.md section 8): 0 before it, then 1 to 5. Cleared after an ending. */
-  commitmentStep: number;
-  /** The player's entry, once chosen. Never changed. */
-  ending: Ending | null;
-  /** The last operation while it runs: attempts so far, and for Cap it the halves lowered. */
-  operation: { attempt: number; halves: number } | null;
-  /** The Sail target while it stands: its place and what is left of it. */
-  floor: { system: number; slot: number; ships: UnitCounts } | null;
-  /** The ending is played out; the sandbox rules are in force. */
-  operationDone: boolean;
-}
-
-export type Ending = 'cap' | 'raise' | 'sail';
-
 export interface StoryState {
-  /** 1 to 7; 7 is "After". */
-  act: number;
-  /** Beat ids, in the order they were sent or scheduled. */
-  sent: string[];
-  /** When the last spaced beat was, or will be, delivered. */
-  lastStoryDelivery: GameTime;
-  /** Open items by number. An item not listed has not opened yet. */
-  openItems: Record<number, 'open' | 'closed'>;
-  /** What closed each closed item: a beat or a record id. */
-  closedBy: Record<number, string>;
   terms: string[];
-  records: string[];
-  /** Acts whose chapter card has been seen. */
-  cardsShown: number[];
-  /** The last instrument entry number given out. */
-  entry: number;
-  /** Proof: research seconds still to be taken off research that starts later. */
-  researchCredit?: number;
-  /** When the first breaker yard was broken, for the carried note a day later. */
-  yardBrokenAt?: GameTime;
-  /** What opened each act, and when (STORY_PLAN.md 1.5). Acts begun before schema 17 have none. */
-  actBegan: Record<number, ActStart>;
-}
-
-/** The moment an act began and the event that opened it, for the chapter card's cause line. */
-export interface ActStart {
-  time: GameTime;
-  /** The cause, as a text key suffix: `chapter.cause.{cause}`. */
-  cause: string;
-  target: Coordinates | null;
 }
 
 export interface CorrespondenceState {
@@ -668,10 +570,6 @@ export interface CorrespondenceState {
   lastSent: Record<string, GameTime>;
   /** One-time occasions already marked. */
   occasions: string[];
-  /** Stay fees the charter house received since the last statement, as value (STORY_PLAN.md 6.1). */
-  stayFees: number;
-  /** Damages the charter house recorded since the last statement, as value (STORY_PLAN.md 10.1). */
-  damages: number;
 }
 
 export function coordKey(c: Coordinates): string {

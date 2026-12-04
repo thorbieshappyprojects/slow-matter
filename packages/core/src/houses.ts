@@ -1,4 +1,3 @@
-import { commitmentActive, sandboxOf, seatOf } from './state';
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { addDebris, fight, takeLoot } from './battle';
 import { cloneState } from './clone';
@@ -22,8 +21,7 @@ import {
   pirateCombatLevel,
   planetBattleReport,
 } from './pirates';
-import { charterHouse, sendLetter, sendOnce } from './letters';
-import { grantRecord, storyBeat } from './story';
+import { sendLetter } from './letters';
 import { drawInt } from './rng';
 import { cargoCapacity } from './travel';
 import {
@@ -42,7 +40,7 @@ import {
   type ResourceAmounts,
   type UnitCounts,
 } from './state';
-import { addCounts, cleanCounts, countsValue, subtractCounts, unitValue, valueOf } from './units';
+import { addCounts, cleanCounts, subtractCounts, unitValue } from './units';
 
 /** The Tenured, GAME_DESIGN.md section 11.2. */
 
@@ -147,12 +145,6 @@ export function placeHouseColonies(draft: GameState, content: Content, homeSyste
 }
 
 /** Conquest checks begin on the conquest start day. */
-export function scheduleHouseChecks(draft: GameState, content: Content): void {
-  const first = Math.max(draft.time, difficultyOf(draft, content).conquestStartDay * DAY);
-  for (const h of content.houses.houses)
-    schedule(draft, { kind: 'houseCheck', time: first, house: h.id });
-}
-
 // --- Exposure -----------------------------------------------------------------------------------
 
 /** The defence a colony needs: a share of a day of its own production. */
@@ -169,54 +161,11 @@ export function belowThreshold(state: GameState, planet: Planet, content: Conten
   return defenceValue(planet, content) < conquestThreshold(state, planet, content);
 }
 
-/** Restarts or stops each colony's exposure clock. Called after every event and command. Mutates. */
-export function updateExposure(draft: GameState, content: Content): void {
-  for (const planet of Object.values(draft.planets)) {
-    if (!belowThreshold(draft, planet, content)) planet.exposedSince = null;
-    else if (planet.exposedSince === null) {
-      planet.exposedSince = draft.time;
-      // Only once conquest is a real prospect: before that, every new colony would draw a letter.
-      if (draft.time >= difficultyOf(draft, content).conquestStartDay * DAY - 3 * DAY) {
-        // The first notice for a holding is business; a repeat is flavour and may be dropped.
-        const occasion = `exposed:${planet.id}`;
-        const repeat = draft.correspondence.occasions.includes(occasion);
-        if (!repeat) draft.correspondence.occasions = [...draft.correspondence.occasions, occasion];
-        sendLetter(
-          draft,
-          content,
-          charterHouse(content),
-          'exposed',
-          { planetId: planet.id },
-          repeat,
-        );
-      }
-    }
-  }
-}
-
-export function isExposed(
-  state: GameState,
-  planet: Planet,
-  content: Content,
-  noGrace = false,
-): boolean {
-  return (
-    planet.exposedSince !== null &&
-    (noGrace || state.time - planet.exposedSince >= content.houses.exposedHours * HOUR)
-  );
-}
-
 // --- Conquest -----------------------------------------------------------------------------------
 
 export function houseStrength(state: GameState, content: Content): number {
-  // The Open Seam and the Third Chair: the Quench Chair presses harder (CAMPAIGN.md section 11).
-  const ending = sandboxOf(state);
-  const after =
-    ending === 'raise' || ending === 'sail'
-      ? content.vigil.sandbox.quenchStrength
-      : { num: 1, den: 1 };
   return floorToNumber(
-    product(difficultyOf(state, content).houseStrength, empireDayValue(state, content), after),
+    product(difficultyOf(state, content).houseStrength, empireDayValue(state, content)),
   );
 }
 
@@ -229,68 +178,38 @@ export function tributeFor(state: GameState, planet: Planet, content: Content): 
   return out;
 }
 
-function conquests(state: GameState): HostileFleet[] {
-  return Object.values(state.hostiles).filter((h) => h.kind === 'conquest');
-}
-
-/** Every 12 hours per house: begin a conquest of the most exposed colony, if the house may. */
-export function houseCheck(draft: GameState, event: EventOf<'houseCheck'>, content: Content): void {
-  const h = content.houses;
-  schedule(draft, {
-    kind: 'houseCheck',
-    time: draft.time + h.checkHours * HOUR,
-    house: event.house,
-  });
-  const house = draft.houses.houses[event.house];
-  if (!house) return;
-  // Registry: the Lambda Chair starts no more conquests.
-  if (house.id === content.houses.charterHouse && draft.story.records.includes('registry')) return;
-  // Neither Chair starts one during the Commitment; the Quiet Seam has no Quench conquest at all.
-  if (commitmentActive(draft)) return;
-  const ending = sandboxOf(draft);
-  if (ending === 'cap') return;
-  sendOnce(draft, content, `conquestBegins:${house.id}`, house.id, 'conquestBegins');
-  if (conquests(draft).some((c) => c.house === house.id)) return;
-  const hostile = draft.time < house.hostileUntil;
-  if (
-    !hostile &&
-    house.lastConquestEnd !== null &&
-    draft.time <
-      house.lastConquestEnd +
-        (ending === 'raise' ? content.vigil.sandbox.raiseQuenchPauseDays : h.pauseDays) * DAY
-  )
-    return;
-  if (houseStrength(draft, content) <= 0) return;
-
-  const targeted = new Set(conquests(draft).map((c) => c.target));
-  let best: { planet: Planet; shortfall: number } | null = null;
-  for (const id of Object.keys(draft.planets).sort(
-    (a, b) => Number(a.slice(1)) - Number(b.slice(1)),
-  )) {
-    const planet = draft.planets[id] as Planet;
-    if (planet.homeworld || planet.occupation || targeted.has(planet.id)) continue;
-    // Lambda, for some days after an attack on its holding, reviews without the grace (10.1).
-    const noGrace = hostile && house.id === content.houses.charterHouse;
-    if (!isExposed(draft, planet, content, noGrace)) continue;
-    if ((house.safeUntil[planet.id] ?? 0) > draft.time) continue;
-    const shortfall = conquestThreshold(draft, planet, content) - defenceValue(planet, content);
-    if (!best || shortfall > best.shortfall) best = { planet, shortfall };
-  }
-  if (!best) return;
+/**
+ * Begins a House's takeover of one of the player's outposts: the warning now, the terms and the
+ * launch on their stages, the arrival after the warning time. Nothing calls it on its own yet: the
+ * activity checks that decide when a House objects come in a later wave. Returns the hostile, or
+ * null when the House may not act against this world. Mutates.
+ */
+export function beginConquest(
+  draft: GameState,
+  content: Content,
+  houseId: string,
+  planetId: string,
+): HostileFleet | null {
+  const house = draft.houses.houses[houseId];
+  const planet = draft.planets[planetId];
+  if (!house || !planet || planet.homeworld || planet.occupation) return null;
+  if ((house.safeUntil[planet.id] ?? 0) > draft.time) return null;
+  if (Object.values(draft.hostiles).some((h) => h.kind === 'conquest' && h.target === planet.id))
+    return null;
   const d = difficultyOf(draft, content);
   const hours = Math.max(
     content.settings.conquestWarningFloorHours,
-    d.conquestWarningHours + planetEconomy(draft, best.planet, content).warningHours,
+    d.conquestWarningHours + planetEconomy(draft, planet, content).warningHours,
   );
-  sendLetter(draft, content, house.id, 'scouts', { planetId: best.planet.id });
-  createHostileArrival(
+  sendLetter(draft, content, house.id, 'scouts', { planetId: planet.id });
+  return createHostileArrival(
     draft,
     content,
     {
       kind: 'conquest',
       house: house.id,
-      region: regionOf(best.planet.system, content),
-      target: best.planet.id,
+      region: regionOf(planet.system, content),
+      target: planet.id,
       ships: {},
       value: 0,
       combatResearch: 0,
@@ -352,12 +271,6 @@ export function conquestStage(
     }
     hostile.stage = 'ultimatum';
     hostile.tribute = tributeFor(draft, planet, content);
-    // Seal: the Lambda Chair asks for less once its schedule is out of its hands.
-    if (house === content.houses.charterHouse && draft.story.records.includes('seal')) {
-      const share = content.correspondence.story.sealTributeShare;
-      for (const r of RESOURCES)
-        hostile.tribute[r] = floorToNumber(product(hostile.tribute[r], share));
-    }
     draft.inbox.push({
       ...report(draft),
       kind: 'conquestUltimatum',
@@ -367,8 +280,6 @@ export function conquestStage(
       tribute: { ...hostile.tribute },
     });
     sendLetter(draft, content, house, 'ultimatum', { planetId: planet.id });
-    // The first notice: the Factor explains the two ways out (STORY_PLAN.md 9).
-    storyBeat(draft, content, 'factorNotice', { planetId: planet.id });
     return;
   }
   const h = content.houses;
@@ -417,8 +328,6 @@ export function payTribute(state: GameState, hostileId: string, content: Content
   const house = h.house ? draft.houses.houses[h.house] : undefined;
   if (house) house.safeUntil[p.id] = draft.time + content.houses.tributeSafeDays * DAY;
   // The charter house books the fee; it is not applied to the return (STORY_PLAN.md 6.1).
-  if (h.house === content.houses.charterHouse)
-    draft.correspondence.stayFees += valueOf(tribute, content);
   draft.inbox.push({
     ...report(draft),
     kind: 'conquestStoodDown',
@@ -445,7 +354,6 @@ function occupy(
   planet.mercenaries = [];
   planet.queue = [];
   planet.shipyard = [];
-  planet.exposedSince = null;
   for (const r of RESOURCES) planet.stocks[r].amount = 0;
   unschedule(
     draft,
@@ -461,7 +369,6 @@ function occupy(
   for (const h of Object.values(draft.hostiles)) {
     if (h.target === planet.id && h.kind !== 'conquest') {
       Reflect.deleteProperty(draft.hostiles, h.id);
-      if (h.kind === 'vigil') draft.vigil.lastStrikeEnd = draft.time;
       unschedule(
         draft,
         (e) => (e.kind === 'hostileArrive' || e.kind === 'hostileReview') && e.hostileId === h.id,
@@ -537,9 +444,6 @@ export function colonyRefit(
 ): void {
   const colony = draft.houses.colonies[event.colonyId];
   if (!colony) return;
-  // The seats do not refit during the Commitment; in the Quiet Seam no Quench holding refits.
-  if (commitmentActive(draft) && seatOf(colony.nameKey) !== null) return;
-  if (sandboxOf(draft) === 'cap' && colony.house !== content.houses.charterHouse) return;
   equipColony(colony, content);
   Reflect.deleteProperty(draft.intel, coordKey(colony));
 }
@@ -604,19 +508,6 @@ function playerAttack(
   return { outcome, push };
 }
 
-/**
- * The first won battle at a house colony recovers its record (CAMPAIGN.md section 5). Registry
- * ends the Lambda Chair's conquests for good. Mutates.
- */
-function recordWon(draft: GameState, colony: HouseColony, content: Content): void {
-  const record = colony.nameKey.split('.').at(-1) ?? '';
-  if (!grantRecord(draft, content, record, { system: colony.system, slot: colony.slot })) return;
-  if (record === 'registry') {
-    for (const h of conquests(draft).filter((c) => c.house === content.houses.charterHouse))
-      endConquest(draft, h);
-  }
-}
-
 /** A raid on a house colony: loot on a win. The house turns hostile and the colony refits later. */
 export function raidHouseColony(
   draft: GameState,
@@ -629,7 +520,6 @@ export function raidHouseColony(
   subtractCounts(colony.defences, outcome.defenderDefencesLost);
   let loot = { metal: 0, crystal: 0, fuel: 0 };
   if (outcome.outcome === 'attacker') {
-    recordWon(draft, colony, content);
     const cargo = cargoCapacity(draft, content, fleet.ships);
     loot = takeLoot(colony.stock, content.combat.playerRaidLootShare, cargo);
     for (const r of RESOURCES) {
@@ -638,15 +528,7 @@ export function raidHouseColony(
     }
   }
   push(loot, null);
-  holdingBattle(draft, content, colony);
-  chairsAnswer(
-    draft,
-    content,
-    colony,
-    fleet,
-    countsValue({ ...outcome.defenderShipsLost, ...outcome.defenderDefencesLost }, content) +
-      valueOf(loot, content),
-  );
+  houseAnswers(draft, content, colony, fleet);
   makeHostile(draft, colony.house, content);
   refitLater(draft, colony, content);
   sendLetter(draft, content, colony.house, 'colonyRaided', {
@@ -654,35 +536,13 @@ export function raidHouseColony(
   });
 }
 
-/**
- * The Chairs answer an attack on their holdings (STORY_PLAN.md 10.1). Lambda records the damages
- * on the next statement, added to the return; its reviews skip the grace while it is hostile.
- * Quench answers with a stock raid some hours later. Neither during the Commitment; Lambda's ends
- * for good at Registry (S18). Mutates.
- */
-function chairsAnswer(
-  draft: GameState,
-  content: Content,
-  colony: HouseColony,
-  fleet: Fleet,
-  damage: number,
-): void {
-  if (commitmentActive(draft)) return;
-  if (colony.house === content.houses.charterHouse) {
-    if (!draft.story.records.includes('registry')) draft.correspondence.damages += damage;
-    return;
-  }
+/** A House answers an attack on its holdings with a stock raid some hours later. Mutates. */
+function houseAnswers(draft: GameState, content: Content, colony: HouseColony, fleet: Fleet): void {
+  if (colony.house === content.houses.charterHouse) return;
   schedule(draft, {
     kind: 'quenchAnswer',
     time: draft.time + content.houses.quenchAnswerHours * HOUR,
     planetId: fleet.origin,
-  });
-}
-
-/** The Factor's line on the first battle at a Chair's holding, which knows which one it was. */
-function holdingBattle(draft: GameState, content: Content, colony: HouseColony): void {
-  sendOnce(draft, content, `holdingBattle:${colony.id}`, 'factor', 'holdingBattle', {
-    target: { system: colony.system, slot: colony.slot },
   });
 }
 
@@ -717,16 +577,8 @@ export function occupyArrives(draft: GameState, fleet: Fleet, content: Content):
   subtractCounts(colony.ships, outcome.defenderShipsLost);
   subtractCounts(colony.defences, outcome.defenderDefencesLost);
   push({ metal: 0, crystal: 0, fuel: 0 }, null);
-  holdingBattle(draft, content, colony);
-  chairsAnswer(
-    draft,
-    content,
-    colony,
-    fleet,
-    countsValue({ ...outcome.defenderShipsLost, ...outcome.defenderDefencesLost }, content),
-  );
+  houseAnswers(draft, content, colony, fleet);
   makeHostile(draft, colony.house, content);
-  if (outcome.outcome === 'attacker') recordWon(draft, colony, content);
   const won = outcome.outcome === 'attacker' && (fleet.ships.garrisonShip ?? 0) > 0;
   // This fleet already counts among the planned colonies.
   if (!won || coloniesPlanned(draft) > coloniesAllowed(draft, content)) {

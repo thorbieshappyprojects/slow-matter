@@ -190,18 +190,6 @@ export function Research() {
           );
         })}
       </ul>
-      {state.story.sent.includes('firstResearch') && (
-        // The previous holder's work, on file and out of reach until a record releases it (P23).
-        <p className="closed-file">
-          {state.story.records.includes('proof') ? (
-            <>
-              {t('research.closedFileReleased')} <a href="#inbox">{t('research.closedFileOpen')}</a>
-            </>
-          ) : (
-            t('research.closedFile')
-          )}
-        </p>
-      )}
     </div>
   );
 }

@@ -28,27 +28,79 @@ Few sites offered anywhere a person could live above ground. A promising moon ha
 
 The Houses bought claims and offered charters. A House advanced the equipment and booked the first outward passage. A crew worked the claim and kept what it earned after loan payments and the House share. When a mine failed, the House wrote down one investment among dozens. The crew lost the business it had crossed the stars to build.
 
-### What the last crew left
+### What you sign
 
-You sign with Lambda. You know the price of the equipment. You know how many loads it will take to buy a second ship. On the way down, the guidance robot Lambda sent with you asks whether you want the drill unloaded first, as the packing list recommends, or the excavator.
+The claim in system 20 costs more than an untouched prospect. You pick it because a crew has already found ore there. You have the bore depth, the certified grade and a copy of the last survey. The listing gives one line about the people who worked it.
+
+> Previous charter surrendered by holder. Surface equipment sold with claim.
+
+Before you sign, Kit opens the loan schedule beside the survey. You can see what the starting ship and equipment cost, what Lambda collects from each week’s production and what will be yours to sell. The chart marks ten systems where the other Houses recognize Lambda’s flag and thirty where another House may challenge you. Breakers can raid in either. You know enough to work out how many loads it will take to buy your own freighter.
+
+The collection captain gives you her next sailing date. Someone asks how quickly she can come back in an emergency. “While I’m in the system, call me. Once I’ve left, somebody has to bring me the message.”
+
+You sign. The charter says nothing about why the last holder surrendered it.
+
+### The eighteen tonnes
+
+On the way down, Kit asks whether to unload the drill first, as the packing list recommends, or the excavator.
 
 “Why the excavator?”
 
 “There’s a roof under the left landing foot. I’d like to know what’s holding it up.”
 
-Under the dust is a workshop. Somebody greased the lathe and wrapped the jaws in cloth. Five work jackets hang beside the door. In one pocket you find a list for the next supply ship. Bootlaces. A chess set. Photographs from home.
+Someone greased the workshop lathe and wrapped the jaws in cloth. Five work jackets hang beside the door. In one pocket you find a list for the next supply ship. Bootlaces. A chess set. Photographs from home. Kit checks the site plan against the date stamped on the roof supports. Your copy predates the workshop.
 
-Lambda’s site plan describes this ground as undeveloped. Kit, the robot, checks the date on the plan. It was surveyed before the workshop was built. Somebody has issued you a perfectly accurate map of the wrong year.
+When you bring the loading scales online, they recover their last ticket. Eighteen tonnes, packed for collection. The space for the carrier’s signature is empty. The crates are still there.
 
-The first collection goes well. Your replacement drill heads arrive. An Assay clerk weighs the ore, the captain signs for Lambda’s share, and your crew watches the loan balance fall. A Breaker who steals your next load will be taking a sizeable piece of your second ship. That is how the first fighting starts.
+“Lambda sold us the surface equipment,” you say.
 
-The workshop belonged to a crew who got their injured out after a flare and hitched a ride with a salvage captain. Elsewhere you find a mine that lost its tanker to pirates. The founder sold to Vale to pay the wages she owed. Vale still works it. When you visit, the old name is visible beneath the new one on the fuel tanks.
+“Yes,” says Kit. “The scales are yours.”
 
-At the Assay you can put dates against these stories. The longest an independent charter in this sector ever lasted was forty-two days. That founder had two mines, paid her crews on time and kept fuel in reserve. Then Quench and Orrel went to war three systems away. Orrel requisitioned both the freighters she used. Her accounts show enough money to hire replacements. The harbour records show there were none to hire. She sold her ships separately to cover the crew’s passage home. Her last letter asks the Assay to correct the public account. It says the ore was exhausted. She gives the depth and grade of the vein and signs her name.
+You can start mining straight away. Kit sets the old crates aside and puts one question on your next Assay request. Who owns lot eighteen?
 
-By the time your first freighter leaves under its own power, you understand what she would have given for it. Each part of the business you bring under your own roof gives somebody else a reason to take notice. First a fuel stop, then an armed escort, then an order for drive rings from a yard that used to buy exclusively from Lambda. The collection captain who ate at your table brings a new set of instructions. Your next export must go to a Lambda buyer. If you send it elsewhere, the captain is to impound it.
+### The pipe from the pad
 
-What happens next belongs to the player. A House can buy your business out from under you or take the last yard by force. If you hold the yards and keep the route open, the first independent shipment reaches home. Its receipt bears the name you put on the charter. This time the copy goes to Lambda for its information.
+While the crew fits the new pump, Kit finds a length of pipe with the wrong part number. It came from the landing pad’s coolant connection. The fittings match the cut ends outside. Whoever put it here repaired the underground shelter and left the pad unable to service a visiting ship. The maintenance log supplies what the fittings cannot.
+
+> Pad circuit isolated. Took the long pipe for the shelter pump. Eleven of us down here. Thirty-eight degrees and rising. — Mara, shift lead
+
+The entry is dated the day of a stellar storm. The first collection brings back the Assay’s copy of the cargo ticket. Mara’s shipping instructions are attached.
+
+> Ore ready. We can load you. Come with coolant for both legs. Two injured for passage out. Please confirm before departure.
+
+The carrier’s reply has two dates. It was written at the fuelling stop and delivered to the mine one sailing later.
+
+> Received after bunkering. At this load we can’t make the return leg without your pad. Holding your berth for the next run.
+
+The mine had ore, a buyer and a booking. Now you can put a finger on what failed. The captain needed Mara’s instructions before loading fuel. By the time a ship carried the reply back, the shelter was empty.
+
+### Eleven aboard
+
+The harbour ledger lists a shipbreaker’s tug as the next vessel to leave the system. Its old registration turns up at a Breaker yard. You can ask for its log under a flag of trade or recover the filed copy from the Assay. It contains a single passenger entry.
+
+> Eleven aboard. Two to infirmary. Took the chessboard from the mess. Mara says they’ll be back for the rest.
+
+Everyone escaped. The empty coat hooks and the ore on the pad could never have told you that. The log still gives no reason for selling a working mine. Mara can. She books salvage jobs now. When you ask about the missing signature, she remembers the day down to the price of a berth.
+
+> “The tug could keep us aboard until morning. Then he had a paying job. Lambda offered eleven passages home if I signed the works over before he sailed. I signed. We’d spent three weeks getting that ore out. See if you can get something for it.”
+
+If you choose to carry her load, the Assay pays Mara’s crew from the sale. Kit closes the ticket. “Eighteen tonnes delivered. I sent her the receipt.” For the first time, owning a freighter means something more than the number of crates it can carry.
+
+### The last shift at South Cut
+
+An early survey in system 18 can find a ship still on its pad. From orbit it looks worth salvaging. On the ground, blast marks cross the tank farm and end at a break in the enclosed walkway. The mine’s shift board shows people working on both sides when the raid began. The ship was the best storm shelter they had. Part of the crew reached it. The others had to go outside to get there.
+
+Kit reads the launch panel. “Engines ready. Outer door held open at the local control. Someone was at the door.” The last shift never made it across. Fire reached the ship on the pad. The Assay eventually closed the claim with every member of the crew listed dead. There is no final speech from the pilot.
+
+Later, if a raid catches your crews together at one port, Kit can put the danger in terms you recognize. “Both shifts are at the pad. The survey ship can move six people before contact.” There is still time to give the order.
+
+### A name on a receipt
+
+Elsewhere, a mine survives its founder’s business. The old name of Neri’s partnership shows through the paint at Vale’s Tank Farm. A sale receipt and the final wage roll explain why she let it go after pirates took her tanker. At Junction, Anik’s account shows enough cash to hire two freighters. The harbour orders show what happened to both ships when war broke out. Her last letter asks the Assay to correct the account of the closure. It says the ore ran out. She gives the depth and grade of the vein and signs her name.
+
+Your first collection captain keeps coming back. She brings drill heads, signs receipts and eats at your table. When an independent buyer on Earth offers to take your ore, she brings a letter bearing the Chair’s signature. Dispatch under your own registration and she has orders to impound the shipment. Kit puts the buyer, the price and the protection you will lose on the same screen. The order to sail is yours.
+
+If your crews can hold Forge and Registry and carry a shipment home, the buyer signs for ore under your own name. Another founder can now book a passage with you. If a House takes your last yard and cuts your route out, you may have to make Mara’s decision. South Cut tells you what else can happen.
 
 ## 2. The world
 
@@ -77,24 +129,75 @@ The Seam extends beyond the playable sector. Lambda’s charter covers forty sys
 
 Chairs stay near the votes, lenders and foundries on Earth. Captains, clerks and patrol officers exercise their authority in the Seam. A House can act quickly through standing orders, but a letter from its Chair takes a ship’s journey to arrive.
 
-## 3. The player’s premise
+### Sector chart
 
-Start with one crew, one ship, a repayable equipment loan and the right to work a claim. The charter is the operating agreement. The royalty is the continuing price of Lambda’s protection and mining rights. A consignment is one load entrusted to a carrier. The weekly collection receipt lists loan principal paid, royalty delivered and the founder’s remaining stock separately.
+| Systems | Standing claim | Places and routes |
+| --- | --- | --- |
+| 1–5 | Lambda recognized | 1 Registry and the homeward exit, 2 Tally, 3 Proof, 4 Seal, 5 Standard |
+| 6–16 | Orrel disputes Lambda | Mailstop (7), Junction (10), Long Haul (13), Terminus (16). Orrel can intercept traffic on the approach to the exit. |
+| 17–21 | Lambda recognized | Start in 20, in the Gallery. The five-system pocket gives the player room to learn, with a choice of two disputed borders. |
+| 22–30 | Vale disputes Lambda | Reserve (22), Tank Farm (25), Pump Station (27), Last Stop (30) |
+| 31–40 | Quench disputes Lambda | Scale (32), Brine (34), Temper (36), Anneal (38), Forge (40) |
 
-Build a mining business capable of surviving the loss of a ship, a customer or an entire outpost. Breakers are the immediate threat. Rival Houses become dangerous as expansion crosses their approaches and shipping lanes. Lambda becomes the final opponent once independent exports threaten the arrangement under which it sent you. The earlier charters give the player evidence about each of these dangers. Day 42 marks the previous record. Day 43 is yours to reach on your own terms.
+The two recognized pockets reflect separate agreements over the old Registry corridor and the first survey concession. The five regions of eight systems each keep their geographical names.
+
+## 3. Player premise and storytelling arc
+
+Start with one crew, a ship, a loan and the right to work a proven claim. Build a business that can survive losing a customer, a ship or an outpost. The campaign follows the founder’s growing ability to move goods independently. Its length on Steady remains roughly four weeks. A charter’s age appears only on its own paperwork.
+
+| When the player can learn it | What becomes known | Who can establish it |
+| --- | --- | --- |
+| Before signing | Ore grade, loan principal, royalty, collection schedule, protection boundaries and the previous holder’s surrender. | The Assay certifies the survey. Lambda supplies the signed terms. The captain explains the limits of emergency contact. |
+| First landing and construction | The mine worked long enough to pack a saleable load. The old crew repurposed the pad’s pipe to repair the shelter. | Physical crates, scale ticket and matching fittings. Kit can date and identify the repair. |
+| Opening the shift log and receiving Assay mail | Eleven people needed the shelter. A storm damaged the pad, two people were hurt and a late message cost them their booked ship. | Mara wrote the maintenance entry and shipping request. The carrier’s reply has a delivery stamp. |
+| Following the tug’s registration | All eleven left aboard a working salvage vessel. Mara surrendered the charter for passage home. | The tug log accounts for the passengers. Mara explains the bargain. |
+| Surveying other claims | A charter can end in rescue, takeover, liquidation or total loss of life. Some former mines still produce. | Each site has its own evidence. South Cut answers what happened to its crew. Vale’s receipt and Junction’s harbour orders answer different questions. |
+| Running independent freight | You can carry Mara’s stranded load, make your own supply arrangements and decide whether to risk Lambda’s protection. | A signed delivery receipt closes Mara’s ticket. The Chair’s impound order puts the next choice in your hands. |
+
+Keep the investigation optional and available in any discovery order. If the tug log turns up first, Kit records eleven passengers and waits for a matching crew list. A captured or destroyed site leaves a copy of its critical records with the Assay. The instrument log reports observations, the collections clerk issues manifests, captains sign for cargo, and Kit interprets the evidence in hand. A crew member’s reasons belong in their own words.
+
+### Dates in the recovered records
+
+Each charter kept its own calendar. Mara’s log dates the storm to her nineteenth day, the tug’s departure to her twenty-third, and the surrender to the following morning. Neri lost her tanker on day 67 and paid her crew on day 71. Anik wound up her partnership on its forty-second day. South Cut’s shift board stopped on day eight. The player can find any of these records before the corresponding date in their own campaign.
+
+### Campaign aims
+
+Show one actionable aim at a time. Bring the mine online, prepare the first collection, establish a second outpost and carry a load in your own freighter. Then surface the independent tender, secure Forge and Registry, and deliver an independent shipment. Skip completed steps and give urgent rescue or defence warnings priority. Loan repayment and the workshop investigation have their own entries.
 
 ## 4. Proposed game mechanics
 
-These rules describe a narrative design pass. Existing hull roles, building output, research levels and combat values remain the basis for implementation. Collection quantities and new event frequencies need playtesting.
+### Collections, export and independence
 
-| Mechanic | What the player sees and can do |
-| --- | --- |
-| Weekly collection | The manifest arrives before pickup. Protect the shipment, deliver it, or carry a shortfall onto the next statement. Loan deductions stop when principal reaches zero. The royalty continues while the charter operates. Show the receipt after each pickup. |
-| Recognized and disputed territory | The map identifies the ten recognized systems and overlays competing claims in the other thirty. Early mining in a disputed system can be tolerated. Establishing an armed base within reach of a House yard prompts a warning naming the site and the demand. |
-| Four Houses with distinct responses | Reuse the existing survey, terms, fleet and arrival stages. Quench demands withdrawal from an approach, Vale contests a competing depot, Orrel tries to intercept exports, and Lambda initially escorts collections. The player can withdraw, reinforce, negotiate a delay or fight. A probe report identifies the ships committed. |
-| Prior charters and ruins | Match each ruin to a former operator, date and reason for closure. A surface survey can locate the works. Landing, salvage or an Assay receipt supplies another part of the account. Some sites remain active under new owners. Compare charter dates to discover the 42-day record independently of encounter order. |
-| Human intelligence | A dispatched scout that returns with a sighting can bring a House fleet down on a crowded port. Disperse, reinforce or meet the incoming force. The report shows the last observed position and time. This gives the old concentration warning a source the player can understand. |
-| Final campaign | Secure Forge’s shipyards, then wrest export authority at Registry from Lambda and escort an independent shipment to the sector exit. Its Assay receipt confirms control of the playable sector. If a House holds the last operating yard and cuts the last route out, it can force a sale. Losing one base leaves room for recovery through the existing Occupy mission. |
+Initial playtest terms: principal equals the starting equipment’s recorded Assay value at signing, fixed for the run. Reserve 10% of newly mined Metal and Crystal as Lambda’s royalty, and another 10% against the outstanding loan, capped at the unpaid principal. Convert the loan portion at the fixed signing prices. Exclude Fuel, Energy, salvage, purchases, transfers and starting stock. Carry fractional units across periods. A mine can predict its share from its output.
+
+Issue one consolidated manifest 24 hours before the weekly pickup, with a line for each producing site. Collection ships pick up locally under the one manifest. Beginners need no empire-wide hauling chore. New output after the manifest cutoff enters the next period. Mark reserved stock on site and remove it only on pickup. Raids or disruption may leave the physical load short. Roll forward the uncollected amount exactly once, credit loan principal only on delivery, and allow make-up deliveries. Two consecutive short pickups trigger a clerk’s demand for a repayment plan and suspension of further House advances. Keep the route to repayment open. Arrears alone neither start the finale nor end the save. After the break with Lambda, regular pickups cease and the closing statement records outstanding claims.
+
+An export is an outbound ore consignment for a home-market buyer, routed through the exit at Registry. Dispatch reserves the goods aboard the ship. Sale settles on delivery. A Lambda buyer is a counterparty on Lambda’s approved home-market list. The Assay also posts independent tenders and settles either sale for its ordinary fee. Use the existing Assay quote for that cargo as the approved price. For a first playtest, offer an independent buyer paying 10% above that quote. Show the net proceeds and the risk.
+
+Only stock belonging to the founder after the production royalty is reserved can be exported. There is no second royalty at the exit. A pre-independence attempt can be intercepted and can fail. The final independence receipt requires a shipment dispatched after the player holds Forge and Registry, delivered while both are still held. Local sales, transfers between outposts and routine freight jobs never trigger the impound order.
+
+When the player confirms dispatch to an independent buyer after reading the impound order, Lambda becomes hostile. Its protection ends throughout the recognized ten. Rival Houses still respect Lambda’s borders. Ordinary consignments, building a freighter and internal transfers are safe.
+
+### House demands and defence
+
+| House | Initial check for playtesting | Demand |
+| --- | --- | --- |
+| Quench | Mobile combat hull stationed at a supplied player port within one system of a Quench yard in its disputed zone | Withdraw the combat ships or defend the port. |
+| Vale | An owned Trade Port with an operating Fuel Refinery in Vale’s zone fulfils its first outbound fuel sale | Stop selling fuel from that port or defend it. A tank for the mine’s own use is safe. |
+| Orrel | A player-owned cargo ship accepts a homeward export and enters Orrel’s disputed zone | Pay the quoted passage charge, recall before contact or escort the cargo through. Target the shipment. |
+| Lambda | Confirmed independent dispatch after the impound order | Surrender the named shipment or resist impound. After the break, Lambda can issue takeover demands against outposts. |
+
+Apply territorial warnings inside the claimant’s zone. Start with one demand per House. Reuse fleet timing for an interception, but let a successful interception take the cargo rather than award ownership of a planet.
+
+Mobile fleets and commercial activity attract attention. Fixed defences raise the cost of a takeover. Use the existing warning, terms, fleet and arrival stages. Identify the activity, the claimant and the response that would resolve the demand. If the player deters the assigned fleet, the same activity must stop and restart or materially expand before another warning. In recognized territory, rival Houses cannot initiate interceptions or takeovers. Breakers can raid anywhere. Scouts and returning convoys report observed fleets and reoccupied Breaker yards with the time of sighting.
+
+### How the campaign ends
+
+**Independent Charter.** Hold Forge and Registry through delivery of a newly dispatched independent export. The Assay receipt proves a founder can supply and defend a route to market. The other Houses still own territory.
+
+**Forced sale.** Once the founder has operated a shipyard, an attacking House can demand a sale by holding the last working yard and blocking the last usable supply route. Allow a visible relief window of 24 hours on Steady for testing. Regaining either cancels the sale. Otherwise show the sale price, the crews accounted for and the new ownership. The completed save remains readable.
+
+**Total destruction.** If the last inhabited outpost is destroyed and no crewed ship survives, close on the last confirmed dispatch. A crew still in flight can recover. This outcome requires explicit tracking of inhabited sites and surviving crewed vessels. Occupation alone cannot establish that everyone died.
 
 ### Events in the Seam
 
@@ -110,9 +213,24 @@ These rules describe a narrative design pass. Existing hull roles, building outp
 
 An event that affects a collection should identify the exposed cargo, site or route and give the player time to act. Historical discoveries can wait for exploration. Their dates belong to the recovered records and need no universal countdown.
 
+### Additional encounters
+
+| Planned v1 event | Proposal |
+| --- | --- |
+| Derelict hull | Keep as **Derelict Ship**. Use it as the encounter for the dead courier or an ordinary salvage find. |
+| Rock shower | Merge into **Debris Crossing**. Show the affected flight path. |
+| Broker’s discount | Keep as **Discounted Cargo**. A dated Assay offer names the goods, price and pickup point. |
+| Coolant leak | Keep as **Coolant Leak**. Ordinary reactors and radiators need coolant. Repair it or divert to a dock. |
+| Refugee convoy | Keep as **Evacuation Convoy**. Offer escort or spare cargo capacity for supplies. State who needs passage and where. |
+| House audit | Keep as **Cargo Audit**. A clerk disputes a manifest line. Present a receipt or allow inspection. Avoid a random declaration of hostility. |
+
+### Resources and salvage
+
+Keep Metal, Crystal, Fuel and Energy. Metal lots can contain assayed slow iron. Crystal supplies precision components. Salvaged rings credit the existing Metal and Crystal yields. Warehouse seals explain the protected share of stock. Playtest collection rates, tender premiums and relief windows before tuning production or combat.
+
 ## 5. Glossary for the game
 
-The source is the supplied story draft. It names four research fields, several facilities and a few ship roles. It mentions defensive batteries collectively and supplies no individual weapon catalogue. The tables distinguish named items from descriptions, equipment and map sites. Earlier aliases appear wherever the draft gives them.
+Names below cover the earlier story draft and the game inventory identified in the open-points review.
 
 ### Buildings and installations
 
@@ -121,7 +239,7 @@ The source is the supplied story draft. It names four research fields, several f
 | Anchor Station | Building on every world | Operations Centre | Schedules local construction. Each level holds one more queued order. |
 | Cradle Hall | Shipyard | Shipyard | Builds ships and fixed defences. |
 | Light Well | Fusion Plant | Fusion Plant | Supplies steady power when solar arrays are unavailable. |
-| Bonded Store | Cold Vault | Bonded Warehouse | Protects a share of stored goods during raids. The Assay certifies the inventory and can trace marked lots. |
+| Bonded Store | Cold Vault | Bonded Warehouse | Protects a share of stored goods during raids. Assay seals make marked cargo difficult to resell. |
 | Anchor | Physical station delivered by ship | Outpost | The whole established site. Its administrative building is the Operations Centre. |
 | Breaker yard | Breaker base | Breaker Yard | Pirate salvage and repair base. Other crews can reoccupy a cleared yard. |
 | Foundry | Plant that “flips” matter | Slow-Matter Foundry | Home-world industry that manufactures slow matter. A mine in the Seam extracts naturally occurring material. |
@@ -149,7 +267,7 @@ The source is the supplied story draft. It names four research fields, several f
 | Keel | Slow-matter spine | Transit Drive | The ship’s propulsion equipment. Use “ship” when text means the whole vessel and “drive ring” when salvage yields a component. |
 | Still | Body of the Vigil | Removed | Reuse the encounter warning for an incoming House patrol or strike fleet built from existing hull types. |
 
-The narrative also uses *freighter*, *tanker*, *courier* and *collection ship* as jobs a vessel can perform. These words require no additional hull classes or unlocks.
+Freighter and Courier are hull classes. A collection ship can be an ordinary Freighter assigned to the weekly pickup.
 
 ### Defence and related orders
 
@@ -162,6 +280,100 @@ The narrative also uses *freighter*, *tanker*, *courier* and *collection ship* a
 | Stay, formerly Tribute | Pay for a Delay | Postpone one claimant’s action at one site for the displayed fee and duration. |
 | Still Line | Fleet Sighting | A dated scout report can trigger a human attack. It replaces the supernatural threshold. |
 | Occupy mission | Occupy | Existing fleet order to take or recover a site. |
+
+### Additional buildings
+
+| Current | Proposed | Copy or reason |
+| --- | --- | --- |
+| Metal Mine, Crystal Mine, Fuel Refinery | Metal Mine, Crystal Mine, Fuel Refinery | Keep the three production labels. |
+| Metal Depot, Crystal Depot, Fuel Tank | Metal Depot, Crystal Depot, Fuel Tank | Keep. Vale’s demand names a fuel sale from a Trade Port. Storage alone is safe. |
+| Assembly Works | Assembly Works | Shortens construction time. |
+| Automatic Works | Automated Works | Each level halves construction time. |
+| Sensor Array | Sensor Array | Gives earlier warning of approaching fleets. |
+| Trade Port | Trade Port | Attracts convoys and reduces Assay fees. |
+| Recovery Dock | Recovery Dock | Recovers damaged ships and rebuilds defences after battle. |
+| Groundworks | Groundworks | Opens more fields for construction. |
+
+### Additional research
+
+| Current | Proposed | Copy or reason |
+| --- | --- | --- |
+| Energy Systems | Energy Systems | Increases power output. |
+| Heat Projection | Weapons Engineering | Improves ship and battery damage. |
+| Cooling Systems | Shield Systems | Strengthens shields. |
+| Thermal Mass | Structural Engineering | Strengthens ship hulls and defensive structures. |
+| Sensors | Sensors | Reveals more detail in probe reports. |
+| Standing Orders | Standing Orders | Pre-authorized orders let one more fleet operate away from port per level. Fits a world where instructions travel by ship. |
+| Keel Recovery | Salvage Engineering | Improves wreck recovery and unlocks the Salvager. |
+| Research Network | Research Network | Supports concurrent research. |
+| Fortification | Fortification | Strengthens fixed defences. |
+| Trim | Ship Efficiency | Frees cargo space and reduces fuel use per flight. |
+
+### Ships and defences
+
+| Current | Proposed | Copy or reason |
+| --- | --- | --- |
+| Courier, Freighter, Salvager, Garrison Ship | Courier, Freighter, Salvager, Garrison Ship | Keep the hull names. Capitalize Courier on a ship card. “A ship carrying mail” suffices when the class is unknown. |
+| Interceptor, Striker, Cruiser, Battleship, Lancer, Siege Ship, Dreadnought | Interceptor, Striker, Cruiser, Battleship, Lancer, Siege Ship, Dreadnought | Keep the seven warship classes. |
+| Flagship | Flagship | “The command ship of your main fleet. One per empire.” |
+| Scatter Battery | Scatter Battery | “Close volleys are effective against light ships.” |
+| Lance Turret, Heavy Lance | Lance Turret, Heavy Lance | Keep both. |
+| Heat Soak | Armoured Bunker | Draws and survives heavy fire. Carries light weapons. Use existing targeting behaviour. |
+| Arc Battery, Plasma Battery | Arc Battery, Plasma Battery | Keep both. |
+| Cold Screen | Planetary Shield | A shield covering the planet. Preserve the existing build limit. |
+| Polar Screen | Heavy Planetary Shield | The stronger planetary shield design. |
+
+### Missions, map and settings
+
+| Current | Proposed |
+| --- | --- |
+| Set anchor | **Establish Outpost** |
+| Station | **Station**. Order text: “Move this fleet to the selected world and keep it there.” |
+| Holding | **Outpost** in operational copy. “Claim” means the legal mining right. |
+| The Outcrop, The Drift, The Gallery, The Dip, The Face | Keep all five geographical names in their existing order. |
+| Tally, Proof, Seal, Standard, Registry | Keep all five Lambda place names. |
+| Scale, Brine, Temper, Anneal, Forge | Keep all five Quench place names. |
+| New Vale and Orrel places | Vale: **Reserve, Tank Farm, Pump Station, Last Stop**. Orrel: **Mailstop, Junction, Long Haul, Terminus**. See the sector chart. |
+| Twelve ice names | Reserve **Rime, Hoarfrost, Firn, Verglas, Sastrugi, Polynya, Graupel, Serac, Nunatak, Cirque, Tarn, Moraine** for icy or glaciated worlds. For a general pool of the same size use **Red Ridge, West Cut, High Plain, Copper Hill, Split Rock, Dry Creek, New Field, Long Reach, Three Forks, Dust Bay, Round Hill, Crosswind**. |
+| Other twelve outpost names | Good Anchor → **Good Landing**. Keep **Second Light, Long Dawn, Far Lamp, Morning Watch, Quiet Harbour, Landfall, Patience, Lantern, Low Sun, Stillwater, Waymark**. Stillwater works as an ordinary place name. |
+| Cryogenic | **Icy**. Environmental ice still exists in the setting. |
+| Ruins, Lapsed works | **Ruins**, **Abandoned Mine**. Ruins indicates a structure to investigate. Abandoned Mine identifies a former extraction site. |
+| Steady | **Steady**. Keep the player-facing preset name consistent across settings and pacing text. |
+| the Lambda Chair, the Quench Chair | **House Lambda**, **House Quench**, **House Vale**, **House Orrel** for institutions. Use **the Chair of Lambda** and equivalents for the individual officeholder. |
+
+### In-game terms
+
+| Entry | Proposed text or disposition |
+| --- | --- |
+| Keel → Transit Drive | Powered rings of slow matter shorten the distance a ship must cross. Every flight needs fuel to enter and leave transit safely. |
+| Slow matter | Material that briefly holds a distortion of space after the applied field is switched off. Slow iron keeps this property at ordinary temperatures. |
+| The Seam | A band of star systems with natural deposits of slow matter. Your charter covers forty of them. |
+| The Assay | An independent exchange that weighs cargo, certifies its grade and keeps receipts for both parties. |
+| Chair | The person authorized to commit a House’s money and fleets. |
+| Breakers | Pirate crews descended from licensed shipbreakers. They steal cargo and strip captured ships for parts. |
+| Breaker Yard | A place where Breakers repair ships and dismantle their prizes. Another crew can move into a cleared yard. |
+| Holding → Outpost | A staffed site you operate on a world. |
+| Closed | Remove the standalone term. Use the recorded fate: surrendered, sold, abandoned, seized or destroyed. |
+| The return, Lien, Thaw, Thermal floor, Still | Retire these entries. |
+| Cure → Reinforce | Raise an outpost’s defence to the strength shown in the takeover warning. |
+| Stay → Pay for a Delay | Pay the displayed fee to postpone this House’s action at this site. |
+| Fuel | Powers transit and local manoeuvres. The fleet order includes the fuel needed to brake. |
+| Charter | A House agreement giving a crew the right to work specified claims under its flag. |
+| Royalty | The House share of material newly mined under its charter. |
+| Loan | The agreed value of the equipment advanced at signing. Deliveries reduce the amount still owed. |
+| Consignment | A specified load entrusted to a carrier for delivery. |
+| Collection | A scheduled pickup of the House share and any loan payment. The manifest lists what is due at each site. |
+| Recognized system | A system where rival Houses recognize Lambda’s claim. Its charter protects your flag here while the agreement holds. |
+| Disputed system | A system where Lambda and another House claim operating rights. The map names the rival. |
+| Kit | The guidance robot supplied with your charter. Kit reads contracts, equipment and survey records. |
+| Export | An ore shipment sold to a home-market buyer through the sector exit. The buyer and terms appear before dispatch. |
+
+### Combat and flight wording
+
+| Context | Proposed words |
+| --- | --- |
+| Combat stats | Heat → **Weapon Damage**. Cooling → **Shields**. Thermal mass → **Hull** on ships, **Structure** on installations. Use **Destroyed** in casualty reports. Use “armour” only where the underlying rule actually reduces damage. |
+| Travel | Sinking → **Entering transit**. In transit → **In transit**. Surfacing → **Leaving transit**. Depth → **Transit Control** for the research. Coolant per flight → **Fuel per flight**. Pilots accelerate and brake. A Sensor Array reports “Inbound fleet detected. Estimated arrival in 4 hours.” It should give only the information the sensor actually has. |
 
 ## 6. What this version takes out
 
@@ -180,6 +392,6 @@ The narrative also uses *freighter*, *tanker*, *courier* and *collection ship* a
 | Forty systems as the entire Seam and the two-Chair political order | Forty playable systems within a larger mineral belt. Lambda, Quench, Vale and Orrel have different businesses and competing rights. |
 | The Standard as a secret limit on mass, compulsory archive reveals at Tally, Proof, Seal and Standard, and their fixed unlock or fee rewards | Prior charter records and Assay evidence explain local failures. Those place names remain available for the map. Registry and Forge retain strategic roles. |
 | Quench’s hoard of 6,400 keels, the Commitment, vanished convoys without witnesses or wreckage, automatic weakening of both seats and the prescribed final sailing | An export conflict in which yard capacity, escorts, fuel and access to a buyer determine the result. |
-| The three disposal endings “Cap it”, “Raise the anchors” and “Sail it”, their Vigil battles, the third-Chair identity payoff, their epilogues and exclusive sandbox modifiers | Sector independence through a completed export, or forced sale after losing the means to operate. |
-| The timed six-act reveal, the ten prescribed open questions, the split notebook, the secret issue count and the old Steady-preset message calendar | Discoveries attach to people, sites and actions. Briefings, dispatches, probe readings, recovered records and the inbox remain available for a later storytelling pass. |
-| **From the intervening rewrite:** oranges on the Mars flight, a universal six-week freight guarantee and a planned sixth-collection buyout as the single cause of failure | The pump establishes the economics of scheduled freight. Forty-two days is the longest observed charter lifetime. Flare damage, piracy, takeover and war leave different evidence and different survivors. |
+| The three disposal endings “Cap it”, “Raise the anchors” and “Sail it”, their Vigil battles, the third-Chair identity payoff, their epilogues and exclusive sandbox modifiers | Independence for the player’s charter, forced sale, or total destruction. |
+| The timed six-act reveal, the ten prescribed open questions, the split notebook, the secret issue count and the old Steady-preset message calendar | Discoveries attach to people, sites and actions. Briefings, dispatches, probe readings, recovered records and the inbox carry the workshop investigation and the other crews’ histories. |
+| **From the intervening rewrite:** oranges on the Mars flight, a universal six-week freight guarantee and a planned sixth-collection buyout as the single cause of failure | The pump establishes the economics of scheduled freight. Each charter has its own history. Flare damage, piracy, takeover and war leave different evidence and different survivors. |

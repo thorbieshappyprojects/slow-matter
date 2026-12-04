@@ -5,7 +5,7 @@ import { levelOf, planetEconomy, recompute, resourcesAt, settle } from './econom
 import { fail, type CommandResult } from './errors';
 import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
-import { compose, houseColonyAt, mapSlot, planetAt, regionOf } from './map';
+import { compose, houseColonyAt, mapSlot, planetAt } from './map';
 import {
   averageCombatLevel,
   playerCombatResearch,
@@ -15,9 +15,6 @@ import {
 import { difficultyOf } from './economy';
 import { empireDayValue, pirateCombatLevel, playerPlanets, raidComposition } from './pirates';
 import { drawInt } from './rng';
-import { commitmentActive } from './state';
-import { logOnce } from './letters';
-import { meetingHeld } from './story';
 import {
   coordKey,
   type Contract,
@@ -269,7 +266,6 @@ export function exchange(
   p.stocks[sell].amount -= amount;
   p.stocks[buy].amount += quote.receive;
   recompute(draft, p, content);
-  logOnce(draft, content, 'assayFirst', { planetId: p.id });
   for (const r of RESOURCES)
     draft.traders.shifts[r] = { permille: quote.shiftsAfter[r], since: draft.time };
   return { ok: true, state: draft };
@@ -378,14 +374,7 @@ export function convoyArrives(
   const next = Math.max(draft.time + gap * HOUR, draft.traders.convoysStoppedUntil);
   schedule(draft, { kind: 'convoyArrive', time: next });
   if (draft.time < draft.traders.convoysStoppedUntil || draft.traders.convoy) return;
-  // During the Commitment convoys keep away from the Face (CAMPAIGN.md section 8).
-  const face = content.vigil.commitment.faceRegion;
-  const planet = pick(
-    draft,
-    playerPlanets(draft).filter(
-      (p) => !commitmentActive(draft) || regionOf(p.system, content) !== face,
-    ),
-  );
+  const planet = pick(draft, playerPlanets(draft));
   if (!planet) return;
   const dayValue = empireDayValue(draft, content);
   const offers: ConvoyOffer[] = [];
@@ -404,7 +393,6 @@ export function convoyArrives(
   };
   draft.traders.convoy = convoy;
   schedule(draft, { kind: 'convoyLeave', time: convoy.leaveAt, convoyId: convoy.id });
-  logOnce(draft, content, 'assayFirst', { planetId: planet.id });
   draft.inbox.push({
     ...report(draft),
     kind: 'convoyArrived',
@@ -611,8 +599,7 @@ export function contractOffer(
 ): void {
   const tr = content.traders;
   schedule(draft, { kind: 'contractOffer', time: draft.time + tr.contractIntervalHours * HOUR });
-  // The story's consignment does not count toward the limit.
-  if (draft.traders.contracts.filter((c) => !c.special).length >= tr.contractMaxOpen) return;
+  if (draft.traders.contracts.length >= tr.contractMaxOpen) return;
   const target = pick(draft, contractSites(draft, content));
   if (!target) return;
   const resource = pick(draft, RESOURCES) as ResourceId;
@@ -658,19 +645,13 @@ export function contractAt(state: GameState, target: { system: number; slot: num
 }
 
 /** A Deliver fleet hands over the goods and loads the reward, which rides home beyond cargo space. */
-export function deliverArrives(draft: GameState, fleet: Fleet, content: Content): void {
+export function deliverArrives(draft: GameState, fleet: Fleet): void {
   const contract = contractAt(draft, fleet.target);
   if (!contract || fleet.cargo[contract.resource] < contract.amount) {
     draft.inbox.push({ ...report(draft), kind: 'contractMissed', target: { ...fleet.target } });
     return;
   }
   fleet.cargo[contract.resource] -= contract.amount;
-  if (contract.special === 'meeting') {
-    // Nothing is loaded for the trip home.
-    draft.traders.contracts = draft.traders.contracts.filter((c) => c.id !== contract.id);
-    meetingHeld(draft, content, fleet.target);
-    return;
-  }
   fleet.cargo[contract.reward.resource] += contract.reward.amount;
   draft.traders.contracts = draft.traders.contracts.filter((c) => c.id !== contract.id);
   unschedule(draft, (e) => e.kind === 'contractExpire' && e.contractId === contract.id);

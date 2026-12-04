@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { advance } from './advance';
 import { applyCommand } from './commands';
 import { newGame } from './newGame';
-import { decodeSave } from './save';
 import { cloneState } from './clone';
 import { levelCost, planetEconomy, recompute, resourcesAt } from './economy';
 import { affordableAt, buildOptions, buildingOutcome } from './views';
@@ -59,7 +58,7 @@ describe('construction', () => {
     expect(s.inbox.filter((r) => r.kind !== 'letter')).toEqual([
       {
         kind: 'buildComplete',
-        id: 'r3',
+        id: 'r2',
         time: 72,
         planetId: 'p1',
         building: 'metalMine',
@@ -411,31 +410,6 @@ describe('unaffordable items in the queue', () => {
         .queue.slice(1)
         .map((q) => q.level),
     ).toEqual([2, 3]);
-  });
-
-  it('a save stuck behind such an item moves again when loaded', () => {
-    let s = queue(peaceful(withBuildings({}, 5000)), 'anchorStation');
-    s = queue(s, 'crystalDepot');
-    // Rebuild the old order: the oversized item first, nothing under way.
-    const old = cloneState(s) as GameState & { schemaVersion: number };
-    const p = home(old);
-    p.queue = [...p.queue].sort((a) => (a.building === 'anchorStation' ? -1 : 1));
-    for (const q of p.queue) {
-      if (q.building === 'crystalDepot') {
-        for (const r of ['metal', 'crystal', 'fuel'] as const) p.stocks[r].amount += q.cost[r];
-        q.paid = false;
-      }
-      q.startedAt = null;
-      q.endsAt = null;
-    }
-    old.events = old.events.filter((e) => e.kind !== 'buildComplete');
-    old.schemaVersion = 9;
-    const { state } = decodeSave(
-      JSON.stringify({ format: 'slow-matter-save', state: old }),
-      content,
-    );
-    expect(home(state).queue[0]).toMatchObject({ building: 'crystalDepot', paid: true });
-    expect(home(state).queue[0]?.startedAt).not.toBeNull();
   });
 
   it('stay queued with storage too small, until capacity grows', () => {

@@ -1,7 +1,5 @@
-import { sendOnce } from './letters';
-import { deliveredAt } from './story';
 import type { Content } from '@slow-matter/content';
-import { difficultyOf, planetEconomy, resourcesAt } from './economy';
+import { planetEconomy, resourcesAt } from './economy';
 import { schedule } from './events';
 import type { EventOf, GameState, HistorySample, PlanetSample } from './state';
 
@@ -44,20 +42,4 @@ export function scheduleSample(draft: GameState, content: Content): void {
 export function sample(draft: GameState, _event: EventOf<'sample'>, content: Content): void {
   takeSample(draft, content);
   scheduleSample(draft, content);
-  // Ahead of conquest reviews the Chairs write, so the third clause of the Statute is no surprise:
-  // the Quench Chair a week before, the Lambda Chair three days before.
-  const start = difficultyOf(draft, content).conquestStartDay * 86_400;
-  for (const notice of content.correspondence.conquestNotices) {
-    if (draft.time < start - notice.daysBefore * 86_400) continue;
-    // A Chair that introduces itself gives notice no sooner than a set time after the introduction.
-    if (notice.introducedBy) {
-      const hello = deliveredAt(draft, notice.introducedBy);
-      const gap = content.correspondence.story.introBeforeNoticeDays * 86_400;
-      if (hello === null || draft.time < hello + gap) continue;
-    }
-    sendOnce(draft, content, `reviewsAhead:${notice.house}`, notice.house, 'reviewsAhead');
-    // The notice explains the two ways out: cure and stay.
-    for (const term of ['cure', 'stay'])
-      if (!draft.story.terms.includes(term)) draft.story.terms.push(term);
-  }
 }
