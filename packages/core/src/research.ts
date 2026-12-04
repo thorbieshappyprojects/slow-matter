@@ -1,6 +1,6 @@
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { cloneState } from './clone';
-import { useResearchCredit } from './story';
+import { logFinding, useResearchCredit } from './story';
 import { fail, type CommandErrorCode, type CommandResult } from './errors';
 import { schedule, unschedule } from './events';
 import { ONE, floorToNumber, power, product } from './fraction';
@@ -49,9 +49,18 @@ export function researchRunning(state: GameState): number {
   return state.research.queue.filter((q) => q.startedAt !== null).length;
 }
 
+/** What a level of a field needs: its own entry for a field with levels, else the field's. */
+export function researchRequires(content: Content, id: string, level: number) {
+  const r = content.researchById[id];
+  if (!r) throw new Error(`unknown research "${id}"`);
+  return r.levels?.[level - 1]?.requires ?? r.requires;
+}
+
 export function researchCost(content: Content, id: string, level: number): ResourceAmounts {
   const r = content.researchById[id];
   if (!r) throw new Error(`unknown research "${id}"`);
+  const own = r.levels?.[level - 1];
+  if (own) return { ...own.cost };
   const g = power(r.growth, level - 1);
   return {
     metal: floorToNumber(product(r.cost.metal, g)),
@@ -81,9 +90,10 @@ export function researchBlocker(
   if (!r) return 'unknownResearch';
   const level = nextResearchLevel(state, id);
   if (r.maxLevel !== undefined && level > r.maxLevel) return 'maxLevel';
-  if (planetEconomy(state, planet, content).labLevel < r.requires.labLevel)
+  const requires = researchRequires(content, id, level);
+  if (planetEconomy(state, planet, content).labLevel < requires.labLevel)
     return 'requirementsNotMet';
-  for (const [req, min] of Object.entries(r.requires.research)) {
+  for (const [req, min] of Object.entries(requires.research)) {
     if (researchLevel(state, req) < min) return 'requirementsNotMet';
   }
   if (state.research.queue.some((q) => q.research === id && q.planetId !== planet.id))
@@ -198,6 +208,7 @@ export function completeResearch(
     research: head.research,
     level: head.level,
   });
+  logFinding(draft, content, head.research, head.level);
   logOnce(draft, content, 'firstResearch', {
     ...(charterWorld(draft) ? { planetId: charterWorld(draft)?.id } : {}),
   });

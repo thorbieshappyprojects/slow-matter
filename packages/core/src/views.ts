@@ -276,7 +276,7 @@ export function researchOutcome(
       default: {
         const cap = 'maxPercent' in e ? e.maxPercent : Infinity;
         const pct = 'percentPerLevel' in e ? e.percentPerLevel : 0;
-        const detail = 'drive' in e ? e.drive : 'stat' in e ? e.stat : null;
+        const detail = 'stat' in e ? e.stat : null;
         return {
           type: e.type,
           detail,

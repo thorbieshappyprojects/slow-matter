@@ -23,64 +23,164 @@
     ]
   },
   {
-    "id": "shallowDrive",
+    "id": "keelCutting",
     "cost": {
-      "metal": 400,
+      "metal": 1200,
       "crystal": 0,
-      "fuel": 300
+      "fuel": 900
+    },
+    "growth": "1",
+    "maxLevel": 9,
+    "requires": {
+      "labLevel": 1,
+      "research": {}
+    },
+    "levels": [
+      {
+        "cost": {
+          "metal": 0,
+          "crystal": 0,
+          "fuel": 0
+        },
+        "requires": {
+          "labLevel": 0,
+          "research": {}
+        }
+      },
+      {
+        "cost": {
+          "metal": 1200,
+          "crystal": 0,
+          "fuel": 900
+        },
+        "requires": {
+          "labLevel": 1,
+          "research": {}
+        }
+      },
+      {
+        "cost": {
+          "metal": 1600,
+          "crystal": 0,
+          "fuel": 1200
+        },
+        "requires": {
+          "labLevel": 1,
+          "research": {}
+        }
+      },
+      {
+        "cost": {
+          "metal": 6000,
+          "crystal": 12000,
+          "fuel": 1500
+        },
+        "requires": {
+          "labLevel": 2,
+          "research": {}
+        }
+      },
+      {
+        "cost": {
+          "metal": 24000,
+          "crystal": 48000,
+          "fuel": 6000
+        },
+        "requires": {
+          "labLevel": 2,
+          "research": {}
+        }
+      },
+      {
+        "cost": {
+          "metal": 12000,
+          "crystal": 24000,
+          "fuel": 3000
+        },
+        "requires": {
+          "labLevel": 2,
+          "research": {}
+        }
+      },
+      {
+        "cost": {
+          "metal": 30000,
+          "crystal": 60000,
+          "fuel": 18000
+        },
+        "requires": {
+          "labLevel": 7,
+          "research": {
+            "energySystems": 5,
+            "coolingSystems": 5
+          }
+        }
+      },
+      {
+        "cost": {
+          "metal": 280000,
+          "crystal": 560000,
+          "fuel": 168000
+        },
+        "requires": {
+          "labLevel": 7,
+          "research": {
+            "energySystems": 5,
+            "coolingSystems": 5
+          }
+        }
+      },
+      {
+        "cost": {
+          "metal": 960000,
+          "crystal": 1920000,
+          "fuel": 576000
+        },
+        "requires": {
+          "labLevel": 7,
+          "research": {
+            "energySystems": 5,
+            "coolingSystems": 5
+          }
+        }
+      }
+    ],
+    "effects": []
+  },
+  {
+    "id": "depth",
+    "cost": {
+      "metal": 1000,
+      "crystal": 2000,
+      "fuel": 500
     },
     "growth": "2.0",
     "requires": {
       "labLevel": 1,
-      "research": {
-        "energySystems": 1
-      }
+      "research": {}
     },
     "effects": [
       {
-        "type": "driveSpeed",
-        "drive": "shallow",
-        "percentPerLevel": 10
+        "type": "speed",
+        "percentPerLevel": 25
       }
     ]
   },
   {
     "id": "sensors",
     "cost": {
-      "metal": 200,
-      "crystal": 1000,
-      "fuel": 100
+      "metal": 400,
+      "crystal": 2000,
+      "fuel": 200
     },
     "growth": "2.0",
     "requires": {
-      "labLevel": 3,
+      "labLevel": 1,
       "research": {}
     },
     "effects": [
       {
         "type": "sensors"
-      }
-    ]
-  },
-  {
-    "id": "deepDrive",
-    "cost": {
-      "metal": 2000,
-      "crystal": 4000,
-      "fuel": 500
-    },
-    "growth": "2.0",
-    "requires": {
-      "labLevel": 2,
-      "research": {
-        "energySystems": 1
-      }
-    },
-    "effects": [
-      {
-        "type": "driveSpeed",
-        "drive": "deep",
-        "percentPerLevel": 20
       }
     ]
   },
@@ -96,7 +196,7 @@
       "labLevel": 3,
       "research": {
         "sensors": 2,
-        "deepDrive": 2
+        "keelCutting": 4
       }
     },
     "maxLevel": 8,
@@ -127,21 +227,28 @@
     ]
   },
   {
-    "id": "cargoEngineering",
+    "id": "trim",
     "cost": {
-      "metal": 2000,
-      "crystal": 2000,
-      "fuel": 0
+      "metal": 3000,
+      "crystal": 4500,
+      "fuel": 1500
     },
     "growth": "2.0",
     "requires": {
       "labLevel": 3,
-      "research": {}
+      "research": {
+        "energySystems": 2
+      }
     },
     "effects": [
       {
         "type": "cargo",
         "percentPerLevel": 5
+      },
+      {
+        "type": "fleetFuel",
+        "percentPerLevel": 3,
+        "maxPercent": 45
       }
     ]
   },
@@ -175,7 +282,9 @@
     "growth": "2.0",
     "requires": {
       "labLevel": 4,
-      "research": {}
+      "research": {
+        "keelCutting": 3
+      }
     },
     "effects": [
       {
@@ -248,28 +357,6 @@
     ]
   },
   {
-    "id": "cryogenics",
-    "cost": {
-      "metal": 2000,
-      "crystal": 4000,
-      "fuel": 2000
-    },
-    "growth": "2.0",
-    "requires": {
-      "labLevel": 5,
-      "research": {
-        "energySystems": 3
-      }
-    },
-    "effects": [
-      {
-        "type": "fleetFuel",
-        "percentPerLevel": 3,
-        "maxPercent": 45
-      }
-    ]
-  },
-  {
     "id": "coolingSystems",
     "cost": {
       "metal": 200,
@@ -288,29 +375,6 @@
         "type": "combatStat",
         "stat": "cooling",
         "percentPerLevel": 10
-      }
-    ]
-  },
-  {
-    "id": "abyssalDrive",
-    "cost": {
-      "metal": 10000,
-      "crystal": 20000,
-      "fuel": 6000
-    },
-    "growth": "2.0",
-    "requires": {
-      "labLevel": 7,
-      "research": {
-        "energySystems": 5,
-        "coolingSystems": 5
-      }
-    },
-    "effects": [
-      {
-        "type": "driveSpeed",
-        "drive": "abyssal",
-        "percentPerLevel": 30
       }
     ]
   },

@@ -437,3 +437,26 @@ export function meetingHeld(draft: GameState, content: Content, at: Coordinates)
     at: draft.time,
   });
 }
+
+/**
+ * A finding of Seam Studies (STORY_PLAN.md 7.3): one instrument entry per completed level, in the
+ * founder's words, or, from a set level on and once Proof is held, from the closed file. Mutates.
+ */
+export function logFinding(draft: GameState, content: Content, research: string, level: number) {
+  const f = content.correspondence.story.findings;
+  if (research !== f.field || level < 1 || level > f.count) return;
+  const fromFile = level >= f.fileFromLevel && draft.story.records.includes('proof');
+  const home = Object.values(draft.planets).find((p) => p.homeworld);
+  draft.inbox.push({
+    id: `r${String(draft.nextId++)}`,
+    time: draft.time,
+    kind: 'letter',
+    sender: LOG,
+    letter: `${fromFile ? 'findingFile' : 'finding'}${String(level)}`,
+    planetId: home?.id ?? null,
+    target: null,
+    period: null,
+    entry: nextEntry(draft, content),
+    figure: null,
+  });
+}

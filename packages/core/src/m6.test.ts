@@ -38,7 +38,7 @@ function colonyReady(anchorTheory = 1): GameState {
   const s = cloneState(
     peaceful(
       withBuildings({ shipyard: 4 }, 200_000, {
-        research: { anchorTheory, deepDrive: 2, logistics: 3 },
+        research: { anchorTheory, keelCutting: 4, logistics: 3 },
       }),
     ),
   );
@@ -296,7 +296,7 @@ function withTraders(): GameState {
     withBuildings(
       { solarArray: 12, metalMine: 10, crystalMine: 8, fuelRefinery: 6, shipyard: 3 },
       200_000,
-      { research: { shallowDrive: 3 } },
+      { research: { keelCutting: 3 } },
     ),
   );
   s.events = s.events.filter((e) => e.kind !== 'pirateCheck');

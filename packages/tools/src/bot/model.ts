@@ -9,6 +9,7 @@ import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
 import {
   advance,
   applyCommand,
+  fleetSpeed,
   battleForecast,
   buildOptions,
   colonyLimit,
@@ -49,41 +50,41 @@ const INTEL_STALE = 12 * HOUR;
 /** Research in the order the model player wants it; after the list, the cheapest next level. */
 const RESEARCH_PLAN: readonly [string, number][] = [
   ['energySystems', 1],
-  ['shallowDrive', 2],
+  ['keelCutting', 2],
   ['sensors', 2],
-  ['deepDrive', 2],
+  ['keelCutting', 3],
+  ['keelCutting', 4],
   ['anchorTheory', 1],
   ['logistics', 1],
-  ['shallowDrive', 3],
   ['energySystems', 3],
   ['hullCapacity', 2],
   ['anchorTheory', 2],
-  ['deepDrive', 4],
   ['heatProjection', 2],
   ['salvageTechniques', 1],
-  ['shallowDrive', 4],
+  ['depth', 2],
   ['sensors', 3],
   ['anchorTheory', 3],
+  ['keelCutting', 6],
   ['researchNetwork', 1],
   ['logistics', 2],
   ['extraction', 2],
   ['hullCapacity', 4],
   ['energySystems', 6],
-  ['cargoEngineering', 2],
+  ['trim', 2],
   ['energySystems', 5],
   ['coolingSystems', 5],
-  ['abyssalDrive', 2],
+  ['keelCutting', 7],
   ['anchorTheory', 4],
   ['researchNetwork', 2],
   ['heatProjection', 4],
   ['fortification', 2],
   ['extraction', 4],
   ['anchorTheory', 5],
-  ['abyssalDrive', 4],
+  ['depth', 6],
   ['hullCapacity', 6],
   ['heatProjection', 6],
   ['anchorTheory', 6],
-  ['abyssalDrive', 5],
+  ['keelCutting', 8],
 ];
 
 const WARSHIPS = ['dreadnought', 'battleship', 'cruiser', 'striker', 'interceptor'];
@@ -166,6 +167,12 @@ export interface RunResult {
   /** Commands the game refused, by error code: a high count means the policy is confused. */
   rejected: Record<string, number>;
   commands: number;
+  /**
+   * Day of firsts and readings for the balance targets (STORY_PLAN.md 7.4): the first probe in
+   * flight, the day a hull can first be ordered at the homeworld (`unlock:<id>`), the first conquest
+   * aimed at a holding, speeds of heavy hulls on days 21 and 28, home fuel stock on days 7 to 14.
+   */
+  milestones: Record<string, number>;
 }
 
 interface Tally {
@@ -1042,11 +1049,13 @@ export function runBot(
   const bot = new Bot(options.seed, options.difficulty, content, options.policy, options.stand);
   const rows: DayRow[] = [];
   const actDays: Record<number, number> = { 1: 0 };
+  const milestones: Record<string, number> = {};
   for (let day = 0; day < options.days; day++) {
     for (const offset of SESSIONS) {
       const t = day * DAY + offset;
       bot.state = advance(bot.state, t, content);
       bot.session();
+      readMilestones(bot.state, content, milestones);
       const act = bot.state.story.act;
       if (actDays[act] === undefined) actDays[act] = Math.round((t / DAY) * 10) / 10;
     }
@@ -1059,10 +1068,42 @@ export function runBot(
     policy: bot.policy,
     difficulty: options.difficulty,
     days: rows,
-    firstColonyDay: first === null ? null : Math.round((first / DAY) * 10) / 10,
+    firstColonyDay: first === null ? null : Math.round((first / DAY) * 100) / 100,
     actDays,
     recordDays: bot.recordDays,
     rejected: bot.rejected,
     commands: bot.commands,
+    milestones,
   };
+}
+
+/** Milestones taken after each session (see RunResult.milestones). Mutates `into`. */
+function readMilestones(state: GameState, content: Content, into: Record<string, number>): void {
+  const day = Math.round((state.time / DAY) * 10) / 10;
+  const home = Object.values(state.planets).find((p) => p.homeworld);
+  if (!home) return;
+  if (
+    into.firstProbe === undefined &&
+    Object.values(state.fleets).some((f) => f.mission === 'probe')
+  )
+    into.firstProbe = day;
+  for (const o of unitOptions(state, home, content, 'ship'))
+    if (o.blocker !== 'requirementsNotMet' && into[`unlock:${o.unit}`] === undefined)
+      into[`unlock:${o.unit}`] = day;
+  if (
+    into.firstConquest === undefined &&
+    Object.values(state.hostiles).some((h) => h.kind === 'conquest')
+  )
+    into.firstConquest = day;
+  for (const [b, level] of Object.entries(home.buildings))
+    if (b === 'researchLab' && into[`lab:${String(level)}`] === undefined)
+      into[`lab:${String(level)}`] = day;
+  for (const [id, level] of Object.entries(state.research.levels))
+    if (into[`research:${id}:${String(level)}`] === undefined && day < 8)
+      into[`research:${id}:${String(level)}`] = day;
+  const d = Math.floor(state.time / DAY);
+  if ((d === 21 || d === 28) && into[`speed:battleship@${String(d)}`] === undefined)
+    for (const unit of ['battleship', 'dreadnought', 'lancer', 'freighter'])
+      into[`speed:${unit}@${String(d)}`] = fleetSpeed(state, content, { [unit]: 1 });
+  if (d >= 7 && d <= 14) into[`fuel@${String(d)}`] = Math.floor(resourcesAt(home, state.time).fuel);
 }

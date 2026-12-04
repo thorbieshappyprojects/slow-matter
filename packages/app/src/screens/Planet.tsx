@@ -202,11 +202,20 @@ function Opens({ building, level }: { building: string; level: number }) {
   const buildings = content.buildings
     .filter((b) => b.requires.buildings[building] === level)
     .map((b) => entry(buildingName(b.id), b.requires.research));
+  // For the lab: fields, or grades of a field, that need exactly this lab level.
   const research =
     building === 'researchLab'
-      ? content.research
-          .filter((r) => r.requires.labLevel === level)
-          .map((r) => entry(t(`research.${r.id}.name`), r.requires.research))
+      ? content.research.flatMap((r) =>
+          r.levels
+            ? r.levels.flatMap((l, i) =>
+                l.requires.labLevel === level && r.levels?.[i - 1]?.requires.labLevel !== level
+                  ? [entry(`${t(`research.${r.id}.name`)} ${String(i + 1)}`, l.requires.research)]
+                  : [],
+              )
+            : r.requires.labLevel === level
+              ? [entry(t(`research.${r.id}.name`), r.requires.research)]
+              : [],
+        )
       : [];
   const all = [...units, ...buildings, ...research];
   if (all.length === 0) return null;

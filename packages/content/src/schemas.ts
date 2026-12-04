@@ -100,6 +100,8 @@ export const economySchema = z.strictObject({
   startStock: resourceAmounts,
   baseIncomePerHour: resourceAmounts,
   startBuildings: z.record(id, count),
+  /** Research the kit carries: a charter is a licence, and it licenses the lightest keel. */
+  startResearch: z.record(id, count),
   buildQueueBaseSlots: count,
   buildRatePerHour: count,
   minBuildSeconds: count,
@@ -222,8 +224,6 @@ export type GameSpeed = Settings['gameSpeeds'][number];
 export const UNIT_CLASSES = ['light', 'medium', 'heavy', 'capital', 'structure'] as const;
 export const unitClass = z.enum(UNIT_CLASSES);
 export type UnitClass = z.infer<typeof unitClass>;
-export const DRIVES = ['shallow', 'deep', 'abyssal'] as const;
-export type Drive = (typeof DRIVES)[number];
 
 const combatValues = {
   cost: resourceAmounts,
@@ -239,7 +239,6 @@ export const shipSchema = z.strictObject({
   id,
   class: z.enum(['light', 'medium', 'heavy', 'capital']),
   ...combatValues,
-  drive: z.enum(DRIVES),
   speed: count.min(1),
   cargo: count,
   fuelUse: count,
@@ -259,7 +258,8 @@ export type Defence = z.infer<typeof defenceSchema>;
 const researchEffect = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('fusionOutput'), percentPerLevel: count }),
   z.strictObject({ type: z.literal('solarOutput'), percentPerLevel: count }),
-  z.strictObject({ type: z.literal('driveSpeed'), drive: z.enum(DRIVES), percentPerLevel: count }),
+  /** Faster flight for every ship (Depth). */
+  z.strictObject({ type: z.literal('speed'), percentPerLevel: count }),
   z.strictObject({
     type: z.literal('combatStat'),
     stat: z.enum(['heatOutput', 'cooling', 'heatCapacity']),
@@ -287,6 +287,18 @@ export const researchSchema = z.strictObject({
   growth: decimal,
   maxLevel: count.optional(),
   requires: z.strictObject({ labLevel: count, research: z.record(id, count) }),
+  /**
+   * A field whose levels each have their own cost and requirements (Keel Cutting's grades),
+   * level 1 first. When given, it replaces cost, growth and requires level by level.
+   */
+  levels: z
+    .array(
+      z.strictObject({
+        cost: resourceAmounts,
+        requires: z.strictObject({ labLevel: count, research: z.record(id, count) }),
+      }),
+    )
+    .optional(),
   effects: z.array(researchEffect),
 });
 export type Research = z.infer<typeof researchSchema>;
@@ -525,6 +537,11 @@ export const correspondenceSchema = z.strictObject({
     }),
     /** Proof: research time credited, in hours. */
     proofCreditHours: count,
+    /**
+     * Seam Studies writes findings (STORY_PLAN.md 7.3, P24): one log entry per completed level, up
+     * to `count`. From `fileFromLevel` on each has a second text, used once Proof is held.
+     */
+    findings: z.strictObject({ field: id, count: count, fileFromLevel: count.min(1) }),
     /** Seal: the share of tribute the Lambda Chair still asks. */
     sealTributeShare: decimal,
     /** The meeting (CAMPAIGN.md section 6). */

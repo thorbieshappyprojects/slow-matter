@@ -423,6 +423,11 @@
       }
     ],
     "proofCreditHours": 41,
+    "findings": {
+      "field": "extraction",
+      "count": 8,
+      "fileFromLevel": 6
+    },
     "sealTributeShare": "0.5",
     "meeting": {
       "afterYardBrokenHours": 24,
@@ -508,7 +513,10 @@
         "vigil.overEarly": ["record:standard"],
         "vigil.underEarly": ["record:standard"],
         "vigil.barEarly": ["record:standard"],
-        "vigil.lineEarly": ["record:standard"]
+        "vigil.lineEarly": ["record:standard"],
+        "letter.log.findingFile6": ["record:proof"],
+        "letter.log.findingFile7": ["record:proof"],
+        "letter.log.findingFile8": ["record:proof"]
       },
       "waived": {
         "record.notebook2.text": "Until wave 4 (sealed S12): act 5 then always brings its beat."

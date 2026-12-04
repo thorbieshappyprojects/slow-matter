@@ -12,6 +12,9 @@
   "startBuildings": {
     "anchorStation": 1
   },
+  "startResearch": {
+    "keelCutting": 1
+  },
   "buildQueueBaseSlots": 9,
   "buildRatePerHour": 5000,
   "minBuildSeconds": 5,

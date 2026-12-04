@@ -1,7 +1,7 @@
 import type { Content } from '@slow-matter/content';
 import { floorToNumber, invert, product } from './fraction';
 import { gameSpeedOf } from './economy';
-import { cargoBonusPercent, drivePercent, fuelReductionPercent } from './modifiers';
+import { cargoBonusPercent, fuelReductionPercent, speedPercent } from './modifiers';
 import type { Coordinates, GameState, UnitCounts } from './state';
 
 /** Same system: 20 + 5 per slot apart. Different systems: 200 + 95 per system apart. */
@@ -23,9 +23,7 @@ export function isqrt(n: bigint): bigint {
 export function shipSpeed(state: GameState, content: Content, id: string): number {
   const ship = content.shipsById[id];
   if (!ship) throw new Error(`unknown ship "${id}"`);
-  return floorToNumber(
-    product(ship.speed, { num: 100 + drivePercent(state, content, ship.drive), den: 100 }),
-  );
+  return floorToNumber(product(ship.speed, { num: 100 + speedPercent(state, content), den: 100 }));
 }
 
 /** A fleet moves at the speed of its slowest ship. */

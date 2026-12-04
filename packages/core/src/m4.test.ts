@@ -137,7 +137,7 @@ describe('shipyard', () => {
   it('pays the next order once the stock covers it, after the order before it finishes', () => {
     let s = peaceful(
       withBuildings({ shipyard: 1, metalMine: 10, solarArray: 12 }, 5000, {
-        research: { shallowDrive: 1 },
+        research: { keelCutting: 1 },
       }),
     );
     s = must(s, { type: 'orderUnits', planetId: 'p1', unit: 'interceptor', count: 2 });
@@ -150,7 +150,7 @@ describe('shipyard', () => {
   });
 
   it('builds units one at a time and refunds the rest on cancel', () => {
-    let s = peaceful(withBuildings({ shipyard: 1 }, 100_000, { research: { shallowDrive: 1 } }));
+    let s = peaceful(withBuildings({ shipyard: 1 }, 100_000, { research: { keelCutting: 1 } }));
     s = must(s, { type: 'orderUnits', planetId: 'p1', unit: 'interceptor', count: 3 });
     // 3600 x 3200 / (20000 x 2) = 288 s per unit.
     expect(home(s).shipyard[0]).toMatchObject({ unitSeconds: 288, nextAt: 288 });
@@ -218,11 +218,11 @@ describe('travel', () => {
     }
   });
 
-  it('fuel scales with the square of the throttle and falls with Cryogenics', () => {
+  it('fuel scales with the square of the throttle and falls with Trim', () => {
     const s = withBuildings({});
     expect(fuelCost(s, content, { interceptor: 10 }, 400, 100)).toBe(40);
     expect(fuelCost(s, content, { interceptor: 10 }, 400, 50)).toBe(10);
-    const cold = withBuildings({}, 0, { research: { cryogenics: 5 } });
+    const cold = withBuildings({}, 0, { research: { trim: 5 } });
     expect(fuelCost(cold, content, { interceptor: 10 }, 400, 100)).toBe(34);
   });
 });
@@ -370,8 +370,8 @@ describe('fleets', () => {
       { type: 'fusionOutput', now: 9, next: 12 },
       { type: 'solarOutput', now: 3, next: 4 },
     ]);
-    expect(researchOutcome(s, 'shallowDrive', content)).toMatchObject([
-      { type: 'driveSpeed', detail: 'shallow', now: 0, next: 10 },
+    expect(researchOutcome(s, 'depth', content)).toMatchObject([
+      { type: 'speed', detail: null, now: 0, next: 25 },
     ]);
   });
 

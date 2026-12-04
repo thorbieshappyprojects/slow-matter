@@ -2,6 +2,13 @@
 
 Newest first. Shown in the game at `#changes`, linked from the admin page. One line per change a player or playtester would notice.
 
+## 2026-12-04
+
+- Story wave 3, the research tree. Keel Cutting (which hulls the Cradle Hall can cut, grade by grade) and Depth (+25% speed for every ship per level) replace the three drives; Trim replaces Cargo Engineering and Cryogenics. Fourteen fields.
+- The kit carries the licence for Keel Cutting 1: the first Cradle Hall level builds an Interceptor at once. The Probe needs Cradle Hall 1 and Sensors 1, which opens at Lab 1.
+- Seam Studies writes a finding to the log with each level. The closed charter file shows at the foot of the research list.
+- Saves move to the new tree: every hull a save could order it still can, no ship flies slower, and queued research in a removed field is refunded in full.
+
 ## 2026-12-03
 
 - Story wave 2, words. The return is a lien: statements say what it is assessed at and that no payment is called, and list stay fees received, which are not applied to it. A notice offers two ways out: cure (secure the holding) or a stay (a fee that postpones collection, for that holding and that Chair only).

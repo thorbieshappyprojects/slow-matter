@@ -510,7 +510,7 @@ describe('energy research and fusion fuel', () => {
 
 describe('one payment order per planet', () => {
   const yard = () =>
-    peaceful(withBuildings({ shipyard: 2 }, 0, { research: { shallowDrive: 2, sensors: 2 } }));
+    peaceful(withBuildings({ shipyard: 2 }, 0, { research: { keelCutting: 2, sensors: 2 } }));
   const order = (s: GameState, count = 1) =>
     must(s, { type: 'orderUnits', planetId: 'p1', unit: 'probe', count });
   const give = (s: GameState, amounts: Partial<Record<'metal' | 'crystal' | 'fuel', number>>) => {

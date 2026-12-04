@@ -8,7 +8,6 @@
       "crystal": 1000,
       "fuel": 0
     },
-    "drive": "shallow",
     "speed": 2500,
     "cargo": 5,
     "fuelUse": 1,
@@ -18,11 +17,11 @@
     "bonus": {},
     "requires": {
       "buildings": {
-        "shipyard": 2
+        "shipyard": 1
       },
       "research": {
-        "shallowDrive": 2,
-        "sensors": 2
+        "keelCutting": 1,
+        "sensors": 1
       }
     }
   },
@@ -35,7 +34,6 @@
       "crystal": 12000,
       "fuel": 3000
     },
-    "drive": "deep",
     "speed": 110,
     "cargo": 8000,
     "fuelUse": 60,
@@ -48,7 +46,7 @@
         "shipyard": 4
       },
       "research": {
-        "deepDrive": 2,
+        "keelCutting": 4,
         "anchorTheory": 1
       }
     }
@@ -63,7 +61,6 @@
       "crystal": 2000,
       "fuel": 0
     },
-    "drive": "shallow",
     "speed": 300,
     "cargo": 6000,
     "fuelUse": 8,
@@ -76,7 +73,7 @@
         "shipyard": 2
       },
       "research": {
-        "shallowDrive": 2
+        "keelCutting": 2
       }
     }
   },
@@ -90,7 +87,6 @@
       "crystal": 6000,
       "fuel": 0
     },
-    "drive": "shallow",
     "speed": 160,
     "cargo": 30000,
     "fuelUse": 30,
@@ -103,7 +99,7 @@
         "shipyard": 3
       },
       "research": {
-        "shallowDrive": 3
+        "keelCutting": 3
       }
     }
   },
@@ -116,7 +112,6 @@
       "crystal": 6000,
       "fuel": 2000
     },
-    "drive": "shallow",
     "speed": 100,
     "cargo": 20000,
     "fuelUse": 25,
@@ -129,7 +124,7 @@
         "shipyard": 4
       },
       "research": {
-        "shallowDrive": 4,
+        "keelCutting": 4,
         "salvageTechniques": 1
       }
     }
@@ -143,7 +138,6 @@
       "crystal": 15000,
       "fuel": 10000
     },
-    "drive": "deep",
     "speed": 120,
     "cargo": 2000,
     "fuelUse": 50,
@@ -156,7 +150,7 @@
         "shipyard": 6
       },
       "research": {
-        "deepDrive": 4,
+        "keelCutting": 6,
         "hullCapacity": 4
       }
     }
@@ -170,7 +164,6 @@
       "crystal": 800,
       "fuel": 0
     },
-    "drive": "shallow",
     "speed": 420,
     "cargo": 50,
     "fuelUse": 2,
@@ -183,7 +176,7 @@
         "shipyard": 1
       },
       "research": {
-        "shallowDrive": 1
+        "keelCutting": 1
       }
     }
   },
@@ -196,7 +189,6 @@
       "crystal": 3500,
       "fuel": 0
     },
-    "drive": "deep",
     "speed": 380,
     "cargo": 100,
     "fuelUse": 6,
@@ -211,7 +203,7 @@
         "shipyard": 3
       },
       "research": {
-        "deepDrive": 2,
+        "keelCutting": 4,
         "hullCapacity": 2
       }
     }
@@ -225,7 +217,6 @@
       "crystal": 8000,
       "fuel": 1500
     },
-    "drive": "deep",
     "speed": 360,
     "cargo": 800,
     "fuelUse": 25,
@@ -240,7 +231,7 @@
         "shipyard": 5
       },
       "research": {
-        "deepDrive": 4,
+        "keelCutting": 5,
         "heatProjection": 2
       }
     }
@@ -254,7 +245,6 @@
       "crystal": 16000,
       "fuel": 0
     },
-    "drive": "abyssal",
     "speed": 280,
     "cargo": 1500,
     "fuelUse": 45,
@@ -267,7 +257,7 @@
         "shipyard": 7
       },
       "research": {
-        "abyssalDrive": 2
+        "keelCutting": 7
       }
     }
   },
@@ -280,7 +270,6 @@
       "crystal": 36000,
       "fuel": 12000
     },
-    "drive": "abyssal",
     "speed": 400,
     "cargo": 750,
     "fuelUse": 30,
@@ -296,8 +285,9 @@
         "shipyard": 8
       },
       "research": {
-        "abyssalDrive": 4,
-        "heatProjection": 6
+        "keelCutting": 7,
+        "heatProjection": 6,
+        "depth": 6
       }
     }
   },
@@ -310,7 +300,6 @@
       "crystal": 26000,
       "fuel": 14000
     },
-    "drive": "deep",
     "speed": 150,
     "cargo": 500,
     "fuelUse": 70,
@@ -325,7 +314,7 @@
         "shipyard": 8
       },
       "research": {
-        "deepDrive": 6,
+        "keelCutting": 7,
         "heatProjection": 5
       }
     }
@@ -339,7 +328,6 @@
       "crystal": 55000,
       "fuel": 18000
     },
-    "drive": "abyssal",
     "speed": 180,
     "cargo": 2000,
     "fuelUse": 100,
@@ -354,7 +342,7 @@
         "shipyard": 9
       },
       "research": {
-        "abyssalDrive": 5,
+        "keelCutting": 8,
         "hullCapacity": 6
       }
     }
@@ -368,7 +356,6 @@
       "crystal": 900000,
       "fuel": 300000
     },
-    "drive": "abyssal",
     "speed": 120,
     "cargo": 50000,
     "fuelUse": 800,
@@ -382,7 +369,7 @@
         "nanoforge": 1
       },
       "research": {
-        "abyssalDrive": 7
+        "keelCutting": 9
       }
     },
     "perEmpire": 1

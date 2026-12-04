@@ -1,5 +1,5 @@
 import { sandboxOf } from './state';
-import type { Content, Drive, ResearchEffect } from '@slow-matter/content';
+import type { Content, ResearchEffect } from '@slow-matter/content';
 import type { GameState } from './state';
 
 /** Effects of research levels. Research applies everywhere at once. */
@@ -55,16 +55,9 @@ export const coloniesAllowed = (s: GameState, c: Content) =>
 export const researchNetworkLevel = (s: GameState, c: Content) =>
   sum(s, c, 'researchNetwork', (e) => e.perLevel);
 
-export function drivePercent(state: GameState, content: Content, drive: Drive): number {
-  let total = 0;
-  for (const r of content.research) {
-    for (const e of r.effects) {
-      if (e.type === 'driveSpeed' && e.drive === drive)
-        total += e.percentPerLevel * researchLevel(state, r.id);
-    }
-  }
-  return total;
-}
+/** Flight speed bonus for every ship, in percent (Depth). */
+export const speedPercent = (s: GameState, c: Content) =>
+  sum(s, c, 'speed', (e) => e.percentPerLevel);
 
 /** Fleet fuel reduction in percent, capped. */
 export function fuelReductionPercent(state: GameState, content: Content): number {

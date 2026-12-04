@@ -206,7 +206,6 @@ export function validateContent(raw: RawContent): Content {
       cooling: u.cooling,
       bonus: {},
       requires: { buildings: {}, research: {} },
-      drive: 'shallow',
       speed: 1,
       cargo: 0,
       fuelUse: 0,
@@ -233,8 +232,16 @@ export function validateContent(raw: RawContent): Content {
     }
   };
   for (const b of buildings) checkRequirements('data/buildings.json', b.id, b.requires);
+  checkRequirements('data/economy.json', 'startResearch', { research: economy.startResearch });
   for (const r of research) {
     checkRequirements('data/research.json', r.id, r.requires);
+    r.levels?.forEach((l, i) => {
+      checkRequirements('data/research.json', `${r.id} level ${String(i + 1)}`, l.requires);
+    });
+    if (r.levels && r.levels.length !== r.maxLevel)
+      problems.push(
+        `data/research.json: ${r.id} lists ${String(r.levels.length)} levels, max ${String(r.maxLevel ?? 0)}`,
+      );
     if (!(`research.${r.id}.name` in locale))
       problems.push(`locales/en.json: missing "research.${r.id}.name"`);
     if (!(`research.${r.id}.description` in locale))

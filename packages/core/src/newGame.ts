@@ -38,7 +38,7 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
     events: [],
     rngCounters: {},
     planets: {},
-    research: { levels: {}, queue: [] },
+    research: { levels: { ...content.economy.startResearch }, queue: [] },
     inbox: [],
     settings: { difficulty, gameSpeed, paused: false },
     fleets: {},

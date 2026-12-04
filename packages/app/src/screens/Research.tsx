@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Research as ResearchData } from '@slow-matter/content';
 import {
+  researchRequires,
   researchStreams,
   researchOutcome,
   planetEconomy,
@@ -34,10 +35,12 @@ function blockerText(
       return null;
     case 'requirementsNotMet': {
       const unmet: string[] = [];
-      if (planetEconomy(state, planet, content).labLevel < research.requires.labLevel) {
-        unmet.push(`${buildingName('researchLab')} ${String(research.requires.labLevel)}`);
+      // A field with grades needs what its next grade needs.
+      const requires = researchRequires(content, research.id, option.nextLevel);
+      if (planetEconomy(state, planet, content).labLevel < requires.labLevel) {
+        unmet.push(`${buildingName('researchLab')} ${String(requires.labLevel)}`);
       }
-      for (const [id, level] of Object.entries(research.requires.research)) {
+      for (const [id, level] of Object.entries(requires.research)) {
         if ((state.research.levels[id] ?? 0) < level)
           unmet.push(`${t(`research.${id}.name`)} ${String(level)}`);
       }
@@ -114,7 +117,13 @@ export function Research() {
                 <div className="building-title">
                   <h3>{t(`research.${o.research}.name`)}</h3>
                   <span className="level">
-                    {t('planet.level', { level: o.level })}
+                    {/* A field with its own levels counts grades (Keel Cutting). */}
+                    {t(
+                      content.researchById[o.research]?.levels ? 'research.grade' : 'planet.level',
+                      {
+                        level: o.level,
+                      },
+                    )}
                     {o.nextLevel - o.level > 1 && (
                       <span className="queued">
                         {' '}
@@ -181,6 +190,18 @@ export function Research() {
           );
         })}
       </ul>
+      {state.story.sent.includes('firstResearch') && (
+        // The previous holder's work, on file and out of reach until a record releases it (P23).
+        <p className="closed-file">
+          {state.story.records.includes('proof') ? (
+            <>
+              {t('research.closedFileReleased')} <a href="#inbox">{t('research.closedFileOpen')}</a>
+            </>
+          ) : (
+            t('research.closedFile')
+          )}
+        </p>
+      )}
     </div>
   );
 }

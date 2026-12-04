@@ -52,8 +52,7 @@ function midGame(seed: number, difficulty: string): GameState {
   p.fields = 400;
   s.research.levels = {
     energySystems: 4,
-    shallowDrive: 4,
-    deepDrive: 4,
+    keelCutting: 6,
     hullCapacity: 2,
     heatProjection: 2,
     sensors: 3,

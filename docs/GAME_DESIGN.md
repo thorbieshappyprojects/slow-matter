@@ -203,22 +203,36 @@ Production figures are before planet factors, traits, Extraction research, and d
 - The planet where research is queued pays for it, by the same rule as the build queue, in the planet's payment order (section 5): at once if its stock covers the cost and nothing waits, otherwise unpaid until it reaches the head of the queue, its turn comes, and the stock covers it. Unpaid research refunds nothing when cancelled.
 - Research applies everywhere at once.
 
+Keel Cutting grades (STORY_PLAN.md 7.2; display names: Thermal Mass for Hull Capacity, Standing Orders for Logistics, Keel Recovery for Salvage Techniques, Seam Studies for Extraction):
+
+| Grade | Needs | Cost (M / C / F) |
+|---:|---|---|
+| 1 | The kit | none |
+| 2 | Lab 1 | 1,200 / 0 / 900 |
+| 3 | Lab 1 | 1,600 / 0 / 1,200 |
+| 4 | Lab 2 | 6,000 / 12,000 / 1,500 |
+| 5 | Lab 2 | 24,000 / 48,000 / 6,000 |
+| 6 | Lab 2 | 12,000 / 24,000 / 3,000 |
+| 7 | Lab 7, Energy Systems 5, Cooling Systems 5 | 30,000 / 60,000 / 18,000 |
+| 8 | as 7 | 280,000 / 560,000 / 168,000 |
+| 9 | as 7 | 960,000 / 1,920,000 / 576,000 |
+
+Seam Studies writes one finding to the log per completed level, levels 1 to 8.
+
 | Research | Base cost | Growth | Requires | Effect |
 |---|---:|---:|---|---|
 | Energy Systems | 0 / 800 / 200 | 2.0 | Lab 1 | +3% Fusion Plant output and +1% Solar Array output per level. Gate for other research. |
-| Shallow Drive | 400 / 0 / 300 | 2.0 | Lab 1, Energy Systems 1 | +10% speed per level for shallow-drive ships. |
-| Deep Drive | 2,000 / 4,000 / 500 | 2.0 | Lab 2, Energy Systems 1 | +20% speed per level for deep-drive ships. |
-| Abyssal Drive | 10,000 / 20,000 / 6,000 | 2.0 | Lab 7, Energy Systems 5, Cooling Systems 5 | +30% speed per level for abyssal-drive ships. |
+| Keel Cutting | per grade (below) | per grade | Grade 1 with the kit | Which keels the Cradle Hall can cut. Each grade opens hulls (section 7). Maximum grade 9. |
+| Depth | 1,000 / 2,000 / 500 | 2.0 | Lab 1 | +25% speed for every ship per level. Gate for the Lancer (6). |
 | Heat Projection | 800 / 200 / 0 | 2.0 | Lab 4 | +10% heat output per level, ships and defences. |
 | Cooling Systems | 200 / 600 / 0 | 2.0 | Lab 6, Energy Systems 3 | +10% cooling per level, ships and defences. |
 | Hull Capacity | 1,000 / 0 / 0 | 2.0 | Lab 2 | +10% heat capacity per level, ships and defences. |
-| Sensors | 200 / 1,000 / 100 | 2.0 | Lab 3 | Better probe reports. Compared against the target's Sensors level. |
+| Sensors | 400 / 2,000 / 200 | 2.0 | Lab 1 | Better probe reports. Compared against the target's Sensors level. Opens the Probe (1). |
 | Logistics | 0 / 400 / 300 | 2.0 | Lab 1 | Fleet slots = 3 + L. |
-| Anchor Network | 2,000 / 4,000 / 1,000 | 2.5 | Lab 3, Sensors 2, Deep Drive 2 | Colonies allowed = L. Maximum level 8 in version 1. |
-| Cargo Engineering | 2,000 / 2,000 / 0 | 2.0 | Lab 3 | +5% cargo capacity per level. |
-| Salvage Techniques | 3,000 / 1,500 / 500 | 2.0 | Lab 4 | +5% debris left by battles in your favour per level. Unlocks the Salvager. |
+| Trim | 3,000 / 4,500 / 1,500 | 2.0 | Lab 3, Energy Systems 2 | +5% cargo capacity and -3% fleet fuel use per level, to a floor of -45%. |
+| Anchor Network | 2,000 / 4,000 / 1,000 | 2.5 | Lab 3, Sensors 2, Keel Cutting 4 | Colonies allowed = L. Maximum level 8 in version 1. |
+| Salvage Techniques | 3,000 / 1,500 / 500 | 2.0 | Lab 4, Keel Cutting 3 | +5% debris left by battles in your favour per level. Unlocks the Salvager. |
 | Extraction | 3,000 / 6,000 / 1,500 | 2.0 | Lab 5, Energy Systems 4 | +2% metal, crystal and fuel production per level. |
-| Cryogenics | 2,000 / 4,000 / 2,000 | 2.0 | Lab 5, Energy Systems 3 | -3% fleet fuel use per level, to a floor of -45%. |
 | Research Network | 10,000 / 20,000 / 5,000 | 2.5 | Lab 4, Anchor Network 3 | One more research at the same time per level. Maximum level 8. Reached with the third or fourth colony. |
 | Fortification | 1,500 / 1,000 / 0 | 2.0 | Lab 4, Hull Capacity 2 | +5% heat capacity for defences and +2 points defence rebuild per level. |
 
@@ -229,48 +243,49 @@ Production figures are before planet factors, traits, Extraction research, and d
 - `build seconds = 3600 x (metal + crystal) / (20,000 x (1 + Shipyard level) x 2^Nanoforge level)` per unit, times the difficulty factor. The same formula applies to defences.
 - A shipyard works through its orders in sequence. Orders can be for any number of units.
 - An order is paid in full when placed if the stock covers it. Otherwise it waits unpaid, by the payment order in section 5, and is paid when it reaches the head of the shipyard queue and the stock covers it. Cancelling an unpaid order refunds nothing.
+- Speed: base speed x (1 + Depth bonus), the same bonus for every ship (Depth, +25% per level). Hulls are gated by Keel Cutting grade (section 6).
 - Fleets in flight are limited by fleet slots: `3 + Logistics level`. A trade route holds one slot while it runs.
 - Unarmed ships can be destroyed in battle but cannot hold the field (section 9).
 
 ### Cost and movement
 
-| Ship | Class | Metal | Crystal | Fuel | Drive | Speed | Cargo | Fuel use |
+| Ship | Class | Metal | Crystal | Fuel | Keel grade | Speed | Cargo | Fuel use |
 |---|---|---:|---:|---:|---|---:|---:|---:|
-| Probe | Light, unarmed | 0 | 1,000 | 0 | Shallow | 2,500 | 5 | 1 |
-| Courier | Light, unarmed | 2,000 | 2,000 | 0 | Shallow | 300 | 6,000 | 8 |
-| Freighter | Medium, unarmed | 6,000 | 6,000 | 0 | Shallow | 160 | 30,000 | 30 |
-| Colony Ship | Medium, unarmed | 8,000 | 12,000 | 3,000 | Deep | 110 | 8,000 | 60 |
-| Salvager | Medium, unarmed | 10,000 | 6,000 | 2,000 | Shallow | 100 | 20,000 | 25 |
-| Garrison Ship | Heavy | 25,000 | 15,000 | 10,000 | Deep | 120 | 2,000 | 50 |
-| Interceptor | Light | 2,400 | 800 | 0 | Shallow | 420 | 50 | 2 |
-| Striker | Medium | 6,500 | 3,500 | 0 | Deep | 380 | 100 | 6 |
-| Cruiser | Medium | 18,000 | 8,000 | 1,500 | Deep | 360 | 800 | 25 |
-| Battleship | Heavy | 42,000 | 16,000 | 0 | Abyssal | 280 | 1,500 | 45 |
-| Lancer | Medium | 32,000 | 36,000 | 12,000 | Abyssal | 400 | 750 | 30 |
-| Siege Ship | Heavy | 48,000 | 26,000 | 14,000 | Deep | 150 | 500 | 70 |
-| Dreadnought | Heavy | 70,000 | 55,000 | 18,000 | Abyssal | 180 | 2,000 | 100 |
-| Flagship | Capital | 1,200,000 | 900,000 | 300,000 | Abyssal | 120 | 50,000 | 800 |
+| Probe | Light, unarmed | 0 | 1,000 | 0 | 1 | 2,500 | 5 | 1 |
+| Courier | Light, unarmed | 2,000 | 2,000 | 0 | 2 | 300 | 6,000 | 8 |
+| Freighter | Medium, unarmed | 6,000 | 6,000 | 0 | 3 | 160 | 30,000 | 30 |
+| Colony Ship | Medium, unarmed | 8,000 | 12,000 | 3,000 | 4 | 110 | 8,000 | 60 |
+| Salvager | Medium, unarmed | 10,000 | 6,000 | 2,000 | 4 | 100 | 20,000 | 25 |
+| Garrison Ship | Heavy | 25,000 | 15,000 | 10,000 | 6 | 120 | 2,000 | 50 |
+| Interceptor | Light | 2,400 | 800 | 0 | 1 | 420 | 50 | 2 |
+| Striker | Medium | 6,500 | 3,500 | 0 | 4 | 380 | 100 | 6 |
+| Cruiser | Medium | 18,000 | 8,000 | 1,500 | 5 | 360 | 800 | 25 |
+| Battleship | Heavy | 42,000 | 16,000 | 0 | 7 | 280 | 1,500 | 45 |
+| Lancer | Medium | 32,000 | 36,000 | 12,000 | 7 | 400 | 750 | 30 |
+| Siege Ship | Heavy | 48,000 | 26,000 | 14,000 | 7 | 150 | 500 | 70 |
+| Dreadnought | Heavy | 70,000 | 55,000 | 18,000 | 8 | 180 | 2,000 | 100 |
+| Flagship | Capital | 1,200,000 | 900,000 | 300,000 | 9 | 120 | 50,000 | 800 |
 
 ### Combat values and requirements
 
 | Ship | Heat output | Heat capacity | Cooling | Bonus | Requires | Role |
 |---|---:|---:|---:|---|---|---|
-| Probe | 0 | 15 | 0 | - | Shipyard 2, Shallow Drive 2, Sensors 2 | Gathers reports. Does not fight. |
-| Courier | 0 | 400 | 20 | - | Shipyard 2, Shallow Drive 2 | Small, fast cargo. |
-| Freighter | 0 | 1,200 | 60 | - | Shipyard 3, Shallow Drive 3 | Bulk cargo. |
-| Colony Ship | 0 | 2,100 | 100 | - | Shipyard 4, Deep Drive 2, Anchor Network 1 | Carries an anchor. Consumed on arrival. |
-| Salvager | 0 | 2,000 | 100 | - | Shipyard 4, Shallow Drive 4, Salvage Techniques 1 | Harvests debris fields. |
-| Garrison Ship | 190 | 7,800 | 390 | - | Shipyard 6, Deep Drive 4, Hull Capacity 4 | Occupies or retakes a planet after a won battle. |
-| Interceptor | 90 | 360 | 18 | - | Shipyard 1, Shallow Drive 1 | Cheap swarm ship. |
-| Striker | 340 | 1,100 | 53 | x1.6 vs Medium | Shipyard 3, Deep Drive 2, Hull Capacity 2 | Hunts cruisers and lancers. |
-| Cruiser | 730 | 3,400 | 170 | x2.5 vs Light | Shipyard 5, Deep Drive 4, Heat Projection 2 | Clears light ships. |
-| Battleship | 1,600 | 7,600 | 460 | - | Shipyard 7, Abyssal Drive 2 | Line ship. No weakness to light ships. |
-| Lancer | 2,900 | 11,000 | 550 | x2 vs Heavy, x2 vs Capital | Shipyard 8, Abyssal Drive 4, Heat Projection 6 | Fast hunter of heavy ships. |
-| Siege Ship | 1,900 | 13,000 | 970 | x3.5 vs Structure | Shipyard 8, Deep Drive 6, Heat Projection 5 | Breaks planetary defences. |
-| Dreadnought | 5,400 | 25,000 | 1,600 | x1.5 vs Light | Shipyard 9, Abyssal Drive 5, Hull Capacity 6 | Heaviest line ship. Shrugs off swarms. |
-| Flagship | 86,000 | 520,000 | 39,000 | - | Shipyard 12, Abyssal Drive 7, Nanoforge 1 | One per empire. Anchor of a main fleet. |
+| Probe | 0 | 15 | 0 | - | Shipyard 1, Keel Cutting 1, Sensors 1 | Gathers reports. Does not fight. |
+| Courier | 0 | 400 | 20 | - | Shipyard 2, Keel Cutting 2 | Small, fast cargo. |
+| Freighter | 0 | 1,200 | 60 | - | Shipyard 3, Keel Cutting 3 | Bulk cargo. |
+| Colony Ship | 0 | 2,100 | 100 | - | Shipyard 4, Keel Cutting 4, Anchor Network 1 | Carries an anchor. Consumed on arrival. |
+| Salvager | 0 | 2,000 | 100 | - | Shipyard 4, Keel Cutting 4, Salvage Techniques 1 | Harvests debris fields. |
+| Garrison Ship | 190 | 7,800 | 390 | - | Shipyard 6, Keel Cutting 6, Hull Capacity 4 | Occupies or retakes a planet after a won battle. |
+| Interceptor | 90 | 360 | 18 | - | Shipyard 1, Keel Cutting 1 (the kit) | Cheap swarm ship. |
+| Striker | 340 | 1,100 | 53 | x1.6 vs Medium | Shipyard 3, Keel Cutting 4, Hull Capacity 2 | Hunts cruisers and lancers. |
+| Cruiser | 730 | 3,400 | 170 | x2.5 vs Light | Shipyard 5, Keel Cutting 5, Heat Projection 2 | Clears light ships. |
+| Battleship | 1,600 | 7,600 | 460 | - | Shipyard 7, Keel Cutting 7 | Line ship. No weakness to light ships. |
+| Lancer | 2,900 | 11,000 | 550 | x2 vs Heavy, x2 vs Capital | Shipyard 8, Keel Cutting 7, Heat Projection 6, Depth 6 | Fast hunter of heavy ships. |
+| Siege Ship | 1,900 | 13,000 | 970 | x3.5 vs Structure | Shipyard 8, Keel Cutting 7, Heat Projection 5 | Breaks planetary defences. |
+| Dreadnought | 5,400 | 25,000 | 1,600 | x1.5 vs Light | Shipyard 9, Keel Cutting 8, Hull Capacity 6 | Heaviest line ship. Shrugs off swarms. |
+| Flagship | 86,000 | 520,000 | 39,000 | - | Shipyard 12, Nanoforge 1, Keel Cutting 9 | One per empire. Anchor of a main fleet. |
 
-Drive research raises speed: +10% per level of Shallow Drive, +20% per level of Deep Drive, +30% per level of Abyssal Drive, each for ships using that drive.
+Depth raises the speed of every ship by 25% per level (story wave 3; before it, three drive fields raised the speed of their own ships).
 
 Lore check: heavier is slower. Interceptors and Lancers are the fast hulls. Siege Ships, Dreadnoughts, and the Flagship are the slow ones.
 

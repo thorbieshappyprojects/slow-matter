@@ -1,7 +1,8 @@
-import type { Content } from '@slow-matter/content';
+import { RESOURCES, type Content } from '@slow-matter/content';
 import { nextColonyNameKey } from './colonies';
 import { payWaiting } from './commands';
-import { recompute, settle } from './economy';
+import { recompute, recomputeAll, settle } from './economy';
+import { startNextResearch } from './research';
 import { scheduleSample, takeSample } from './history';
 import { initialHouses, updateExposure } from './houses';
 import { initialCorrespondence, scheduleStatement } from './letters';
@@ -261,7 +262,69 @@ const MIGRATIONS: readonly Migration[] = [
     state.correspondence = { ...state.correspondence, stayFees: 0 };
     return state as unknown as Record<string, unknown>;
   },
+  // 18 -> 19: story wave 3, the research tree (STORY_PLAN.md 7 and 11).
+  (raw, content) => migrateResearchTree(raw as unknown as GameState, content),
 ];
+
+/** Fields removed in wave 3. */
+const OLD_FIELDS = ['shallowDrive', 'deepDrive', 'abyssalDrive', 'cargoEngineering', 'cryogenics'];
+
+/**
+ * Wave 3: the three drives become Keel Cutting and Depth, Cargo Engineering and Cryogenics become
+ * Trim. Keel Cutting is the highest grade whose old requirement was met, so every hull a save could
+ * order it still can; Depth is set so no ship flies slower; Trim takes the higher of the two. A
+ * queued item of a removed field is refunded in full. Mutates and returns the state.
+ */
+export function migrateResearchTree(state: GameState, content: Content): Record<string, unknown> {
+  const levels = state.research.levels;
+  const shallow = levels.shallowDrive ?? 0;
+  const deep = levels.deepDrive ?? 0;
+  const abyssal = levels.abyssalDrive ?? 0;
+  const grade =
+    abyssal >= 7
+      ? 9
+      : abyssal >= 5
+        ? 8
+        : abyssal >= 2 || deep >= 6
+          ? 7
+          : deep >= 4
+            ? 6
+            : shallow >= 4 || deep >= 2
+              ? 4
+              : shallow >= 3
+                ? 3
+                : shallow >= 2
+                  ? 2
+                  : 1;
+  // Old drive bonuses were 10, 20 and 30% per level; Depth gives its own rate to every ship.
+  const rate =
+    content.researchById.depth?.effects.find((e) => e.type === 'speed')?.percentPerLevel ?? 15;
+  // A save that could order the Lancer (Abyssal Drive 4) keeps it: Depth at least its gate.
+  const lancerDepth = abyssal >= 4 ? (content.shipsById.lancer?.requires.research.depth ?? 0) : 0;
+  const depth = Math.max(
+    lancerDepth,
+    Math.ceil(Math.max(shallow * 10, deep * 20, abyssal * 30) / rate),
+  );
+  const trim = Math.max(levels.cargoEngineering ?? 0, levels.cryogenics ?? 0);
+  for (const id of OLD_FIELDS) Reflect.deleteProperty(levels, id);
+  levels.keelCutting = Math.max(levels.keelCutting ?? 0, grade);
+  if (depth > 0) levels.depth = Math.max(levels.depth ?? 0, depth);
+  if (trim > 0) levels.trim = Math.max(levels.trim ?? 0, trim);
+  const removed = state.research.queue.filter((q) => OLD_FIELDS.includes(q.research));
+  for (const item of removed) {
+    const planet = state.planets[item.planetId];
+    if (planet && item.paid) {
+      settle(planet, state.time);
+      for (const r of RESOURCES) planet.stocks[r].amount += item.cost[r];
+    }
+  }
+  const ids = new Set(removed.map((q) => q.id));
+  state.research.queue = state.research.queue.filter((q) => !ids.has(q.id));
+  state.events = state.events.filter((e) => !(e.kind === 'researchComplete' && ids.has(e.itemId)));
+  recomputeAll(state, content);
+  startNextResearch(state, content);
+  return state as unknown as Record<string, unknown>;
+}
 
 function nudgeQueues(raw: Record<string, unknown>, content: Content): Record<string, unknown> {
   const state = raw as unknown as GameState;

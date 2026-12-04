@@ -3205,3 +3205,14 @@ button.launch:disabled {
   color: var(--cyan);
   text-align: center;
 }
+
+/* The closed charter file: a greyed row under the research list, not a field. */
+.closed-file {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--text-faint);
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.82rem;
+}

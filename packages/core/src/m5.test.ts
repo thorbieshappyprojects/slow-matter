@@ -219,7 +219,7 @@ describe('raiding pirate bases', () => {
   it('a fleet that nobody survives is logged, and a survey that finds a yard explains breakers', () => {
     let s = cloneState(
       peaceful(
-        withBuildings({}, 200_000, { research: { sensors: 2, shallowDrive: 2, logistics: 1 } }),
+        withBuildings({}, 200_000, { research: { sensors: 2, keelCutting: 2, logistics: 1 } }),
       ),
     );
     const base = Object.values(s.pirates.bases).find((b) => b.tier === 1);
