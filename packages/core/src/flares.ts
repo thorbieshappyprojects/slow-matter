@@ -3,6 +3,7 @@ import { recompute, settle, levelOf } from './economy';
 import { schedule } from './events';
 import { randomUint32 } from './rng';
 import type { EventOf, GameState } from './state';
+import { offerFlare } from './seamEvents';
 
 /**
  * The Solar flare (STORY_PLAN.md 10.5, GAME_DESIGN.md 11.4): every few days one planet with Solar
@@ -11,7 +12,6 @@ import type { EventOf, GameState } from './state';
  */
 
 const DAY = 86_400;
-const HOUR = 3600;
 
 /** Schedules the next flare after `from`, a set number of days apart. Mutates. */
 export function scheduleFlare(draft: GameState, content: Content, from: number): void {
@@ -30,24 +30,14 @@ export function solarFlare(
   content: Content,
 ): void {
   scheduleFlare(draft, content, draft.time);
-  const f = content.settings.solarFlare;
   const lit = Object.values(draft.planets)
     .filter((p) => !p.occupation && levelOf(p, 'solarArray') > 0)
     .sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
   if (lit.length === 0) return;
   const planet = lit[randomUint32(draft.seed, 'flare', draft.nextId) % lit.length];
   if (!planet) return;
-  settle(planet, draft.time);
-  planet.flareUntil = draft.time + f.hours * HOUR;
-  recompute(draft, planet, content);
-  schedule(draft, { kind: 'solarFlareEnd', time: planet.flareUntil, planetId: planet.id });
-  draft.inbox.push({
-    id: `r${String(draft.nextId++)}`,
-    time: draft.time,
-    kind: 'solarFlare',
-    planetId: planet.id,
-    until: planet.flareUntil,
-  });
+  // The light arrives first: the founder decides before the particles do (wave 9).
+  offerFlare(draft, planet, content);
 }
 
 /** The flare is over: the arrays come back. Mutates. */

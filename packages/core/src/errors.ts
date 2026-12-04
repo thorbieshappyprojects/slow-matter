@@ -25,6 +25,8 @@ export const COMMAND_ERROR_CODES = [
   'wouldBreakCharter',
   'noLot',
   'campaignOver',
+  'unknownDecision',
+  'unknownChoice',
   'unknownResearch',
   'researchQueueFull',
   'unknownUnit',

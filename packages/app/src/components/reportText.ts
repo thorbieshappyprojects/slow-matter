@@ -8,6 +8,7 @@ import {
   formatUnits,
 } from '../format';
 import { buildingName, content, t, unitName } from '../i18n';
+import { decisionParams } from './decisionParams';
 
 const planetName = (state: GameState | null, id: string | null) => {
   const p = id ? state?.planets[id] : undefined;
@@ -141,6 +142,19 @@ export function reportText(report: Report, state: GameState | null = null): stri
         when: formatMoment(report.pickupAt),
       });
     }
+    case 'decisionOffered':
+      return `${t(`event.${report.event}.title`, decisionParams(report, state))}. ${t(`event.${report.event}.body`, decisionParams(report, state))}`;
+    case 'decisionMade':
+      return t('decisions.made', {
+        event: t(
+          `event.${report.event}.title`,
+          decisionParams({ ...report, target: null, amount: 0 }, state),
+        ),
+        choice: t(
+          `event.${report.event}.choice.${report.choice}`,
+          decisionParams({ ...report, target: null, amount: 0 }, state),
+        ),
+      });
     case 'saleWarning':
       return t('dispatch.saleWarning.body', {
         house: houseName(report.house),

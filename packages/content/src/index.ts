@@ -17,6 +17,7 @@ import glossaryJson from '../data/glossary.json';
 import charterJson from '../data/charter.json';
 import exportsJson from '../data/exports.json';
 import leadsJson from '../data/leads.json';
+import eventsJson from '../data/events.json';
 import {
   buildingSchema,
   combatSchema,
@@ -30,6 +31,7 @@ import {
   charterSchema,
   exportsSchema,
   leadsSchema,
+  eventsSchema,
   researchSchema,
   shipSchema,
   travelSchema,
@@ -48,6 +50,7 @@ import {
   type Charter,
   type Exports,
   type Leads,
+  type Events,
   type Research,
   type Ship,
   type Travel,
@@ -84,6 +87,7 @@ export interface Content {
   readonly charter: Charter;
   readonly exports: Exports;
   readonly leads: Leads;
+  readonly events: Events;
 }
 
 export interface RawContent {
@@ -105,6 +109,7 @@ export interface RawContent {
   charter: unknown;
   exports: unknown;
   leads: unknown;
+  events: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -126,6 +131,7 @@ export const bundledContent: RawContent = {
   charter: charterJson,
   exports: exportsJson,
   leads: leadsJson,
+  events: eventsJson,
 };
 
 export class ContentError extends Error {
@@ -175,6 +181,7 @@ export function validateContent(raw: RawContent): Content {
   const charter = parse(problems, 'data/charter.json', charterSchema, raw.charter);
   const exportsData = parse(problems, 'data/exports.json', exportsSchema, raw.exports);
   const leads = parse(problems, 'data/leads.json', leadsSchema, raw.leads);
+  const events = parse(problems, 'data/events.json', eventsSchema, raw.events);
   if (
     !locale ||
     !buildings ||
@@ -193,7 +200,8 @@ export function validateContent(raw: RawContent): Content {
     !glossary ||
     !charter ||
     !exportsData ||
-    !leads
+    !leads ||
+    !events
   ) {
     throw new ContentError(problems);
   }
@@ -380,6 +388,7 @@ export function validateContent(raw: RawContent): Content {
     charter,
     exports: exportsData,
     leads,
+    events,
   };
 }
 

@@ -54,6 +54,17 @@ export function Attention() {
           planetId: r.planetId,
           hostile: true,
         };
+      case 'decision':
+        return {
+          key,
+          text: t('attention.decision', {
+            event: t(`event.${r.event}.title`, { planet: '', target: '', amount: '' }),
+            when: when(r.at),
+          }),
+          action: t('attention.openDecision'),
+          hash: 'home',
+          anchor: '.decisions',
+        };
       case 'collectionShort':
         return {
           key,

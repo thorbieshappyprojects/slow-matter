@@ -76,6 +76,10 @@ export interface Planet {
   mined?: { metal: number; crystal: number };
   /** The load packed for the next collection, from the manifest until pickup. */
   pad?: { metal: number; crystal: number };
+  /** Events (wave 9): crews sheltered through a flare, a coolant leak, an evacuation's extra hands. */
+  flareShelter?: boolean;
+  leakUntil?: GameTime;
+  boostUntil?: GameTime;
 }
 
 export interface Occupation {
@@ -219,6 +223,21 @@ export interface ExportOrder {
   whileHeld: boolean;
   /** Carries Mara's lot eighteen as well (wave 8). */
   lot?: boolean;
+}
+
+/** An event in the Seam waiting for the founder's answer (wave 9). */
+export interface Decision {
+  id: string;
+  event: string;
+  planetId: PlanetId | null;
+  target: Coordinates | null;
+  fleetId: string | null;
+  /** A figure the event shows, such as a cap or a find. */
+  amount: number;
+  offeredAt: GameTime;
+  deadline: GameTime;
+  /** A timed event keeps the answer until its moment. */
+  chosen: string | null;
 }
 
 /** The campaign (waves 6 and 7): the break with Lambda, exports, milestones and the ending. */
@@ -397,6 +416,9 @@ export type ScheduledEvent = EventBase &
     | { kind: 'interception'; fleetId: string; house: string }
     /** The forced sale's relief window ends (wave 7). */
     | { kind: 'forcedSale' }
+    /** Events in the Seam (wave 9): the next one comes due, or a decision's deadline. */
+    | { kind: 'seamEvent' }
+    | { kind: 'decisionDue'; decisionId: string }
     | { kind: 'collectionPickup' }
   );
 
@@ -474,6 +496,16 @@ export type Report = ReportBase &
     | { kind: 'collectionManifest'; period: number; pickupAt: GameTime; lines: CollectionLine[] }
     | { kind: 'saleWarning'; house: string; at: GameTime }
     | { kind: 'saleCancelled' }
+    | {
+        kind: 'decisionOffered';
+        decisionId: string;
+        event: string;
+        planetId: PlanetId | null;
+        target: Coordinates | null;
+        deadline: GameTime;
+        amount: number;
+      }
+    | { kind: 'decisionMade'; event: string; choice: string; planetId: PlanetId | null }
     | { kind: 'campaignEnded'; ending: 'independent' | 'forcedSale'; house: string | null }
     | {
         kind: 'exportSold';
@@ -619,6 +651,8 @@ export interface GameState {
   /** The charter's loan, royalty and weekly collections (wave 4). */
   charter: CharterState;
   campaign: CampaignState;
+  /** Open decisions from events in the Seam (wave 9). */
+  decisions: Record<string, Decision>;
   /** How many default colony names have been used. */
   colonyNamesUsed: string[];
   /** Recent production samples, oldest first, for the dashboard. */

@@ -23,6 +23,7 @@ import { seatOf } from './state';
 import { breakCharter, exportArrives, scheduleInterceptions } from './exports';
 import { markMilestone } from './campaign';
 import { leadsOnProbe, leadsOnSurvey, lotReady } from './leads';
+import { eventsOnSalvage, eventsOnSurvey } from './seamEvents';
 import {
   coordKey,
   type Coordinates,
@@ -653,6 +654,7 @@ export function fleetArrives(
       if (discover(draft, fleet.target.system)) {
         draft.inbox.push({ ...report(draft), kind: 'systemSurveyed', system: fleet.target.system });
         leadsOnSurvey(draft, fleet.target.system, content);
+        eventsOnSurvey(draft, fleet.target.system, content);
       }
       const seen = probeTargetAt(draft, fleet.target, content);
       if (seen) {
@@ -707,6 +709,7 @@ export function fleetArrives(
       }
       fleet.cargo.metal += collected.metal;
       fleet.cargo.crystal += collected.crystal;
+      if (collected.metal + collected.crystal > 0) eventsOnSalvage(draft, fleet.target, content);
       draft.inbox.push({
         ...report(draft),
         kind: 'salvaged',

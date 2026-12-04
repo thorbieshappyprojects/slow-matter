@@ -612,22 +612,26 @@ Rules:
 - A contract's trader waits at a free planet in a surveyed system. A contract asks for 6 hours of the empire's production of its resource, but no more than 80% of what the player's freight ships carry in one trip, and never less than one Courier holds. One is posted every 12 hours, at most two at a time. An expired contract disappears without a report.
 - A contract's reward is loaded into the delivering fleet, beyond its cargo space, and comes home with it.
 
-### 11.4 Events
+### 11.4 Events (2.0, wave 9)
 
-Only the Solar flare is built (`STORY_PLAN.md` 10.5). The Fusion Plant's case against solar is fields, not cost: on a cold, small world it gives the same energy in far fewer fields (QUESTIONS 125).
+Every event is a decision: the inbox and Home say what happened, the choices and their consequences, and when the default (the first choice) applies, 6 hours later unless stated. Recurring events come every 18 hours from day 2, drawn by weight among those that can happen (`events.json`; proposals, to playtest).
 
-About one event every 18 hours at Standard. Hazards scale with difficulty.
-
-| Event | Type | Effect |
+| Event | When | Choices (default first) |
 |---|---|---|
-| Derelict hull | Opportunity | A debris field worth a tenth of a day of planet production appears near one planet. |
-| Rock shower | Opportunity | A metal-only debris field in the home system. |
-| Broker's discount | Opportunity | One exchange at no fee for 6 hours. |
-| Solar flare | Hazard | Built (story wave 6). One planet's Solar Arrays at half output for 6 hours, every 3 to 6 days from day 3. A Fusion Plant is not affected. The fleet delay is not built. |
-| Coolant leak | Hazard | One planet's Fuel Refinery at half output for 8 hours, or pay a tenth of a day of its production to fix it now. |
-| Distress call | Dilemma | Send a fleet: 60% chance of a reward, 40% chance of an ambush by a fleet worth 30% of pirate strength. |
-| Refugee convoy | Dilemma | Accept: +5% production on one planet for 3 days, and its greed threshold is halved for those 3 days. |
-| House audit | Dilemma | After conquest raids begin. Pay a fifth of a day of empire production, or all conquest thresholds rise by half for 3 days. |
+| Stellar flare | Its own schedule, every 3 to 6 days; 2 hours' warning | Shelter the crews: arrays offline for 6 hours. Work through: arrays at half, and one Solar Array level is lost |
+| Debris crossing | A fleet in flight; answer before it arrives | Longer approach: a quarter longer. Wait: 6 hours. Go through: a tenth of every stack lost |
+| Distress call | A known Breaker yard | Pass on: a fee of 0.03 days of production. Investigate: a wreck field of 0.2 days at the yard, to salvage under its guns |
+| War closes a route | Convoys are coming | Own ships: convoys stay away for a day. Local buyer: the same, and a fifth of one world's metal sold for fuel at 70% |
+| Pumping mine | Once: a survey shows an abandoned mine | Divert: its find on settling is halved. Keep powered: its find is doubled |
+| Dead courier | Once: the first salvage that finds anything | Via the Assay: a fee of 0.03 days. Follow the survivor: 0.1 days |
+| Exposed vein | Once: a survey shows ruins | Sell the survey: 0.2 days now. Reopen: 30 more fields when settled |
+| Derelict ship | Any world | A wreck field of 0.1 days in its orbit; nothing to decide |
+| Discounted cargo | Any world | Decline. Take it: up to 20,000 metal for crystal at the plain value weights, no fee |
+| Coolant leak | A world with a Fuel Refinery | Divert: its fuel output at half for 8 hours. Repair: metal worth 0.1 days |
+| Evacuation convoy | A world with fuel | Decline. Carry: fuel worth 0.05 days, and that world's output +5% for 3 days |
+| Cargo audit | Charter in good standing, after the first collection | Let it stand: 0.05 days of metal added to what is carried to the next collection. Present the receipt: closed |
+
+Rock showers are merged into debris crossings. Version 1's distress-call ambush and house audit are replaced by the rows above.
 
 ### 11.5 Scaling check
 

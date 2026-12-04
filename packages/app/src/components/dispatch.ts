@@ -2,6 +2,7 @@ import { readBattle, type GameState, type Report } from '@slow-matter/core';
 import { formatAmounts, formatCoords, formatDuration, formatMoment, formatUnits } from '../format';
 import { content, t } from '../i18n';
 import { houseName, planetName } from './reportText';
+import { decisionParams } from './decisionParams';
 
 /** A report told at length, by whoever was there: a fleet commander, a station, or the instruments. */
 export interface Dispatch {
@@ -23,6 +24,7 @@ const URGENT: ReadonlySet<Report['kind']> = new Set([
   'planetRetaken',
   'colonyCaptured',
   'saleWarning',
+  'decisionOffered',
   'saleCancelled',
   'campaignEnded',
   'fleetSighting',
@@ -189,6 +191,12 @@ export function dispatchFor(report: Report, state: GameState | null): Dispatch |
         planet: planetName(state, report.planetId),
         house: houseName(report.house),
       });
+    case 'decisionOffered':
+      return {
+        from: instruments,
+        title: t(`event.${report.event}.title`, decisionParams(report, state)),
+        body: `${t(`event.${report.event}.body`, decisionParams(report, state))} ${t('decisions.answerOnHome')}`,
+      };
     case 'saleWarning':
       return tell('saleWarning', { house: houseName(report.house), when: formatMoment(report.at) });
     case 'saleCancelled':

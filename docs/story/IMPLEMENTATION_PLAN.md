@@ -161,6 +161,8 @@ How the work runs:
 
 ### Wave 9: events
 
+**Done on 2026-12-04.** Twelve events (rock shower merged). See `ASSUMPTIONS.md`.
+
 - **Framework:** a warning with a decision window, the exposed assets, two or three choices with stated consequences, and a default.
 - **Thirteen events:** 7 from the story file and 6 kept from version 1. Recurring events use fresh locations, one-off finds stay with their site, and the flare gains shelter and loading choices.
 

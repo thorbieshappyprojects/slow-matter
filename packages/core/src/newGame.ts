@@ -7,6 +7,7 @@ import { scheduleSample, takeSample } from './history';
 import { initialCorrespondence } from './letters';
 import { initialCharter, scheduleCollection } from './collection';
 import { scheduleHouseChecks } from './demands';
+import { scheduleSeamEvents } from './seamEvents';
 import { scheduleFlare } from './flares';
 import { initialHouses, placeHouseColonies } from './houses';
 import { SCHEMA_VERSION, type GameState } from './state';
@@ -62,6 +63,7 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
       ending: null,
     },
     colonyNamesUsed: [],
+    decisions: {},
     history: [],
   };
 
@@ -92,6 +94,7 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
   scheduleSample(state, content);
   scheduleFlare(state, content, 0);
   scheduleCollection(state, content);
+  scheduleSeamEvents(state, content);
   return state;
 }
 

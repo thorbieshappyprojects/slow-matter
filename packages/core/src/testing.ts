@@ -61,7 +61,8 @@ export function peaceful(state: GameState): GameState {
       e.kind !== 'contractOffer' &&
       e.kind !== 'solarFlare' &&
       e.kind !== 'collectionManifest' &&
-      e.kind !== 'collectionPickup',
+      e.kind !== 'collectionPickup' &&
+      e.kind !== 'seamEvent',
   );
   copy.inbox = copy.inbox.filter((r) => r.kind !== 'letter');
   return copy;

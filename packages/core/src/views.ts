@@ -646,6 +646,7 @@ export type AttentionRow =
     }
   | { kind: 'tribute'; planetId: PlanetId; at: GameTime; hostileId: string }
   | { kind: 'collectionShort'; planetId: PlanetId; at: GameTime }
+  | { kind: 'decision'; decisionId: string; event: string; at: GameTime }
   | { kind: 'exposed'; planetId: PlanetId }
   | { kind: 'storage'; planetId: PlanetId; resource: ResourceId; at: GameTime }
   | { kind: 'convoy'; planetId: PlanetId; at: GameTime }
@@ -659,6 +660,7 @@ const ATTENTION_ORDER: Record<AttentionRow['kind'], number> = {
   hostile: 1,
   tribute: 2,
   collectionShort: 2,
+  decision: 2,
   exposed: 3,
   storage: 4,
   convoy: 5,
@@ -682,6 +684,8 @@ export function attentionList(state: GameState, content: Content): AttentionRow[
     if (h.kind === 'conquest' && h.tribute)
       rows.push({ kind: 'tribute', planetId: h.target, at: h.arriveAt, hostileId: h.id });
   }
+  for (const d of Object.values(state.decisions))
+    rows.push({ kind: 'decision', decisionId: d.id, event: d.event, at: d.deadline });
   // A pad short of its manifest line before pickup: load it from stock while there is time.
   const manifest = state.charter.manifest;
   if (manifest)

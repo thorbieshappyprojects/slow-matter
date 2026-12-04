@@ -34,6 +34,8 @@ const CATEGORY: Partial<Record<Report['kind'], Filter>> = {
   planetRetaken: 'combat',
   colonyCaptured: 'combat',
   saleWarning: 'combat',
+  decisionOffered: 'correspondence',
+  decisionMade: 'correspondence',
   saleCancelled: 'combat',
   campaignEnded: 'correspondence',
   fleetArrived: 'fleet',

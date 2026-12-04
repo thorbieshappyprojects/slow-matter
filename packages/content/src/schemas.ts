@@ -539,4 +539,36 @@ export const leadsSchema = z.strictObject({
 });
 export type Leads = z.infer<typeof leadsSchema>;
 
+/** Events in the Seam (wave 9): pacing, decision windows and each event's numbers. Proposals, to playtest. */
+export const eventsSchema = z.strictObject({
+  fromDay: count,
+  everyHours: count.min(1),
+  /** Hours a decision stays open before its default applies. */
+  decisionHours: count.min(1),
+  flareWarningHours: count,
+  debrisDelayShare: decimal,
+  debrisWaitHours: count,
+  debrisLossShare: decimal,
+  /** Finds and fees in days of empire production. */
+  findDays: decimal,
+  feeDays: decimal,
+  localBuyerShare: decimal,
+  localBuyerPrice: decimal,
+  convoysStopHours: count,
+  pumpFindFactor: count,
+  floodFindShare: decimal,
+  veinFields: count,
+  surveyDays: decimal,
+  discountMax: count,
+  leakHours: count,
+  leakRepairDays: decimal,
+  evacuationFuelDays: decimal,
+  boostPercent: count,
+  boostDays: count,
+  auditDays: decimal,
+  /** Relative chance of each recurring event when one is due. */
+  weights: z.record(id, count),
+});
+export type Events = z.infer<typeof eventsSchema>;
+
 export const localeSchema = z.record(z.string(), z.string().trim().min(1));

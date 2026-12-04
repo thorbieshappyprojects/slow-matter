@@ -29,6 +29,7 @@ import { makeUpDelivery, type MakeUpDelivery } from './collection';
 import { payPassage, type PayPassage } from './exports';
 import { campaignCheck, campaignOver } from './campaign';
 import { leadsOnBuild } from './leads';
+import { decide, type Decide } from './seamEvents';
 
 export type Command =
   | { type: 'queueBuilding'; planetId: string; building: string }
@@ -50,6 +51,7 @@ export type Command =
   | PayFirst
   | MakeUpDelivery
   | PayPassage
+  | Decide
   | { type: 'exchange'; planetId: string; sell: ResourceId; buy: ResourceId; amount: number }
   | { type: 'acceptOffer'; offerId: string; amount: number }
   | { type: 'raidConvoy' }
@@ -372,6 +374,8 @@ function dispatch(state: GameState, command: Command, content: Content): Command
       return makeUpDelivery(state, command, content);
     case 'payPassage':
       return payPassage(state, command, content);
+    case 'decide':
+      return decide(state, command, content);
     case 'exchange':
       return exchange(state, command.planetId, command.sell, command.buy, command.amount, content);
     case 'acceptOffer':

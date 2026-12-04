@@ -109,9 +109,19 @@ export function planetEconomy(
   const solarBonus: Ratio = { num: 100 + solarBonusPercent(state, content), den: 100 };
   const fusionShare: Ratio = { num: throttle ?? 1000, den: 1000 };
   // A solar flare runs the arrays low (STORY_PLAN.md 10.5); a Light Well does not care.
-  const flare: Ratio =
-    planet.flareUntil !== undefined && state.time < planet.flareUntil
-      ? { num: content.settings.solarFlare.solarPercent, den: 100 }
+  const flaring = planet.flareUntil !== undefined && state.time < planet.flareUntil;
+  // Sheltered crews take the arrays offline for the flare; otherwise they run low (wave 9).
+  const flare: Ratio = flaring
+    ? planet.flareShelter
+      ? { num: 0, den: 1 }
+      : { num: content.settings.solarFlare.solarPercent, den: 100 }
+    : ONE;
+  // A coolant leak halves the refineries; an evacuation's extra hands raise every mine (wave 9).
+  const leak: Ratio =
+    planet.leakUntil !== undefined && state.time < planet.leakUntil ? { num: 1, den: 2 } : ONE;
+  const boost: Ratio =
+    planet.boostUntil !== undefined && state.time < planet.boostUntil
+      ? { num: 100 + content.events.boostPercent, den: 100 }
       : ONE;
 
   let energySupply = 0;
@@ -148,6 +158,8 @@ export function planetEconomy(
                 extraction,
                 difficulty.playerProduction,
                 speed,
+                boost,
+                effect.resource === 'fuel' ? leak : ONE,
               ),
             ),
           });

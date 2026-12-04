@@ -164,12 +164,29 @@ export function coloniseArrives(
     });
     return false;
   }
-  const find =
+  const base =
     site.trait === 'ruins'
       ? ruinsFind(draft, content)
       : site.trait === 'lapsedWorks'
         ? ruinsFind(draft, content, content.traders.lapsedFindDays)
         : { metal: 0, crystal: 0, fuel: 0 };
+  // What the founder chose at this site when a survey found it (wave 9).
+  const chose = (choice: string) =>
+    draft.campaign.milestones.includes(
+      `site:${String(fleet.target.system)}:${String(fleet.target.slot)}:${choice}`,
+    );
+  const e = content.events;
+  const scale = chose('keepPowered')
+    ? { num: e.pumpFindFactor, den: 1 }
+    : chose('divert')
+      ? e.floodFindShare
+      : { num: 1, den: 1 };
+  const find = {
+    metal: floorToNumber(product(base.metal, scale)),
+    crystal: floorToNumber(product(base.crystal, scale)),
+    fuel: floorToNumber(product(base.fuel, scale)),
+  };
+  const veinFields = chose('reopen') ? e.veinFields : 0;
   // The Colony Ship is broken down on landing: part of what it cost becomes the colony's first stock.
   const shipCost = content.shipsById.colonyShip?.cost ?? { metal: 0, crystal: 0, fuel: 0 };
   const landed = { metal: 0, crystal: 0, fuel: 0 };
@@ -179,7 +196,7 @@ export function coloniseArrives(
   for (const r of RESOURCES) stock[r] = fleet.cargo[r] + find[r] + landed[r];
   const planet = makePlanet(
     nextPlanetId(draft),
-    { ...fleet.target, fields: site.fields, trait: site.trait },
+    { ...fleet.target, fields: site.fields + veinFields, trait: site.trait },
     false,
     draft.time,
     content,

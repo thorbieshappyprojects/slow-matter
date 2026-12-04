@@ -8,7 +8,7 @@ import { MAP_VERSION, mapSlot } from './map';
 import { newGame } from './newGame';
 import { quenchAnswer } from './pirates';
 import type { GameState } from './state';
-import { content, home } from './testing';
+import { content, home, must } from './testing';
 
 const DAY = 86_400;
 const HOUR = 3600;
@@ -49,18 +49,30 @@ describe('story wave 6: the Chairs answer an attack', () => {
 });
 
 describe('story wave 6: the Solar flare', () => {
-  it("runs one planet's arrays at the set share for the set hours, then lets them come back", () => {
+  it('warns first, then runs the arrays low, or offline for sheltered crews, for the set hours', () => {
     const s = cloneState(newGame(11, content));
     const p = home(s);
     p.buildings.solarArray = 10;
     recompute(s, p, content);
     const before = planetEconomy(s, p, content).energySupply;
     solarFlare(s, { kind: 'solarFlare', time: s.time, seq: 0 }, content);
-    expect(p.flareUntil).toBe(s.time + content.settings.solarFlare.hours * HOUR);
-    const during = planetEconomy(s, p, content).energySupply;
-    expect(during).toBeLessThan(before);
-    expect(s.inbox.some((r) => r.kind === 'solarFlare')).toBe(true);
-    const after = advance(s, s.time + content.settings.solarFlare.hours * HOUR, content);
+    const offer = s.inbox.find((r) => r.kind === 'decisionOffered');
+    expect(offer?.kind === 'decisionOffered' && offer.event).toBe('flare');
+    // Working through keeps half the arrays and burns out a level of them.
+    const id = offer?.kind === 'decisionOffered' ? offer.decisionId : '';
+    const worked = must(s, { type: 'decide', decisionId: id, choice: 'workThrough' });
+    const due = offer?.kind === 'decisionOffered' ? offer.deadline : 0;
+    const during = advance(worked, due, content);
+    expect(home(during).flareUntil).toBe(due + content.settings.solarFlare.hours * HOUR);
+    expect(home(during).buildings.solarArray).toBe(9);
+    expect(planetEconomy(during, home(during), content).energySupply).toBeLessThan(before);
+    // Unanswered, the crews shelter: the arrays go offline and keep their level.
+    const sheltered = advance(s, due, content);
+    expect(home(sheltered).buildings.solarArray).toBe(10);
+    expect(planetEconomy(sheltered, home(sheltered), content).energySupply).toBeLessThan(
+      planetEconomy(during, home(during), content).energySupply,
+    );
+    const after = advance(sheltered, due + content.settings.solarFlare.hours * HOUR, content);
     expect(planetEconomy(after, home(after), content).energySupply).toBe(before);
   });
 });

@@ -65,3 +65,16 @@ Decisions I made where the story file, the proposals and the plan left a gap. Ea
 - Kit's warning when crews crowd a port (South Cut's lesson) is not built; the Fleet Sighting report plays that part.
 - Seam Studies findings are rewritten as plain geology and charter records, one per level up to 8.
 - Lead entries do not count toward the letter interval and need no business or flavour class.
+
+## Wave 9: events
+
+- Every event uses one framework: a decision with a deadline, whose first choice is the default. Answers are given on Home (the Decisions panel), and the inbox and "Needs attention" point there.
+- All numbers are mine (`content/data/events.json`), sized in days of empire production so they scale with the game. Recurring events come every 18 hours from day 2, at every difficulty.
+- Flare: sheltering takes the arrays fully offline; working through keeps half their output but burns out one Solar Array level. "Use the remaining time to load a ship" is not modelled separately.
+- Debris crossing applies to any outbound fleet, not just collections (the collection ship is not a fleet). Going through loses a tenth of each stack, rounded down.
+- Distress call: investigating creates a doubled wreck field at the Breaker yard, so salvaging it means facing the yard. Passing on pays a small Assay fee.
+- Pumping mine and exposed vein fire once per game, on the first survey that shows such a site; their choice changes the find or the fields when that site is settled.
+- Dead courier fires once, on the first salvage that collects anything.
+- War closing a route stops convoys for a day either way; the local buyer sells a fifth of one world's metal for fuel at 70% of value.
+- Cargo audit: unanswered, the clerk adds 0.05 days of production as metal to the next collection; answering with the receipt closes it at no cost.
+- Derelict ship is an announcement with a single "Noted" choice.

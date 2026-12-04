@@ -22,6 +22,7 @@ import { collectionManifest, collectionPickup } from './collection';
 import { houseCheck } from './demands';
 import { interception } from './exports';
 import { campaignCheck, forcedSale } from './campaign';
+import { decisionDue, seamEvent } from './seamEvents';
 
 function handle(draft: GameState, event: ScheduledEvent, content: Content): void {
   switch (event.kind) {
@@ -76,6 +77,12 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
       return;
     case 'forcedSale':
       forcedSale(draft);
+      return;
+    case 'seamEvent':
+      seamEvent(draft, event, content);
+      return;
+    case 'decisionDue':
+      decisionDue(draft, event, content);
       return;
     case 'houseCheck':
       houseCheck(draft, event, content);

@@ -254,7 +254,7 @@ describe('fleets', () => {
     );
     s = advance(s, fleet?.arriveAt ?? 0, content);
     expect(systemView(s, target.system, content).discovered).toBe(true);
-    expect(s.inbox.filter((r) => r.kind !== 'letter').at(-1)).toMatchObject({
+    expect(s.inbox.find((r) => r.kind === 'systemSurveyed')).toMatchObject({
       kind: 'systemSurveyed',
       system: target.system,
     });

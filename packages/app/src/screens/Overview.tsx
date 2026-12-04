@@ -2,6 +2,7 @@ import { Icon } from '../components/Icon';
 import { ReportList } from '../components/ReportList';
 import { WaitingList } from '../components/WaitingList';
 import { CharterPanel } from '../components/CharterPanel';
+import { Decisions } from '../components/Decisions';
 import { planetName } from '../components/reportText';
 import { ShipNames } from '../components/ShipNames';
 import { useGame } from '../game/hooks';
@@ -25,6 +26,7 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
 
   return (
     <div className="screen">
+      <Decisions />
       <CharterPanel />
       {convoy && (
         <p className="hint">
