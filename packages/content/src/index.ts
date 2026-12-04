@@ -16,6 +16,7 @@ import correspondenceJson from '../data/correspondence.json';
 import glossaryJson from '../data/glossary.json';
 import charterJson from '../data/charter.json';
 import exportsJson from '../data/exports.json';
+import leadsJson from '../data/leads.json';
 import {
   buildingSchema,
   combatSchema,
@@ -28,6 +29,7 @@ import {
   glossarySchema,
   charterSchema,
   exportsSchema,
+  leadsSchema,
   researchSchema,
   shipSchema,
   travelSchema,
@@ -45,6 +47,7 @@ import {
   type Glossary,
   type Charter,
   type Exports,
+  type Leads,
   type Research,
   type Ship,
   type Travel,
@@ -80,6 +83,7 @@ export interface Content {
   readonly glossary: Glossary;
   readonly charter: Charter;
   readonly exports: Exports;
+  readonly leads: Leads;
 }
 
 export interface RawContent {
@@ -100,6 +104,7 @@ export interface RawContent {
   glossary: unknown;
   charter: unknown;
   exports: unknown;
+  leads: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -120,6 +125,7 @@ export const bundledContent: RawContent = {
   glossary: glossaryJson,
   charter: charterJson,
   exports: exportsJson,
+  leads: leadsJson,
 };
 
 export class ContentError extends Error {
@@ -168,6 +174,7 @@ export function validateContent(raw: RawContent): Content {
   const glossary = parse(problems, 'data/glossary.json', glossarySchema, raw.glossary);
   const charter = parse(problems, 'data/charter.json', charterSchema, raw.charter);
   const exportsData = parse(problems, 'data/exports.json', exportsSchema, raw.exports);
+  const leads = parse(problems, 'data/leads.json', leadsSchema, raw.leads);
   if (
     !locale ||
     !buildings ||
@@ -185,7 +192,8 @@ export function validateContent(raw: RawContent): Content {
     !correspondence ||
     !glossary ||
     !charter ||
-    !exportsData
+    !exportsData ||
+    !leads
   ) {
     throw new ContentError(problems);
   }
@@ -287,6 +295,13 @@ export function validateContent(raw: RawContent): Content {
   for (let r = 1; r <= planets.systems / Math.max(1, planets.systemsPerRegion); r++)
     if (!(`region.${String(r)}.name` in locale))
       problems.push(`locales/en.json: missing "region.${String(r)}.name"`);
+  for (const l of leads.order) {
+    if (!(`lead.${l.id}.name` in locale))
+      problems.push(`locales/en.json: missing "lead.${l.id}.name"`);
+    for (const step of l.steps)
+      if (!(`lead.${l.id}.${step}` in locale))
+        problems.push(`locales/en.json: missing "lead.${l.id}.${step}"`);
+  }
   for (const term of glossary.terms)
     if (!(`term.${term}.name` in locale) || !(`term.${term}.text` in locale))
       problems.push(`locales/en.json: missing the term "${term}"`);
@@ -364,6 +379,7 @@ export function validateContent(raw: RawContent): Content {
     glossary,
     charter,
     exports: exportsData,
+    leads,
   };
 }
 

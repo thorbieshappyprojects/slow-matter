@@ -577,6 +577,23 @@ The charter world starts with a Courier besides its Operations Centre. The loan 
 
 Total destruction is not built (decision O4).
 
+### 11.2e The investigation (2.0, wave 8)
+
+The former charters' records come in any order, each once, as an inbox entry from whoever could know it. The Leads tab lists what is known. Nothing gates play.
+
+| Lead | Step | Found when |
+|---|---|---|
+| Mara's crew (system 20) | Scale ticket, lot eighteen | The first Metal Mine level on the charter world finishes |
+| | The pad's pipe and Mara's log | The next building on the charter world finishes |
+| | The Assay's ticket copy and the carrier's late reply | The first collection pickup |
+| | The tug's log | A probe reads any Breaker yard |
+| | Mara's own account | The next convoy after the tug's log |
+| | Lot eighteen delivered | An export that carries the lot (18,000 metal of hold space) arrives |
+| South Cut (system 18) | The launch panel | System 18 is surveyed |
+| Neri (Tank Farm) | Sale receipt and wage roll | A probe reads Tank Farm |
+| Anik (near Junction) | Harbour orders and her letter | A probe reads Junction |
+| Seam Studies | One finding per level, 1 to 8 | The level completes |
+
 ### 11.3 Traders
 
 - **Exchange.** Base rates are 3 metal = 2 crystal = 1 fuel. The trader keeps a fee (15% at Standard), reduced by 1 point per Trade Port level on the planet, to a floor of 5%.

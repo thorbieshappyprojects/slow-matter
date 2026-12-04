@@ -14,6 +14,7 @@ import {
 } from './modifiers';
 import { difficultyOf } from './economy';
 import { fuelSold } from './demands';
+import { leadsOnConvoy } from './leads';
 import { empireDayValue, pirateCombatLevel, playerPlanets, raidComposition } from './pirates';
 import { drawInt } from './rng';
 import {
@@ -394,6 +395,7 @@ export function convoyArrives(
     escortResearch: pirateCombatLevel(draft, content),
     goods: splitValue(part(dayValue, tr.convoyGoodsDays), tr.convoyGoodsSplit, content),
   };
+  leadsOnConvoy(draft);
   draft.traders.convoy = convoy;
   schedule(draft, { kind: 'convoyLeave', time: convoy.leaveAt, convoyId: convoy.id });
   draft.inbox.push({

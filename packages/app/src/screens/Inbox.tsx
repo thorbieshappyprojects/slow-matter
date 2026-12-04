@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { planetList, type Report } from '@slow-matter/core';
 import { ReportList } from '../components/ReportList';
-import { Terms } from '../components/StoryLists';
+import { Leads, Terms } from '../components/StoryLists';
 import { planetName, placeLabel } from '../components/reportText';
 import { useGame } from '../game/hooks';
 import { markSeen, reportSeq, useUnread } from '../game/unread';
@@ -10,7 +10,7 @@ import { t } from '../i18n';
 import { hashFor } from './screens';
 import { ShipNames } from '../components/ShipNames';
 
-type Filter = 'all' | 'combat' | 'fleet' | 'build' | 'trade' | 'correspondence' | 'terms';
+type Filter = 'all' | 'combat' | 'fleet' | 'build' | 'trade' | 'correspondence' | 'leads' | 'terms';
 const FILTERS: readonly Filter[] = [
   'all',
   'combat',
@@ -18,6 +18,7 @@ const FILTERS: readonly Filter[] = [
   'build',
   'trade',
   'correspondence',
+  'leads',
   'terms',
 ];
 
@@ -194,7 +195,9 @@ export function Inbox() {
           </select>
         </label>
       </div>
-      {filter === 'terms' ? (
+      {filter === 'leads' ? (
+        <Leads />
+      ) : filter === 'terms' ? (
         <Terms />
       ) : shown.length === 0 ? (
         <p className="empty">

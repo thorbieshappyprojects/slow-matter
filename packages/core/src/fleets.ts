@@ -22,7 +22,7 @@ import { routeArrives, routeReturns } from './routes';
 import { seatOf } from './state';
 import { breakCharter, exportArrives, scheduleInterceptions } from './exports';
 import { markMilestone } from './campaign';
-import { lotReady } from './leads';
+import { leadsOnProbe, leadsOnSurvey, lotReady } from './leads';
 import {
   coordKey,
   type Coordinates,
@@ -338,7 +338,12 @@ export function fleetBlocker(
   for (const r of RESOURCES) {
     if (!Number.isInteger(cmd.cargo[r]) || cmd.cargo[r] < 0) return 'invalidCount';
   }
-  const carried = cmd.cargo.metal + cmd.cargo.crystal + cmd.cargo.fuel;
+  // Lot eighteen rides in the hold too.
+  const carried =
+    cmd.cargo.metal +
+    cmd.cargo.crystal +
+    cmd.cargo.fuel +
+    (cmd.mission === 'export' && cmd.carryLot ? content.leads.lotMetal : 0);
   if (carried > 0 && !CARRIES_CARGO[cmd.mission]) return 'cargoExceedsCapacity';
   const plan = planFleet(state, content, origin, cmd);
   if (carried > plan.cargoCapacity) return 'cargoExceedsCapacity';
@@ -647,12 +652,14 @@ export function fleetArrives(
     case 'probe': {
       if (discover(draft, fleet.target.system)) {
         draft.inbox.push({ ...report(draft), kind: 'systemSurveyed', system: fleet.target.system });
+        leadsOnSurvey(draft, fleet.target.system, content);
       }
       const seen = probeTargetAt(draft, fleet.target, content);
       if (seen) {
         const intel = probeIntel(draft, fleet, seen, content);
         draft.intel[coordKey(fleet.target)] = intel;
         draft.inbox.push({ ...report(draft), kind: 'probeReport', intel });
+        leadsOnProbe(draft, fleet.target);
       }
       break;
     }

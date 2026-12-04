@@ -56,3 +56,12 @@ Decisions I made where the story file, the proposals and the plan left a gap. Ea
 - The forced sale uses the simpler rule of decision O5: no working Shipyard, and every world occupied or under a takeover. The relief window is 24 hours of game time at any difficulty.
 - After the forced sale every command but pause and unpause is refused, so the save stays readable. A new game starts from Settings.
 - The urgent warnings stay where they were (the hostile banner and the dispatches) rather than replacing the aim line.
+
+## Wave 8: the investigation
+
+- "Bringing the scales online" is the first Metal Mine level finishing on the charter world; "fitting the new pump" is the next building there.
+- The tug's registration turns up at whichever Breaker yard is probed first, and its log arrives from the Assay archive with it. There is no separate "Request records" mission yet (decision O9 asked for one); meeting Mara happens by letter with the next convoy.
+- Lot eighteen is 18,000 metal of hold space on an export. It is not part of the founder's stock, earns the founder nothing, and is lost if the export is intercepted (the lot stays on offer).
+- Kit's warning when crews crowd a port (South Cut's lesson) is not built; the Fleet Sighting report plays that part.
+- Seam Studies findings are rewritten as plain geology and charter records, one per level up to 8.
+- Lead entries do not count toward the letter interval and need no business or flavour class.

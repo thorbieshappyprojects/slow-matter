@@ -2,6 +2,12 @@
 
 Newest first. Shown in the game at `#changes`, linked from the admin page. One line per change a player or playtester would notice.
 
+## 2.0, wave 8 (2026-12-04)
+
+- The investigation: Mara's crew, South Cut, Neri and Anik. Their records turn up as you build, collect, probe and trade, in any order. The new Leads tab in the Inbox keeps what you know.
+- Once you have heard from Mara, an export can carry her lot eighteen; the Assay pays her crew.
+- Seam Studies findings are back, one for each level up to 8.
+
 ## 2.0, wave 7 (2026-12-04)
 
 - The aim line is back, one step at a time: bring the mine online, the first collection, a second outpost, a load in your own Freighter, the independent tender, Forge and Registry, the independent shipment.

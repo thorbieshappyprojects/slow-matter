@@ -6,6 +6,7 @@ import { schedule } from './events';
 import { recompute, resourcesAt, settle } from './economy';
 import { floorToNumber, product } from './fraction';
 import { sendLetter } from './letters';
+import { leadsOnPickup } from './leads';
 import type { CharterState, CollectionLine, EventOf, GameState, Planet, PlanetId } from './state';
 
 /**
@@ -243,6 +244,7 @@ export function collectionPickup(
   ch.delivered.royalty += royaltyValue;
   ch.delivered.loan += loanValue;
   ch.principal = Math.max(0, ch.principal - loanValue);
+  leadsOnPickup(draft);
   const short = !isZero(add(add(rollRoyalty, rollLoan), add(arrearsRoyalty, arrearsLoan)));
   ch.shortStreak = short ? ch.shortStreak + 1 : 0;
   draft.inbox.push({

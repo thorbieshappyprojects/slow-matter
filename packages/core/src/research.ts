@@ -1,4 +1,5 @@
 import { RESOURCES, type Content } from '@slow-matter/content';
+import { leadsOnResearch } from './leads';
 import { cloneState } from './clone';
 import { fail, type CommandErrorCode, type CommandResult } from './errors';
 import { schedule, unschedule } from './events';
@@ -198,6 +199,7 @@ export function completeResearch(
   // Production, energy, and fuel burn can all change, so every planet is brought forward first.
   for (const p of Object.values(draft.planets)) settle(p, draft.time);
   draft.research.levels[head.research] = head.level;
+  leadsOnResearch(draft, head.research, head.level);
   recomputeAll(draft, content);
   draft.inbox.push({
     kind: 'researchComplete',

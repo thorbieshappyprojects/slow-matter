@@ -530,4 +530,13 @@ export const exportsSchema = z.strictObject({
 });
 export type Exports = z.infer<typeof exportsSchema>;
 
+/** The investigation (wave 8): South Cut's system, Mara's lot, and the leads in list order. */
+export const leadsSchema = z.strictObject({
+  southCutSystem: count.min(1),
+  /** Lot eighteen: the metal Mara's crew packed, carried on an export for them. */
+  lotMetal: count,
+  order: z.array(z.strictObject({ id, steps: z.array(z.string().min(1)).min(1) })).min(1),
+});
+export type Leads = z.infer<typeof leadsSchema>;
+
 export const localeSchema = z.record(z.string(), z.string().trim().min(1));

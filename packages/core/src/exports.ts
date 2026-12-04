@@ -7,7 +7,8 @@ import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
 import { houseStrength } from './houses';
 import { sendLetter } from './letters';
-import { independenceCheck, markMilestone } from './campaign';
+import { independenceCheck } from './campaign';
+import { leadsOnLot } from './leads';
 import { compose } from './map';
 import { playerCombatResearch, uniformCombatResearch } from './modifiers';
 import { pirateCombatLevel } from './pirates';
@@ -234,7 +235,7 @@ export function exportArrives(draft: GameState, fleet: Fleet, content: Content):
     draft.campaign.independentExports += 1;
     independenceCheck(draft, order.whileHeld);
   }
-  if (order.lot) markMilestone(draft, 'lead:mara:lot');
+  if (order.lot) leadsOnLot(draft);
   draft.inbox.push({
     id: `r${String(draft.nextId++)}`,
     time: draft.time,

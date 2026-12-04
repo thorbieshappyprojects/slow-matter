@@ -28,6 +28,7 @@ import { moveQueueItem, payFirst, type MoveQueueItem, type PayFirst } from './re
 import { makeUpDelivery, type MakeUpDelivery } from './collection';
 import { payPassage, type PayPassage } from './exports';
 import { campaignCheck, campaignOver } from './campaign';
+import { leadsOnBuild } from './leads';
 
 export type Command =
   | { type: 'queueBuilding'; planetId: string; building: string }
@@ -225,6 +226,7 @@ export function completeBuild(
     building: head.building,
     level: head.level,
   });
+  leadsOnBuild(draft, planet.id, head.building);
   startNextIfIdle(draft, planet, content);
 }
 

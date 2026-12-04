@@ -150,6 +150,8 @@ How the work runs:
 
 ### Wave 8: the investigation
 
+**Done on 2026-12-04.** See `ASSUMPTIONS.md`.
+
 - **Lead list** in Terms or Records: each entry says what is known and who established it, in any order.
 - **Mara's thread:** scale ticket on bringing the scales online, the pipe while fitting the pump, the Assay copy with the first collection, the tug registration at a Breaker yard, the log under a flag of trade or from the Assay archive, meeting Mara, and carrying lot eighteen.
 - **South Cut:** an early survey of system 18, the launch panel, and Kit's warning later when crews are crowded at one port.
