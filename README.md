@@ -2,7 +2,7 @@
 
 A single-player, real-time space strategy game for phones and the browser. Free and open source, with no server, accounts, ads, or purchases.
 
-- Lore and tone: [docs/STORY.md](docs/STORY.md)
+- Lore and tone: [docs/story/](docs/story/) (version 1: [docs/archive/v1/](docs/archive/v1/))
 - Architecture and rules: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Game design and numbers: [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)
 
