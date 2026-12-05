@@ -130,7 +130,7 @@
     "energyPercent": 95
   },
   "testBoostMultipliers": [100, 1000],
-  "clockRates": [1, 2, 5, 10, 20, 50, 100],
+  "clockRates": [1, 2, 5, 10, 20, 50, 100, 200, 300],
   "clockRateRevealTaps": 5,
   "solarFlare": {
     "fromDay": 3,

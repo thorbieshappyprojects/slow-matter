@@ -1,6 +1,6 @@
 /**
  * The hidden clock rate (QUESTIONS.md point 82): this device's game clock can run faster than the
- * wall clock, as if real time ran 2, 5, 10 or 100 times as fast. Everything follows, raids and
+ * wall clock, as if real time ran 2 to 300 times as fast. Everything follows, raids and
  * warnings included, also while the app is closed, because the game reads only this clock. No rule
  * changes: like time away, it only moves the clock.
  *

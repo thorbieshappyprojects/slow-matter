@@ -892,6 +892,9 @@ legend {
   border-radius: 20px;
   row-gap: 4px;
 }
+.segmented.five {
+  grid-template-columns: repeat(5, 1fr);
+}
 .segmented label.selected {
   background: rgb(108 183 201 / 18%);
   color: var(--starlight);

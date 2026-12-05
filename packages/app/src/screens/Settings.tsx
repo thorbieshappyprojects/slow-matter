@@ -148,7 +148,11 @@ export function Settings({ onNewGame, onIntro }: { onNewGame: () => void; onIntr
           <div className="clock-rate-setting">
             <h4>{t('settings.clockRate.title')}</h4>
             <p className="hint">{t('settings.clockRate.body')}</p>
-            <div className="segmented" role="radiogroup" aria-label={t('settings.clockRate.label')}>
+            <div
+              className="segmented two-rows five"
+              role="radiogroup"
+              aria-label={t('settings.clockRate.label')}
+            >
               {content.settings.clockRates.map((r) => (
                 <button
                   key={r}
