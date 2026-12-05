@@ -1,5 +1,5 @@
 const sources = import.meta.glob<string>(
-  '../../../../visuals/icons/{nav,resource,ui,difficulty,research,mission,action}/*.svg',
+  '../../../../visuals/icons/{nav,resource,ui,difficulty,research,mission,action,senders}/*.svg',
   {
     query: '?raw',
     import: 'default',

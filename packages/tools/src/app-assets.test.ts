@@ -41,6 +41,18 @@ it('the icons the app names exist', () => {
   names.push(...['metal', 'crystal', 'fuel', 'energy'].map((n) => `resource/${n}`));
   names.push(
     ...[
+      'kit',
+      'instruments',
+      'assay',
+      'collections_clerk',
+      'house_lambda',
+      'house_quench',
+      'house_vale',
+      'house_orrel',
+    ].map((n) => `senders/${n}`),
+  );
+  names.push(
+    ...[
       'timer',
       'cancel',
       'confirm',

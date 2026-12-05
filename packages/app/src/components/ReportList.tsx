@@ -7,6 +7,8 @@ import { dispatchFor, isUrgent } from './dispatch';
 import { content, t, unitName } from '../i18n';
 import { planetName, reportText } from './reportText';
 import { ShipNames } from './ShipNames';
+import { Icon } from './Icon';
+import { senderMark } from './storyArt';
 
 /** The fight, unit by unit for both sides, with how it went and what it left behind. */
 function BattleDetail({ report }: { report: Extract<Report, { kind: 'battle' }> }) {
@@ -129,6 +131,7 @@ export function ReportList({
           );
         }
         const r = Array.isArray(row) ? (row[0] as Report) : row;
+        const mark = senderMark(r);
         const told = isUrgent(r) ? dispatchFor(r, state) : null;
         const expandable = r.kind === 'battle' || r.kind === 'probeReport' || told !== null;
         const hostile =
@@ -153,7 +156,8 @@ export function ReportList({
             }
           >
             <time>{formatMoment(r.time)}</time>
-            <div className="report-body">
+            <div className={mark ? 'report-body with-mark' : 'report-body'}>
+              {mark && <Icon name={mark} className="sender-mark" />}
               {expandable ? (
                 <button
                   type="button"

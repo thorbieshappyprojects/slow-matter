@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { GameState, Report } from '@slow-matter/core';
 import { alert, alertState, enableAlerts, isNativeAlerts, type AlertState } from '../game/alerts';
 import { useGame } from '../game/hooks';
-import { dispatchArt } from './storyArt';
+import { dispatchArt, endingArt } from './storyArt';
 import { formatMoment } from '../format';
 import { t } from '../i18n';
 import { dispatchFor, isAlertOnly, isUrgent } from './dispatch';
@@ -77,6 +77,8 @@ export function Dispatches({
   const current = shown[0];
   const dispatch = current ? dispatchFor(current, state) : null;
   const art = current ? dispatchArt(current) : null;
+  // The story's end is told once, full screen, over its own card (N23, N24).
+  const ending = current?.kind === 'campaignEnded' ? endingArt(current.ending) : null;
 
   useEffect(() => {
     if (!blocked && dispatch) button.current?.focus();
@@ -98,12 +100,20 @@ export function Dispatches({
 
   return (
     <div
-      className="away dispatch"
+      className={ending ? 'away dispatch ending' : 'away dispatch'}
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="dispatch-title"
     >
-      <article className="away-card dispatch-card">
+      {ending && (
+        <picture className="ending-art">
+          <source media="(min-aspect-ratio: 1/1)" srcSet={ending.wide} />
+          <img src={ending.tall} alt="" />
+        </picture>
+      )}
+      <article
+        className={ending ? 'away-card dispatch-card ending-card' : 'away-card dispatch-card'}
+      >
         {art && <img className="story-art" src={art} alt="" />}
         <p className="intro-log away-log">
           {t('dispatch.label')} · {formatMoment(current.time)} · {dispatch.from}

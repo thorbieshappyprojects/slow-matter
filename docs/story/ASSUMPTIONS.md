@@ -86,6 +86,14 @@ Decisions I made where the story file, the proposals and the plan left a gap. Ea
 - Kit is in the glossary, so the player meets the name there and in the briefing.
 - The "story as the player meets it" Claude doc and the review viewer were rebuilt from the 2.0 texts after build 2.0 (9). The doc's opening "world in brief" and the section notes are mine; everything quoted is the game's own text.
 
+## The 2.0 art (2026-12-05)
+
+- The delivered files follow the delivery's own folder layout (`visuals/headers`, `senders`, `letters`, `endings`, `optional`, `icons/senders`). The delivery README and prompts are kept as `visuals/ASSETS_V2.md` and `visuals/ASSET_PROMPTS_V2.md`, whitespace formatted by Prettier.
+- The nine new icons were restyled to `currentColor` with accent classes so they recolour like the rest; their shapes are unchanged.
+- Placements follow `docs/story/VISUALS.md` section 4. My calls there: Kit's header goes on briefing page 4, where Kit is introduced; the Charter panel picture hides once the charter is broken; the export desk shows the impound order only for an independent sale before the break; an interception is any House battle away from a planet.
+- The ending dispatch is the "shown once" ending card: it already appears once and waits to be acknowledged, so no separate screen was added.
+- Left for later: the Kit portrait, letter paper and Mara (no letter view), the Vale and Orrel places (no House place view).
+
 ## Saves
 
 - The save schema is 101: games started on any earlier 2.0 build during these waves are refused ("save is from an earlier 2.0 test build"), as are version 1 saves. The TestFlight build starts a new game.

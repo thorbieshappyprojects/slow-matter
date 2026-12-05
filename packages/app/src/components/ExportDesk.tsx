@@ -2,6 +2,7 @@ import { exportProceeds, lotReady, type ResourceAmounts } from '@slow-matter/cor
 import { useGame } from '../game/hooks';
 import { formatNumber } from '../format';
 import { content, t } from '../i18n';
+import { storyImage } from './storyArt';
 
 type Pay = 'metal' | 'crystal' | 'fuel';
 
@@ -24,8 +25,13 @@ export function ExportDesk(props: {
   const broken = state.charter.standing === 'broken';
   const proceeds = (b: 'lambda' | 'independent') =>
     formatNumber(exportProceeds(state, props.cargo, b, props.payIn, content));
+  // Before the break, selling outside the list is what Lambda's impound order answers.
+  const art = storyImage(
+    props.buyer === 'independent' && !broken ? 'impoundOrder' : 'registryExit',
+  );
   return (
     <div className="export-desk">
+      {art && <img className="story-art desk-art" src={art} alt="" />}
       <div className="mission-choices">
         {(['lambda', 'independent'] as const).map((b) => (
           <button

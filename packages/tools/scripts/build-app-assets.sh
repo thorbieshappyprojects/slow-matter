@@ -1,7 +1,8 @@
 #!/bin/sh
 # Resizes the source art in visuals/ into app-sized files under packages/app.
 # macOS only (uses sips). The outputs are committed, so CI never runs this.
-# Run again after changing anything in visuals/brand or visuals/buildings:
+# Run again after changing anything in visuals/brand, buildings, ships, defences, planets,
+# headers, senders or endings:
 #   pnpm --filter @slow-matter/tools assets
 set -eu
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -38,6 +39,15 @@ done
 camel() {
   printf '%s' "$1" | awk -F_ '{ out = $1; for (i = 2; i <= NF; i++) out = out toupper(substr($i, 1, 1)) substr($i, 2); print out }'
 }
+
+# The 2.0 art (N5 to N24): scene headers and the ending cards, full screen. The square Kit
+# portrait (senders/kit.png) waits for a view that shows portraits.
+for file in "$src"/headers/*.png; do
+  jpeg "$file" "$app/src/assets/story/$(camel "$(basename "$file" .png)").jpg" 960 70
+done
+for file in "$src"/endings/*.png; do
+  jpeg "$file" "$app/src/assets/story/$(camel "$(basename "$file" .png)").jpg" 1280 72
+done
 for file in "$src"/buildings/*.png; do
   jpeg "$file" "$app/src/assets/buildings/$(camel "$(basename "$file" .png)").jpg" 384 70
 done

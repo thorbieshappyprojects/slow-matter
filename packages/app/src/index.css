@@ -3190,3 +3190,46 @@ button.launch:disabled {
   object-fit: cover;
   border-radius: 6px;
 }
+
+/* 2.0 art (docs/story/VISUALS.md section 3): Decisions, the Charter panel, the export desk. */
+.decision-art,
+.desk-art,
+.panel-art {
+  max-height: 120px;
+}
+
+/* Sender marks before letters and collection entries in the inbox (N6). */
+.report-body.with-mark {
+  position: relative;
+  padding-left: 32px;
+}
+.sender-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 22px;
+  height: 22px;
+  color: var(--text-muted);
+}
+
+/* The ending: its card full screen behind the closing dispatch (N23, N24). */
+.away.ending {
+  place-items: end center;
+  padding-bottom: max(32px, env(safe-area-inset-bottom));
+  background: var(--deep-space);
+}
+.ending-art {
+  position: fixed;
+  inset: 0;
+}
+.ending-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.away-card.ending-card {
+  position: relative;
+  z-index: 1;
+  background: rgb(11 16 32 / 78%);
+  backdrop-filter: blur(6px);
+}

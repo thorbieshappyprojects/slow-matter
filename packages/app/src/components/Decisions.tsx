@@ -1,5 +1,6 @@
 import { CHOICES, openDecisions } from '@slow-matter/core';
 import { decisionParams } from './decisionParams';
+import { eventArt } from './storyArt';
 import { useGame } from '../game/hooks';
 import { formatWhen } from '../format';
 import { t } from '../i18n';
@@ -14,8 +15,10 @@ export function Decisions() {
       <h2 className="section-title">{t('decisions.title')}</h2>
       {open.map((d) => {
         const params = decisionParams(d, state);
+        const art = eventArt(d.event);
         return (
           <div key={d.id} className="decision">
+            {art && <img className="story-art decision-art" src={art} alt="" />}
             <h3>{t(`event.${d.event}.title`, params)}</h3>
             <p>{t(`event.${d.event}.body`, params)}</p>
             <p className="hint">

@@ -6,13 +6,20 @@ The look of the game: mood board, design proposal, asset prompts, and the genera
 visuals/
   mood_board.png                  the dark mood board the style follows
   slow_matter_design_proposal.md  palette, type, and layout proposal
-  ASSET_PROMPTS.md                prompts for every generated image
+  ASSET_PROMPTS.md                prompts for every generated image (version 1 set)
+  ASSET_PROMPTS_V2.md             prompts for the 2.0 art (N1 to N24)
+  ASSETS_V2.md                    the 2.0 delivery: sizes, palette, file list
   brand/        app icon, logo, wordmark, hero and splash images
   buildings/    one image per building
   ships/        one image per ship
   defences/     one image per defence
   planets/      planet globes, star, and trait overlays
   surfaces/     planet surfaces by climate
+  headers/      2.0 scene headers, 16:9 (N8 to N22)
+  senders/      2.0 sender portrait: Kit (N5)
+  letters/      2.0 letter paper: House Vale and House Orrel (N7)
+  endings/      2.0 ending cards (N23, N24)
+  optional/     2.0 extras not yet used: Mara (N20)
   icons/        line icons as SVG (below), with preview.svg and preview.png
   story/
     part_a/          story visuals for the frames and acts 1 and 2, with INDEX.md
@@ -23,7 +30,7 @@ Story visual IDs (A1, A2, ...) refer to `docs/archive/v1/STORY_VISUALS.md` (vers
 
 ## Icons
 
-79 line icons as SVG, drawn for the design proposal's palette and style.
+87 line icons as SVG, drawn for the design proposal's palette and style.
 
 ## Structure
 
@@ -35,9 +42,11 @@ icons/
   ui/           29  interface and status symbols
   mission/       8  fleet missions
   research/     16  research fields
+  senders/       8  2.0 sender marks: Kit, the four Houses, the Assay, the clerk, Instruments
   difficulty/    4  difficulty presets
   preview.svg   all icons on the Deep Space background
-  preview.png   the same, as an image
+  preview.png   the same, as an image (before the 2.0 redraws)
+  preview_v2.png the nine 2.0 icons (N4, N6)
 ```
 
 File names match the ids in `GAME_DESIGN.md` and the paths in `ASSET_PROMPTS.md`, with `.svg` in place of `.png`.

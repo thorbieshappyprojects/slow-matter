@@ -29,13 +29,14 @@ interface Slide {
 }
 
 const SLIDES: Slide[] = [
-  { id: 'sign', scene: 'seam', log: 3 },
-  { id: 'landing', scene: 'wake', log: 2, art: 'landing' },
+  { id: 'sign', scene: 'seam', log: 3, art: 'claimListing' },
+  { id: 'landing', scene: 'wake', log: 2, art: 'workshop' },
   { id: 'chart', scene: 'chairs', log: 1 },
   {
     id: 'begin',
     scene: 'home',
     log: 1,
+    art: 'kitDispatch',
     facts: [
       { icon: 'nav/planet', key: 'build' },
       { icon: 'nav/trade', key: 'collect' },

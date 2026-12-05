@@ -3,6 +3,7 @@ import { useGame } from '../game/hooks';
 import { formatAmounts, formatNumber, formatWhen } from '../format';
 import { content, t } from '../i18n';
 import { planetName } from './reportText';
+import { storyImage } from './storyArt';
 
 /**
  * The charter on Home: what is still owed, when Lambda collects next, what the pads are short of,
@@ -17,6 +18,9 @@ export function CharterPanel() {
   return (
     <section className="charter-panel">
       <h2 className="section-title">{t('charter.title')}</h2>
+      {v.standing !== 'broken' && (
+        <img className="story-art panel-art" src={storyImage('collectionShip') ?? ''} alt="" />
+      )}
       <p className={v.standing === 'good' ? 'hint' : 'warning'}>
         {t(`charter.standing.${v.standing}`)}
       </p>

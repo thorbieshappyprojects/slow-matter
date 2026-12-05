@@ -180,3 +180,25 @@ Each entry is a requirement for a generated image unless marked SVG. P1 means it
 | N12, N21, N22 | The Decisions panel on Home and the event dispatches |
 | N16 to N19 | Leads tab entries |
 | N23, N24 | A full-screen ending card, shown once (the version 1 chapter card component can return for this) |
+
+## 4. Delivered and in the game (2026-12-05)
+
+The 2.0 art arrived as 34 pictures and 9 icons (`visuals/ASSETS_V2.md`, prompts in `visuals/ASSET_PROMPTS_V2.md`). Each was checked against its brief above. The icons were brought to the house SVG style: `currentColor` line, `accent-cool` and `accent-warm` classes, no built-in title.
+
+| Art | Where the game shows it |
+|---|---|
+| N1, N2, N3 | Operations Centre, Bonded Warehouse, Armoured Bunker cards (replacing the version 1 art) |
+| N4 | Outpost Logistics research icon |
+| N5 header | Briefing page 4, where Kit is introduced |
+| N6 | Sender mark before each letter, manifest and receipt in the inbox |
+| N8 | Charter panel on Home, while Lambda still collects |
+| N9, N15 | Briefing pages 1 and 2 (N15 replaces A12) |
+| N10 | Export desk, an independent sale before the break |
+| N12 | Fleet sighting report and the strike warning |
+| N13 | Export desk, otherwise |
+| N14 | An interception dispatch |
+| N16 to N19 | Leads tab: the pipe, South Cut's panel, Neri's receipt, Anik's orders |
+| N21, N22 | The event's dispatch and its card in the Decisions panel; the flare also on the solar flare dispatch |
+| N23, N24 | The closing dispatch, full screen over the ending card (wide card on wide screens) |
+
+Not used yet: N5 portrait (`senders/kit.png`), N7 letter paper and N20 Mara wait for a letter view; N11 Vale and Orrel places wait for a House place view. The derelict ship event has no picture. A12 (landing) is still bundled, unused since N15.
