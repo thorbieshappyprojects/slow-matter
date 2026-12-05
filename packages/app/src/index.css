@@ -3163,3 +3163,30 @@ button.launch:disabled {
   vertical-align: middle;
   background: var(--claim);
 }
+
+/* Story art (docs/story/VISUALS.md): a picture at the head of a dispatch or briefing page. */
+.story-art {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  object-fit: cover;
+  border-radius: var(--radius);
+  margin: 0 0 12px;
+  opacity: 0.92;
+}
+.intro-art {
+  max-height: 160px;
+  object-position: center 70%;
+}
+.leads dd.with-art {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.lead-art {
+  width: 56px;
+  height: 40px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 6px;
+}

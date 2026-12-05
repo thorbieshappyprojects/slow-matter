@@ -84,7 +84,7 @@ Decisions I made where the story file, the proposals and the plan left a gap. Ea
 - The briefing has four pages: "What you sign", "Someone else's workshop", the sector chart, and how to begin. Their text follows the story file, shortened for a phone screen; the captain's line and Kit's lines are quoted from it.
 - Voices: Kit signs readings, dispatches and the investigation's interpretations; "Instruments" sign raw observations (the scale ticket); the collections clerk signs manifests, the repayment demand and the closing statement; the Chair signs only the impound order; the Assay sends copies of records; Mara writes once. Houses sign their own letters as institutions ("House Lambda").
 - Kit is in the glossary, so the player meets the name there and in the briefing.
-- Not done in this wave: rebuilding the "story as the player meets it" Claude doc and refreshing the review viewer. Both still show version 1. I can rebuild them from the 2.0 texts as a next step.
+- The "story as the player meets it" Claude doc and the review viewer were rebuilt from the 2.0 texts after build 2.0 (9). The doc's opening "world in brief" and the section notes are mine; everything quoted is the game's own text.
 
 ## Saves
 

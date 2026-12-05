@@ -1,5 +1,6 @@
 import { leadsView } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
+import { leadArt } from './storyArt';
 import { content, t } from '../i18n';
 
 /** The glossary: each term with its one-clause explanation, in the order of the content list. */
@@ -26,9 +27,15 @@ export function Leads() {
       {leads.map((l) => (
         <div key={l.lead}>
           <dt>{t(`lead.${l.lead}.name`)}</dt>
-          {l.steps.map((step) => (
-            <dd key={step}>{t(`lead.${l.lead}.${step}`)}</dd>
-          ))}
+          {l.steps.map((step) => {
+            const art = leadArt(l.lead, step);
+            return (
+              <dd key={step} className={art ? 'with-art' : undefined}>
+                {art && <img className="lead-art" src={art} alt="" />}
+                {t(`lead.${l.lead}.${step}`)}
+              </dd>
+            );
+          })}
         </div>
       ))}
     </dl>

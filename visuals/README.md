@@ -19,7 +19,7 @@ visuals/
     part_b_sealed/   sealed: acts 3 to 6 and the endings. Do not open ahead of play.
 ```
 
-Story visual IDs (A1, A2, ...) refer to `docs/archive/v1/STORY_VISUALS.md` (version 1). Building images serve the research cards too; there is no separate research folder.
+Story visual IDs (A1, A2, ...) refer to `docs/archive/v1/STORY_VISUALS.md` (version 1). Which of them the 2.0 game shows, and the requirements for new art, are in `docs/story/VISUALS.md`. Building images serve the research cards too; there is no separate research folder.
 
 ## Icons
 

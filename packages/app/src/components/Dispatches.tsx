@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { GameState, Report } from '@slow-matter/core';
 import { alert, alertState, enableAlerts, isNativeAlerts, type AlertState } from '../game/alerts';
 import { useGame } from '../game/hooks';
+import { dispatchArt } from './storyArt';
 import { formatMoment } from '../format';
 import { t } from '../i18n';
 import { dispatchFor, isAlertOnly, isUrgent } from './dispatch';
@@ -75,6 +76,7 @@ export function Dispatches({
   const earlier = waiting.length - shown.length;
   const current = shown[0];
   const dispatch = current ? dispatchFor(current, state) : null;
+  const art = current ? dispatchArt(current) : null;
 
   useEffect(() => {
     if (!blocked && dispatch) button.current?.focus();
@@ -102,6 +104,7 @@ export function Dispatches({
       aria-labelledby="dispatch-title"
     >
       <article className="away-card dispatch-card">
+        {art && <img className="story-art" src={art} alt="" />}
         <p className="intro-log away-log">
           {t('dispatch.label')} · {formatMoment(current.time)} · {dispatch.from}
         </p>

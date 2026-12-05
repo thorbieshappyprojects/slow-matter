@@ -4,6 +4,7 @@ import { claimOf } from '@slow-matter/core';
 import { formatCoords, formatNumber } from '../format';
 import { content, t } from '../i18n';
 import { Icon } from './Icon';
+import { storyImage } from './storyArt';
 import { planetName } from './reportText';
 
 /**
@@ -23,11 +24,13 @@ interface Slide {
   signed?: boolean;
   /** Facts with icons, for the slides that explain mechanics. */
   facts?: { icon: string; key: string }[];
+  /** A picture above the page (docs/story/VISUALS.md). */
+  art?: string;
 }
 
 const SLIDES: Slide[] = [
   { id: 'sign', scene: 'seam', log: 3 },
-  { id: 'landing', scene: 'wake', log: 2 },
+  { id: 'landing', scene: 'wake', log: 2, art: 'landing' },
   { id: 'chart', scene: 'chairs', log: 1 },
   {
     id: 'begin',
@@ -144,6 +147,9 @@ export function Intro({ onDone }: { onDone: () => void }) {
 
       {/* Keyed by slide so each one plays its entrance. */}
       <article key={slide.id} className="intro-card">
+        {slide.art && storyImage(slide.art) && (
+          <img className="story-art intro-art" src={storyImage(slide.art) ?? ''} alt="" />
+        )}
         <ol className="intro-log">
           {Array.from({ length: slide.log }, (_, i) => (
             <li key={i} style={{ animationDelay: `${String(400 + i * LINE_MS)}ms` }}>
