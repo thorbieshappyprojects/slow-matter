@@ -29,6 +29,7 @@ import { UnitImage } from '../components/UnitImage';
 import { planetName } from '../components/reportText';
 import { useGame } from '../game/hooks';
 import { ExportDesk } from '../components/ExportDesk';
+import { IncomingList } from '../components/HostileBanner';
 import {
   formatAmounts,
   formatMoment,
@@ -508,6 +509,8 @@ export function Fleet({ params }: { params: URLSearchParams }) {
           </span>
         </p>
       </header>
+
+      <IncomingList />
 
       <section>
         <h2 className="section-title">{t('fleet.inFlight')}</h2>

@@ -1,6 +1,5 @@
-import { useState } from 'react';
 import { RESOURCES } from '@slow-matter/content';
-import { hostileViews, resourcesAt, type HostileView } from '@slow-matter/core';
+import { hostileViews, resourcesAt, type GameState, type HostileView } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatAmounts, formatNumber, formatWhen } from '../format';
 import { content, t } from '../i18n';
@@ -30,11 +29,7 @@ function Conquest({ h }: { h: HostileView }) {
     <div className="hostile conquest">
       <Icon name="ui/exposure" />
       <span className="hostile-text">
-        {t(`hostile.conquest.${h.stage ?? 'scouts'}`, {
-          house: t(`house.${h.house ?? ''}.name`),
-          planet: planetName(state, h.target),
-          time: formatWhen(state, h.arriveAt - state.time),
-        })}
+        {headline(state, h)}
         <span className="hostile-detail">{strength(h)}</span>
         {h.demand && <span className="hostile-detail">{t(`hostile.demand.${h.demand}`)}</span>}
         {h.requiredDefence !== null && (
@@ -69,68 +64,80 @@ function Conquest({ h }: { h: HostileView }) {
   );
 }
 
-/** Rows shown before the rest fold into one line, so a busy night leaves room for the screen. */
-const SHOWN = 2;
+/** The headline of one hostile: who, where, when. One line in the banner, the title of a row on Fleet. */
+function headline(state: GameState, h: HostileView): string {
+  const params = {
+    house: t(`house.${h.house ?? ''}.name`),
+    planet: planetName(state, h.target),
+    time: formatWhen(state, h.arriveAt - state.time),
+  };
+  if (h.kind === 'conquest') return t(`hostile.conquest.${h.stage ?? 'scouts'}`, params);
+  return t(
+    h.sighting ? 'hostile.bannerSighting' : h.house ? 'hostile.bannerBonded' : 'hostile.banner',
+    params,
+  );
+}
+
+function sorted(state: GameState): HostileView[] {
+  return [...hostileViews(state, content)].sort((a, b) => a.arriveAt - b.arriveAt);
+}
 
 /**
- * Every incoming hostile is visible from every screen, with its countdown (ARCHITECTURE.md section
- * 15). The soonest two in full; past that, one line counts the rest and opens them.
+ * Every incoming hostile is visible from every screen (ARCHITECTURE.md section 15), but the banner
+ * stays small: the soonest as one line, the rest as one count. Both open the Incoming list on Fleet,
+ * which has the strength, the terms and the delay.
  */
 export function HostileBanner() {
   const { state } = useGame();
-  const [expanded, setExpanded] = useState(false);
-  const hostiles = [...hostileViews(state, content)].sort((a, b) => a.arriveAt - b.arriveAt);
-  if (hostiles.length === 0) return null;
-  // One folded row would take the same room as the row it hides.
-  const folded = !expanded && hostiles.length > SHOWN + 1;
-  const shown = folded ? hostiles.slice(0, SHOWN) : hostiles;
-  const rest = hostiles.slice(SHOWN);
+  const hostiles = sorted(state);
+  const first = hostiles[0];
+  if (first === undefined) return null;
+  const rest = hostiles.slice(1);
   return (
     <div className="hostiles" role="alert">
-      {shown.map((h) =>
+      <a
+        className={`hostile hostile-line ${first.kind === 'conquest' ? 'conquest' : ''}`}
+        href="#fleet"
+      >
+        <Icon name={first.kind === 'conquest' ? 'ui/exposure' : 'ui/hostile_incoming'} />
+        <span className="hostile-text">{headline(state, first)}</span>
+      </a>
+      {rest.length > 0 && (
+        <a className="hostile hostile-line" href="#fleet">
+          <Icon name="ui/hostile_incoming" />
+          <span className="hostile-text">
+            {t('hostile.more', {
+              count: rest.length,
+              time: formatWhen(state, (rest[0]?.arriveAt ?? state.time) - state.time),
+            })}
+          </span>
+        </a>
+      )}
+    </div>
+  );
+}
+
+/** Every incoming hostile in full, soonest first, on Fleet. */
+export function IncomingList() {
+  const { state } = useGame();
+  const hostiles = sorted(state);
+  if (hostiles.length === 0) return null;
+  return (
+    <section id="incoming" className="hostiles incoming">
+      <h2 className="section-title">{t('hostile.listTitle')}</h2>
+      {hostiles.map((h) =>
         h.kind === 'conquest' ? (
           <Conquest key={h.id} h={h} />
         ) : (
-          <a key={h.id} className="hostile" href="#fleet">
+          <div key={h.id} className="hostile">
             <Icon name="ui/hostile_incoming" />
             <span className="hostile-text">
-              {t(
-                h.sighting
-                  ? 'hostile.bannerSighting'
-                  : h.house
-                    ? 'hostile.bannerBonded'
-                    : 'hostile.banner',
-                {
-                  planet: planetName(state, h.target),
-                  time: formatWhen(state, h.arriveAt - state.time),
-                  house: h.house ? t(`house.${h.house}.name`) : '',
-                },
-              )}
+              {headline(state, h)}
               <span className="hostile-detail">{strength(h)}</span>
             </span>
-          </a>
+          </div>
         ),
       )}
-      {hostiles.length > SHOWN + 1 && (
-        <button
-          type="button"
-          className="hostile hostile-more"
-          aria-expanded={expanded}
-          onClick={() => {
-            setExpanded(!expanded);
-          }}
-        >
-          <Icon name="ui/hostile_incoming" />
-          <span className="hostile-text">
-            {expanded
-              ? t('hostile.fewer')
-              : t('hostile.more', {
-                  count: rest.length,
-                  time: formatWhen(state, (rest[0]?.arriveAt ?? state.time) - state.time),
-                })}
-          </span>
-        </button>
-      )}
-    </div>
+    </section>
   );
 }

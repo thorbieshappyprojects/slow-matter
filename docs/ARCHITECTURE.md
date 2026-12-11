@@ -216,7 +216,8 @@ Enforce these in one place in `core` and cover each with property tests.
 - React, mobile-first, dark theme, safe-area aware. Lists, forms, and reports. No canvas or game engine is needed for version 1.
 - One store wraps the current `GameState`. A one-second UI timer re-renders time-dependent views (resource counters, countdowns) through view functions. It does not change state.
 - Screens: Overview, Planet (buildings), Research, Shipyard, Defence, Fleet and missions, Galaxy map, Trade, Inbox (reports and warnings), Settings (pause, save export and import).
-- An incoming hostile fleet is always visible from every screen, with its countdown.
+- An incoming hostile fleet is always visible from every screen, with its countdown. The header banner stays small: the soonest as one line, the rest as one count line. Both lead to the Incoming list at the top of Fleet, which shows each in full, with strength, terms and the delay.
+- Feedback from test builds: in a TestFlight or Xcode build on iOS, a screenshot opens a sheet that offers to send the game screen, a note and the open game's save. The native part is `ios/App/App/FeedbackPlugin.swift`, which pictures the web view itself, so no access to Photos is needed. The rest is `game/feedback.ts`. The bundle (a PNG and a JSON with the save) leaves through the share sheet, for example to an iCloud Drive folder read on the Mac. App Store installs never show it.
 
 ## 16. Testing and the balance bot
 

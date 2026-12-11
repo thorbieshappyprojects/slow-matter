@@ -30,6 +30,7 @@ import { Settings } from './screens/Settings';
 import { System } from './screens/System';
 import { Admin } from './screens/Admin';
 import { TEST_MODE } from './testMode';
+import { FeedbackCatch } from './components/FeedbackCatch';
 import { setClockRate } from './game/timeRate';
 import { activeGame, openGame, returnGame } from './game/games';
 import { Changes } from './screens/Changes';
@@ -302,6 +303,7 @@ export function App() {
           }}
         />
       )}
+      <FeedbackCatch />
     </>
   );
 }

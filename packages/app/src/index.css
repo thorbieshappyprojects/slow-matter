@@ -956,11 +956,20 @@ legend {
   display: flex;
   flex-direction: column;
 }
-.hostile-more {
-  width: 100%;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+.hostile-line {
+  padding: 5px 12px;
+  font-size: 0.88rem;
+}
+.hostile-line .icon {
+  width: 18px;
+  height: 18px;
+}
+.hostile-line.conquest {
+  border-color: rgb(244 194 139 / 80%);
+}
+.hostiles.incoming {
+  margin-top: 0;
+  margin-bottom: 16px;
 }
 .hostile-detail {
   color: rgb(244 194 139 / 75%);
@@ -2355,6 +2364,22 @@ button.launch:disabled {
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--panel-solid);
+}
+.feedback-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.feedback-shot {
+  align-self: center;
+  max-width: 50%;
+  max-height: 36vh;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.feedback-card textarea {
+  width: 100%;
+  font: inherit;
 }
 .away-card h2 {
   margin: 0 0 14px;
