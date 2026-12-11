@@ -2,18 +2,13 @@ import { activityStopped, demandSettled } from './demands';
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { addDebris, fight, takeLoot } from './battle';
 import { cloneState } from './clone';
-import { coloniesPlanned, makePlanet } from './colonies';
+import { makePlanet } from './colonies';
 import { dayValue, difficultyOf, planetEconomy, recompute, resourcesAt, settle } from './economy';
 import { fail, type CommandResult } from './errors';
 import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
 import { compose, houseColonyAt, mapSlot, planetAt, regionOf } from './map';
-import {
-  averageCombatLevel,
-  coloniesAllowed,
-  playerCombatResearch,
-  uniformCombatResearch,
-} from './modifiers';
+import { averageCombatLevel, playerCombatResearch, uniformCombatResearch } from './modifiers';
 import {
   createHostileArrival,
   defenceValue,
@@ -38,6 +33,7 @@ import {
   type HouseRecord,
   type HouseState,
   type Occupation,
+  seatOf,
   type Planet,
   type ResourceAmounts,
   type UnitCounts,
@@ -601,15 +597,7 @@ export function occupyArrives(draft: GameState, fleet: Fleet, content: Content):
   houseAnswers(draft, content, colony, fleet);
   makeHostile(draft, colony.house, content);
   const won = outcome.outcome === 'attacker' && (fleet.ships.garrisonShip ?? 0) > 0;
-  // This fleet already counts among the planned colonies.
-  if (!won || coloniesPlanned(draft) > coloniesAllowed(draft, content)) {
-    if (won)
-      draft.inbox.push({
-        ...report(draft),
-        kind: 'coloniseFailed',
-        target: { ...fleet.target },
-        reason: 'colonyLimit',
-      });
+  if (!won) {
     refitLater(draft, colony, content);
     return false;
   }
@@ -627,6 +615,8 @@ export function occupyArrives(draft: GameState, fleet: Fleet, content: Content):
   );
   const mines = h.capturedMineBase + h.capturedMinePerLevel * colony.level;
   for (const b of h.capturedBuildings) planet.buildings[b] = mines;
+  // A seat is kept as an outpost; every other House planet as a holding.
+  if (seatOf(colony.nameKey) === null) planet.holding = colony.house;
   subtractCounts(fleet.ships, { garrisonShip: 1 });
   addCounts(planet.ships, fleet.ships);
   draft.planets[planet.id] = planet;

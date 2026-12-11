@@ -57,6 +57,8 @@ export const COMMAND_ERROR_CODES = [
   'notAPlanet',
   'slotOccupied',
   'colonyLimitReached',
+  'holdingNoBuild',
+  'notAHolding',
   'missionNeedsColonyShip',
   'noContract',
   'contractCargoShort',

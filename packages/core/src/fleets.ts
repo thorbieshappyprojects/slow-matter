@@ -162,13 +162,7 @@ export function targetBlocker(
     case 'occupy': {
       const colony = houseColonyAt(state, c);
       if (!target?.occupation && !colony) return 'invalidTarget';
-      // The seats never count toward the limit: taking one is always allowed.
-      if (
-        colony &&
-        seatOf(colony.nameKey) === null &&
-        coloniesPlanned(state) >= coloniesAllowed(state, content)
-      )
-        return 'colonyLimitReached';
+      // A House planet taken becomes a holding or a seat: neither needs a place.
       return null;
     }
     case 'deliver':

@@ -75,6 +75,12 @@ export interface Planet {
   flareUntil?: GameTime;
   /** Held by a house: the anchor is dark until retaken. */
   occupation: Occupation | null;
+  /**
+   * A House planet taken by Occupy and kept as it was (2026-12-11): the House it was taken from. It
+   * needs no outpost place, nothing is built there, and its mines run as taken. `developHolding`
+   * makes it an outpost when a place is free. Absent on outposts, the seats included.
+   */
+  holding?: string;
   /** Metal and crystal mined here since founding, counted as the stock settles. */
   mined?: { metal: number; crystal: number };
   /** The load packed for the next collection, from the manifest until pickup. */

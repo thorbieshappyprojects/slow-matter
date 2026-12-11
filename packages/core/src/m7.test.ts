@@ -3,7 +3,7 @@ import { advance } from './advance';
 import { applyCommand } from './commands';
 import { cloneState } from './clone';
 import { schedule } from './events';
-import { makePlanet } from './colonies';
+import { colonyCount, makePlanet } from './colonies';
 import { recompute, resourcesAt } from './economy';
 import { beginConquest, colonySensors, equipColony, garrisonAt } from './houses';
 import { mapSlot } from './map';
@@ -332,7 +332,7 @@ describe('the player against house colonies', () => {
     expect(refit.houses.colonies[colony.id]).toEqual(colony);
   });
 
-  it('Occupy takes a house colony as a developed planet, inside the colony limit', () => {
+  it('Occupy takes a house colony as a holding: no outpost place, nothing built there', () => {
     const s0 = strong();
     const colony = nearest(s0);
     const sent = send(s0, 'occupy', colony, { dreadnought: 600, garrisonShip: 1 });
@@ -357,11 +357,39 @@ describe('the player against house colonies', () => {
     expect(retake?.house).toBe(colony.house);
     expect(retake?.demand).toBe('retake');
 
+    // Kept as a holding of its House: it needs no outpost place, and nothing is built there.
+    expect(taken.holding).toBe(colony.house);
+    expect(colonyCount(s)).toBe(colonyCount(s0));
+    expect(
+      applyCommand(
+        s,
+        { type: 'queueBuilding', planetId: taken.id, building: 'metalMine' },
+        content,
+      ),
+    ).toEqual({ ok: false, error: 'holdingNoBuild' });
+
+    // A full outpost limit does not stop the Occupy.
     const limited = cloneState(s0);
-    limited.research.levels.anchorTheory = 1;
-    expect(send(limited, 'occupy', colony, { dreadnought: 600, garrisonShip: 1 })).toEqual({
+    limited.research.levels.anchorTheory = 0;
+    expect(send(limited, 'occupy', colony, { dreadnought: 600, garrisonShip: 1 }).ok).toBe(true);
+
+    // Made an outpost only with a free place; then it builds like any other.
+    const full = cloneState(s);
+    full.research.levels.anchorTheory = colonyCount(s);
+    expect(applyCommand(full, { type: 'developHolding', planetId: taken.id }, content)).toEqual({
       ok: false,
       error: 'colonyLimitReached',
     });
+    const room = cloneState(s);
+    room.research.levels.anchorTheory = colonyCount(s) + 1;
+    const developed = applyCommand(room, { type: 'developHolding', planetId: taken.id }, content);
+    if (!developed.ok) throw new Error(developed.error);
+    expect(developed.state.planets[taken.id]?.holding).toBeUndefined();
+    const build = applyCommand(
+      developed.state,
+      { type: 'queueBuilding', planetId: taken.id, building: 'metalMine' },
+      content,
+    );
+    expect(build.ok ? null : build.error).not.toBe('holdingNoBuild');
   });
 });

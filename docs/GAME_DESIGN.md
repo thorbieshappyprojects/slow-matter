@@ -522,7 +522,7 @@ The conquest fleet is worth `min(house strength, max(2.5 x defence value, one da
 
 **Retaking.** Win a battle against the garrison with an Occupy mission. The colony returns with its buildings and an empty stock.
 
-**House colonies** are targets for the player. Conquering one with an Occupy mission adds a developed planet, if the colony limit allows. Its mines start at level `10 + 2 x colony level`.
+**House colonies** are targets for the player. Conquering one with an Occupy mission adds a developed planet. Its mines start at level `10 + 2 x colony level`. Since 2026-12-11 it is kept as a **holding**: it needs no outpost place, so all 18 House planets can be held, but nothing is built there (no buildings, research, ships or defences), its mines and arrays run as taken, and its stores keep the base capacity, so its output has to be carried away. Ships stationed there are its only defence. The founder can make a holding an outpost when a place under the Outpost Logistics limit is free; from then on it counts and builds like any outpost. The seats (Forge, Registry) are kept as outposts that need no place, as before. Planets captured before this change stay outposts.
 
 | Colony level | Defence value |
 |---:|---:|

@@ -58,27 +58,22 @@ export function makePlanet(
   };
 }
 
-/** Colonies, without the two seats: those never count toward the limit (CAMPAIGN.md section 9). */
+/**
+ * Outposts that take a place under the limit: not the two seats (CAMPAIGN.md section 9) and not
+ * holdings, the House planets kept as taken.
+ */
 export function colonyCount(state: GameState): number {
-  return Object.values(state.planets).filter((p) => !p.homeworld && seatOf(p.nameKey) === null)
-    .length;
-}
-
-/** An Occupy at a house holding that would count as a colony: every holding but the seats. */
-function takesColonyPlace(state: GameState, target: { system: number; slot: number }): boolean {
-  const colony = houseColonyAt(state, target);
-  return colony !== undefined && seatOf(colony.nameKey) === null;
+  return Object.values(state.planets).filter(
+    (p) => !p.homeworld && seatOf(p.nameKey) === null && !p.holding,
+  ).length;
 }
 
 /** Colonies plus colony fleets on their way, so two ships cannot claim the last place. */
 export function coloniesPlanned(state: GameState): number {
   return (
     colonyCount(state) +
-    Object.values(state.fleets).filter(
-      (f) =>
-        f.phase === 'outbound' &&
-        (f.mission === 'colonise' || (f.mission === 'occupy' && takesColonyPlace(state, f.target))),
-    ).length
+    Object.values(state.fleets).filter((f) => f.phase === 'outbound' && f.mission === 'colonise')
+      .length
   );
 }
 

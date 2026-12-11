@@ -30,6 +30,8 @@ import { payPassage, type PayPassage } from './exports';
 import { campaignCheck, campaignOver } from './campaign';
 import { leadsOnBuild } from './leads';
 import { decide, type Decide } from './seamEvents';
+import { coloniesPlanned } from './colonies';
+import { coloniesAllowed } from './modifiers';
 
 export type Command =
   | { type: 'queueBuilding'; planetId: string; building: string }
@@ -58,6 +60,8 @@ export type Command =
   | { type: 'payTribute'; hostileId: string }
   /** 1 to 24 characters after trimming, or null to restore the default name. */
   | { type: 'renamePlanet'; planetId: string; name: string | null }
+  /** Makes a holding an outpost, if a place under the outpost limit is free. */
+  | { type: 'developHolding'; planetId: string }
   /** Admin and playtesting only: change the running game's speed. Times already fixed stay as they are. */
   | { type: 'setGameSpeed'; gameSpeed: string }
   | { type: 'pause' }
@@ -305,6 +309,25 @@ function cancelBuilding(
 
 export const PLANET_NAME_MAX = 24;
 
+/** Orders that build at a planet: a holding takes none of them until it is made an outpost. */
+const BUILD_ORDERS: ReadonlySet<Command['type']> = new Set([
+  'queueBuilding',
+  'queueBuildingTo',
+  'queueResearch',
+  'queueResearchTo',
+  'orderUnits',
+]);
+
+function developHolding(state: GameState, planetId: string, content: Content): CommandResult {
+  const planet = state.planets[planetId];
+  if (!planet) return fail('unknownPlanet');
+  if (!planet.holding) return fail('notAHolding');
+  if (coloniesPlanned(state) >= coloniesAllowed(state, content)) return fail('colonyLimitReached');
+  const draft = cloneState(state);
+  Reflect.deleteProperty(draft.planets[planetId] as Planet, 'holding');
+  return { ok: true, state: draft };
+}
+
 function renamePlanet(state: GameState, planetId: string, name: string | null): CommandResult {
   if (!state.planets[planetId]) return fail('unknownPlanet');
   const trimmed = name === null ? null : name.replace(/\s+/g, ' ').trim();
@@ -329,6 +352,8 @@ export function applyCommand(state: GameState, command: Command, content: Conten
   // An occupied planet cannot be commanded until retaken.
   const planetId = 'planetId' in command ? command.planetId : undefined;
   if (planetId !== undefined && state.planets[planetId]?.occupation) return fail('planetOccupied');
+  if (planetId !== undefined && state.planets[planetId]?.holding && BUILD_ORDERS.has(command.type))
+    return fail('holdingNoBuild');
   const result = dispatch(state, command, content);
   if (!result.ok) return result;
   campaignCheck(result.state, content);
@@ -386,6 +411,8 @@ function dispatch(state: GameState, command: Command, content: Content): Command
       return payTribute(state, command.hostileId, content);
     case 'renamePlanet':
       return renamePlanet(state, command.planetId, command.name);
+    case 'developHolding':
+      return developHolding(state, command.planetId, content);
     case 'setGameSpeed': {
       if (!content.settings.gameSpeeds.some((s) => s.id === command.gameSpeed))
         return fail('unknownGameSpeed');

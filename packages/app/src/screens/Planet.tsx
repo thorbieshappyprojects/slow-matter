@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Building } from '@slow-matter/content';
 import { RESOURCES } from '@slow-matter/content';
 import {
+  colonyLimit,
   buildOptions,
   buildingOutcome,
   planetEconomy,
@@ -285,6 +286,43 @@ function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: 
   );
 }
 
+/** A House planet kept as taken: what that means, and the way to make it an outpost. */
+function Holding({ house }: { house: string }) {
+  const { state, planet, store } = useGame();
+  const [error, setError] = useState<CommandErrorCode | null>(null);
+  const limit = colonyLimit(state, content);
+  const used = limit.colonies + limit.underway;
+  const free = used < limit.allowed;
+  const name = t(`house.${house}.name`);
+  return (
+    <section className="panel holding">
+      <h2 className="section-title">{t('planet.holding.title', { house: name })}</h2>
+      <p>{t('planet.holding.body', { house: name })}</p>
+      <p className="hint">
+        {free
+          ? t('planet.holding.developHint', { used, allowed: limit.allowed })
+          : t('planet.holding.full', { allowed: limit.allowed })}
+      </p>
+      <div className="actions">
+        <button
+          type="button"
+          disabled={!free}
+          onClick={() => {
+            setError(store.dispatch({ type: 'developHolding', planetId: planet.id }));
+          }}
+        >
+          {t('planet.holding.develop')}
+        </button>
+      </div>
+      {error && (
+        <p className="notice" role="alert">
+          {t(`error.${error}`)}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function Planet() {
   const { state, planet, store } = useGame();
   const [error, setError] = useState<CommandErrorCode | null>(null);
@@ -310,10 +348,14 @@ export function Planet() {
         </p>
       </header>
 
-      <section>
-        <Queue />
-        <PaymentLine />
-      </section>
+      {planet.holding ? (
+        <Holding house={planet.holding} />
+      ) : (
+        <section>
+          <Queue />
+          <PaymentLine />
+        </section>
+      )}
 
       <PlanetProduction />
 
@@ -323,18 +365,19 @@ export function Planet() {
         </p>
       )}
 
-      {CATEGORIES.map((category) => (
-        <section key={category}>
-          <h2 className="section-title">{t(`category.${category}`)}</h2>
-          <ul className="buildings">
-            {options
-              .filter((o) => content.buildingsById[o.building]?.category === category)
-              .map((o) => (
-                <BuildingCard key={o.building} option={o} onBuild={build} />
-              ))}
-          </ul>
-        </section>
-      ))}
+      {!planet.holding &&
+        CATEGORIES.map((category) => (
+          <section key={category}>
+            <h2 className="section-title">{t(`category.${category}`)}</h2>
+            <ul className="buildings">
+              {options
+                .filter((o) => content.buildingsById[o.building]?.category === category)
+                .map((o) => (
+                  <BuildingCard key={o.building} option={o} onBuild={build} />
+                ))}
+            </ul>
+          </section>
+        ))}
     </div>
   );
 }
