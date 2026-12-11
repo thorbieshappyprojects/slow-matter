@@ -163,6 +163,7 @@
   "garrisonMaxPercent": 200,
   "hostileDays": 5,
   "colonyRefitDays": 5,
+  "retakeDays": 3,
   "colonyDefenceShare": "2/3",
   "colonyStockShare": "0.6",
   "colonyStockSplit": {

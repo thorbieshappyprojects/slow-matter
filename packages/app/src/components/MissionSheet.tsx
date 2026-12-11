@@ -20,6 +20,7 @@ import { hashFor } from '../screens/screens';
 import { CargoFields } from './CargoFields';
 import { NumberInput } from './NumberInput';
 import { placeLabel, planetName } from './reportText';
+import { gameKey } from '../game/gameSlot';
 
 const CARGO: readonly Mission[] = ['transport', 'station', 'colonise', 'deliver'];
 const none = (): ResourceAmounts => ({ metal: 0, crystal: 0, fuel: 0 });
@@ -58,7 +59,7 @@ function startingShips(ships: UnitCounts, mission: Mission): UnitCounts {
 function handOver(cmd: SendFleet) {
   try {
     sessionStorage.setItem(
-      'slow-matter.fleetDraft',
+      gameKey('slow-matter.fleetDraft'),
       JSON.stringify({
         origin: cmd.origin,
         mission: cmd.mission,

@@ -75,24 +75,57 @@ function told(alert: Alert, state: GameState): Planned | null {
   return null;
 }
 
+/** A notification at a wall time (ms), before it is given an id. */
+export interface Timed {
+  /** Wall time in ms. */
+  time: number;
+  hostile: boolean;
+  title: string;
+  body: string;
+}
+
 /**
- * What to tell the player while away, from the forecast: everything that needs an answer first,
- * then the soonest of the rest. `anchor` is the wall time (ms) at which game time is `state.time`.
- * Paused: nothing, since nothing happens.
+ * Everything worth telling from one game's forecast, at wall times. `anchor` is the wall time (ms)
+ * at which game time is `state.time`. Paused: nothing, since nothing happens. With `game`, a game
+ * the player is not looking at: its name goes before each title.
+ */
+export function forecastNotifications(
+  state: GameState,
+  anchor: number,
+  content: Content,
+  wallNow: number,
+  game?: string,
+): Timed[] {
+  const wallAt = (time: number) => anchor + (time - state.time) * 1000;
+  return alertsAhead(state, HORIZON_SECONDS, content)
+    .map((a) => told(a, state))
+    .filter((p): p is Planned => p !== null && wallAt(p.time) > wallNow + 1000)
+    .map((p) => ({
+      time: wallAt(p.time),
+      hostile: p.hostile,
+      title: game === undefined ? p.title : t('notify.otherGame', { game, title: p.title }),
+      body: p.body,
+    }));
+}
+
+/**
+ * What to tell the player while away, from the forecast of the open game and of the others:
+ * everything that needs an answer first, then the soonest of the rest.
  */
 export function planNotifications(
   state: GameState,
   anchor: number,
   content: Content,
   wallNow: number,
+  others: readonly Timed[] = [],
 ): Scheduled[] {
-  const wallAt = (time: number) => anchor + (time - state.time) * 1000;
-  const planned = alertsAhead(state, HORIZON_SECONDS, content)
-    .map((a) => told(a, state))
-    .filter((p): p is Planned => p !== null && wallAt(p.time) > wallNow + 1000);
+  const planned = [
+    ...forecastNotifications(state, anchor, content, wallNow),
+    ...others.filter((o) => o.time > wallNow + 1000),
+  ];
   return notificationPlan(planned, LIMIT).map((p, i) => ({
     id: i + 1,
-    at: wallAt(p.time),
+    at: p.time,
     title: p.title,
     body: p.body,
   }));
@@ -113,6 +146,8 @@ export class NotificationScheduler {
     private readonly enabled: () => boolean,
     private readonly wallNow: () => number = () => Date.now(),
     private readonly settleMs = 2000,
+    /** The other games' notifications, worked out once from their saves (games.ts). */
+    private readonly others: () => readonly Timed[] = () => [],
   ) {}
 
   /** A save happened. */
@@ -132,7 +167,13 @@ export class NotificationScheduler {
     const current = this.source();
     const list =
       current && this.enabled()
-        ? planNotifications(current.state, current.anchor, this.content, this.wallNow())
+        ? planNotifications(
+            current.state,
+            current.anchor,
+            this.content,
+            this.wallNow(),
+            this.others(),
+          )
         : [];
     this.chain = this.chain
       .then(() => this.notifier.replace(list))

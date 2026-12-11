@@ -5,7 +5,7 @@ import { completeBuild, payWaiting } from './commands';
 import { recompute, settle } from './economy';
 import { fleetArrives, fleetReturns } from './fleets';
 import { sample } from './history';
-import { colonyRefit, conquestArrives, conquestStage } from './houses';
+import { colonyRefit, conquestArrives, conquestStage, houseRetake } from './houses';
 import { hostileArrives, hostileReview, pirateCheck, quenchAnswer, respawnBase } from './pirates';
 import { completeResearch } from './research';
 import { completeUnit } from './shipyard';
@@ -65,6 +65,9 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
       return;
     case 'colonyRefit':
       colonyRefit(draft, event, content);
+      return;
+    case 'houseRetake':
+      houseRetake(draft, event, content);
       return;
     case 'sample':
       sample(draft, event, content);

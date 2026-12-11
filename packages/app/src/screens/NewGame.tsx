@@ -3,6 +3,7 @@ import type { NewGameOptions } from '@slow-matter/core';
 import { Icon } from '../components/Icon';
 import { offeredSpeeds, readAdmin } from '../admin';
 import { content, t } from '../i18n';
+import { useClockRate } from '../game/hooks';
 import heroTall from '../assets/hero_tall.jpg';
 import heroWide from '../assets/hero_wide.jpg';
 
@@ -18,6 +19,7 @@ export function NewGame({ loadError, onStart, onBack }: Props) {
   const speeds = settings.gameSpeeds.filter((s) => offered.includes(s.id));
   const [difficulty, setDifficulty] = useState(settings.defaultDifficulty);
   const [gameSpeed, setGameSpeed] = useState(settings.defaultGameSpeed);
+  const clockRate = useClockRate();
 
   return (
     <div className="new-game">
@@ -82,6 +84,9 @@ export function NewGame({ loadError, onStart, onBack }: Props) {
             ))}
           </div>
           <p className="hint">{t('newGame.speedNote')}</p>
+          {clockRate !== 1 && (
+            <p className="hint">{t('newGame.clockRateReset', { rate: clockRate })}</p>
+          )}
         </fieldset>
 
         <p className="charter-lines">{t('newGame.charter')}</p>

@@ -11,6 +11,7 @@ import { MemoryStorage, StorageSaveStore, type SaveStore } from './game/saveStor
 import { FileSaveStore } from './game/fileSaveStore';
 import { capacitorFiles } from './game/capacitorFiles';
 import { startPhoneNotifications } from './game/phoneNotifications';
+import { activeGame, markPlayed, saveFilesOf, saveKeyOf } from './game/games';
 import { content } from './i18n';
 import './index.css';
 
@@ -48,12 +49,17 @@ if (window.slowMatterStarted) {
   void start();
 }
 
-/** On a phone the save lives in the app's files; on the web in browser storage. */
+/** The open game's save (games.ts): on a phone in the app's files, on the web in browser storage. */
 async function saveStore(): Promise<SaveStore> {
-  if (!Capacitor.isNativePlatform()) return new StorageSaveStore(browserStorage());
-  return FileSaveStore.open(capacitorFiles, (error) => {
-    console.error('Saving to the device failed', error);
-  });
+  const id = activeGame();
+  if (!Capacitor.isNativePlatform()) return new StorageSaveStore(browserStorage(), saveKeyOf(id));
+  return FileSaveStore.open(
+    capacitorFiles,
+    (error) => {
+      console.error('Saving to the device failed', error);
+    },
+    saveFilesOf(id),
+  );
 }
 
 async function start(): Promise<void> {
@@ -71,6 +77,8 @@ async function start(): Promise<void> {
     }
   }
   store.start();
+  // For the Games list: when this game was last opened.
+  markPlayed();
 
   const root = document.getElementById('root');
   if (!root) throw new Error('Missing #root element');

@@ -30,6 +30,8 @@ import { Settings } from './screens/Settings';
 import { System } from './screens/System';
 import { Admin } from './screens/Admin';
 import { TEST_MODE } from './testMode';
+import { setClockRate } from './game/timeRate';
+import { activeGame, openGame, returnGame } from './game/games';
 import { Changes } from './screens/Changes';
 import { Trade } from './screens/Trade';
 import { Sites } from './screens/Sites';
@@ -142,7 +144,7 @@ function PlanetSwitcher() {
   );
 }
 
-function Shell({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => void }) {
+function Shell({ onIntro }: { onIntro: () => void }) {
   const { state, planet, store } = useGame();
   const unread = useUnread(state);
   const header = useHeaderHeight();
@@ -198,7 +200,7 @@ function Shell({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => v
           {screen === 'trade' && <Trade />}
           {screen === 'sites' && <Sites />}
           {screen === 'inbox' && <Inbox />}
-          {screen === 'settings' && <Settings onNewGame={onNewGame} onIntro={onIntro} />}
+          {screen === 'settings' && <Settings onIntro={onIntro} />}
           {screen === 'admin' && TEST_MODE && <Admin />}
           {screen === 'changes' && <Changes />}
         </ErrorBoundary>
@@ -258,35 +260,34 @@ function AimLine() {
 export function App() {
   const store = useStore();
   const { state, loadError, away } = useSnapshot();
-  const [creating, setCreating] = useState(false);
   const [intro, setIntro] = useState(false);
 
-  if (state === null || creating) {
+  // An empty game (games.ts): a new charter, or back to the game the player came from.
+  if (state === null) {
+    const back = returnGame();
     return (
       <NewGame
         loadError={loadError}
         onStart={(options) => {
+          // A new game runs at the speed chosen for it: the test clock rate goes back to x1.
+          setClockRate(1);
           store.newGame(options);
-          setCreating(false);
           setIntro(true);
           window.location.hash = 'system';
         }}
-        {...(state === null
-          ? {}
-          : {
+        {...(back !== null && back !== activeGame()
+          ? {
               onBack: () => {
-                setCreating(false);
+                openGame(back);
               },
-            })}
+            }
+          : {})}
       />
     );
   }
   return (
     <>
       <Shell
-        onNewGame={() => {
-          setCreating(true);
-        }}
         onIntro={() => {
           setIntro(true);
         }}

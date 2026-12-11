@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from 'react';
 import type { GameState, Report } from '@slow-matter/core';
+import { gameKey } from './gameSlot';
 
 /**
  * What the player has seen in the inbox, per game: the newest report and the newest letter they
  * had in view. Kept in the browser, not in the game state (USABILITY_PLAN.md: no new state).
  */
-const KEY = 'slow-matter.inboxSeen';
+const KEY = gameKey('slow-matter.inboxSeen');
 const listeners = new Set<() => void>();
 
 interface Seen {

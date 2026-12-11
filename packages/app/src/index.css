@@ -956,6 +956,12 @@ legend {
   display: flex;
   flex-direction: column;
 }
+.hostile-more {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
 .hostile-detail {
   color: rgb(244 194 139 / 75%);
   font-size: 0.8rem;
@@ -2788,6 +2794,7 @@ button.launch:disabled {
 }
 .seam-region-name {
   display: block;
+  white-space: nowrap;
   margin-bottom: 4px;
   color: var(--text-faint);
   font-size: 0.72rem;
@@ -3113,6 +3120,7 @@ button.launch:disabled {
 
 .charter-lines {
   margin: 18px 0 0;
+  white-space: pre-line;
   font-family: ui-monospace, Menlo, monospace;
   font-size: 0.82rem;
   color: var(--cyan);
@@ -3145,12 +3153,6 @@ button.launch:disabled {
 }
 .claim-quench {
   --claim: #c96c6c;
-}
-.seam-exit {
-  font-size: 0.62rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
 }
 .seam-claims {
   display: flex;
@@ -3235,4 +3237,36 @@ button.launch:disabled {
   z-index: 1;
   background: rgb(11 16 32 / 78%);
   backdrop-filter: blur(6px);
+}
+
+/* The Games list in Settings (games.ts). */
+.games-list {
+  display: flex;
+  flex-direction: column;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.games-list li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.games-list li.open .games-name {
+  color: var(--starlight);
+}
+.games-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+.games-name {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--text-muted);
+}
+.games-list input {
+  min-width: 0;
+  flex: 1 1 160px;
 }

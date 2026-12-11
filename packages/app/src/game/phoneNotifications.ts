@@ -8,7 +8,13 @@ import {
   type NativePermission,
 } from './alerts';
 import type { GameStore } from './gameStore';
-import { NotificationScheduler, type Notifier } from './notifications';
+import {
+  NotificationScheduler,
+  forecastNotifications,
+  type Notifier,
+  type Timed,
+} from './notifications';
+import { activeGame, gameLabel, savedGames } from './games';
 import { gameClockNow, onClockRateChange, toRealTime } from './timeRate';
 
 const CHECK_WAIT_MS = 1500;
@@ -72,13 +78,26 @@ export async function startPhoneNotifications(store: GameStore, content: Content
       alerts.permission = permission;
       alertsChanged();
     });
+  // The games not open now run on too: their warnings are worked out once from their saves.
+  let others: Timed[] = [];
   const scheduler = new NotificationScheduler(
     notifier,
     content,
     () => store.current(),
     () => alertState() === 'on',
     gameClockNow,
+    undefined,
+    () => others,
   );
+  void savedGames(content.settings.maxGames).then((games) => {
+    const now = gameClockNow();
+    others = games.flatMap((g) =>
+      g.id !== activeGame() && g.state && g.anchor !== null
+        ? forecastNotifications(g.state, g.anchor, content, now, gameLabel(g.id))
+        : [],
+    );
+    if (others.length > 0) void scheduler.run();
+  });
   store.onSaved((_, leaving) => {
     scheduler.saved(leaving);
   });

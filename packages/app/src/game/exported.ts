@@ -1,8 +1,10 @@
+import { gameKey } from './gameSlot';
+
 /**
  * When the player last exported a save, kept in the browser. Until the first export it counts from
  * the first time this browser saw the game, so a new player is not nagged at once.
  */
-const KEY = 'slow-matter.exportedAt';
+const KEY = gameKey('slow-matter.exportedAt');
 
 export function exportedAt(): number {
   try {

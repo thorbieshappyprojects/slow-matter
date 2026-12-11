@@ -110,7 +110,8 @@ export interface HouseColony {
 }
 
 /** What a House objects to at an outpost (wave 5). */
-export type Demand = 'warships' | 'fuelSales' | 'charterBroken';
+/** Why a House moves on a world. `retake`: an outpost the founder took from it. */
+export type Demand = 'warships' | 'fuelSales' | 'charterBroken' | 'retake';
 
 export interface HouseRecord {
   id: string;
@@ -403,6 +404,8 @@ export type ScheduledEvent = EventBase &
     | { kind: 'mercenariesLeave'; planetId: PlanetId; groupId: string }
     | { kind: 'conquestStage'; hostileId: string; stage: 'ultimatum' | 'launched' }
     | { kind: 'colonyRefit'; colonyId: string }
+    /** A House moves to take back an outpost the founder captured from it. */
+    | { kind: 'houseRetake'; house: string; planetId: PlanetId }
     /** A solar flare starts somewhere (STORY_PLAN.md 10.5), and ends at one planet. */
     | { kind: 'solarFlare' }
     | { kind: 'solarFlareEnd'; planetId: PlanetId }

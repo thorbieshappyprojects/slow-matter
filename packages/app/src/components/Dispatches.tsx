@@ -8,8 +8,9 @@ import { t } from '../i18n';
 import { dispatchFor, isAlertOnly, isUrgent } from './dispatch';
 import { reportText } from './reportText';
 import { quoteShipNames } from './shipNameText';
+import { gameKey } from '../game/gameSlot';
 
-const SEEN_KEY = 'slow-matter.dispatchSeen';
+const SEEN_KEY = gameKey('slow-matter.dispatchSeen');
 /** At most this many dispatches are shown after a long absence; the rest wait in the inbox. */
 const SHOWN = 3;
 

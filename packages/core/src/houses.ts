@@ -642,5 +642,26 @@ export function occupyArrives(draft: GameState, fleet: Fleet, content: Content):
     level: colony.level,
   });
   sendLetter(draft, content, colony.house, 'colonyTaken', { planetId: planet.id });
+  schedule(draft, {
+    kind: 'houseRetake',
+    time: draft.time + h.retakeDays * DAY,
+    house: colony.house,
+    planetId: planet.id,
+  });
   return true;
+}
+
+/**
+ * Some days after a capture the House moves to take its outpost back: its usual takeover, scouts,
+ * terms, then a fleet with Garrison Ships. Not after the outpost has changed hands again, and not
+ * while another takeover runs there or paid terms still hold. Mutates.
+ */
+export function houseRetake(
+  draft: GameState,
+  event: EventOf<'houseRetake'>,
+  content: Content,
+): void {
+  const planet = draft.planets[event.planetId];
+  if (!planet || planet.occupation || planet.homeworld) return;
+  beginConquest(draft, content, event.house, planet.id, 'retake');
 }

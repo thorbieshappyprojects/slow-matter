@@ -33,3 +33,12 @@ export const capacitorFiles: SaveFiles = {
     });
   },
 };
+
+/** Removes a save file; one that is not there counts as removed. */
+export async function deleteSaveFile(name: string): Promise<void> {
+  try {
+    await Filesystem.deleteFile({ path: name, directory: Directory.Library });
+  } catch {
+    // Not there: nothing to remove.
+  }
+}

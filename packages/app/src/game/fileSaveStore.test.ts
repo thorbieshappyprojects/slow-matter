@@ -33,6 +33,20 @@ describe('device file saves', () => {
     expect(files.has('save.tmp.json')).toBe(false);
   });
 
+  it('writes another game to its own files', async () => {
+    const { files, api } = memoryFiles({ 'save.json': 'first game' });
+    const store = await FileSaveStore.open(api, undefined, {
+      main: 'save-g2.json',
+      backup: 'save-g2.bak.json',
+      temp: 'save-g2.tmp.json',
+    });
+    expect(store.load()).toBeNull();
+    store.save('second game');
+    await store.flushed();
+    expect(files.get('save-g2.json')).toBe('second game');
+    expect(files.get('save.json')).toBe('first game');
+  });
+
   it('keeps the game in memory when a write fails', async () => {
     const { api } = memoryFiles();
     const errors: unknown[] = [];

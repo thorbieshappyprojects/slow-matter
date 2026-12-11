@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { RESOURCES } from '@slow-matter/content';
 import { hostileViews, resourcesAt, type HostileView } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
@@ -68,14 +69,25 @@ function Conquest({ h }: { h: HostileView }) {
   );
 }
 
-/** Every incoming hostile is visible from every screen, with its countdown (ARCHITECTURE.md section 15). */
+/** Rows shown before the rest fold into one line, so a busy night leaves room for the screen. */
+const SHOWN = 2;
+
+/**
+ * Every incoming hostile is visible from every screen, with its countdown (ARCHITECTURE.md section
+ * 15). The soonest two in full; past that, one line counts the rest and opens them.
+ */
 export function HostileBanner() {
   const { state } = useGame();
-  const hostiles = hostileViews(state, content);
+  const [expanded, setExpanded] = useState(false);
+  const hostiles = [...hostileViews(state, content)].sort((a, b) => a.arriveAt - b.arriveAt);
   if (hostiles.length === 0) return null;
+  // One folded row would take the same room as the row it hides.
+  const folded = !expanded && hostiles.length > SHOWN + 1;
+  const shown = folded ? hostiles.slice(0, SHOWN) : hostiles;
+  const rest = hostiles.slice(SHOWN);
   return (
     <div className="hostiles" role="alert">
-      {hostiles.map((h) =>
+      {shown.map((h) =>
         h.kind === 'conquest' ? (
           <Conquest key={h.id} h={h} />
         ) : (
@@ -98,6 +110,26 @@ export function HostileBanner() {
             </span>
           </a>
         ),
+      )}
+      {hostiles.length > SHOWN + 1 && (
+        <button
+          type="button"
+          className="hostile hostile-more"
+          aria-expanded={expanded}
+          onClick={() => {
+            setExpanded(!expanded);
+          }}
+        >
+          <Icon name="ui/hostile_incoming" />
+          <span className="hostile-text">
+            {expanded
+              ? t('hostile.fewer')
+              : t('hostile.more', {
+                  count: rest.length,
+                  time: formatWhen(state, (rest[0]?.arriveAt ?? state.time) - state.time),
+                })}
+          </span>
+        </button>
       )}
     </div>
   );

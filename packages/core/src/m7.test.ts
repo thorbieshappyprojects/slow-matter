@@ -348,6 +348,15 @@ describe('the player against house colonies', () => {
     expect(s.houses.colonies[colony.id]).toBeUndefined();
     expect(reports(s, 'colonyCaptured')).toHaveLength(1);
 
+    // Three days on, the House moves to take it back.
+    const before = advance(s, s.time + 3 * DAY - 1, content);
+    expect(Object.values(before.hostiles).some((h) => h.target === taken.id)).toBe(false);
+    const after = advance(s, s.time + 3 * DAY, content);
+    const retake = Object.values(after.hostiles).find((h) => h.target === taken.id);
+    expect(retake?.kind).toBe('conquest');
+    expect(retake?.house).toBe(colony.house);
+    expect(retake?.demand).toBe('retake');
+
     const limited = cloneState(s0);
     limited.research.levels.anchorTheory = 1;
     expect(send(limited, 'occupy', colony, { dreadnought: 600, garrisonShip: 1 })).toEqual({

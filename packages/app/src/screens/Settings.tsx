@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { shareSave } from '../game/phoneExport';
 import { TEST_MODE } from '../testMode';
 import { Icon } from '../components/Icon';
+import { GamesPanel } from '../components/GamesPanel';
 import { useClockRate, useGame, useSnapshot } from '../game/hooks';
 import { setClockRate, toRealTime } from '../game/timeRate';
 import { formatDuration } from '../format';
@@ -16,16 +17,12 @@ import {
   type AlertState,
 } from '../game/alerts';
 
-export function Settings({ onNewGame, onIntro }: { onNewGame: () => void; onIntro: () => void }) {
+export function Settings({ onIntro }: { onIntro: () => void }) {
   const { state, store } = useGame();
   const { saveFailed, savedAt } = useSnapshot();
   const clock = (ms: number) =>
     new Date(ms).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
   const [message, setMessage] = useState<string | null>(null);
-  const [confirmNew, setConfirmNew] = useState(false);
-  // A chosen save file waits here until the player confirms it may replace this game.
-  const [pending, setPending] = useState<File | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
   const paused = state.settings.paused;
   const [alerts, setAlerts] = useState<AlertState>(alertState);
   // The clock rate is hidden: a few taps on "Game time" show it. Once above x1 it stays in view.
@@ -58,19 +55,6 @@ export function Settings({ onNewGame, onIntro }: { onNewGame: () => void; onIntr
     link.click();
     URL.revokeObjectURL(url);
     markExported();
-  };
-
-  const importSave = async (file: File) => {
-    try {
-      store.importSave(await file.text());
-      setMessage(t('settings.saves.imported'));
-    } catch (err) {
-      setMessage(
-        t('settings.saves.importFailed', {
-          reason: err instanceof Error ? err.message : String(err),
-        }),
-      );
-    }
   };
 
   return (
@@ -176,6 +160,8 @@ export function Settings({ onNewGame, onIntro }: { onNewGame: () => void; onIntr
         )}
       </section>
 
+      <GamesPanel />
+
       <section className="panel">
         <h3>{t('settings.saves.title')}</h3>
         <p>{t('settings.saves.body')}</p>
@@ -193,48 +179,7 @@ export function Settings({ onNewGame, onIntro }: { onNewGame: () => void; onIntr
             <Icon name="ui/save_export" />
             {t('settings.saves.export')}
           </button>
-          <button type="button" onClick={() => fileInput.current?.click()}>
-            <Icon name="ui/save_import" />
-            {t('settings.saves.import')}
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept="application/json,.json"
-            hidden
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = '';
-              if (file) setPending(file);
-            }}
-          />
         </div>
-        {pending && (
-          <>
-            <p className="hint">{t('settings.saves.importConfirm', { file: pending.name })}</p>
-            <div className="actions">
-              <button
-                type="button"
-                className="danger"
-                onClick={() => {
-                  void importSave(pending);
-                  setPending(null);
-                }}
-              >
-                {t('settings.newGame.confirm')}
-              </button>
-              <button
-                type="button"
-                className="quiet"
-                onClick={() => {
-                  setPending(null);
-                }}
-              >
-                {t('settings.newGame.keep')}
-              </button>
-            </div>
-          </>
-        )}
         {message && <p className="hint">{message}</p>}
       </section>
 
@@ -248,37 +193,6 @@ export function Settings({ onNewGame, onIntro }: { onNewGame: () => void; onIntr
         </div>
       </section>
 
-      <section className="panel">
-        <h3>{t('settings.newGame.title')}</h3>
-        <p>{t('settings.newGame.body')}</p>
-        <div className="actions">
-          {confirmNew ? (
-            <>
-              <button type="button" className="danger" onClick={onNewGame}>
-                {t('settings.newGame.confirm')}
-              </button>
-              <button
-                type="button"
-                className="quiet"
-                onClick={() => {
-                  setConfirmNew(false);
-                }}
-              >
-                {t('settings.newGame.keep')}
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setConfirmNew(true);
-              }}
-            >
-              {t('settings.newGame.action')}
-            </button>
-          )}
-        </div>
-      </section>
       {TEST_MODE && (
         <section className="panel">
           <h3>{t('admin.title')}</h3>

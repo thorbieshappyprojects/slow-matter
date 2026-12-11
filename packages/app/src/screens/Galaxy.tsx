@@ -88,10 +88,10 @@ function SeamStrip({ selected, onPick }: { selected: number; onPick: (n: number)
                     }}
                   >
                     <span className="seam-number">{n}</span>
-                    {n === planets.exitSystem && (
-                      <span className="seam-exit">{t('territory.exit')}</span>
-                    )}
                     <span className="seam-marks">
+                      {n === planets.exitSystem && (
+                        <Icon name="action/travel" label={t('territory.exit')} />
+                      )}
                       {m.home && <Icon name="nav/planet" label={t('seam.home')} />}
                       {m.colonies > 0 && <Icon name="mission/colonise" label={t('seam.colony')} />}
                       {m.yards.length > 0 && (
@@ -114,7 +114,7 @@ function SeamStrip({ selected, onPick }: { selected: number; onPick: (n: number)
         <Icon name="nav/planet" /> {t('seam.home')} · <Icon name="mission/colonise" />{' '}
         {t('seam.colony')} · <Icon name="ui/debris" /> {t('seam.yardTier')} ·{' '}
         <Icon name="ui/tribute" /> {t('seam.house')} · <Icon name="nav/fleet" /> {t('seam.fleet')} ·{' '}
-        {t('seam.unknown')}
+        <Icon name="action/travel" /> {t('seam.exit')} · {t('seam.unknown')}
       </p>
       <p className="seam-legend hint seam-claims">
         <span className="claim-key claim-recognized">{t('territory.legend.recognized')}</span>

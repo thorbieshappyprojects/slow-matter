@@ -41,6 +41,7 @@ import {
 import { content, t } from '../i18n';
 import { NumberInput } from '../components/NumberInput';
 import { placeName } from '../components/placeName';
+import { gameKey } from '../game/gameSlot';
 
 const MISSION_ICON: Record<Mission, string> = {
   transport: 'ui/cargo',
@@ -149,8 +150,8 @@ interface Draft {
   /** The last valid target per mission, so switching back finds it again. */
   targets?: Partial<Record<Mission, { system: number; slot: number }>>;
 }
-const DRAFT_KEY = 'slow-matter.fleetDraft';
-const LAST_KEY = 'slow-matter.lastMission';
+const DRAFT_KEY = gameKey('slow-matter.fleetDraft');
+const LAST_KEY = gameKey('slow-matter.lastMission');
 
 function readLast(): SendFleet | null {
   try {

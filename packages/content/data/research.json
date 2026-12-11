@@ -191,7 +191,7 @@
       "crystal": 4000,
       "fuel": 1000
     },
-    "growth": "2.5",
+    "growth": "1.75",
     "requires": {
       "labLevel": 3,
       "research": {

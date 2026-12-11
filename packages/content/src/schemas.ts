@@ -221,6 +221,8 @@ export const settingsSchema = z.strictObject({
   clockRates: z.array(count.min(1)),
   /** Taps on "Game time" in Settings that reveal the clock rate. */
   clockRateRevealTaps: count.min(1),
+  /** Games kept on one device at a time (the Games list in Settings). */
+  maxGames: count.min(1),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 export type Difficulty = Settings['difficulties'][number];
@@ -478,6 +480,8 @@ export const housesSchema = z.strictObject({
   garrisonMaxPercent: count.min(100),
   hostileDays: count,
   colonyRefitDays: count.min(1),
+  /** Days after a capture before the House moves to take its outpost back. */
+  retakeDays: count.min(1),
   colonyDefenceShare: decimal,
   colonyStockShare: decimal,
   colonyStockSplit: split,

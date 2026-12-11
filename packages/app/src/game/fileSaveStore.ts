@@ -7,9 +7,18 @@ export interface SaveFiles {
   rename(from: string, to: string): Promise<void>;
 }
 
-const MAIN = 'save.json';
-const BACKUP = 'save.bak.json';
-const TEMP = 'save.tmp.json';
+/** One game's three files. The first game keeps the names from before the Games list. */
+export interface SaveNames {
+  main: string;
+  backup: string;
+  temp: string;
+}
+
+export const FIRST_GAME_FILES: SaveNames = {
+  main: 'save.json',
+  backup: 'save.bak.json',
+  temp: 'save.tmp.json',
+};
 
 /**
  * Saves as files on the device (ARCHITECTURE.md section 14). Both files are read once at start, so
@@ -25,14 +34,16 @@ export class FileSaveStore implements SaveStore {
     private current: string | null,
     private backup: string | null,
     private readonly onError: (error: unknown) => void,
+    private readonly names: SaveNames,
   ) {}
 
   static async open(
     files: SaveFiles,
     onError: (error: unknown) => void = () => undefined,
+    names: SaveNames = FIRST_GAME_FILES,
   ): Promise<FileSaveStore> {
-    const [current, backup] = await Promise.all([files.read(MAIN), files.read(BACKUP)]);
-    return new FileSaveStore(files, current, backup, onError);
+    const [current, backup] = await Promise.all([files.read(names.main), files.read(names.backup)]);
+    return new FileSaveStore(files, current, backup, onError, names);
   }
 
   load(): string | null {
@@ -50,9 +61,10 @@ export class FileSaveStore implements SaveStore {
     if (previous !== null) this.backup = previous;
     this.chain = this.chain
       .then(async () => {
-        if (previous !== null) await this.files.write(BACKUP, previous);
-        await this.files.write(TEMP, text);
-        await this.files.rename(TEMP, MAIN);
+        const { main, backup, temp } = this.names;
+        if (previous !== null) await this.files.write(backup, previous);
+        await this.files.write(temp, text);
+        await this.files.rename(temp, main);
       })
       .catch(this.onError);
   }

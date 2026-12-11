@@ -3,7 +3,13 @@ import { loadContent } from '@slow-matter/content';
 import { applyCommand, newGame, type GameState } from '@slow-matter/core';
 import { GameStore } from './gameStore';
 import { MemoryStorage, StorageSaveStore } from './saveStore';
-import { LIMIT, NotificationScheduler, planNotifications, type Scheduled } from './notifications';
+import {
+  LIMIT,
+  NotificationScheduler,
+  forecastNotifications,
+  planNotifications,
+  type Scheduled,
+} from './notifications';
 
 const content = loadContent();
 const ANCHOR = 5_000_000;
@@ -32,6 +38,23 @@ describe('phone notifications', () => {
     expect(list.map((n) => n.at)).toEqual([...list.map((n) => n.at)].sort((a, b) => a - b));
     expect(new Set(list.map((n) => n.id)).size).toBe(list.length);
     for (const n of list) expect(n.body).not.toMatch(/!|\{/);
+  });
+
+  it('take in the other games, named, with warnings first', () => {
+    const s = building();
+    const other = forecastNotifications(building(), ANCHOR, content, ANCHOR, 'Game 2');
+    expect(other.length).toBeGreaterThan(0);
+    expect(other.every((n) => n.title.startsWith('Game 2: '))).toBe(true);
+    const warning = { time: ANCHOR + 3_600_000, hostile: true, title: 'Game 3: Raid', body: '' };
+    const list = planNotifications(s, ANCHOR, content, ANCHOR, [...other, warning]);
+    expect(list.some((n) => n.title.startsWith('Game 2: '))).toBe(true);
+    expect(list.some((n) => n.title === 'Game 3: Raid')).toBe(true);
+    expect(new Set(list.map((n) => n.id)).size).toBe(list.length);
+    // Gone by: not scheduled.
+    const past = { ...warning, time: ANCHOR - 1 };
+    expect(
+      planNotifications(s, ANCHOR, content, ANCHOR, [past]).some((n) => n.at === past.time),
+    ).toBe(false);
   });
 
   it('are none while paused', () => {

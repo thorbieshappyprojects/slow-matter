@@ -245,7 +245,7 @@ Seam Studies writes one finding to the log per completed level, levels 1 to 8.
 | Sensors | 400 / 2,000 / 200 | 2.0 | Lab 1 | Better probe reports. Compared against the target's Sensors level. Opens the Probe (1). |
 | Logistics | 0 / 400 / 300 | 2.0 | Lab 1 | Fleet slots = 3 + L. |
 | Ship Efficiency | 3,000 / 4,500 / 1,500 | 2.0 | Lab 3, Energy Systems 2 | +5% cargo capacity and -3% fleet fuel use per level, to a floor of -45%. |
-| Outpost Logistics | 2,000 / 4,000 / 1,000 | 2.5 | Lab 3, Sensors 2, Drive Manufacturing 4 | Colonies allowed = L. Maximum level 8 in version 1. |
+| Outpost Logistics | 2,000 / 4,000 / 1,000 | 1.75 | Lab 3, Sensors 2, Drive Manufacturing 4 | Colonies allowed = L. Maximum level 8 in version 1. Growth 2.5 until 2026-12-11: from level 6 on each outpost cost days of saving. |
 | Salvage Techniques | 3,000 / 1,500 / 500 | 2.0 | Lab 4, Drive Manufacturing 3 | +5% debris left by battles in your favour per level. Unlocks the Salvager. |
 | Extraction | 3,000 / 6,000 / 1,500 | 2.0 | Lab 5, Energy Systems 4 | +2% metal, crystal and fuel production per level. |
 | Research Network | 10,000 / 20,000 / 5,000 | 2.5 | Lab 4, Outpost Logistics 3 | One more research at the same time per level. Maximum level 8. Reached with the third or fourth colony. |
@@ -538,6 +538,8 @@ The conquest fleet is worth `min(house strength, max(2.5 x defence value, one da
 | 10 | 13M |
 
 Raiding or taking a house colony makes that house hostile for 5 days: its conquest checks ignore the 4-day pause.
+
+A House takes back what is taken from it: 3 days after the player captures one of its colonies (`houses.json`, `retakeDays`), the House begins its usual takeover of that outpost: scouts, terms with tribute, then a fleet with Garrison Ships. Paid terms hold as for any takeover. Nothing happens if a takeover already runs there or the outpost has changed hands again. (Added 2026-12-11.)
 
 ### 11.2b The charter and collections (2.0, wave 4)
 
