@@ -5,7 +5,7 @@ import { cloneState } from './clone';
 import { schedule } from './events';
 import { colonyCount, makePlanet } from './colonies';
 import { recompute, resourcesAt } from './economy';
-import { beginConquest, colonySensors, equipColony, garrisonAt } from './houses';
+import { beginConquest, colonySensors, equipColony, garrisonAt, warGoal } from './houses';
 import { mapSlot } from './map';
 import { content, home, must, withBuildings } from './testing';
 import { hostileViews } from './views';
@@ -348,10 +348,20 @@ describe('the player against house colonies', () => {
     expect(s.houses.colonies[colony.id]).toBeUndefined();
     expect(reports(s, 'colonyCaptured')).toHaveLength(1);
 
-    // Three days on, the House moves to take it back.
+    // The House left its stores: level 2, level 3 for its larger places.
+    const stores = colony.level >= 6 ? 3 : 2;
+    expect(taken.buildings.fuelTank).toBe(stores);
+    expect(taken.buildings.metalDepot).toBe(stores);
+    expect(taken.takenFrom).toBe(colony.house);
+
+    // A capture is war: the House means to take two worlds for the one it lost.
+    expect(s.houses.houses[colony.house]?.war).toMatchObject({ captured: 1, taken: 0 });
+    expect(reports(s, 'colonyCaptured')[0]).toMatchObject({ goal: 2 });
+
+    // Three days on, at its next check, the House moves on this world first.
     const before = advance(s, s.time + 3 * DAY - 1, content);
     expect(Object.values(before.hostiles).some((h) => h.target === taken.id)).toBe(false);
-    const after = advance(s, s.time + 3 * DAY, content);
+    const after = advance(s, s.time + 3 * DAY + 12 * HOUR, content);
     const retake = Object.values(after.hostiles).find((h) => h.target === taken.id);
     expect(retake?.kind).toBe('conquest');
     expect(retake?.house).toBe(colony.house);
@@ -391,5 +401,85 @@ describe('the player against house colonies', () => {
       content,
     );
     expect(build.ok ? null : build.error).not.toBe('holdingNoBuild');
+  });
+
+  it('the war goal: two worlds per capture, no end from the third', () => {
+    const war = { taken: 0, since: 0, ended: false };
+    expect(warGoal({ ...war, captured: 1 }, content)).toBe(2);
+    expect(warGoal({ ...war, captured: 2 }, content)).toBe(4);
+    expect(warGoal({ ...war, captured: 3 }, content)).toBeNull();
+  });
+
+  it('a House at war stops once it has taken its goal, and moves no more', () => {
+    const s0 = strong();
+    const colony = nearest(s0);
+    const sent = send(s0, 'occupy', colony, { dreadnought: 600, garrisonShip: 1 });
+    if (!sent.ok) throw new Error(sent.error);
+    const s = cloneState(arrive(sent.state));
+    const taken = Object.values(s.planets).find(
+      (p) => p.system === colony.system && p.slot === colony.slot,
+    );
+    const record = s.houses.houses[colony.house];
+    if (!taken || !record?.war) throw new Error('not taken');
+    // Undefended, and one world short of the goal.
+    taken.ships = {};
+    recompute(s, taken, content);
+    record.war = { ...record.war, taken: 1 };
+
+    let t = s;
+    for (let day = 1; day <= 12 && !t.planets[taken.id]?.occupation; day++)
+      t = advance(t, s.time + day * DAY, content);
+    expect(t.planets[taken.id]?.occupation?.house).toBe(colony.house);
+    expect(t.houses.houses[colony.house]?.war).toMatchObject({ taken: 2, ended: true });
+    expect(reports(t, 'houseWarEnded')).toHaveLength(1);
+
+    // A House at war counts worlds taken, never says how many it wants.
+    expect(reports(t, 'colonyCaptured')[0]).toMatchObject({ goal: 2 });
+
+    // Ended: no further takeover from that House.
+    const later = advance(t, t.time + 10 * DAY, content);
+    expect(
+      Object.values(later.hostiles).some((h) => h.kind === 'conquest' && h.house === colony.house),
+    ).toBe(false);
+  });
+
+  it('a war without end goes for the charter world last, and taking it ends the game', () => {
+    const s = strong();
+    const colony = nearest(s);
+    const record = s.houses.houses[colony.house];
+    if (!record) throw new Error('no house');
+    record.war = { captured: 3, taken: 0, since: s.time - 4 * DAY, ended: false };
+    // Before the third capture the charter world is no one's but Lambda's.
+    const calm = cloneState(s);
+    const calmRecord = calm.houses.houses[colony.house];
+    if (calmRecord?.war) calmRecord.war.captured = 2;
+    expect(beginConquest(calm, content, colony.house, 'p1')).toBeNull();
+    // Other worlds come first.
+    const first = advance(s, s.time + 12 * HOUR, content);
+    const firstMove = Object.values(first.hostiles).find((h) => h.house === colony.house);
+    expect(firstMove?.target).not.toBe('p1');
+    // Now it is a target: the only world left.
+    const last = cloneState(s);
+    for (const p of Object.values(last.planets))
+      if (!p.homeworld) p.occupation = { house: 'orrel', since: 0, original: {}, lost: {} };
+    const next = advance(last, last.time + 12 * HOUR, content);
+    const move = Object.values(next.hostiles).find((h) => h.house === colony.house);
+    expect(move?.target).toBe('p1');
+    expect(move?.demand).toBe('war');
+
+    // Taken: the story ends at once, and orders reach no one.
+    const lost = cloneState(s);
+    home(lost).occupation = { house: colony.house, since: lost.time, original: {}, lost: {} };
+    const after = advance(lost, lost.time + HOUR, content);
+    expect(after.campaign.ending).toMatchObject({ kind: 'charterWorldLost', house: colony.house });
+    expect(reports(after, 'campaignEnded')).toHaveLength(1);
+    expect(applyCommand(after, { type: 'pause' }, content).ok).toBe(true);
+    expect(
+      applyCommand(
+        after,
+        { type: 'queueBuilding', planetId: 'p1', building: 'metalMine' },
+        content,
+      ),
+    ).toEqual({ ok: false, error: 'campaignOver' });
   });
 });

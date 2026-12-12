@@ -282,7 +282,7 @@ export function validateContent(raw: RawContent): Content {
   for (const tier of houses.defenceTiers)
     for (const u of Object.keys(tier.defences))
       if (!(u in defencesById)) problems.push(`data/houses.json: unknown defence "${u}"`);
-  for (const b of houses.capturedBuildings)
+  for (const b of [...houses.capturedBuildings, ...houses.capturedStorage.buildings])
     if (!(b in buildingsById)) problems.push(`data/houses.json: unknown building "${b}"`);
   const maxLevel = houses.colonyLevels.length;
   if (houses.colonyLevels.some((l, i) => l.level !== i + 1))

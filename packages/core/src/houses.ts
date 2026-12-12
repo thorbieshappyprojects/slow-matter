@@ -31,6 +31,7 @@ import {
   type HostileFleet,
   type HouseColony,
   type HouseRecord,
+  type HouseWar,
   type HouseState,
   type Occupation,
   seatOf,
@@ -188,8 +189,13 @@ export function beginConquest(
   const house = draft.houses.houses[houseId];
   const planet = draft.planets[planetId];
   if (!house || !planet || planet.occupation) return null;
-  // The charter world is Lambda's to take back once the charter is broken; no one else's.
-  if (planet.homeworld && !(houseId === 'lambda' && draft.charter.standing === 'broken'))
+  // The charter world is Lambda's to take back once the charter is broken, and the target of a
+  // House whose war has no end; no one else's.
+  if (
+    planet.homeworld &&
+    !(houseId === 'lambda' && draft.charter.standing === 'broken') &&
+    !endlessWar(house.war, content)
+  )
     return null;
   if ((house.safeUntil[planet.id] ?? 0) > draft.time) return null;
   if (Object.values(draft.hostiles).some((h) => h.kind === 'conquest' && h.target === planet.id))
@@ -419,6 +425,7 @@ export function conquestArrives(draft: GameState, hostile: HostileFleet, content
     planetId: planet.id,
   });
   sendLetter(draft, content, hostile.house ?? '', 'occupied', { planetId: planet.id });
+  warTook(draft, content, hostile.house ?? '');
 }
 
 /** The garrison grows by a share of its original counts per day, up to a ceiling, less its losses. */
@@ -615,8 +622,13 @@ export function occupyArrives(draft: GameState, fleet: Fleet, content: Content):
   );
   const mines = h.capturedMineBase + h.capturedMinePerLevel * colony.level;
   for (const b of h.capturedBuildings) planet.buildings[b] = mines;
+  // The House's stores stay: enough to refuel a fleet and to be worth holding.
+  const stores = h.capturedStorage;
+  const storeLevel = colony.level >= stores.largeFromLevel ? stores.largeLevel : stores.level;
+  for (const b of stores.buildings) planet.buildings[b] = storeLevel;
   // A seat is kept as an outpost; every other House planet as a holding.
   if (seatOf(colony.nameKey) === null) planet.holding = colony.house;
+  planet.takenFrom = colony.house;
   subtractCounts(fleet.ships, { garrisonShip: 1 });
   addCounts(planet.ships, fleet.ships);
   draft.planets[planet.id] = planet;
@@ -624,21 +636,60 @@ export function occupyArrives(draft: GameState, fleet: Fleet, content: Content):
   unschedule(draft, (e) => e.kind === 'colonyRefit' && e.colonyId === colony.id);
   Reflect.deleteProperty(draft.intel, coordKey(fleet.target));
   recompute(draft, planet, content);
+  const war = declareWar(draft, content, colony.house);
   draft.inbox.push({
     ...report(draft),
     kind: 'colonyCaptured',
     house: colony.house,
     planetId: planet.id,
     level: colony.level,
+    ...(war ? { goal: warGoal(war, content) } : {}),
   });
   sendLetter(draft, content, colony.house, 'colonyTaken', { planetId: planet.id });
-  schedule(draft, {
-    kind: 'houseRetake',
-    time: draft.time + h.retakeDays * DAY,
-    house: colony.house,
-    planetId: planet.id,
-  });
+  // The charter House answers through the break; every other House through its war (demands.ts).
+  if (!war)
+    schedule(draft, {
+      kind: 'houseRetake',
+      time: draft.time + h.retakeDays * DAY,
+      house: colony.house,
+      planetId: planet.id,
+    });
   return true;
+}
+
+/** The worlds a House at war means to take before it stops; null when it will not stop. */
+export function warGoal(war: HouseWar, content: Content): number | null {
+  const w = content.houses.war;
+  return war.captured >= w.endlessFrom ? null : war.captured * w.takePerCapture;
+}
+
+/** A war that will not stop: it takes the charter world too. */
+export function endlessWar(war: HouseWar | undefined, content: Content): boolean {
+  return war !== undefined && !war.ended && warGoal(war, content) === null;
+}
+
+/** A capture starts or widens the House's war. Not the charter House's: the break covers it. */
+function declareWar(draft: GameState, content: Content, houseId: string): HouseWar | null {
+  const record = draft.houses.houses[houseId];
+  if (!record || houseId === content.houses.charterHouse) return null;
+  record.war = {
+    captured: (record.war?.captured ?? 0) + 1,
+    taken: record.war?.taken ?? 0,
+    since: draft.time,
+    ended: false,
+  };
+  return record.war;
+}
+
+/** A world taken in a war counts toward its goal; at the goal the House stops. Mutates. */
+function warTook(draft: GameState, content: Content, houseId: string): void {
+  const war = draft.houses.houses[houseId]?.war;
+  if (!war || war.ended) return;
+  war.taken += 1;
+  const goal = warGoal(war, content);
+  if (goal === null || war.taken < goal) return;
+  war.ended = true;
+  draft.inbox.push({ ...report(draft), kind: 'houseWarEnded', house: houseId, taken: war.taken });
 }
 
 /**

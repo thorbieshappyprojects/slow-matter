@@ -1134,13 +1134,21 @@ button:disabled {
 }
 .ship-picker li {
   display: grid;
-  grid-template-columns: 1fr auto auto auto;
+  grid-template-columns: auto 1fr auto auto auto;
   align-items: center;
   gap: 10px;
 }
 .ship-picker button {
   min-height: 34px;
   padding: 0 10px;
+}
+/* A ship the mission does not take: listed, greyed, with the reason in place of the count. */
+.ship-picker li.not-taken > :not(.not-taken-why) {
+  opacity: 0.5;
+}
+.not-taken-why {
+  grid-column: span 2;
+  color: var(--text-muted);
 }
 
 .systems {
@@ -2530,6 +2538,11 @@ button.launch:disabled {
 .route-fuel {
   color: var(--sunlight);
 }
+/* In a resource tile the route burn takes its own line, so it never runs past the tile. */
+.resource-bar .route-fuel {
+  display: block;
+  white-space: normal;
+}
 
 /* The breaker threat and exposure panels: one state, bars against a line, one sentence. */
 .threat-panel {
@@ -2932,7 +2945,7 @@ button.launch:disabled {
     position: fixed;
     z-index: 40;
     right: 0;
-    bottom: var(--nav-height);
+    bottom: calc(var(--nav-height) + var(--inset-bottom));
     left: 0;
     max-height: 70vh;
     overflow-y: auto;
@@ -2943,7 +2956,7 @@ button.launch:disabled {
   .mission-form .launch-row {
     position: sticky;
     z-index: 5;
-    bottom: var(--nav-height);
+    bottom: calc(var(--nav-height) + var(--inset-bottom));
     padding: 10px 0;
     background: var(--panel-solid);
   }

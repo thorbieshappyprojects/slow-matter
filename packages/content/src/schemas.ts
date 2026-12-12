@@ -490,6 +490,23 @@ export const housesSchema = z.strictObject({
   capturedMineBase: count,
   capturedMinePerLevel: count,
   capturedBuildings: z.array(id),
+  /** Stores a captured House planet comes with; larger places (House level) leave bigger ones. */
+  capturedStorage: z.strictObject({
+    buildings: z.array(id),
+    level: count,
+    largeLevel: count,
+    largeFromLevel: count.min(1),
+  }),
+  /**
+   * A capture is war with that House (not the charter House). It takes `takePerCapture` worlds for
+   * each one taken from it, then stops; from `endlessFrom` captures on it never stops. One
+   * takeover at a time, `restDays` apart.
+   */
+  war: z.strictObject({
+    takePerCapture: count.min(1),
+    endlessFrom: count.min(1),
+    restDays: count.min(1),
+  }),
 });
 export type Houses = z.infer<typeof housesSchema>;
 

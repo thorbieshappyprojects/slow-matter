@@ -125,3 +125,4 @@ export { lotReady } from './leads';
 export { AIMS, campaignOver, currentAim, type Aim } from './campaign';
 export { leadsView } from './leads';
 export { CHOICES, openDecisions, type Decide } from './seamEvents';
+export { warGoal } from './houses';

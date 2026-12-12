@@ -81,6 +81,8 @@ export interface Planet {
    * makes it an outpost when a place is free. Absent on outposts, the seats included.
    */
   holding?: string;
+  /** The House this planet was taken from, outposts included. Its war goes for it first. */
+  takenFrom?: string;
   /** Metal and crystal mined here since founding, counted as the stock settles. */
   mined?: { metal: number; crystal: number };
   /** The load packed for the next collection, from the manifest until pickup. */
@@ -116,8 +118,32 @@ export interface HouseColony {
 }
 
 /** What a House objects to at an outpost (wave 5). */
-/** Why a House moves on a world. `retake`: an outpost the founder took from it. */
-export type Demand = 'warships' | 'fuelSales' | 'charterBroken' | 'retake';
+/**
+ * Why a House moves on a world. `retake`: an outpost the founder took from it. `war`: any world,
+ * in the war a capture starts (HouseWar).
+ */
+export type Demand = 'warships' | 'fuelSales' | 'charterBroken' | 'retake' | 'war';
+
+/**
+ * A capture is war with that House (GAME_DESIGN.md, House colonies). Counts run over the whole
+ * game: a second capture raises the goal, and the worlds already taken count toward it.
+ */
+/**
+ * How the story ends. `charterWorldLost`: a rival House took the charter world, and the game is
+ * lost at once (2026-12-12). Lambda taking it goes through the forced sale.
+ */
+export type Ending = 'independent' | 'forcedSale' | 'charterWorldLost';
+
+export interface HouseWar {
+  /** House planets the founder has taken. */
+  captured: number;
+  /** The founder's worlds the House has taken since the first capture. */
+  taken: number;
+  /** The last capture: the first move comes some days after it. */
+  since: GameTime;
+  /** The House has taken what it meant to and stopped, until the next capture. */
+  ended: boolean;
+}
 
 export interface HouseRecord {
   id: string;
@@ -130,6 +156,8 @@ export interface HouseRecord {
   hostileUntil: GameTime;
   /** Planet id to the time the planet is safe from this house after tribute. */
   safeUntil: Record<PlanetId, GameTime>;
+  /** Absent until the founder first takes one of its planets. */
+  war?: HouseWar;
 }
 
 export interface HouseState {
@@ -261,7 +289,7 @@ export interface CampaignState {
   hadShipyard: boolean;
   /** The forced sale is pending: both conditions hold, and the relief window runs until then. */
   saleDueAt: GameTime | null;
-  ending: { kind: 'independent' | 'forcedSale'; at: GameTime; house?: string } | null;
+  ending: { kind: Ending; at: GameTime; house?: string } | null;
 }
 
 /** A standing transport between two own planets (GAME_DESIGN.md, trade routes). */
@@ -518,7 +546,7 @@ export type Report = ReportBase &
         amount: number;
       }
     | { kind: 'decisionMade'; event: string; choice: string; planetId: PlanetId | null }
-    | { kind: 'campaignEnded'; ending: 'independent' | 'forcedSale'; house: string | null }
+    | { kind: 'campaignEnded'; ending: Ending; house: string | null }
     | {
         kind: 'exportSold';
         buyer: 'lambda' | 'independent';
@@ -598,7 +626,15 @@ export type Report = ReportBase &
       }
     | { kind: 'planetOccupied'; house: string; planetId: PlanetId }
     | { kind: 'planetRetaken'; planetId: PlanetId }
-    | { kind: 'colonyCaptured'; house: string; planetId: PlanetId; level: number }
+    | {
+        kind: 'colonyCaptured';
+        house: string;
+        planetId: PlanetId;
+        level: number;
+        /** Worlds the House means to take in its war; null: no end. Absent: no war (Lambda). */
+        goal?: number | null;
+      }
+    | { kind: 'houseWarEnded'; house: string; taken: number }
     | {
         kind: 'letter';
         /** A house id, or "assay". */

@@ -21,6 +21,9 @@ function Conquest({ h }: { h: HostileView }) {
   const { state, store } = useGame();
   const planet = state.planets[h.target];
   const tribute = h.tribute;
+  const war = h.house ? state.houses.houses[h.house]?.war : undefined;
+  // At war: how many worlds it has taken, never how many it means to.
+  const atWar = war && !war.ended ? war : null;
   const canPay =
     tribute !== null &&
     planet !== undefined &&
@@ -32,6 +35,9 @@ function Conquest({ h }: { h: HostileView }) {
         {headline(state, h)}
         <span className="hostile-detail">{strength(h)}</span>
         {h.demand && <span className="hostile-detail">{t(`hostile.demand.${h.demand}`)}</span>}
+        {atWar && (
+          <span className="hostile-detail">{t('hostile.war', { taken: atWar.taken })}</span>
+        )}
         {h.requiredDefence !== null && (
           <span className="hostile-detail">
             {t('hostile.requiredDefence', {

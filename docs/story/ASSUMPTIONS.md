@@ -55,6 +55,7 @@ Decisions I made where the story file, the proposals and the plan left a gap. Ea
 - The Independent Charter does not end the game; play continues, and the aim line shows the ending.
 - The forced sale uses the simpler rule of decision O5: no working Shipyard, and every world occupied or under a takeover. The relief window is 24 hours of game time at any difficulty.
 - After the forced sale every command but pause and unpause is refused, so the save stays readable. A new game starts from Settings.
+- (2026-12-12, at your request) Losing the charter world to Orrel, Vale or Quench is a third ending, `charterWorldLost`: the game is lost at once. It uses the forced sale picture until it has its own. Its texts are mine and were not checked against the sealed plan.
 - The urgent warnings stay where they were (the hostile banner and the dispatches) rather than replacing the aim line.
 
 ## Wave 8: the investigation

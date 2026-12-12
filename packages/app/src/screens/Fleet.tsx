@@ -248,9 +248,7 @@ export function Fleet({ params }: { params: URLSearchParams }) {
   const [confirmBreak, setConfirmBreak] = useState(false);
 
   const stationed = Object.entries(planet.ships).filter(([, n]) => n > 0);
-  // Only the ships this mission takes are offered; the rest are named beneath.
-  const offered = stationed.filter(([id]) => missionAccepts(mission, id));
-  const others = stationed.filter(([id]) => !missionAccepts(mission, id));
+  // Every ship here is listed; one the mission does not take is shown greyed, with the reason.
   const chosen = Object.fromEntries(
     Object.entries(ships).filter(
       ([id, n]) => n > 0 && (planet.ships[id] ?? 0) > 0 && missionAccepts(mission, id),
@@ -687,39 +685,42 @@ export function Fleet({ params }: { params: URLSearchParams }) {
           <legend>{t('fleet.ships')}</legend>
           {stationed.length === 0 && <p className="empty">{t('fleet.none')}</p>}
           <ul className="ship-picker">
-            {offered.map(([id, n]) => (
-              <li key={id}>
-                <UnitImage id={id} className="thumb small" />
-                <span>{t(`unit.${id}.name`)}</span>
-                <span className="level">/ {formatNumber(n)}</span>
-                <NumberInput
-                  max={n}
-                  value={ships[id] ?? 0}
-                  aria-label={t(`unit.${id}.name`)}
-                  onValue={(v) => {
-                    setShips({ ...ships, [id]: v });
-                  }}
-                />
-                <button
-                  type="button"
-                  className="quiet"
-                  onClick={() => {
-                    setShips({ ...ships, [id]: n });
-                  }}
-                >
-                  {t('fleet.all')}
-                </button>
-              </li>
-            ))}
+            {stationed.map(([id, n]) => {
+              const takes = missionAccepts(mission, id);
+              return (
+                <li key={id} className={takes ? undefined : 'not-taken'}>
+                  <UnitImage id={id} className="thumb small" />
+                  <span>{t(`unit.${id}.name`)}</span>
+                  <span className="level">/ {formatNumber(n)}</span>
+                  {takes ? (
+                    <>
+                      <NumberInput
+                        max={n}
+                        value={ships[id] ?? 0}
+                        aria-label={t(`unit.${id}.name`)}
+                        onValue={(v) => {
+                          setShips({ ...ships, [id]: v });
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="quiet"
+                        onClick={() => {
+                          setShips({ ...ships, [id]: n });
+                        }}
+                      >
+                        {t('fleet.all')}
+                      </button>
+                    </>
+                  ) : (
+                    <span className="not-taken-why">
+                      {t('fleet.notTaken', { mission: t(`mission.${mission}.name`) })}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
-          {others.length > 0 && (
-            <p className="hint">
-              {t('fleet.alsoHere', {
-                ships: formatUnits(Object.fromEntries(others)),
-                mission: t(`mission.${mission}.name`),
-              })}
-            </p>
-          )}
         </fieldset>
 
         {withCargo && (

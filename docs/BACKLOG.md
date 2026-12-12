@@ -2,6 +2,18 @@
 
 Features asked for but not yet scheduled in a milestone. Newest last.
 
+## Top: website and feedback server on playslowmatter.com (asked 2026-12-12)
+
+First on the list. A mostly static site on `playslowmatter.com`:
+
+- the glossary (from `packages/content/data/glossary.json` and `en.json`, generated at build time, so it never drifts from the game);
+- the world and the story as the player meets it (Part 1 material only, nothing sealed);
+- the legal pages: imprint, privacy policy (the app collects nothing; the feedback upload below is the one exception and must be described), terms for testers.
+
+One dynamic part: the screenshot feedback from the app (build 2.0 (15) sends it through the share sheet) goes straight to the server instead. The app posts the picture, the note and the save to an upload endpoint; each report lands in its own folder on the server with the comment beside it, where Claude can read it (for example pulled to the Mac with `rsync`). Needs: a small upload service with size and rate limits and no other access; a privacy note in the app before sending; the endpoint in content, not code.
+
+Hosting: the usual netcup VPS, as its own Compose project beside the existing stacks, in the same pattern as the other projects there (Caddy serving static files, cloudflared tunnel, no published port; see the deploy guide in the family archive repository). No Cloudflare Access login, since the site is public, but traffic still goes through a Cloudflare Tunnel. The owner is guided through the Cloudflare steps (tunnel, public hostname, DNS for `playslowmatter.com`) when the work starts.
+
 ## System view: next steps
 
 The first version is in (`packages/app/src/screens/System.tsx`): the game opens on it, one system
@@ -33,3 +45,7 @@ A hidden control in Settings that makes real time run 2x, 5x, 10x or 100x, as if
 **Done 2026-12-02:** the clock rate (`app/src/game/timeRate.ts`), see `ARCHITECTURE.md` section 6.
 
 - Story plan, not built by decision (QUESTIONS 121, 125): breakers stripping wreck fields (`STORY_PLAN.md` 10.2), the Derelict hull event (10.5), the Solar flare's fleet delay, the other events of `GAME_DESIGN.md` 11.4.
+
+## Another House backs the founder against Lambda (asked 2026-12-12)
+
+If the founder attacks Lambda before any other House, a second House may step in and offer support, for example resources or escorts. Its pitch: break the charter and sign with us, or break it and take the chance to become a House of your own. The most likely candidate is the second biggest House, which wants to become the biggest and would rather accept a small new House than submit to Lambda. Needs a design pass first: which House, what it offers, what it asks in return, and how it fits the break and the endings. Check against the story plan before building.

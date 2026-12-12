@@ -270,6 +270,8 @@ export function reportText(report: Report, state: GameState | null = null): stri
         planet: planetName(state, report.planetId),
         level: report.level,
       });
+    case 'houseWarEnded':
+      return t('report.houseWarEnded', { house: houseName(report.house), taken: report.taken });
     case 'letter': {
       const { from, body } = letterParts(report, state);
       return `${from}: ${body}`;

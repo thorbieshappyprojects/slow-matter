@@ -244,6 +244,17 @@
   "capturedMineBase": 10,
   "capturedMinePerLevel": 2,
   "capturedBuildings": ["metalMine", "crystalMine", "fuelRefinery", "solarArray"],
+  "capturedStorage": {
+    "buildings": ["metalDepot", "crystalDepot", "fuelTank"],
+    "level": 2,
+    "largeLevel": 3,
+    "largeFromLevel": 6
+  },
+  "war": {
+    "takePerCapture": 2,
+    "endlessFrom": 3,
+    "restDays": 3
+  },
   "quenchAnswerHours": 12,
   "demands": {
     "reachSystems": 1,

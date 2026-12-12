@@ -2,7 +2,7 @@ import type { Content } from '@slow-matter/content';
 import { difficultyOf } from './economy';
 import { schedule } from './events';
 import { floorToNumber, product } from './fraction';
-import { beginConquest } from './houses';
+import { beginConquest, endlessWar } from './houses';
 import { regionOf } from './map';
 import { createHostileArrival, empireDayValue, pirateCombatLevel } from './pirates';
 import { houseStrength } from './houses';
@@ -229,6 +229,45 @@ function lambdaCheck(draft: GameState, content: Content): void {
   sightingCheck(draft, 'lambda', content, true);
 }
 
+/**
+ * A House at war (HouseWar) moves on one of the founder's worlds at a time, some days after the
+ * capture and some days after each takeover ends: first the planets taken from it, then the
+ * worlds nearest its places. The charter world only in a war without end, and last. Mutates.
+ */
+function warCheck(draft: GameState, house: string, content: Content): void {
+  const record = draft.houses.houses[house];
+  const war = record?.war;
+  if (!record || !war || war.ended) return;
+  if (draft.time < war.since + content.houses.retakeDays * DAY) return;
+  const rest = content.houses.war.restDays * DAY;
+  if (record.lastConquestEnd !== null && draft.time < record.lastConquestEnd + rest) return;
+  if (Object.values(draft.hostiles).some((h) => h.kind === 'conquest' && h.house === house)) return;
+  const places = Object.values(draft.houses.colonies)
+    .filter((c) => c.house === house)
+    .map((c) => c.system);
+  const reach = (p: Planet) =>
+    places.length === 0 ? 0 : Math.min(...places.map((s) => Math.abs(s - p.system)));
+  // A war without end takes the charter world too, last.
+  const charterWorld = endlessWar(war, content);
+  const targets = Object.values(draft.planets)
+    .filter(
+      (p) =>
+        (charterWorld || !p.homeworld) &&
+        !p.occupation &&
+        (record.safeUntil[p.id] ?? 0) <= draft.time,
+    )
+    .sort(
+      (a, b) =>
+        Number(a.homeworld) - Number(b.homeworld) ||
+        Number(b.takenFrom === house) - Number(a.takenFrom === house) ||
+        reach(a) - reach(b) ||
+        Number(a.id.slice(1)) - Number(b.id.slice(1)),
+    );
+  for (const p of targets)
+    if (beginConquest(draft, content, house, p.id, p.takenFrom === house ? 'retake' : 'war'))
+      return;
+}
+
 /** Every few hours per House: its demand check and its scouts. Mutates. */
 export function houseCheck(draft: GameState, event: EventOf<'houseCheck'>, content: Content): void {
   schedule(draft, {
@@ -236,6 +275,8 @@ export function houseCheck(draft: GameState, event: EventOf<'houseCheck'>, conte
     time: draft.time + content.houses.checkHours * HOUR,
     house: event.house,
   });
+  // A war is declared by a capture, so it runs from then, before the usual start day too.
+  warCheck(draft, event.house, content);
   if (!started(draft, content)) return;
   if (event.house === 'quench') quenchCheck(draft, content);
   if (event.house === content.houses.charterHouse) {

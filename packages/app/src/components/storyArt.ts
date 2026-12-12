@@ -1,4 +1,4 @@
-import type { Report } from '@slow-matter/core';
+import type { Ending, Report } from '@slow-matter/core';
 
 /**
  * Story art for 2.0 moments (docs/story/VISUALS.md): the 2.0 headers (N8 to N24) and the version 1
@@ -67,7 +67,7 @@ export function dispatchArt(report: Report): string | null {
 }
 
 /** The ending card, full screen: a tall picture for phones, a wide one for wider screens. */
-export function endingArt(ending: 'independent' | 'forcedSale'): { tall: string; wide: string } {
+export function endingArt(ending: Ending): { tall: string; wide: string } {
   const tall = storyImage(ending === 'independent' ? 'independentCharterTall' : 'forcedSale');
   const wide = storyImage(ending === 'independent' ? 'independentCharterWide' : 'forcedSale');
   return { tall: tall ?? '', wide: wide ?? tall ?? '' };

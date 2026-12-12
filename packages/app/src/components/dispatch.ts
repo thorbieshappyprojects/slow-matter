@@ -23,6 +23,7 @@ const URGENT: ReadonlySet<Report['kind']> = new Set([
   'planetOccupied',
   'planetRetaken',
   'colonyCaptured',
+  'houseWarEnded',
   'saleWarning',
   'decisionOffered',
   'saleCancelled',
@@ -186,11 +187,22 @@ export function dispatchFor(report: Report, state: GameState | null): Dispatch |
       });
     case 'planetRetaken':
       return tell('planetRetaken', { planet: planetName(state, report.planetId) });
-    case 'colonyCaptured':
-      return tell('colonyCaptured', {
+    case 'colonyCaptured': {
+      const params = {
         planet: planetName(state, report.planetId),
         house: houseName(report.house),
-      });
+        goal: report.goal ?? 0,
+      };
+      // A House at war says how far it will go; Lambda answers through the charter instead.
+      const war = report.goal === undefined ? null : report.goal === null ? 'warEndless' : 'war';
+      return {
+        from: instruments,
+        title: t('dispatch.colonyCaptured.title', params),
+        body: t(war ? `dispatch.colonyCaptured.${war}` : 'dispatch.colonyCaptured.body', params),
+      };
+    }
+    case 'houseWarEnded':
+      return tell('houseWarEnded', { house: houseName(report.house), taken: report.taken });
     case 'decisionOffered':
       return {
         from: instruments,

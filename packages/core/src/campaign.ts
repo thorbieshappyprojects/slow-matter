@@ -87,7 +87,26 @@ function saleConditions(state: GameState): { holds: boolean; house: string | nul
 /** After every event and command: milestones, the yard flag, and the forced sale. Mutates. */
 export function campaignCheck(draft: GameState, content: Content): void {
   const c = draft.campaign;
-  if (c.ending?.kind === 'forcedSale') return;
+  if (campaignOver(draft)) return;
+  // The claim is registered at the charter world: a rival House holding it ends the story at
+  // once. Lambda holding it goes through the forced sale instead, with its relief window.
+  const charterWorld = Object.values(draft.planets).find((p) => p.homeworld);
+  if (charterWorld?.occupation && charterWorld.occupation.house !== content.houses.charterHouse) {
+    const house = charterWorld.occupation.house;
+    c.ending = { kind: 'charterWorldLost', at: draft.time, house };
+    if (c.saleDueAt !== null) {
+      c.saleDueAt = null;
+      unschedule(draft, (e) => e.kind === 'forcedSale');
+    }
+    draft.inbox.push({
+      id: `r${String(draft.nextId++)}`,
+      time: draft.time,
+      kind: 'campaignEnded',
+      ending: 'charterWorldLost',
+      house,
+    });
+    return;
+  }
   if (
     !c.hadShipyard &&
     Object.values(draft.planets).some((p) => (p.buildings.shipyard ?? 0) > 0 && !p.occupation)
@@ -139,7 +158,8 @@ export function independenceCheck(draft: GameState, whileHeld: boolean): void {
   });
 }
 
-/** After a forced sale the founder's orders reach no one. */
+/** After a forced sale, or the charter world lost, the founder's orders reach no one. */
 export function campaignOver(state: GameState): boolean {
-  return state.campaign.ending?.kind === 'forcedSale';
+  const kind = state.campaign.ending?.kind;
+  return kind === 'forcedSale' || kind === 'charterWorldLost';
 }
