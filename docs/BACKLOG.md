@@ -51,3 +51,25 @@ A hidden control in Settings that makes real time run 2x, 5x, 10x or 100x, as if
 ## Another House backs the founder against Lambda (asked 2026-12-12)
 
 If the founder attacks Lambda before any other House, a second House may step in and offer support, for example resources or escorts. Its pitch: break the charter and sign with us, or break it and take the chance to become a House of your own. The most likely candidate is the second biggest House, which wants to become the biggest and would rather accept a small new House than submit to Lambda. Needs a design pass first: which House, what it offers, what it asks in return, and how it fits the break and the endings. Check against the story plan before building.
+
+## Own economy curves (needs testing) (asked 2026-12-12)
+
+Before a public release, give Slow Matter's numbers their own shape. `docs/DISTANCE_AUDIT.md` lists
+where they follow OGame: identical combat research, a ship roster that maps one-to-one with
+several identical costs and cargo capacities, scaled building costs, OGame's production formula
+`c × level × 1.1^level`, and OGame's constants for debris (30%), loot (50%), travel (5 and 95) and
+value weights (3 : 2 : 1).
+
+A possible redesign, to be designed in `GAME_DESIGN.md` first and decided number by number:
+
+- production that grows with the planet (fields, traits, sun and cold) and levels off, favouring
+  more outposts over ever-taller mines;
+- costs and growth set from own targets (for example "level 10 takes about a day at Standard");
+- a smaller ship roster with roles from the setting, own costs and cargo;
+- own combat research effects, own debris, loot and travel constants;
+- a `docs/DESIGN_ORIGINS.md` that records each formula, its target and the date.
+
+**Needs testing:** it changes the whole pace. Run the balance bot (`pnpm bot`) against the
+targets in `GAME_DESIGN.md` section 2 before and after, playtest on TestFlight, and expect
+playtest saves to need a new game. Builds on the planned wave 11 balance pass.
+
