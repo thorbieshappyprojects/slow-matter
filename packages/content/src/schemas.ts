@@ -41,18 +41,19 @@ export type ResourceId = z.infer<typeof resourceId>;
 const resourceAmounts = z.strictObject({ metal: count, crystal: count, fuel: count });
 
 const effect = z.discriminatedUnion('type', [
+  // Output curves: coefficient x L x (bend + L) / bend (GAME_DESIGN.md section 5, "Output curve").
   z.strictObject({
     type: z.literal('produces'),
     resource: resourceId,
     coefficient: count,
-    growth: decimal,
+    bend: count.min(1),
     planetFactor: z.enum(['none', 'sun', 'cold']),
   }),
-  z.strictObject({ type: z.literal('usesEnergy'), coefficient: count, growth: decimal }),
+  z.strictObject({ type: z.literal('usesEnergy'), coefficient: count, bend: count.min(1) }),
   z.strictObject({
     type: z.literal('suppliesEnergy'),
     coefficient: count,
-    growth: decimal,
+    bend: count.min(1),
     planetFactor: z.enum(['none', 'sun', 'cold']),
   }),
   z.strictObject({
@@ -69,7 +70,7 @@ const effect = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('fusion'),
     coefficient: count,
-    growth: decimal,
+    bend: count.min(1),
     fuelCoefficient: count,
   }),
   z.strictObject({ type: z.literal('shipyardSpeed') }),

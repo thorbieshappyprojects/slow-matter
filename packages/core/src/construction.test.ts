@@ -22,7 +22,7 @@ describe('new game', () => {
     expect(p.system).toBeLessThanOrEqual(24);
     expect(p.buildings).toEqual({ anchorStation: 1 });
     expect(resourcesAt(p, 0)).toEqual({ metal: 2500, crystal: 1500, fuel: 500 });
-    expect(resourcesAt(p, 3600)).toEqual({ metal: 2540, crystal: 1520, fuel: 510 });
+    expect(resourcesAt(p, 3600)).toEqual({ metal: 2560, crystal: 1530, fuel: 515 });
     expect(planetEconomy(s, p, content).capacity).toEqual({
       metal: 10_000,
       crystal: 10_000,
@@ -38,7 +38,7 @@ describe('new game', () => {
 describe('construction', () => {
   it('takes resources when queued and raises the level when the timer ends', () => {
     let s = queue(start(), 'metalMine');
-    expect(resourcesAt(home(s), 0)).toEqual({ metal: 2420, crystal: 1480, fuel: 500 });
+    expect(resourcesAt(home(s), 0)).toEqual({ metal: 2425, crystal: 1475, fuel: 500 });
     expect(home(s).queue[0]).toMatchObject({
       building: 'metalMine',
       level: 1,
@@ -65,10 +65,10 @@ describe('construction', () => {
 
   it('a mine without energy produces nothing; with a Solar Array it runs at full rate', () => {
     let s = advance(queue(start(), 'metalMine'), 72, content);
-    expect(home(s).stocks.metal.ratePerHour).toBe(40);
-    s = advance(queue(s, 'solarArray'), 72 + 93, content);
+    expect(home(s).stocks.metal.ratePerHour).toBe(60);
+    s = advance(queue(s, 'solarArray'), 72 + 97, content);
     expect(home(s).buildings.solarArray).toBe(1);
-    expect(home(s).stocks.metal.ratePerHour).toBe(40 + 66);
+    expect(home(s).stocks.metal.ratePerHour).toBe(60 + 80);
   });
 
   it('works through the queue one item at a time, timing each item when it starts', () => {
@@ -87,8 +87,8 @@ describe('construction', () => {
   it('queues successive levels at rising cost', () => {
     const s = queue(queue(start(), 'metalMine'), 'metalMine');
     expect(home(s).queue.map((q) => [q.level, q.cost.metal])).toEqual([
-      [1, 80],
-      [2, 108],
+      [1, 75],
+      [2, 97],
     ]);
   });
 
@@ -190,12 +190,12 @@ describe('construction', () => {
     if (!active || !waiting) throw new Error('expected two items');
 
     s = must(s, { type: 'cancelBuilding', planetId: 'p1', itemId: waiting.id });
-    expect(resourcesAt(home(s), 0)).toEqual({ metal: 2440, crystal: 1465, fuel: 500 });
+    expect(resourcesAt(home(s), 0)).toEqual({ metal: 2445, crystal: 1460, fuel: 500 });
 
     s = advance(s, 10, content);
     s = must(s, { type: 'cancelBuilding', planetId: 'p1', itemId: active.id });
-    // 60 / 35 paid, 30 / 17 back, plus 10 seconds of base income (0 after rounding down).
-    expect(resourcesAt(home(s), 10)).toEqual({ metal: 2470, crystal: 1482, fuel: 500 });
+    // 55 / 40 paid, 27 / 20 back, plus 10 seconds of base income (0 after rounding down).
+    expect(resourcesAt(home(s), 10)).toEqual({ metal: 2472, crystal: 1480, fuel: 500 });
     expect(home(s).queue).toEqual([]);
     expect(s.events).toEqual([]);
   });
@@ -258,20 +258,20 @@ describe('construction', () => {
       building: 'metalMine',
       level: 0,
       nextLevel: 1,
-      cost: { metal: 80, crystal: 20, fuel: 0 },
+      cost: { metal: 75, crystal: 25, fuel: 0 },
       seconds: 72,
       blocker: null,
       affordable: true,
       behindUnpaid: false,
-      // 12 x 1 x 1.1, rounded down.
-      energyDrawn: 13,
+      // 14 x 1 x (7 + 1) / 7, rounded down.
+      energyDrawn: 16,
       energySupplied: 0,
       fuelBurned: 0,
     });
-    // Solar Array 1: 28 x 1 x 1.1 at the homeworld's sun factor of 1.
+    // Solar Array 1: 33 x 1 x (7 + 1) / 7 at the homeworld's sun factor of 1.
     expect(options.find((o) => o.building === 'solarArray')).toMatchObject({
       energyDrawn: 0,
-      energySupplied: 30,
+      energySupplied: 37,
     });
     expect(options.find((o) => o.building === 'shipyard')?.blocker).toBe('requirementsNotMet');
   });
@@ -325,22 +325,22 @@ describe('affordableAt', () => {
     const s = start();
     const p = home(s);
     expect(affordableAt(p, { metal: 3000, crystal: 0, fuel: 0 }, 0)).toBe(
-      Math.ceil((500 * 3600) / 40),
+      Math.ceil((500 * 3600) / 60),
     );
     expect(affordableAt(p, { metal: 100, crystal: 100, fuel: 100 }, 0)).toBe(0);
     expect(affordableAt(p, { metal: 0, crystal: 20_000, fuel: 0 }, 0)).toBeNull();
   });
 
   it('is the moment an unpaid item starts', () => {
-    // Empty stock, base income only: 80 metal at 40/h takes 7,200 s, 20 crystal at 20/h takes 3,600 s.
+    // Empty stock, base income only: 75 metal at 60/h takes 4,500 s, 25 crystal at 30/h takes 3,000 s.
     const s = queue(peaceful(withBuildings({}, 0)), 'metalMine');
     const item = home(s).queue[0];
     expect(item).toMatchObject({ paid: false, startedAt: null });
-    expect(affordableAt(home(s), levelCost(content, 'metalMine', 1), 0)).toBe(7200);
-    expect(home(advance(s, 7199, content)).queue[0]?.startedAt).toBeNull();
-    const started = advance(s, 7200, content);
-    expect(home(started).queue[0]).toMatchObject({ paid: true, startedAt: 7200 });
-    expect(resourcesAt(home(started), 7200)).toEqual({ metal: 0, crystal: 20, fuel: 20 });
+    expect(affordableAt(home(s), levelCost(content, 'metalMine', 1), 0)).toBe(4500);
+    expect(home(advance(s, 4499, content)).queue[0]?.startedAt).toBeNull();
+    const started = advance(s, 4500, content);
+    expect(home(started).queue[0]).toMatchObject({ paid: true, startedAt: 4500 });
+    expect(resourcesAt(home(started), 4500)).toEqual({ metal: 0, crystal: 12, fuel: 18 });
   });
 });
 
@@ -351,7 +351,7 @@ describe('unaffordable items in the queue', () => {
     s = queue(s, 'crystalMine');
     expect(home(s).queue.map((q) => q.paid)).toEqual([false, false]);
     // The second item waits for the first even once it is affordable on its own.
-    s = advance(s, 7200, content);
+    s = advance(s, 4500, content);
     expect(home(s).queue.map((q) => q.startedAt !== null)).toEqual([true, false]);
   });
 

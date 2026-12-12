@@ -7,29 +7,29 @@ import { content, home, withBuildings } from './testing';
 /** Reference values from docs/GAME_DESIGN.md section 5, "Reference curve: mines", and section 3. */
 describe('formulas match GAME_DESIGN.md', () => {
   it.each([
-    ['metalMine', 1, 80, 20],
-    ['metalMine', 5, 265, 66],
-    ['metalMine', 10, 1191, 297],
-    ['metalMine', 15, 5342, 1335],
-    ['crystalMine', 1, 60, 35],
-    ['crystalMine', 5, 230, 134],
-    ['crystalMine', 10, 1239, 723],
-    ['crystalMine', 15, 6667, 3889],
-    ['fuelRefinery', 5, 830, 298],
-    ['fuelRefinery', 10, 3723, 1340],
+    ['metalMine', 1, 75, 25],
+    ['metalMine', 5, 214, 71],
+    ['metalMine', 10, 795, 265],
+    ['metalMine', 15, 2953, 984],
+    ['crystalMine', 1, 55, 40],
+    ['crystalMine', 5, 172, 125],
+    ['crystalMine', 10, 716, 520],
+    ['crystalMine', 15, 2980, 2167],
+    ['fuelRefinery', 5, 571, 342],
+    ['fuelRefinery', 10, 2120, 1272],
   ])('%s level %i costs %i / %i', (building, level, metal, crystal) => {
     expect(levelCost(content, building, level)).toMatchObject({ metal, crystal });
   });
 
-  const base = { metal: 40, crystal: 20, fuel: 10 };
+  const base = { metal: 60, crystal: 30, fuel: 15 };
   it.each([
-    [1, 66, 41, 24, 30],
-    [5, 483, 305, 177, 225],
-    [10, 1556, 985, 570, 726],
-    [15, 3759, 2381, 1378, 1754],
-    [20, 8072, 5112, 2960, 3767],
-    [25, 16252, 10292, 5959, 7584],
-    [30, 31408, 19892, 11516, 14657],
+    [1, 80, 51, 28, 37],
+    [5, 600, 385, 214, 282],
+    [10, 1700, 1092, 607, 801],
+    [15, 3300, 2121, 1178, 1555],
+    [20, 5400, 3471, 1928, 2545],
+    [25, 8000, 5142, 2857, 3771],
+    [30, 11100, 7135, 3964, 5232],
   ])(
     'level %i produces %i metal, %i crystal, %i fuel, %i energy',
     (level, metal, crystal, fuel, energy) => {
@@ -60,9 +60,9 @@ describe('formulas match GAME_DESIGN.md', () => {
 
   it.each([
     [1, 0, 72],
-    [5, 0, 238],
-    [10, 3, 267],
-    [15, 5, 801],
+    [5, 0, 205],
+    [10, 3, 190],
+    [15, 5, 472],
   ])('metal mine level %i with Assembly Works %i takes %i s', (level, assembly, seconds) => {
     const state = withBuildings({ assemblyWorks: assembly });
     expect(buildSeconds(state, home(state), levelCost(content, 'metalMine', level), content)).toBe(
@@ -75,7 +75,7 @@ describe('formulas match GAME_DESIGN.md', () => {
     expect(buildSeconds(state, home(state), levelCost(content, 'metalMine', 1), content)).toBe(5);
   });
 
-  it('Nanoforge halves build time per level', () => {
+  it('Automated Works halves build time per level', () => {
     const cost = { metal: 100_000, crystal: 0, fuel: 0 };
     const a = withBuildings({ nanoforge: 0 });
     const b = withBuildings({ nanoforge: 2 });
@@ -84,22 +84,22 @@ describe('formulas match GAME_DESIGN.md', () => {
   });
 
   it('energy shortage scales mines and refinery by supply / demand, never base income', () => {
-    // Demand 13 + 13 + 26 = 52, supply 30.
+    // Demand 16 + 16 + 32 = 64, supply 37.
     const state = withBuildings({ solarArray: 1, metalMine: 1, crystalMine: 1, fuelRefinery: 1 });
     const econ = planetEconomy(state, home(state), content);
-    expect([econ.energySupply, econ.energyDemand]).toEqual([30, 52]);
+    expect([econ.energySupply, econ.energyDemand]).toEqual([37, 64]);
     expect(econ.ratePerHour).toEqual({
-      metal: 40 + Math.floor((66 * 30) / 52),
-      crystal: 20 + Math.floor((41 * 30) / 52),
-      fuel: 10 + Math.floor((24 * 30) / 52),
+      metal: 60 + Math.floor((80 * 37) / 64),
+      crystal: 30 + Math.floor((51 * 37) / 64),
+      fuel: 15 + Math.floor((28 * 37) / 64),
     });
   });
 
   it('difficulty scales mines but not base income; game speed scales both and divides build time', () => {
     const calm = withBuildings({ solarArray: 10, metalMine: 10 }, 0, { difficulty: 'calm' });
-    expect(planetEconomy(calm, home(calm), content).ratePerHour.metal).toBe(40 + 1945);
+    expect(planetEconomy(calm, home(calm), content).ratePerHour.metal).toBe(60 + 2125);
     const fast = withBuildings({ solarArray: 10, metalMine: 10 }, 0, { gameSpeed: 'x2' });
-    expect(planetEconomy(fast, home(fast), content).ratePerHour.metal).toBe(80 + 3112);
+    expect(planetEconomy(fast, home(fast), content).ratePerHour.metal).toBe(120 + 3400);
     expect(buildSeconds(fast, home(fast), levelCost(content, 'metalMine', 1), content)).toBe(36);
     const brutal = withBuildings({}, 0, { difficulty: 'brutal' });
     expect(buildSeconds(brutal, home(brutal), levelCost(content, 'metalMine', 1), content)).toBe(
