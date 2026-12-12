@@ -223,6 +223,8 @@ export const settingsSchema = z.strictObject({
   clockRateRevealTaps: count.min(1),
   /** Games kept on one device at a time (the Games list in Settings). */
   maxGames: count.min(1),
+  /** Where test builds post screenshot feedback (packages/feedback, docs/WEBSITE.md). */
+  feedbackUrl: z.url(),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 export type Difficulty = Settings['difficulties'][number];

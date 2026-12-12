@@ -1,0 +1,44 @@
+# playslowmatter.com (container "web" in deploy/compose.yml). It publishes no port: the way in is
+# Cloudflare -> Tunnel -> cloudflared container -> http://web:80.
+{
+	auto_https off
+	admin off
+}
+
+:80 {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		Content-Security-Policy "default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# The feedback inbox: posts from the app's test builds.
+	handle /api/* {
+		request_body {
+			max_size 12MB
+		}
+		reverse_proxy feedback:8080
+	}
+
+	handle {
+		root * /srv
+		try_files {path} {path}.html {path}/index.html
+		file_server
+
+		@assets path /art/* /fonts/* *.png
+		header @assets Cache-Control "public, max-age=604800"
+		@pages not path /art/* /fonts/* *.png
+		header @pages Cache-Control "public, max-age=300"
+	}
+
+	handle_errors 404 {
+		root * /srv
+		rewrite * /404.html
+		file_server
+	}
+}

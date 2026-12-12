@@ -126,7 +126,11 @@ export default tseslint.config(
   },
 
   {
-    files: ['packages/tools/src/**/*.ts'],
+    files: [
+      'packages/tools/src/**/*.ts',
+      'packages/site/src/**/*.ts',
+      'packages/feedback/src/**/*.ts',
+    ],
     languageOptions: { globals: globals.node },
   },
 );

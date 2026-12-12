@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../game/hooks';
-import { onScreenshot, sendFeedback, snapshot, testBuild, type BuildInfo } from '../game/feedback';
-import { t } from '../i18n';
+import {
+  onScreenshot,
+  shareFeedback,
+  snapshot,
+  testBuild,
+  uploadFeedback,
+  type BuildInfo,
+} from '../game/feedback';
+import { content, t } from '../i18n';
 
 /**
  * Test builds only: after a screenshot, offers to send the game screen, a note and the save to the
- * developer (game/feedback.ts). Nothing leaves the phone unless the player sends it.
+ * developer's inbox (game/feedback.ts). Nothing leaves the phone unless the player sends it.
  */
 export function FeedbackCatch() {
   const store = useStore();
@@ -38,17 +45,21 @@ export function FeedbackCatch() {
   const close = () => {
     setPicture(null);
   };
-  const send = async () => {
-    setBusy(true);
-    setFailed(null);
-    let save: string | null = null;
+  const currentSave = () => {
     try {
-      save = store.exportSave();
+      return store.exportSave();
     } catch {
       // No game yet (the new game screen): the picture and note still go.
+      return null;
     }
+  };
+  const send = async (how: 'upload' | 'share') => {
+    setBusy(true);
+    setFailed(null);
     try {
-      await sendFeedback(picture, note, save, build);
+      if (how === 'upload')
+        await uploadFeedback(content.settings.feedbackUrl, picture, note, currentSave(), build);
+      else await shareFeedback(picture, note, currentSave(), build);
       close();
     } catch (err) {
       // Closing the share sheet without picking a place also lands here; the sheet stays open.
@@ -74,17 +85,29 @@ export function FeedbackCatch() {
             setNote(e.target.value);
           }}
         />
-        {failed && <p className="hint">{t('feedback.failed')}</p>}
+        {failed && <p className="hint">{t('feedback.failed', { reason: failed })}</p>}
         <div className="actions">
           <button
             type="button"
             disabled={busy}
             onClick={() => {
-              void send();
+              void send('upload');
             }}
           >
-            {t('feedback.send')}
+            {busy ? t('feedback.sending') : t('feedback.send')}
           </button>
+          {failed && (
+            <button
+              type="button"
+              className="quiet"
+              disabled={busy}
+              onClick={() => {
+                void send('share');
+              }}
+            >
+              {t('feedback.share')}
+            </button>
+          )}
           <button type="button" className="quiet" onClick={close}>
             {t('feedback.dismiss')}
           </button>

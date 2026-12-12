@@ -4,6 +4,8 @@ Features asked for but not yet scheduled in a milestone. Newest last.
 
 ## Top: website and feedback server on playslowmatter.com (asked 2026-12-12)
 
+**Live since 2026-12-12:** built in `packages/site` and `packages/feedback`, deploy files in `deploy/`; setup and the Cloudflare steps in `docs/WEBSITE.md`. The app still sends feedback through the share sheet until a build with the upload ships.
+
 First on the list. A mostly static site on `playslowmatter.com`:
 
 - the glossary (from `packages/content/data/glossary.json` and `en.json`, generated at build time, so it never drifts from the game);

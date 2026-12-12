@@ -267,6 +267,18 @@ importers:
         specifier: workspace:*
         version: link:../content
 
+  packages/feedback: {}
+
+  packages/site:
+    dependencies:
+      '@slow-matter/content':
+        specifier: workspace:*
+        version: link:../content
+    devDependencies:
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+
   packages/tools:
     dependencies:
       '@slow-matter/content':

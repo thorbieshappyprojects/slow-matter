@@ -1,0 +1,16 @@
+{
+  "name": "@slow-matter/site",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "build": "tsx src/build.ts"
+  },
+  "dependencies": {
+    "@slow-matter/content": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}

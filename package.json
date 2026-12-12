@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter @slow-matter/app dev",
-    "build": "pnpm --filter @slow-matter/app build",
+    "build": "pnpm --filter @slow-matter/app build && pnpm --filter @slow-matter/site build",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",

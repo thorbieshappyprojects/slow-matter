@@ -7,8 +7,8 @@ import { clockRate } from './timeRate';
 /**
  * Feedback from test builds (ARCHITECTURE.md section 15). When the player takes a screenshot in a
  * TestFlight or Xcode build, the game pictures its own screen (ios/App/App/FeedbackPlugin.swift)
- * and offers to send it with the save, so a report can be replayed rather than guessed at. The
- * bundle leaves through the share sheet; the player picks where it goes.
+ * and offers to send it with the save, so a report can be replayed rather than guessed at. It goes
+ * to the inbox on playslowmatter.com; the share sheet is the fallback when that cannot be reached.
  */
 
 interface FeedbackPlugin {
@@ -53,17 +53,10 @@ function stamp(d: Date): string {
   return `${String(d.getFullYear())}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
 }
 
-/** Writes the picture and the report, then opens the share sheet with both. */
-export async function sendFeedback(
-  picture: string,
-  note: string,
-  save: string | null,
-  build: BuildInfo,
-): Promise<void> {
-  const now = new Date();
-  const base = `slow-matter-feedback-${build.version}-${build.build}-${stamp(now)}`;
-  const report = {
-    format: 'slow-matter-feedback',
+/** The report as the inbox takes it (packages/feedback/src/server.ts). */
+function report(picture: string, note: string, save: string | null, build: BuildInfo, now: Date) {
+  return {
+    format: 'slow-matter-feedback' as const,
     takenAt: now.toISOString(),
     app: build,
     game: { id: activeGame(), name: gameLabel(activeGame()) },
@@ -72,7 +65,41 @@ export async function sendFeedback(
     note: note.trim(),
     device: navigator.userAgent,
     save,
+    picture,
   };
+}
+
+/** Posts the report to the developer's inbox on playslowmatter.com. Throws when it is not stored. */
+export async function uploadFeedback(
+  url: string,
+  picture: string,
+  note: string,
+  save: string | null,
+  build: BuildInfo,
+): Promise<void> {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(report(picture, note, save, build, new Date())),
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? `HTTP ${String(res.status)}`);
+  }
+}
+
+/** The fallback when the inbox cannot be reached: the same report through the share sheet. */
+export async function shareFeedback(
+  picture: string,
+  note: string,
+  save: string | null,
+  build: BuildInfo,
+): Promise<void> {
+  const now = new Date();
+  const base = `slow-matter-feedback-${build.version}-${build.build}-${stamp(now)}`;
+  // The picture travels as its own file.
+  const rest: Partial<ReturnType<typeof report>> = report(picture, note, save, build, now);
+  delete rest.picture;
   const png = await Filesystem.writeFile({
     path: `${base}.png`,
     data: picture,
@@ -80,7 +107,7 @@ export async function sendFeedback(
   });
   const json = await Filesystem.writeFile({
     path: `${base}.json`,
-    data: JSON.stringify(report, null, 2),
+    data: JSON.stringify(rest, null, 2),
     directory: Directory.Cache,
     encoding: Encoding.UTF8,
   });

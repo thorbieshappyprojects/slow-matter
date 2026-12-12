@@ -1,0 +1,58 @@
+# Slow Matter stack on the netcup VPS, in /opt/slow-matter (docs/WEBSITE.md). Separate from every
+# other stack on that server: never touch those.
+# No ports are published: cloudflared dials out to Cloudflare and forwards to web:80. The site is
+# public (no Cloudflare Access); /api/* goes on to the feedback inbox.
+#   cd /opt/slow-matter && docker compose up -d
+name: slow-matter
+
+services:
+  web:
+    image: caddy:2
+    restart: unless-stopped
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv:ro
+    read_only: true
+    tmpfs: [/data, /config]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE] # the caddy binary carries this file capability; without it exec fails
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    depends_on: [feedback]
+    networks: [internal]
+
+  feedback:
+    image: node:24-alpine
+    restart: unless-stopped
+    # Plain Node runs the TypeScript source directly (type stripping): no build, no dependencies.
+    command: node /app/main.ts
+    working_dir: /app
+    environment:
+      FEEDBACK_DIR: /data
+      PORT: '8080'
+    # The deploy user's ids (FEEDBACK_UID, FEEDBACK_GID in .env), so it can write ./feedback.
+    user: '${FEEDBACK_UID:-1000}:${FEEDBACK_GID:-1000}'
+    volumes:
+      - ./feedback-server:/app:ro
+      - ./feedback:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    networks: [internal]
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.10.7
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    env_file: .env # TUNNEL_TOKEN=... (chmod 600, never committed)
+    depends_on: [web]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    networks: [internal]
+
+networks:
+  internal: {}
