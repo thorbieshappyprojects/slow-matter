@@ -104,9 +104,9 @@
       },
       {
         "cost": {
-          "metal": 30000,
-          "crystal": 60000,
-          "fuel": 18000
+          "metal": 20000,
+          "crystal": 40000,
+          "fuel": 10000
         },
         "requires": {
           "labLevel": 7,
@@ -118,9 +118,9 @@
       },
       {
         "cost": {
-          "metal": 280000,
-          "crystal": 560000,
-          "fuel": 168000
+          "metal": 70000,
+          "crystal": 140000,
+          "fuel": 35000
         },
         "requires": {
           "labLevel": 7,
@@ -132,9 +132,9 @@
       },
       {
         "cost": {
-          "metal": 960000,
-          "crystal": 1920000,
-          "fuel": 576000
+          "metal": 180000,
+          "crystal": 360000,
+          "fuel": 90000
         },
         "requires": {
           "labLevel": 7,
@@ -187,11 +187,11 @@
   {
     "id": "anchorTheory",
     "cost": {
-      "metal": 2000,
-      "crystal": 4000,
-      "fuel": 1000
+      "metal": 800,
+      "crystal": 1600,
+      "fuel": 300
     },
-    "growth": "1.75",
+    "growth": "1.3",
     "requires": {
       "labLevel": 3,
       "research": {
@@ -199,7 +199,7 @@
         "keelCutting": 4
       }
     },
-    "maxLevel": 8,
+    "maxLevel": 14,
     "effects": [
       {
         "type": "colonies",

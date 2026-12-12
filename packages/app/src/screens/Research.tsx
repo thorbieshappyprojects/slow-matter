@@ -148,13 +148,16 @@ export function Research() {
                     ))}
                   </ul>
                 )}
-                <div className="building-meta">
-                  <Cost cost={o.cost} have={have} />
-                  <span className="duration">
-                    <Icon name="ui/timer" />
-                    {formatDuration(o.seconds)}
-                  </span>
-                </div>
+                {/* At the last level there is nothing left to pay for. */}
+                {o.blocker !== 'maxLevel' && (
+                  <div className="building-meta">
+                    <Cost cost={o.cost} have={have} />
+                    <span className="duration">
+                      <Icon name="ui/timer" />
+                      {formatDuration(o.seconds)}
+                    </span>
+                  </div>
+                )}
                 {blocked === null ? (
                   <>
                     <button

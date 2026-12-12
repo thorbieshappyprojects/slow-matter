@@ -50,9 +50,13 @@ export function levelCost(content: Content, building: string, level: number): Re
   };
 }
 
-/** coefficient x L x growth^L, the shape of every production and energy formula. */
-function perLevel(coefficient: number, growth: Ratio, level: number): Fraction {
-  return product(coefficient, level, power(growth, level));
+/**
+ * coefficient x L x (bend + L) / bend, the shape of every production and energy formula: close to
+ * linear while L is small against `bend`, quadratic after. It grows far slower than a geometric
+ * curve, so late levels of one mine pay off less than a new outpost (GAME_DESIGN.md section 5).
+ */
+function perLevel(coefficient: number, bend: number, level: number): Fraction {
+  return product(coefficient, level, { num: bend + level, den: bend });
 }
 
 export interface PlanetEconomy {
@@ -152,7 +156,7 @@ export function planetEconomy(
             resource: effect.resource,
             amount: floorToNumber(
               product(
-                perLevel(effect.coefficient, effect.growth, level),
+                perLevel(effect.coefficient, effect.bend, level),
                 siteFactor(effect.planetFactor),
                 trait?.production[effect.resource] ?? ONE,
                 extraction,
@@ -165,12 +169,12 @@ export function planetEconomy(
           });
           break;
         case 'usesEnergy':
-          energyDemand += floorToNumber(perLevel(effect.coefficient, effect.growth, level));
+          energyDemand += floorToNumber(perLevel(effect.coefficient, effect.bend, level));
           break;
         case 'suppliesEnergy':
           energySupply += floorToNumber(
             product(
-              perLevel(effect.coefficient, effect.growth, level),
+              perLevel(effect.coefficient, effect.bend, level),
               siteFactor(effect.planetFactor),
               solarBonus,
               flare,
@@ -179,10 +183,10 @@ export function planetEconomy(
           break;
         case 'fusion':
           energySupply += floorToNumber(
-            product(perLevel(effect.coefficient, effect.growth, level), fusionBonus, fusionShare),
+            product(perLevel(effect.coefficient, effect.bend, level), fusionBonus, fusionShare),
           );
           fuelBurn += floorToNumber(
-            product(perLevel(effect.fuelCoefficient, effect.growth, level), fusionShare, speed),
+            product(perLevel(effect.fuelCoefficient, effect.bend, level), fusionShare, speed),
           );
           break;
         case 'storage':

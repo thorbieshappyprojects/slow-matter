@@ -330,7 +330,7 @@ describe('fleets', () => {
     // Delivered on top of the colony's base income during the flight.
     const delivered = resourcesAt(s.planets.p2 as Planet, s.time).metal;
     expect(delivered).toBeGreaterThanOrEqual(20_000);
-    expect(delivered - 20_000).toBeLessThanOrEqual(Math.ceil((40 * s.time) / 3600));
+    expect(delivered - 20_000).toBeLessThanOrEqual(Math.ceil((60 * s.time) / 3600));
     s = must(s, {
       type: 'sendFleet',
       origin: 'p1',

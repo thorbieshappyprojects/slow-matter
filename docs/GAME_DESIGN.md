@@ -7,6 +7,7 @@ Every number in this file comes from one balance model, so the tables agree with
 ## 1. Conventions
 
 - `L` is a level. The cost of level `L` is `base x growth^(L-1)`, rounded down, for each resource.
+- Mines, the refinery and power plants follow the output curve `c x L x (7 + L) / 7`: close to straight at low levels, then about quadratic. Late mine levels pay back slowly; a new outpost or a captured planet pays back fast. Before 2026-12-12 it was `c x L x 1.1^L`.
 - All quantities are integers. Where a formula produces a fraction, round down unless stated.
 - Costs are written metal / crystal / fuel.
 - **Value** means metal-equivalent value: 1 metal = 1, 1 crystal = 1.5, 1 fuel = 3. It is used to compare fleets, defences, stock, and production. It is never shown to the player as a currency.
@@ -23,7 +24,7 @@ Target: the story arc takes about four weeks at Standard difficulty for someone 
 | 3 to 7 | First colonies | First colony around day 4 or 5. First small pirate raids. |
 | 7 to 14 | Expansion | Four to six planets. Cruisers and battleships. Raiding pirate bases. |
 | 14 to 21 | The houses | Conquest raids begin. Defence has to keep up with growth. |
-| 21 to 28 | Endgame | Seven to nine planets, heavy ships, the strongest pirate bases and house colonies. |
+| 21 to 28 | Endgame | Ten or more planets, many of them outposts and captured holdings, heavy ships, the strongest pirate bases and house colonies. The flagship comes within reach around day 28 to 36. |
 
 ### Model player
 
@@ -31,17 +32,19 @@ A simulated player with four sessions a day (07:00, 12:00, 17:30, 22:00), a five
 
 | Day | Planets | Home metal mine | Metal / h | Crystal / h | Fuel / h | Production per day (value) | Spent on military (value) |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 1 | 8 | 1,068 | 423 | 138 | 51k | 0 |
-| 2 | 1 | 10 | 1,596 | 538 | 243 | 75k | 0 |
-| 3 | 1 | 12 | 2,299 | 1,005 | 387 | 119k | 8,102 |
-| 5 | 2 | 14 | 3,414 | 1,786 | 590 | 189k | 65k |
-| 7 | 4 | 17 | 8,497 | 3,752 | 1,445 | 443k | 167k |
-| 10 | 5 | 20 | 22,621 | 9,199 | 4,152 | 1.2M | 360k |
-| 14 | 6 | 23 | 47,766 | 19,494 | 9,463 | 2.5M | 813k |
-| 21 | 7 | 26 | 101,283 | 43,928 | 21,143 | 5.5M | 2.4M |
-| 28 | 8 | 30 | 168,097 | 58,614 | 33,983 | 8.6M | 6.2M |
+| 1 | 1 | 9 | 1,500 | 531 | 293 | 76k | 0 |
+| 2 | 1 | 16 | 3,715 | 1,689 | 617 | 194k | 0 |
+| 3 | 1 | 19 | 5,000 | 2,395 | 943 | 274k | 0 |
+| 5 | 2 | 23 | 6,551 | 3,238 | 1,312 | 368k | 18k |
+| 7 | 4 | 23 | 12,768 | 6,162 | 2,402 | 701k | 55k |
+| 10 | 5 | 23 | 26,886 | 13,908 | 5,321 | 1.5M | 173k |
+| 14 | 6 | 23 | 39,693 | 20,098 | 8,472 | 2.3M | 984k |
+| 21 | 7 | 23 | 52,157 | 26,514 | 11,222 | 3.0M | 4.2M |
+| 28 | 10 | 23 | 65,241 | 33,131 | 14,317 | 3.8M | 8.0M |
 
-First colony for the model player: day 4.6.
+Average of three seeds (balance bot, `economy-curves`, 2026-12-12). The home mine stops near level 23, where a level takes more than three days to pay for itself; from then on surplus goes into outposts and captures. Seeds differ widely after day 14 because House wars take planets back (day 42: 18 to 20 planets in every seed). The model player builds its flagship on day 28 to 36.
+
+First colony for the model player: day 4.7.
 
 ## 3. Resources
 
@@ -49,9 +52,9 @@ Fuel powers reactors and every transit: a fleet order includes the fuel it needs
 
 | Resource | Used for | Base income per planet | Start stock | Value weight |
 |---|---|---:|---:|---:|
-| Metal | Structures, hulls | 40 / h | 2,500 | 1 |
-| Crystal | Electronics, research, anchors | 20 / h | 1,500 | 1.5 |
-| Fuel | Coolant and braking energy for fleets, advanced builds | 10 / h | 500 | 3 |
+| Metal | Structures, hulls | 60 / h | 2,500 | 1 |
+| Crystal | Electronics, research, anchors | 30 / h | 1,500 | 1.5 |
+| Fuel | Coolant and braking energy for fleets, advanced builds | 15 / h | 500 | 3 |
 | Energy | Runs mines and refineries | 0 | 0 | not stored |
 
 The start stock is the founder's loan from `STORY.md`.
@@ -146,7 +149,7 @@ Any two points in the Seam are within about six hours of each other, so reinforc
 
 ### Rules
 
-- `build seconds = 3600 x (metal + crystal) / (5,000 x (1 + Assembly Works level) x 2^Nanoforge level)`, minimum 5 seconds, times the difficulty factor.
+- `build seconds = 3600 x (metal + crystal) / (5,000 x (1 + Assembly Works level) x 2^Automated Works level)`, minimum 5 seconds, times the difficulty factor.
 - Each planet builds one thing at a time and has a queue of `9 + Operations Centre level` slots, so 10 at the start. The x10 and x20 test speeds use a base of 19, so 20 at the start.
 - Resources are taken when an item is queued, if the stock covers them. Otherwise the item is queued unpaid: it is paid and started as soon as it reaches the head of the queue and the stock covers it. The queue works in order, so an unpaid head holds the items behind it. Cancelling refunds 100% if work has not started and 50% if it has. An unpaid item refunds nothing, since nothing was paid.
 - An unpaid item whose cost is larger than the planet can store never gets paid, so it does not hold its queue: the next item that fits (a depot, typically) goes first, and the large one follows once storage has grown. Levels of the same building or research keep their order. The same applies to research and shipyard orders.
@@ -166,24 +169,24 @@ Any two points in the Seam are within about six hours of each other, so reinforc
 
 | Building | Base cost | Growth | Max level | Requires | Effect |
 |---|---:|---:|---:|---|---|
-| Metal Mine | 80 / 20 / 0 | 1.35 | - | - | Metal per hour = 60 x L x 1.1^L. Uses energy 12 x L x 1.1^L. |
-| Crystal Mine | 60 / 35 / 0 | 1.4 | - | - | Crystal per hour = 38 x L x 1.1^L. Uses energy 12 x L x 1.1^L. |
-| Fuel Refinery | 250 / 90 / 0 | 1.35 | - | - | Fuel per hour = 22 x L x 1.1^L x cold factor. Uses energy 24 x L x 1.1^L. |
-| Solar Array | 90 / 40 / 0 | 1.35 | - | - | Energy = 28 x L x 1.1^L x sun factor x (1 + 1% x Energy Systems). |
-| Fusion Plant | 1,000 / 450 / 200 | 1.4 | - | Fuel Refinery 5, Energy Systems 3 | Energy = 45 x L x 1.1^L x (1 + 3% x Energy Systems). Burns fuel 6 x L x 1.1^L per hour. |
-| Metal Depot | 800 / 0 / 0 | 1.75 | - | - | Metal capacity = 10,000 x 1.8^L. |
-| Crystal Depot | 800 / 400 / 0 | 1.75 | - | - | Crystal capacity = 10,000 x 1.8^L. |
-| Fuel Tank | 800 / 800 / 0 | 1.75 | - | - | Fuel capacity = 10,000 x 1.8^L. |
+| Metal Mine | 75 / 25 / 0 | 1.3 | - | - | Metal per hour = 70 x L x (7 + L) / 7. Uses energy 14 x L x (7 + L) / 7. |
+| Crystal Mine | 55 / 40 / 0 | 1.33 | - | - | Crystal per hour = 45 x L x (7 + L) / 7. Uses energy 14 x L x (7 + L) / 7. |
+| Fuel Refinery | 200 / 120 / 0 | 1.3 | - | - | Fuel per hour = 25 x L x (7 + L) / 7 x cold factor. Uses energy 28 x L x (7 + L) / 7. |
+| Solar Array | 100 / 35 / 0 | 1.3 | - | - | Energy = 33 x L x (7 + L) / 7 x sun factor x (1 + 1% x Energy Systems). |
+| Fusion Plant | 1,200 / 600 / 150 | 1.45 | - | Fuel Refinery 5, Energy Systems 3 | Energy = 52 x L x (7 + L) / 7 x (1 + 3% x Energy Systems). Burns fuel 6 x L x (7 + L) / 7 per hour. |
+| Metal Depot | 900 / 150 / 0 | 1.7 | - | - | Metal capacity = 10,000 x 1.8^L. |
+| Crystal Depot | 700 / 500 / 0 | 1.7 | - | - | Crystal capacity = 10,000 x 1.8^L. |
+| Fuel Tank | 700 / 500 / 150 | 1.7 | - | - | Fuel capacity = 10,000 x 1.8^L. |
 | Cold Vault | 1,500 / 1,000 / 0 | 1.9 | - | Metal Depot 2 | Protects 4,000 x 1.6^L of each resource from raids. |
 
 ### Industry
 
 | Building | Base cost | Growth | Max level | Requires | Effect |
 |---|---:|---:|---:|---|---|
-| Assembly Works | 350 / 100 / 50 | 2.0 | - | - | Building speed x (1 + L). |
-| Shipyard | 400 / 200 / 50 | 2.0 | - | Assembly Works 2 | Builds ships and defences. Speed x (1 + L). |
-| Research Lab | 200 / 400 / 100 | 2.0 | - | - | Enables research. Speed x (1 + L). |
-| Nanoforge | 600,000 / 300,000 / 60,000 | 2.0 | - | Assembly Works 10, Energy Systems 8 | Halves building, ship and defence build times per level. |
+| Assembly Works | 300 / 150 / 80 | 1.9 | - | - | Building speed x (1 + L). |
+| Shipyard | 500 / 150 / 120 | 1.6 | - | Assembly Works 2 | Builds ships and defences. Speed x (1 + L). Growth 1.9 until 2026-12-12: Shipyard 12 for the flagship cost about 1.9M in all; now about 360k. |
+| Research Lab | 150 / 500 / 150 | 1.9 | - | - | Enables research. Speed x (1 + L). |
+| Automated Works (`nanoforge`) | 450,000 / 450,000 / 90,000 | 2.2 | - | Assembly Works 10, Energy Systems 8 | Halves building, ship and defence build times per level. |
 
 ### Colony
 
@@ -193,19 +196,19 @@ Any two points in the Seam are within about six hours of each other, so reinforc
 | Sensor Array | 15,000 / 30,000 / 5,000 | 2.0 | 6 | Sensors 3 | +1 hour of raid warning per level. Reveals incoming fleets: size (1), ship types (3), exact numbers (5). |
 | Trade Port | 10,000 / 5,000 / 0 | 1.8 | 10 | - | Trader fee -1 point per level. Extra convoy offer at levels 3, 6, 9. |
 | Salvage Yard | 20,000 / 10,000 / 5,000 | 1.9 | 10 | Shipyard 4 | Defence rebuild +3 points per level. Recovers 3% per level of own ships lost in orbit. |
-| Terraformer | 30,000 / 60,000 / 30,000 | 1.9 | - | Energy Systems 6 | +6 building fields per level (uses 1). Can be queued when every field is taken. |
+| Terraformer | 40,000 / 40,000 / 40,000 | 1.8 | - | Energy Systems 6 | +6 building fields per level (uses 1). Can be queued when every field is taken. |
 
 ### Reference curve: mines
 
 | Level | Metal Mine cost (M / C) | Metal / h | Crystal Mine cost | Crystal / h | Refinery cost | Fuel / h | Solar output | Typical Assembly Works | Metal Mine build time |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 80 / 20 | 66 | 60 / 35 | 41 | 250 / 90 | 24 | 30 | 0 | 72 s |
-| 5 | 265 / 66 | 483 | 230 / 134 | 305 | 830 / 298 | 177 | 225 | 0 | 4 min |
-| 10 | 1,191 / 297 | 1,556 | 1,239 / 723 | 985 | 3,723 / 1,340 | 570 | 726 | 3 | 4 min |
-| 15 | 5,342 / 1,335 | 3,759 | 6,667 / 3,889 | 2,381 | 17k / 6,010 | 1,378 | 1,754 | 5 | 13 min |
-| 20 | 24k / 5,989 | 8,072 | 36k / 21k | 5,112 | 75k / 27k | 2,960 | 3,767 | 8 | 40 min |
-| 25 | 107k / 27k | 16,252 | 193k / 112k | 10,292 | 336k / 121k | 5,959 | 7,584 | 10 | 2.4 h |
-| 30 | 482k / 120k | 31,408 | 1M / 605k | 19,892 | 1.5M / 542k | 11,516 | 14,657 | 10 | 10.9 h |
+| 1 | 75 / 25 | 80 | 55 / 40 | 51 | 200 / 120 | 28 | 37 | 0 | 1 min |
+| 5 | 214 / 71 | 600 | 172 / 125 | 385 | 571 / 342 | 214 | 282 | 0 | 3 min |
+| 10 | 795 / 265 | 1,700 | 716 / 520 | 1,092 | 2,120 / 1,272 | 607 | 801 | 3 | 3 min |
+| 15 | 2,953 / 984 | 3,300 | 2,980 / 2,167 | 2,121 | 7,874 / 4,724 | 1,178 | 1,555 | 5 | 8 min |
+| 20 | 11k / 3,654 | 5,400 | 12k / 9,020 | 3,471 | 29k / 18k | 1,928 | 2,545 | 8 | 19 min |
+| 25 | 41k / 14k | 8,000 | 52k / 38k | 5,142 | 109k / 65k | 2,857 | 3,771 | 10 | 59 min |
+| 30 | 151k / 50k | 11,100 | 215k / 156k | 7,135 | 403k / 242k | 3,964 | 5,232 | 10 | 3.7 h |
 
 Production figures are before planet factors, traits, Extraction research, and difficulty.
 
@@ -228,9 +231,9 @@ Drive Manufacturing grades (STORY_PLAN.md 7.2; display names: Structural Enginee
 | 4 | Lab 2 | 6,000 / 12,000 / 1,500 |
 | 5 | Lab 2 | 24,000 / 48,000 / 6,000 |
 | 6 | Lab 2 | 12,000 / 24,000 / 3,000 |
-| 7 | Lab 7, Energy Systems 5, Shield Systems 5 | 30,000 / 60,000 / 18,000 |
-| 8 | as 7 | 280,000 / 560,000 / 168,000 |
-| 9 | as 7 | 960,000 / 1,920,000 / 576,000 |
+| 7 | Lab 7, Energy Systems 5, Shield Systems 5 | 20,000 / 40,000 / 10,000 |
+| 8 | as 7 | 70,000 / 140,000 / 35,000 |
+| 9 | as 7 | 180,000 / 360,000 / 90,000 |
 
 Seam Studies writes one finding to the log per completed level, levels 1 to 8.
 
@@ -245,7 +248,7 @@ Seam Studies writes one finding to the log per completed level, levels 1 to 8.
 | Sensors | 400 / 2,000 / 200 | 2.0 | Lab 1 | Better probe reports. Compared against the target's Sensors level. Opens the Probe (1). |
 | Logistics | 0 / 400 / 300 | 2.0 | Lab 1 | Fleet slots = 3 + L. |
 | Ship Efficiency | 3,000 / 4,500 / 1,500 | 2.0 | Lab 3, Energy Systems 2 | +5% cargo capacity and -3% fleet fuel use per level, to a floor of -45%. |
-| Outpost Logistics | 2,000 / 4,000 / 1,000 | 1.75 | Lab 3, Sensors 2, Drive Manufacturing 4 | Colonies allowed = L. Maximum level 8 in version 1. Growth 2.5 until 2026-12-11: from level 6 on each outpost cost days of saving. |
+| Outpost Logistics | 800 / 1,600 / 300 | 1.3 | Lab 3, Sensors 2, Drive Manufacturing 4 | Colonies allowed = L. Maximum level 14. Growth 2.5 until 2026-12-11, then 1.75 with maximum 8; since 2026-12-12 cheap, so outposts are the way to grow once mines slow down. |
 | Salvage Techniques | 3,000 / 1,500 / 500 | 2.0 | Lab 4, Drive Manufacturing 3 | +5% debris left by battles in your favour per level. Unlocks the Salvager. |
 | Extraction | 3,000 / 6,000 / 1,500 | 2.0 | Lab 5, Energy Systems 4 | +2% metal, crystal and fuel production per level. |
 | Research Network | 10,000 / 20,000 / 5,000 | 2.5 | Lab 4, Outpost Logistics 3 | One more research at the same time per level. Maximum level 8. Reached with the third or fourth colony. |
@@ -255,7 +258,7 @@ Seam Studies writes one finding to the log per completed level, levels 1 to 8.
 
 ### Rules
 
-- `build seconds = 3600 x (metal + crystal) / (20,000 x (1 + Shipyard level) x 2^Nanoforge level)` per unit, times the difficulty factor. The same formula applies to defences.
+- `build seconds = 3600 x (metal + crystal) / (20,000 x (1 + Shipyard level) x 2^Automated Works level)` per unit, times the difficulty factor. The same formula applies to defences.
 - A shipyard works through its orders in sequence. Orders can be for any number of units.
 - An order is paid in full when placed if the stock covers it. Otherwise it waits unpaid, by the payment order in section 5, and is paid when it reaches the head of the shipyard queue and the stock covers it. Cancelling an unpaid order refunds nothing.
 - Speed: base speed x (1 + Transit Control bonus), the same bonus for every ship (Transit Control, +25% per level). Hulls are gated by Drive Manufacturing grade (section 6).
@@ -298,7 +301,7 @@ Seam Studies writes one finding to the log per completed level, levels 1 to 8.
 | Lancer | 2,900 | 11,000 | 550 | x2 vs Heavy, x2 vs Capital | Shipyard 8, Drive Manufacturing 7, Weapons Engineering 6, Transit Control 6 | Fast hunter of heavy ships. |
 | Siege Ship | 1,900 | 13,000 | 970 | x3.5 vs Structure | Shipyard 8, Drive Manufacturing 7, Weapons Engineering 5 | Breaks planetary defences. |
 | Dreadnought | 5,400 | 25,000 | 1,600 | x1.5 vs Light | Shipyard 9, Drive Manufacturing 8, Hull Capacity 6 | Heaviest line ship. Shrugs off swarms. |
-| Flagship | 86,000 | 520,000 | 39,000 | - | Shipyard 12, Nanoforge 1, Drive Manufacturing 9 | One per empire. Anchor of a main fleet. |
+| Flagship | 86,000 | 520,000 | 39,000 | - | Shipyard 12, Automated Works 1, Drive Manufacturing 9 | One per empire. Anchor of a main fleet. |
 
 Transit Control raises the speed of every ship by 25% per level (story wave 3; before it, three drive fields raised the speed of their own ships).
 

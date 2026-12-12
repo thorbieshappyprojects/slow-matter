@@ -246,15 +246,17 @@ function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: 
         <p className="description">{t(`building.${building.id}.description`)}</p>
         {!locked && option.blocker !== 'maxLevel' && <Outcome building={building.id} />}
         {option.blocker !== 'maxLevel' && <Opens building={building.id} level={option.nextLevel} />}
-        <div className="building-meta">
-          <Cost cost={option.cost} have={resourcesAt(planet, state.time)} />
-          <EnergyChange drawn={option.energyDrawn} supplied={option.energySupplied} />
-          <FuelBurn burned={option.fuelBurned} />
-          <span className="duration">
-            <Icon name="ui/timer" />
-            {formatDuration(option.seconds)}
-          </span>
-        </div>
+        {option.blocker !== 'maxLevel' && (
+          <div className="building-meta">
+            <Cost cost={option.cost} have={resourcesAt(planet, state.time)} />
+            <EnergyChange drawn={option.energyDrawn} supplied={option.energySupplied} />
+            <FuelBurn burned={option.fuelBurned} />
+            <span className="duration">
+              <Icon name="ui/timer" />
+              {formatDuration(option.seconds)}
+            </span>
+          </div>
+        )}
         {blocked === null ? (
           <>
             <button

@@ -53,14 +53,15 @@ const RESEARCH_PLAN: readonly [string, number][] = [
   ['keelCutting', 4],
   ['anchorTheory', 1],
   ['logistics', 1],
-  ['energySystems', 3],
-  ['hullCapacity', 2],
   ['anchorTheory', 2],
+  ['energySystems', 3],
+  ['anchorTheory', 3],
+  ['hullCapacity', 2],
   ['heatProjection', 2],
   ['salvageTechniques', 1],
   ['depth', 2],
   ['sensors', 3],
-  ['anchorTheory', 3],
+  ['anchorTheory', 4],
   ['keelCutting', 6],
   ['researchNetwork', 1],
   ['logistics', 2],
@@ -82,6 +83,14 @@ const RESEARCH_PLAN: readonly [string, number][] = [
   ['heatProjection', 6],
   ['anchorTheory', 6],
   ['keelCutting', 8],
+  // Outposts pay off sooner than late mine levels (output curve, GAME_DESIGN.md section 5).
+  ['anchorTheory', 8],
+  ['anchorTheory', 10],
+  ['anchorTheory', 12],
+  ['keelCutting', 9],
+  // The flagship path: Automated Works needs Energy Systems 8.
+  ['energySystems', 8],
+  ['anchorTheory', 14],
 ];
 
 const WARSHIPS = ['dreadnought', 'battleship', 'cruiser', 'striker', 'interceptor'];
@@ -302,6 +311,19 @@ export class Bot {
     return lacking;
   }
 
+  /** Hours a mine's next level takes to pay back its cost in value, before planet factors. */
+  private paybackHours(id: string, level: number, cost: ResourceAmounts | undefined): number {
+    const c = this.content;
+    const def = c.buildings.find((b) => b.id === id);
+    const effect = def?.effects.find((e) => e.type === 'produces');
+    if (!cost || effect?.type !== 'produces') return 0;
+    const weight = (r: ResourceId) => c.economy.valueWeights[r].num / c.economy.valueWeights[r].den;
+    // coefficient x L x (bend + L) / bend: one more level adds coefficient x (2L + 1 + bend) / bend.
+    const gain = (effect.coefficient * (2 * level + 1 + effect.bend)) / effect.bend;
+    const price = RESOURCES.reduce((sum, r) => sum + cost[r] * weight(r), 0);
+    return price / (gain * weight(effect.resource));
+  }
+
   /** Buildings the planet wants next, most wanted first. */
   private wantBuildings(p: Planet): string[] {
     const c = this.content;
@@ -320,13 +342,16 @@ export class Bot {
     if (fieldsLeft <= 1) return can('terraformer') ? ['terraformer'] : [];
 
     const metal = level('metalMine');
-    const mines = ['metalMine'];
+    let mines = ['metalMine'];
     if (level('crystalMine') < metal - 2) mines.unshift('crystalMine');
     else mines.push('crystalMine');
     if (level('fuelRefinery') < metal - (metal < 12 ? 3 : 6)) mines.unshift('fuelRefinery');
     else mines.push('fuelRefinery');
+    // A player stops raising a mine once a level takes longer than three days to pay for itself
+    // and spends on outposts instead (output curve, GAME_DESIGN.md section 5).
+    mines = mines.filter((id) => this.paybackHours(id, level(id), options.get(id)?.cost) <= 72);
     const out: string[] = [];
-    const drawn = options.get(mines[0] ?? 'metalMine')?.energyDrawn ?? 0;
+    const drawn = mines[0] ? (options.get(mines[0])?.energyDrawn ?? 0) : 0;
     if (net < drawn && can('solarArray')) out.push('solarArray');
 
     // Storage: room for ten hours of production, for what is wanted, and never nearly full.
@@ -339,9 +364,14 @@ export class Bot {
     const wanted: string[] = [];
     if (p.homeworld) {
       const day = this.day;
-      if (level('assemblyWorks') < Math.max(2, Math.floor(metal / 2.5)))
+      // Late on, the flagship path: Assembly Works 10, then one level of Automated Works.
+      const flagshipPath = (this.state.research.levels.keelCutting ?? 0) >= 8;
+      if (level('assemblyWorks') < Math.max(flagshipPath ? 10 : 2, Math.floor(metal / 2.5)))
         wanted.push('assemblyWorks');
-      if (level('shipyard') < Math.min(12, Math.max(2, Math.floor(metal / 2))))
+      if (flagshipPath && level('nanoforge') < 1) wanted.push('nanoforge');
+      if (
+        level('shipyard') < (flagshipPath ? 12 : Math.min(12, Math.max(2, Math.floor(metal / 2))))
+      )
         wanted.push('shipyard');
       if (level('researchLab') < Math.floor(metal / 2)) wanted.push('researchLab');
       if (metal >= 12 && level('anchorStation') < Math.min(5, Math.floor((metal - 8) / 3)))
@@ -360,15 +390,17 @@ export class Bot {
         wanted.push('researchLab');
     }
     // Mines first while they are cheap; infrastructure first once a level is worth waiting for.
-    const list =
-      metal < 8 ? [...mines, ...wanted] : [mines[0] ?? 'metalMine', ...wanted, ...mines.slice(1)];
+    const first = mines.slice(0, 1);
+    const list = metal < 8 ? [...mines, ...wanted] : [...first, ...wanted, ...mines.slice(1)];
     for (const r of RESOURCES) {
       const cap = econ.capacity[r];
-      const research = p.homeworld
-        ? researchOptions(this.state, p, c)
-            .filter((o) => o.blocker === null)
-            .map((o) => o.cost[r])
-        : [];
+      const studies = p.homeworld ? researchOptions(this.state, p, c) : [];
+      const research = studies.filter((o) => o.blocker === null).map((o) => o.cost[r]);
+      // Room for the research the plan wants next, too, so a costly level is never stuck.
+      const planned = RESEARCH_PLAN.map(([id, target]) =>
+        studies.find((o) => o.research === id && o.nextLevel <= target),
+      ).find((o) => o !== undefined);
+      if (planned) research.unshift(planned.cost[r]);
       const cost = Math.max(
         ...[...out, ...list].map((id) => options.get(id)?.cost[r] ?? 0),
         ...research.slice(0, 4),
@@ -450,6 +482,11 @@ export class Bot {
     // warships from surplus meanwhile.
     if (limit.colonies + limit.underway < limit.allowed && this.owned('colonyShip') === 0)
       this.order(home, 'colonyShip', 1, 'ship', true);
+    // An Outpost Ship waiting for payment goes first in the line: a new world beats any
+    // building the stock is saving for.
+    const waiting = home.shipyard.find((o) => o.unit === 'colonyShip' && !o.paid);
+    if (waiting)
+      this.apply({ type: 'payFirst', queue: 'shipyard', planetId: home.id, itemId: waiting.id });
     const saving = home.shipyard.some((o) => !o.paid);
     const freighters = this.owned('freighter');
     const wantFreighters = 1 + 2 * this.planets().length;
@@ -463,6 +500,8 @@ export class Bot {
     if (this.day > 5 && this.owned('salvager') === 0) this.order(home, 'salvager', 1, 'ship');
     if (this.knownHoldings().length > 0 && this.owned('garrisonShip') === 0)
       this.order(home, 'garrisonShip', 1, 'ship');
+    // One flagship, ordered as soon as the yard can build it and paid when the stock covers it.
+    if (this.owned('flagship') === 0) this.order(home, 'flagship', 1, 'ship', true);
 
     // Defences up to the deterrence line, with a margin; stock above the raid line goes into
     // warships at home and more defence on colonies. Stock kept low is stock no one raids.
@@ -562,7 +601,16 @@ export class Bot {
     const [low, , high] = [...RESOURCES].sort((a, b) => ratio(a) - ratio(b));
     if (!low || !high || ratio(high) < 1.3) return;
     const surplus = value[high] - (total * share[high]) / 100;
-    const amount = Math.floor((have[high] * surplus) / value[high]);
+    // Never sell what an unpaid item here is saving for: a player keeps it for the costly level.
+    const unpaid = [
+      ...p.queue.filter((q) => !q.paid).map((q) => q.cost),
+      ...this.state.research.queue.filter((q) => q.planetId === p.id && !q.paid).map((q) => q.cost),
+    ];
+    const keep = Math.max(0, ...unpaid.map((cost) => cost[high]));
+    const amount = Math.min(
+      Math.floor((have[high] * surplus) / value[high]),
+      Math.max(0, have[high] - keep),
+    );
     if (amount > 0) this.apply({ type: 'exchange', planetId: p.id, sell: high, buy: low, amount });
   }
 
@@ -661,7 +709,7 @@ export class Bot {
     // Colonise the best surveyed site.
     if ((home().ships.colonyShip ?? 0) > 0) {
       const site = colonySites(this.state, home(), c)
-        .filter((s) => s.yards.length === 0 && s.seconds < DAY && !this.targeted(s.target))
+        .filter((s) => s.yards.length === 0 && s.seconds < 2 * DAY && !this.targeted(s.target))
         .sort((a, b) => b.fields - a.fields || a.seconds - b.seconds)[0];
       if (site) this.send(home(), 'colonise', site.target, { colonyShip: 1 });
     }
@@ -1006,6 +1054,20 @@ function readMilestones(state: GameState, content: Content, into: Record<string,
   const day = Math.round((state.time / DAY) * 10) / 10;
   const home = Object.values(state.planets).find((p) => p.homeworld);
   if (!home) return;
+  // The day each Outpost Logistics level is reached: what paces the number of outposts.
+  const outposts = state.research.levels.anchorTheory ?? 0;
+  if (outposts > 0 && into[`anchorTheory:${String(outposts)}`] === undefined)
+    into[`anchorTheory:${String(outposts)}`] = day;
+  const drives = state.research.levels.keelCutting ?? 0;
+  if (drives > 0 && into[`keelCutting:${String(drives)}`] === undefined)
+    into[`keelCutting:${String(drives)}`] = day;
+  if (into['built:nanoforge'] === undefined && (home.buildings.nanoforge ?? 0) > 0)
+    into['built:nanoforge'] = day;
+  if (
+    into['built:flagship'] === undefined &&
+    Object.values(state.planets).some((p) => (p.ships.flagship ?? 0) > 0)
+  )
+    into['built:flagship'] = day;
   if (
     into.firstProbe === undefined &&
     Object.values(state.fleets).some((f) => f.mission === 'probe')
