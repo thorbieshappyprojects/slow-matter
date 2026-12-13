@@ -493,6 +493,8 @@ export const housesSchema = z.strictObject({
   capturedMineBase: count,
   capturedMinePerLevel: count,
   capturedBuildings: z.array(id),
+  /** The power plant a captured planet comes with, sized so its mines run at full rate there. */
+  capturedPower: id,
   /** Stores a captured House planet comes with; larger places (House level) leave bigger ones. */
   capturedStorage: z.strictObject({
     buildings: z.array(id),

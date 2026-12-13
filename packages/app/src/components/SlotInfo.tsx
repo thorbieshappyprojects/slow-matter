@@ -20,6 +20,7 @@ import { content, t } from '../i18n';
 import { planetName } from './reportText';
 import { FactorLine } from './IntelSummary';
 import { MissionSheet } from './MissionSheet';
+import { FleetBadge } from './FleetBadge';
 
 const signed = (n: number) => (n > 0 ? `+${String(n)}%` : n < 0 ? `−${String(-n)}%` : '±0%');
 
@@ -62,9 +63,15 @@ function Matchup({ system, slot }: { system: number; slot: number }) {
 export function SlotHints({ system, s }: { system: number; s: SlotView }) {
   const { state } = useGame();
   const contracts = state.traders.contracts.filter((c) => c.target.system === system);
+  const own = s.planetId && !s.occupiedBy ? state.planets[s.planetId] : undefined;
   return (
     <>
       <SiteLine state={state} s={s} />
+      {own && (
+        <span className="hint stationed">
+          {t('galaxy.stationed')} <FleetBadge planet={own} detail />
+        </span>
+      )}
       {s.debris && (
         <span className="hint">{t('galaxy.debris', { debris: formatAmounts(s.debris) })}</span>
       )}

@@ -21,6 +21,7 @@ import {
   DESTINATIONS,
   SUB_TABS,
   destinationOf,
+  hashFor,
   routeFromHash,
   type Route,
   type ScreenId,
@@ -251,12 +252,29 @@ function AimLine() {
       </p>
     );
   const aim = currentAim(state);
-  return aim ? (
-    <p className="aim" title={t('aim.label')}>
-      {t(`aim.${aim}`)}
-    </p>
-  ) : null;
+  if (!aim) return null;
+  if (!AIM_HOW.has(aim))
+    return (
+      <p className="aim" title={t('aim.label')}>
+        {t(`aim.${aim}`)}
+      </p>
+    );
+  // The later aims say how on a tap, and the export aims open the export form.
+  return (
+    <details className="aim aim-how">
+      <summary title={t('aim.label')}>{t(`aim.${aim}`)}</summary>
+      <p>{t(`aim.how.${aim}`)}</p>
+      {aim !== 'seats' && (
+        <a href={hashFor('fleet', { mission: 'export', buyer: 'independent' })}>
+          {t('aim.openExport')}
+        </a>
+      )}
+    </details>
+  );
 }
+
+/** Aims with a line on how to reach them (aim.how.*). */
+const AIM_HOW = new Set<string>(['tender', 'seats', 'shipment']);
 
 export function App() {
   const store = useStore();

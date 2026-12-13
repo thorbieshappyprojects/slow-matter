@@ -1762,6 +1762,24 @@ img.thumb.small {
 .body.own .body-label {
   fill: var(--starlight);
 }
+/* Ships stationed at an own planet (FleetMark): armed bright, unarmed only dim. */
+.fleet-mark path {
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 1.6;
+}
+.fleet-mark text {
+  fill: var(--cyan);
+  font-size: 13px;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+.fleet-mark.unarmed path {
+  stroke: var(--text-faint);
+}
+.fleet-mark.unarmed text {
+  fill: var(--text-faint);
+}
 .yard-mark {
   fill: none;
   stroke: #f18a59;
@@ -2803,6 +2821,10 @@ button.launch:disabled {
   display: block;
   font-size: 0.78rem;
 }
+.empire-table td.fleet-cell .hint {
+  white-space: normal;
+  min-width: 10rem;
+}
 .empire-table td.full,
 .empire-table td.warning {
   color: var(--sunlight);
@@ -3155,6 +3177,27 @@ button.launch:disabled {
   color: var(--text-muted);
   text-align: right;
 }
+.aim-how summary {
+  cursor: pointer;
+  list-style: none;
+}
+.aim-how summary::-webkit-details-marker {
+  display: none;
+}
+.aim-how summary::after {
+  content: ' ⓘ';
+  color: var(--cyan);
+}
+.aim-how p {
+  margin: 4px 0;
+  max-width: 34rem;
+  margin-left: auto;
+  color: var(--text);
+  line-height: 1.4;
+}
+.aim-how a {
+  color: var(--cyan);
+}
 
 .charter-lines {
   margin: 18px 0 0;
@@ -3307,4 +3350,27 @@ button.launch:disabled {
 .games-list input {
   min-width: 0;
   flex: 1 1 160px;
+}
+
+/* Ships at a planet (FleetBadge): armed and unarmed counts with small icons. */
+.fleet-badge {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.fleet-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.fleet-count .icon {
+  width: 14px;
+  height: 14px;
+}
+.fleet-count.armed {
+  color: var(--cyan);
+}
+.fleet-count.unarmed {
+  color: var(--text-muted);
 }

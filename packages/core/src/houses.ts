@@ -46,6 +46,27 @@ import { addCounts, cleanCounts, subtractCounts, unitValue } from './units';
 const HOUR = 3600;
 const DAY = 86_400;
 
+/**
+ * The power plant level a captured planet needs so its mines run at full rate under its own sun:
+ * the lowest level from `from` up whose supply covers the demand. A holding cannot build, so it
+ * has to sustain itself from the start. Reads the planet's buildings; does not change them.
+ */
+export function powerLevel(
+  state: GameState,
+  planet: Planet,
+  content: Content,
+  from: number,
+): number {
+  const plant = content.houses.capturedPower;
+  const trial: Planet = { ...planet, buildings: { ...planet.buildings } };
+  for (let level = from; level < from + 100; level++) {
+    trial.buildings[plant] = level;
+    const econ = planetEconomy(state, trial, content, null);
+    if (econ.energySupply >= econ.energyDemand) return level;
+  }
+  return from + 100;
+}
+
 function report(draft: GameState) {
   return { id: `r${String(draft.nextId++)}`, time: draft.time };
 }
@@ -622,6 +643,7 @@ export function occupyArrives(draft: GameState, fleet: Fleet, content: Content):
   );
   const mines = h.capturedMineBase + h.capturedMinePerLevel * colony.level;
   for (const b of h.capturedBuildings) planet.buildings[b] = mines;
+  planet.buildings[h.capturedPower] = powerLevel(draft, planet, content, mines);
   // The House's stores stay: enough to refuel a fleet and to be worth holding.
   const stores = h.capturedStorage;
   const storeLevel = colony.level >= stores.largeFromLevel ? stores.largeLevel : stores.level;

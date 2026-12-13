@@ -243,7 +243,8 @@
   ],
   "capturedMineBase": 10,
   "capturedMinePerLevel": 2,
-  "capturedBuildings": ["metalMine", "crystalMine", "fuelRefinery", "solarArray"],
+  "capturedBuildings": ["metalMine", "crystalMine", "fuelRefinery"],
+  "capturedPower": "solarArray",
   "capturedStorage": {
     "buildings": ["metalDepot", "crystalDepot", "fuelTank"],
     "level": 2,

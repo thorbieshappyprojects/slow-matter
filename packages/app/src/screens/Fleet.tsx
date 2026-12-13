@@ -238,9 +238,15 @@ export function Fleet({ params }: { params: URLSearchParams }) {
     }
   }, [planet.id, mission, system, slot, ships, cargo, throttle, targets]);
   const [message, setMessage] = useState<string | null>(null);
+  // Missions and standing trade routes on two tabs, as the Shipyard splits ships and defences.
+  const [tab, setTab] = useState<'missions' | 'routes'>(
+    params.get('tab') === 'routes' ? 'routes' : 'missions',
+  );
   // Export orders: buyer, payment, Orrel's passage, Mara's lot, and the confirmed break.
   const [buyer, setBuyer] = useState<'lambda' | 'independent'>(
-    state.charter.standing === 'broken' ? 'independent' : 'lambda',
+    state.charter.standing === 'broken' || params.get('buyer') === 'independent'
+      ? 'independent'
+      : 'lambda',
   );
   const [payIn, setPayIn] = useState<'metal' | 'crystal' | 'fuel'>('fuel');
   const [passage, setPassage] = useState(false);
@@ -506,314 +512,341 @@ export function Fleet({ params }: { params: URLSearchParams }) {
             })}
           </span>
         </p>
-      </header>
-
-      <IncomingList />
-
-      <section>
-        <h2 className="section-title">{t('fleet.inFlight')}</h2>
-        <InFlight />
-      </section>
-
-      <section className="panel mission-form">
-        {/* A second launch at the top, so a ready mission needs no scrolling. */}
-        <div className="mission-head">
-          <h3>{t('fleet.newMission')}</h3>
-          <div className="mission-head-launch">
-            {reason ? (
-              <span className="blocked">{reason}</span>
-            ) : (
-              <span className="hint">{message ?? summary}</span>
-            )}
-            {launchButton}
-          </div>
-        </div>
-        <div className="chips presets" role="group" aria-label={t('preset.label')}>
-          {presets.map((p) => (
+        <div className="segmented tabs-inline" role="tablist">
+          {(['missions', 'routes'] as const).map((k) => (
             <button
-              key={p.id}
+              key={k}
               type="button"
-              className="quiet"
-              disabled={!p.available}
-              onClick={p.apply}
+              role="tab"
+              aria-selected={tab === k}
+              className={tab === k ? 'selected' : undefined}
+              onClick={() => {
+                setTab(k);
+              }}
             >
-              {t(`preset.${p.id}`)}
+              {t(k === 'missions' ? 'fleet.tab.missions' : 'fleet.routes')}
             </button>
           ))}
         </div>
-        <fieldset>
-          <legend>{t('fleet.mission')}</legend>
-          <div className="mission-choices">
-            {MISSIONS.map((m) => (
-              <button
-                key={m}
-                type="button"
-                className={m === mission ? 'selected' : undefined}
-                aria-pressed={m === mission}
-                disabled={m !== mission && !reachable(m)}
-                title={m !== mission && !reachable(m) ? t('fleet.noTargetFor') : undefined}
-                onClick={() => {
-                  chooseMission(m);
-                }}
-              >
-                <Icon name={MISSION_ICON[m]} />
-                {t(`mission.${m}.name`)}
-              </button>
-            ))}
-          </div>
-          <p className="hint">{t(`mission.${mission}.description`)}</p>
-          {mission === 'colonise' && <p className="hint">{t('sheet.anchorWatch')}</p>}
-          {mission === 'export' && (
-            <ExportDesk
-              buyer={buyer}
-              setBuyer={setBuyer}
-              payIn={payIn}
-              setPayIn={setPayIn}
-              passage={passage}
-              setPassage={setPassage}
-              carryLot={carryLot}
-              setCarryLot={setCarryLot}
-              cargo={cargo}
-            />
-          )}
-          {breaksCharter && (
-            <div className="impound-notice">
-              <p>{t(mission === 'export' ? 'export.impound' : 'export.attackLambda')}</p>
-              <p className="hint">{t('export.impoundSign')}</p>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={confirmBreak}
-                  onChange={(e) => {
-                    setConfirmBreak(e.target.checked);
-                  }}
-                />{' '}
-                {t('export.confirmBreak')}
-              </label>
-            </div>
-          )}
-          {/* Greyed-out missions say why in words: a phone shows no tooltip. */}
-          {MISSIONS.some((m) => m !== mission && !reachable(m)) && (
-            <p className="hint">
-              {t('fleet.noTargetList', {
-                missions: MISSIONS.filter((m) => m !== mission && !reachable(m))
-                  .map((m) => t(`mission.${m}.name`))
-                  .join(', '),
-              })}
-            </p>
-          )}
-        </fieldset>
+      </header>
 
-        <fieldset>
-          <legend>{t('fleet.target')}</legend>
-          <div className="inline-fields">
-            <label>
-              {t('fleet.system')}
-              <NumberInput min={1} max={planets.systems} value={system} onValue={setSystem} />
-            </label>
-            <label>
-              {t('fleet.slot')}
-              <NumberInput min={1} max={planets.slotsPerSystem} value={slot} onValue={setSlot} />
-            </label>
-          </div>
-          {ownTargets.length > 0 && (
-            <div className="chips">
-              {ownTargets.map((p) => (
+      {tab === 'routes' ? (
+        <TradeRoutes />
+      ) : (
+        <>
+          <IncomingList />
+
+          <section>
+            <h2 className="section-title">{t('fleet.inFlight')}</h2>
+            <InFlight />
+          </section>
+
+          <section className="panel mission-form">
+            {/* A second launch at the top, so a ready mission needs no scrolling. */}
+            <div className="mission-head">
+              <h3>{t('fleet.newMission')}</h3>
+              <div className="mission-head-launch">
+                {reason ? (
+                  <span className="blocked">{reason}</span>
+                ) : (
+                  <span className="hint">{message ?? summary}</span>
+                )}
+                {launchButton}
+              </div>
+            </div>
+            <div className="chips presets" role="group" aria-label={t('preset.label')}>
+              {presets.map((p) => (
                 <button
                   key={p.id}
                   type="button"
                   className="quiet"
-                  onClick={() => {
-                    setSystem(p.system);
-                    setSlot(p.slot);
-                  }}
+                  disabled={!p.available}
+                  onClick={p.apply}
                 >
-                  {planetName(state, p.id)}
+                  {t(`preset.${p.id}`)}
                 </button>
               ))}
             </div>
-          )}
-          {wrongTarget && (
-            <p className="blocked">
-              {t(`error.${wrongTarget}`)}
-              {repairTarget && (
-                <button
-                  type="button"
-                  className="quiet"
-                  onClick={() => {
-                    setSystem(repairTarget.system);
-                    setSlot(repairTarget.slot);
-                  }}
-                >
-                  {t('fleet.chooseValidTarget')}
-                </button>
+            <fieldset>
+              <legend>{t('fleet.mission')}</legend>
+              <div className="mission-choices">
+                {MISSIONS.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={m === mission ? 'selected' : undefined}
+                    aria-pressed={m === mission}
+                    disabled={m !== mission && !reachable(m)}
+                    title={m !== mission && !reachable(m) ? t('fleet.noTargetFor') : undefined}
+                    onClick={() => {
+                      chooseMission(m);
+                    }}
+                  >
+                    <Icon name={MISSION_ICON[m]} />
+                    {t(`mission.${m}.name`)}
+                  </button>
+                ))}
+              </div>
+              <p className="hint">{t(`mission.${mission}.description`)}</p>
+              {mission === 'colonise' && <p className="hint">{t('sheet.anchorWatch')}</p>}
+              {mission === 'export' && (
+                <ExportDesk
+                  buyer={buyer}
+                  setBuyer={setBuyer}
+                  payIn={payIn}
+                  setPayIn={setPayIn}
+                  passage={passage}
+                  setPassage={setPassage}
+                  carryLot={carryLot}
+                  setCarryLot={setCarryLot}
+                  cargo={cargo}
+                />
               )}
-            </p>
-          )}
-          {destination && (mission === 'transport' || mission === 'station') && (
-            <p className="hint">
-              {t('fleet.roomAt', {
-                planet: planetName(state, destination.id),
-                room: formatAmounts(
-                  Object.fromEntries(
-                    RESOURCES.map((r) => [
-                      r,
-                      Math.max(
-                        0,
-                        destination.stocks[r].capacity - resourcesAt(destination, state.time)[r],
-                      ),
-                    ]),
-                  ),
-                ),
-              })}
-            </p>
-          )}
-          {contract && (
-            <p className="hint">
-              {t('fleet.contract', {
-                amount: formatNumber(contract.amount),
-                resource: t(`resource.${contract.resource}`).toLowerCase(),
-                reward: formatNumber(contract.reward.amount),
-                rewardResource: t(`resource.${contract.reward.resource}`).toLowerCase(),
-                time: formatDuration(contract.deadline - state.time),
-              })}
-            </p>
-          )}
-        </fieldset>
+              {breaksCharter && (
+                <div className="impound-notice">
+                  <p>{t(mission === 'export' ? 'export.impound' : 'export.attackLambda')}</p>
+                  <p className="hint">{t('export.impoundSign')}</p>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={confirmBreak}
+                      onChange={(e) => {
+                        setConfirmBreak(e.target.checked);
+                      }}
+                    />{' '}
+                    {t('export.confirmBreak')}
+                  </label>
+                </div>
+              )}
+              {/* Greyed-out missions say why in words: a phone shows no tooltip. */}
+              {MISSIONS.some((m) => m !== mission && !reachable(m)) && (
+                <p className="hint">
+                  {t('fleet.noTargetList', {
+                    missions: MISSIONS.filter((m) => m !== mission && !reachable(m))
+                      .map((m) => t(`mission.${m}.name`))
+                      .join(', '),
+                  })}
+                </p>
+              )}
+            </fieldset>
 
-        <fieldset>
-          <legend>{t('fleet.ships')}</legend>
-          {stationed.length === 0 && <p className="empty">{t('fleet.none')}</p>}
-          <ul className="ship-picker">
-            {stationed.map(([id, n]) => {
-              const takes = missionAccepts(mission, id);
-              return (
-                <li key={id} className={takes ? undefined : 'not-taken'}>
-                  <UnitImage id={id} className="thumb small" />
-                  <span>{t(`unit.${id}.name`)}</span>
-                  <span className="level">/ {formatNumber(n)}</span>
-                  {takes ? (
-                    <>
-                      <NumberInput
-                        max={n}
-                        value={ships[id] ?? 0}
-                        aria-label={t(`unit.${id}.name`)}
-                        onValue={(v) => {
-                          setShips({ ...ships, [id]: v });
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className="quiet"
-                        onClick={() => {
-                          setShips({ ...ships, [id]: n });
-                        }}
-                      >
-                        {t('fleet.all')}
-                      </button>
-                    </>
-                  ) : (
-                    <span className="not-taken-why">
-                      {t('fleet.notTaken', { mission: t(`mission.${mission}.name`) })}
-                    </span>
+            <fieldset>
+              <legend>{t('fleet.target')}</legend>
+              <div className="inline-fields">
+                <label>
+                  {t('fleet.system')}
+                  <NumberInput min={1} max={planets.systems} value={system} onValue={setSystem} />
+                </label>
+                <label>
+                  {t('fleet.slot')}
+                  <NumberInput
+                    min={1}
+                    max={planets.slotsPerSystem}
+                    value={slot}
+                    onValue={setSlot}
+                  />
+                </label>
+              </div>
+              {ownTargets.length > 0 && (
+                <div className="chips">
+                  {ownTargets.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className="quiet"
+                      onClick={() => {
+                        setSystem(p.system);
+                        setSlot(p.slot);
+                      }}
+                    >
+                      {planetName(state, p.id)}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {wrongTarget && (
+                <p className="blocked">
+                  {t(`error.${wrongTarget}`)}
+                  {repairTarget && (
+                    <button
+                      type="button"
+                      className="quiet"
+                      onClick={() => {
+                        setSystem(repairTarget.system);
+                        setSlot(repairTarget.slot);
+                      }}
+                    >
+                      {t('fleet.chooseValidTarget')}
+                    </button>
                   )}
-                </li>
-              );
-            })}
-          </ul>
-        </fieldset>
+                </p>
+              )}
+              {destination && (mission === 'transport' || mission === 'station') && (
+                <p className="hint">
+                  {t('fleet.roomAt', {
+                    planet: planetName(state, destination.id),
+                    room: formatAmounts(
+                      Object.fromEntries(
+                        RESOURCES.map((r) => [
+                          r,
+                          Math.max(
+                            0,
+                            destination.stocks[r].capacity -
+                              resourcesAt(destination, state.time)[r],
+                          ),
+                        ]),
+                      ),
+                    ),
+                  })}
+                </p>
+              )}
+              {contract && (
+                <p className="hint">
+                  {t('fleet.contract', {
+                    amount: formatNumber(contract.amount),
+                    resource: t(`resource.${contract.resource}`).toLowerCase(),
+                    reward: formatNumber(contract.reward.amount),
+                    rewardResource: t(`resource.${contract.reward.resource}`).toLowerCase(),
+                    time: formatDuration(contract.deadline - state.time),
+                  })}
+                </p>
+              )}
+            </fieldset>
 
-        {withCargo && (
-          <fieldset>
-            <legend>{t('fleet.cargo')}</legend>
-            <CargoFields
-              cargo={cargo}
-              onCargo={setCargo}
-              capacity={capacity}
-              stock={stock}
-              flightFuel={plan?.fuel ?? 0}
-            />
-          </fieldset>
-        )}
-
-        <fieldset>
-          <legend>
-            {t('fleet.throttle')} {throttle}%
-          </legend>
-          <input
-            type="range"
-            min={content.travel.minThrottlePercent}
-            max={100}
-            step={5}
-            value={throttle}
-            onChange={(e) => {
-              setThrottle(Number(e.target.value));
-            }}
-          />
-        </fieldset>
-
-        {plan && (
-          <dl className="facts">
-            <dt>{t('fleet.oneWay')}</dt>
-            <dd>{formatDuration(plan.seconds)}</dd>
-            <dt>{t('fleet.arrival')}</dt>
-            <dd>{formatMoment(state.time + plan.seconds)}</dd>
-            <dt>{t('fleet.fuel')}</dt>
-            <dd>{formatNumber(plan.fuel)}</dd>
-            <dt>{t('fleet.capacity')}</dt>
-            <dd>{formatNumber(plan.cargoCapacity)}</dd>
-          </dl>
-        )}
-
-        {(mission === 'raid' || mission === 'occupy') && (
-          <div className="target-intel">
-            <strong>{t('fleet.intel')}</strong>
-            {targetIntel ? (
-              <IntelSummary intel={targetIntel} dated />
-            ) : (
-              <p className="hint">{t('fleet.noIntel')}</p>
-            )}
-            {loot && (
-              <p className="hint">
-                {t(loot.capped ? 'fleet.lootCapped' : 'fleet.loot', {
-                  loot: formatAmounts(loot.loot),
+            <fieldset>
+              <legend>{t('fleet.ships')}</legend>
+              {stationed.length === 0 && <p className="empty">{t('fleet.none')}</p>}
+              <ul className="ship-picker">
+                {stationed.map(([id, n]) => {
+                  const takes = missionAccepts(mission, id);
+                  return (
+                    <li key={id} className={takes ? undefined : 'not-taken'}>
+                      <UnitImage id={id} className="thumb small" />
+                      <span>{t(`unit.${id}.name`)}</span>
+                      <span className="level">/ {formatNumber(n)}</span>
+                      {takes ? (
+                        <>
+                          <NumberInput
+                            max={n}
+                            value={ships[id] ?? 0}
+                            aria-label={t(`unit.${id}.name`)}
+                            onValue={(v) => {
+                              setShips({ ...ships, [id]: v });
+                            }}
+                          />
+                          <button
+                            type="button"
+                            className="quiet"
+                            onClick={() => {
+                              setShips({ ...ships, [id]: n });
+                            }}
+                          >
+                            {t('fleet.all')}
+                          </button>
+                        </>
+                      ) : (
+                        <span className="not-taken-why">
+                          {t('fleet.notTaken', { mission: t(`mission.${mission}.name`) })}
+                        </span>
+                      )}
+                    </li>
+                  );
                 })}
+              </ul>
+            </fieldset>
+
+            {withCargo && (
+              <fieldset>
+                <legend>{t('fleet.cargo')}</legend>
+                <CargoFields
+                  cargo={cargo}
+                  onCargo={setCargo}
+                  capacity={capacity}
+                  stock={stock}
+                  flightFuel={plan?.fuel ?? 0}
+                />
+              </fieldset>
+            )}
+
+            <fieldset>
+              <legend>
+                {t('fleet.throttle')} {throttle}%
+              </legend>
+              <input
+                type="range"
+                min={content.travel.minThrottlePercent}
+                max={100}
+                step={5}
+                value={throttle}
+                onChange={(e) => {
+                  setThrottle(Number(e.target.value));
+                }}
+              />
+            </fieldset>
+
+            {plan && (
+              <dl className="facts">
+                <dt>{t('fleet.oneWay')}</dt>
+                <dd>{formatDuration(plan.seconds)}</dd>
+                <dt>{t('fleet.arrival')}</dt>
+                <dd>{formatMoment(state.time + plan.seconds)}</dd>
+                <dt>{t('fleet.fuel')}</dt>
+                <dd>{formatNumber(plan.fuel)}</dd>
+                <dt>{t('fleet.capacity')}</dt>
+                <dd>{formatNumber(plan.cargoCapacity)}</dd>
+              </dl>
+            )}
+
+            {(mission === 'raid' || mission === 'occupy') && (
+              <div className="target-intel">
+                <strong>{t('fleet.intel')}</strong>
+                {targetIntel ? (
+                  <IntelSummary intel={targetIntel} dated />
+                ) : (
+                  <p className="hint">{t('fleet.noIntel')}</p>
+                )}
+                {loot && (
+                  <p className="hint">
+                    {t(loot.capped ? 'fleet.lootCapped' : 'fleet.loot', {
+                      loot: formatAmounts(loot.loot),
+                    })}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {(mission === 'raid' || mission === 'occupy') && hasShips && (
+              <p className="hint">
+                <strong>
+                  {targetIntel
+                    ? t('fleet.forecastFrom', {
+                        age: formatDuration(state.time - targetIntel.time),
+                      })
+                    : t('fleet.forecast')}
+                  :{' '}
+                </strong>
+                {forecast
+                  ? t('fleet.forecastResult', {
+                      outcome: t(`outcome.${forecast.outcome}`),
+                      ours: formatNumber(countsValue(forecast.attackerLost, content)),
+                      theirs: formatNumber(countsValue(forecast.defenderLost, content)),
+                    })
+                  : t('fleet.forecastNone')}
               </p>
             )}
-          </div>
-        )}
 
-        {(mission === 'raid' || mission === 'occupy') && hasShips && (
-          <p className="hint">
-            <strong>
-              {targetIntel
-                ? t('fleet.forecastFrom', { age: formatDuration(state.time - targetIntel.time) })
-                : t('fleet.forecast')}
-              :{' '}
-            </strong>
-            {forecast
-              ? t('fleet.forecastResult', {
-                  outcome: t(`outcome.${forecast.outcome}`),
-                  ours: formatNumber(countsValue(forecast.attackerLost, content)),
-                  theirs: formatNumber(countsValue(forecast.defenderLost, content)),
-                })
-              : t('fleet.forecastNone')}
-          </p>
-        )}
-
-        {/* The one control that commits: set apart, on the right, after everything that can change. */}
-        <div className="launch-row">
-          <div className="launch-summary">
-            {reason && <p className="blocked">{reason}</p>}
-            {message && <p className="hint">{message}</p>}
-            <p className="hint">{summary}</p>
-          </div>
-          {launchButton}
-        </div>
-      </section>
-
-      {/* Standing routes after the new mission: a mission from the map is the first form here. */}
-      <TradeRoutes />
+            {/* The one control that commits: set apart, on the right, after everything that can change. */}
+            <div className="launch-row">
+              <div className="launch-summary">
+                {reason && <p className="blocked">{reason}</p>}
+                {message && <p className="hint">{message}</p>}
+                <p className="hint">{summary}</p>
+              </div>
+              {launchButton}
+            </div>
+          </section>
+        </>
+      )}
     </div>
   );
 }

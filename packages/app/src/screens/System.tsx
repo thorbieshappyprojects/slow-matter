@@ -6,6 +6,7 @@ import {
   systemView,
   type Fleet,
   type GameState,
+  type Planet,
   type SlotView,
 } from '@slow-matter/core';
 import { Icon } from '../components/Icon';
@@ -14,7 +15,8 @@ import { slotLabel } from '../components/slotLabel';
 import { globeUrl } from '../components/globes';
 import { planetName } from '../components/reportText';
 import { useGame } from '../game/hooks';
-import { formatDuration } from '../format';
+import { formatDuration, formatNumber } from '../format';
+import { stationedCounts } from '../components/stationed';
 import { content, t } from '../i18n';
 import { hashFor } from './screens';
 import { claimText } from '../components/claimText';
@@ -342,6 +344,24 @@ function SystemStrip({ current, onPick }: { current: number; onPick: (s: number)
   );
 }
 
+/**
+ * A small mark beside an own planet with ships stationed: the number of armed ships, or a dim mark
+ * with the count when only unarmed ships are there. The types are on the slot's info line.
+ */
+function FleetMark({ planet, x, y }: { planet: Planet | undefined; x: number; y: number }) {
+  if (!planet) return null;
+  const { armed, unarmed } = stationedCounts(planet);
+  if (armed + unarmed === 0) return null;
+  return (
+    <g className={`fleet-mark ${armed > 0 ? 'armed' : 'unarmed'}`} aria-hidden="true">
+      <path d={`M${String(x)},${String(y + 3)} l5,-6 l5,6`} />
+      <text x={x + 13} y={y + 3}>
+        {formatNumber(armed > 0 ? armed : unarmed)}
+      </text>
+    </g>
+  );
+}
+
 export function System({ params }: { params: URLSearchParams }) {
   const { state, planet, store } = useGame();
   const { planets } = content;
@@ -464,6 +484,9 @@ export function System({ params }: { params: URLSearchParams }) {
         )}
         {contracts.has(s.slot) && (
           <circle cx={b.x + b.r} cy={b.y - b.r} r={3.5} className="agent" />
+        )}
+        {b.kind === 'own' && s.planetId && (
+          <FleetMark planet={state.planets[s.planetId]} x={b.x + b.r + 4} y={b.y - b.r} />
         )}
         {label && (
           <text x={b.x} y={b.y + b.r + 18} className="body-label" textAnchor="middle">

@@ -24,6 +24,47 @@ The app declares no encryption beyond the system's (`ITSAppUsesNonExemptEncrypti
 
 Builds so far: 1.0 (1), 2026-12-02, playtest build with test speeds and the old icon, not for review. 1.0 (2), 2026-12-02, first release build. 1.0 (3), 2026-12-02, phone header fix. 1.0 (4), 2026-12-02, hidden clock rate. 1.0 (5), 2026-12-02, real-time display, trade and research reorder, salvage at home, battle verdicts, Occupy refusal, ×20 and ×50 clock. 1.0 (6), 2026-12-04, story waves 1 to 6, per-world research, payment line. 1.0 (7), 2026-12-04, Pay first. 1.0 (8), 2026-12-04, "build queue empty" label. Version 1 is tagged `v1.0`. 2.0 (9), 2026-12-04, the 2.0 story, waves 1 to 10: sector chart, collections, House demands, exports, endings, investigation, events, new briefing. 2.0 (10), 2026-12-05, story art in the briefing, dispatches and Leads; redrawn Damage, Hull and Shields icons. 2.0 (11), 2026-12-05, the 2.0 art: new structures, scene headers, sender marks, ending cards. 2.0 (12), 2026-12-05, test clock rates x200 and x300. 2.0 (13), 2026-12-11, Games list (up to 5 games), House retakes, cheaper Outpost Logistics, folded raid banner, clock reset on a new game. 2.0 (14), 2026-12-11, holdings: House planets taken by Occupy need no outpost place. 2.0 (15), 2026-12-11, slim raid banner with an Incoming list on Fleet, screenshot feedback in test builds. 2.0 (16), 2026-12-12, House wars after captures, stores on captured planets, charter world loss to a rival, Fleet lists every ship, route fuel and launch bar layout fixes. 2.0 (17), 2026-12-12, screenshot feedback uploads to playslowmatter.com (share sheet as fallback). 2.0 (18), 2026-12-12, own economy curves: mines level off, outposts and captures carry growth; cheaper Outpost Logistics, late drive grades and Shipyard; no cost shown at the last level.
 
+## Android
+
+Package `com.playslowmatter.slowmatter`, version name 2.0. Google Play takes an app bundle (`.aab`) signed with an upload key; Play App Signing holds the real app key.
+
+1. JDK 21 (Homebrew `openjdk@21`; Android Studio's bundled JDK 17 is too old for the Capacitor plugins).
+2. Once, the upload key. Run it yourself: keytool asks for the passwords, and they never go into git or chat.
+
+   ```sh
+   cd packages/app/android
+   keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
+   ```
+
+   Then create `packages/app/android/keystore.properties` (gitignored, like `*.jks`):
+
+   ```properties
+   storeFile=upload.jks
+   storePassword=...
+   keyAlias=upload
+   keyPassword=...
+   ```
+
+   Keep a copy of `upload.jks` and its passwords outside the repository. If the upload key is lost, Play support can reset it, which takes days.
+3. Each build: raise `versionCode` in `packages/app/android/app/build.gradle` by one (Play refuses a code it has seen), then:
+
+   ```sh
+   pnpm --filter @slow-matter/app android:release
+   cd packages/app/android
+   JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home ./gradlew bundleRelease
+   ```
+
+   The bundle is `app/build/outputs/bundle/release/app-release.aab`. Without `keystore.properties` it comes out unsigned, and Play refuses it.
+4. Upload it in Play Console to a testing track (internal testing first).
+
+Play Console, once: a developer account (one-time fee, identity check), the app (free, game, category Strategy), Play App Signing on, store listing as below, the content rating questionnaire (answers as for iOS), Data safety (no data collected or shared; the screenshot feedback exists only in iOS test builds), privacy policy `https://playslowmatter.com/privacy`, target audience 13 and over. A personal developer account created after November 2023 must run a closed test with at least 12 testers for 14 days before it can apply for production.
+
+Differences from iOS: notifications are inexact alarms and may arrive up to about an hour late (ARCHITECTURE.md); there is no screenshot feedback; the save export uses the Android share sheet.
+
+Android builds so far: none uploaded. 2026-12-12: an unsigned release bundle builds locally. 2026-12-13: Play Console developer
+account created; the real-device check (sign in to the Play Console app on an Android phone) is
+still open. Next: that check, create the app, upload key and `keystore.properties`, then a signed build.
+
 ## Store listing (draft)
 
 **Name:** Slow Matter

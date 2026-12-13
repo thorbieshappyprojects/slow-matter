@@ -4,8 +4,15 @@ import { applyCommand } from './commands';
 import { cloneState } from './clone';
 import { schedule } from './events';
 import { colonyCount, makePlanet } from './colonies';
-import { recompute, resourcesAt } from './economy';
-import { beginConquest, colonySensors, equipColony, garrisonAt, warGoal } from './houses';
+import { planetEconomy, recompute, resourcesAt } from './economy';
+import {
+  beginConquest,
+  colonySensors,
+  equipColony,
+  garrisonAt,
+  powerLevel,
+  warGoal,
+} from './houses';
 import { mapSlot } from './map';
 import { content, home, must, withBuildings } from './testing';
 import { hostileViews } from './views';
@@ -332,6 +339,29 @@ describe('the player against house colonies', () => {
     expect(refit.houses.colonies[colony.id]).toEqual(colony);
   });
 
+  it('a captured planet powers its own mines at every House level and on every slot', () => {
+    const s = withBuildings({});
+    for (const slot of [1, 5, 9])
+      for (const level of [1, 5, 10]) {
+        const mines = 10 + 2 * level;
+        const p = makePlanet(
+          'p9',
+          { system: 3, slot, fields: 200, trait: null },
+          false,
+          0,
+          content,
+        );
+        for (const b of content.houses.capturedBuildings) p.buildings[b] = mines;
+        p.buildings.solarArray = powerLevel(s, p, content, mines);
+        const econ = planetEconomy(s, p, content);
+        expect(econ.energySupply).toBeGreaterThanOrEqual(econ.energyDemand);
+        // The lowest level that does it.
+        p.buildings.solarArray -= 1;
+        const less = planetEconomy(s, p, content);
+        expect(less.energySupply < less.energyDemand || p.buildings.solarArray < mines).toBe(true);
+      }
+  });
+
   it('Occupy takes a house colony as a holding: no outpost place, nothing built there', () => {
     const s0 = strong();
     const colony = nearest(s0);
@@ -344,7 +374,10 @@ describe('the player against house colonies', () => {
     if (!taken) throw new Error('not taken');
     const mines = 10 + 2 * colony.level;
     expect(taken.buildings.metalMine).toBe(mines);
-    expect(taken.buildings.solarArray).toBe(mines);
+    // The arrays are sized for its sun: the mines run at full rate, with no power to spare.
+    const econ = planetEconomy(s, taken, content);
+    expect(econ.energySupply).toBeGreaterThanOrEqual(econ.energyDemand);
+    expect(taken.buildings.solarArray).toBe(powerLevel(s, taken, content, mines));
     expect(s.houses.colonies[colony.id]).toBeUndefined();
     expect(reports(s, 'colonyCaptured')).toHaveLength(1);
 

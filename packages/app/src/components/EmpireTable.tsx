@@ -3,12 +3,13 @@ import { planetList, planetThreat, resourcesAt } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatDuration, formatNumber } from '../format';
 import { buildingName, content, t } from '../i18n';
+import { FleetBadge } from './FleetBadge';
 import { Icon } from './Icon';
 import { planetName } from './reportText';
 
 /**
  * One row per planet (USABILITY_PLAN.md 2.2): stock against capacity with time to full per
- * resource, what the queue is doing, and the breaker threat state.
+ * resource, the ships stationed there, what the queue is doing, and the breaker threat state.
  */
 export function EmpireTable() {
   const { state, planet, store } = useGame();
@@ -26,6 +27,7 @@ export function EmpireTable() {
                   <Icon name={`resource/${r}`} label={t(`resource.${r}`)} /> {t(`resource.${r}`)}
                 </th>
               ))}
+              <th scope="col">{t('home.fleet')}</th>
               <th scope="col">{t('home.queue')}</th>
               <th scope="col">{t('home.threat')}</th>
             </tr>
@@ -69,6 +71,9 @@ export function EmpireTable() {
                       </td>
                     );
                   })}
+                  <td className="fleet-cell">
+                    <FleetBadge planet={p} detail />
+                  </td>
                   <td>
                     {building
                       ? t('home.building', {
