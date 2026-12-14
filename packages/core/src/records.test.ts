@@ -62,6 +62,19 @@ describe('records and achievements', () => {
     expect(buyers).toHaveLength(1);
   });
 
+  it('sends the letter of an aim passed without being shown', () => {
+    const s = cloneState(newGame(3, content));
+    campaignCheck(s, content);
+    home(s).buildings.metalMine = 2;
+    campaignCheck(s, content);
+    // A second world before the first collection: the second-outpost aim is never shown.
+    withSeat(s, 'p2', 'forge', 40);
+    s.charter.period = 1;
+    campaignCheck(s, content);
+    const letters = s.inbox.flatMap((r) => (r.kind === 'letter' ? [r.letter] : []));
+    expect(letters).toContain('buyers');
+  });
+
   it('runs on as a sandbox after the Independent Charter', () => {
     const s = cloneState(newGame(3, content));
     withSeat(s, 'p2', 'forge', 40);

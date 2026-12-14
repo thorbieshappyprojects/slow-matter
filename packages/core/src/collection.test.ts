@@ -58,6 +58,10 @@ describe('the weekly collection', () => {
       pairValue(line?.royalty ?? { metal: 0, crystal: 0 }, content),
     );
     expect(receipt?.principal).toBe(c.loanPrincipal - (receipt?.loanValue ?? 0));
+    // The captain signs her first note at the first pickup.
+    expect(s.inbox.some((r) => r.kind === 'letter' && r.letter === 'captainFirstPickup')).toBe(
+      true,
+    );
     expect(s.charter.principal).toBe(receipt?.principal);
     expect(home(s).pad).toEqual({ metal: 0, crystal: 0 });
     expect(s.charter.shortStreak).toBe(0);

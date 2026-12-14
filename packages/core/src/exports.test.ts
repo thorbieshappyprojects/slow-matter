@@ -57,6 +57,8 @@ describe('exports', () => {
     // Paid into the account at the exit; the ship comes home empty.
     expect(s.account?.notes).toBe(expected);
     expect(s.account?.receipts[0]?.kind).toBe('export');
+    // The founder's own freighters completed their first paying run: a note home.
+    expect(s.inbox.some((r) => r.kind === 'letter' && r.letter === 'firstRun')).toBe(true);
     expect(s.fleets[fleet?.id ?? '']?.cargo).toEqual({ metal: 0, crystal: 0, fuel: 0 });
   });
 

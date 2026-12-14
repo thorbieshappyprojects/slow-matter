@@ -97,6 +97,8 @@ describe('sector mail', () => {
     const s = cloneState(newGame(3, content));
     s.time = 21 * 24 * HOUR;
     s.charter.standing = 'broken';
+    // Pickups happened before the break: the captain's orders letter, with shared receipts.
+    s.charter.period = 3;
     campaignCheck(s, content);
     expect(s.inbox.some((r) => r.kind === 'letter' && r.letter === 'collectorOrders')).toBe(true);
     expect(s.correspondence.occasions).not.toContain('mail:packingSlip');

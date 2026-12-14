@@ -74,13 +74,40 @@ const AIM_LETTERS: Partial<Record<Aim, { sender: string; letter: string }>> = {
   shipment: { sender: 'assay', letter: 'shipment' },
 };
 
+/**
+ * Sends the letter of the aim now shown and of every earlier aim passed without being shown (a
+ * second world founded before the first collection skips one), once each, in order. A save from
+ * before aim letters starts at the first aim it marked, so it gets no backlog of old letters.
+ */
 function aimLetters(draft: GameState, content: Content): void {
   if (draft.campaign.ending) return;
   const aim = currentAim(draft);
-  if (!aim || draft.campaign.milestones.includes(`aim:${aim}`)) return;
-  markMilestone(draft, `aim:${aim}`);
+  if (!aim) return;
+  const marked = (a: Aim) => draft.campaign.milestones.includes(`aim:${a}`);
+  const now = AIMS.indexOf(aim);
+  const firstMarked = AIMS.findIndex(marked);
+  const from = firstMarked >= 0 ? Math.min(firstMarked, now) : now;
+  for (let i = from; i <= now; i++) {
+    const a = AIMS[i];
+    if (!a || marked(a)) continue;
+    markMilestone(draft, `aim:${a}`);
+    const letter = aimLetterNow(draft, a);
+    if (letter) sendLetter(draft, content, letter.sender, letter.letter);
+  }
+}
+
+/**
+ * The aim's letter as it fits this game now (audit result, 2026-12-14): Lambda's note on its buyers
+ * only while it sponsors and after a pickup it can refer to; the Assay's tender, after the break,
+ * acknowledges the founder's independent standing instead of offering Lambda's terms.
+ */
+function aimLetterNow(draft: GameState, aim: Aim): { sender: string; letter: string } | null {
   const letter = AIM_LETTERS[aim];
-  if (letter) sendLetter(draft, content, letter.sender, letter.letter);
+  if (!letter) return null;
+  const broken = draft.charter.standing === 'broken';
+  if (aim === 'secondOutpost' && (broken || draft.charter.period < 1)) return null;
+  if (aim === 'tender' && broken) return { sender: 'assay', letter: 'tenderIndependent' };
+  return letter;
 }
 
 // Mail packets carried on the regular run. Each edition covers two charter days.
@@ -111,8 +138,7 @@ function sectorMail(draft: GameState, content: Content): void {
   const editionId = `mail:${edition}`;
   if (draft.correspondence.occasions.includes(editionId)) return;
   const war = draft.houses.houses[sender]?.war;
-  let letter = edition;
-  if (sender === 'lambda' && draft.charter.standing === 'broken') letter = 'collectorOrders';
+  let letter = mailNow(draft, edition);
   if (war && !war.ended) letter = 'conflictPosition';
   const positionId = `mail:${sender}:${letter}`;
   if (draft.correspondence.occasions.includes(positionId)) return;
@@ -120,6 +146,67 @@ function sectorMail(draft: GameState, content: Content): void {
     draft.correspondence.occasions.push(editionId, positionId);
   }
 }
+
+const leadFound = (state: GameState, lead: string, step: string) =>
+  state.campaign.milestones.includes(`lead:${lead}:${step}`);
+
+/**
+ * An edition as it fits this game now (audit result, 2026-12-14). After the break Lambda's editions
+ * become the captain's orders, without shared receipts if no pickup ever came; the Assay's open
+ * market note acknowledges independent standing. Orrel and Vale send a clue the player can follow
+ * before the matching survey, and their own testimony only after it.
+ */
+function mailNow(state: GameState, edition: string): string {
+  const broken = state.charter.standing === 'broken';
+  if (broken && MAIL_RUN.some(([, s, e]) => s === 'lambda' && e === edition))
+    return state.charter.period > 0 ? 'collectorOrders' : 'collectorOrdersEarly';
+  if (edition === 'openMarket' && broken) return 'openMarketIndependent';
+  if (edition === 'junctionRecord' && !leadFound(state, 'anik', 'orders')) return 'junctionClue';
+  if (edition === 'tankFarm' && !leadFound(state, 'neri', 'receipt')) return 'tankFarmClue';
+  return edition;
+}
+
+/**
+ * After the Independent Charter the mail keeps coming (sealed review, M7): one letter from each
+ * party, every two days from the delivery, showing what changed. Each is sent once; a letter the
+ * sender interval holds back is tried again at the next check.
+ */
+const AFTER_RUN: ReadonlyArray<readonly [number, string, string]> = [
+  [1, 'assay', 'ownRegistration'],
+  [3, 'orrel', 'carrierDesk'],
+  [5, 'vale', 'newCustomer'],
+  [7, 'quench', 'yardBook'],
+  [9, 'lambda', 'captainLast'],
+];
+
+function afterMail(draft: GameState, content: Content): void {
+  const ending = draft.campaign.ending;
+  if (ending?.kind !== 'independent') return;
+  const day = (draft.time - ending.at) / (24 * HOUR);
+  for (const [from, sender, letter] of AFTER_RUN) {
+    const id = `after:${letter}`;
+    if (day < from || draft.correspondence.occasions.includes(id)) continue;
+    if (sendLetter(draft, content, sender, afterLetterNow(draft, letter)))
+      draft.correspondence.occasions.push(id);
+    return;
+  }
+}
+
+/**
+ * The epilogue letter as the run went (audit result): Quench writes to the founder who holds its
+ * yard; the captain's farewell follows the pickup and repayment record.
+ */
+function afterLetterNow(state: GameState, letter: string): string {
+  if (letter === 'yardBook') return forgeHeld(state) ? 'yardTaken' : 'yardBook';
+  if (letter === 'captainLast') {
+    if (state.charter.period === 0) return 'captainLastNoPickup';
+    return state.charter.principal <= 0 ? 'captainLast' : 'captainLastOwed';
+  }
+  return letter;
+}
+
+const forgeHeld = (state: GameState) =>
+  Object.values(state.planets).some((p) => !p.occupation && p.nameKey === 'houseColony.forge');
 
 /** Marks a milestone once. Mutates. */
 export function markMilestone(draft: GameState, id: string): void {
@@ -152,6 +239,7 @@ export function campaignCheck(draft: GameState, content: Content): void {
   recordsCheck(draft, content);
   aimLetters(draft, content);
   sectorMail(draft, content);
+  afterMail(draft, content);
   // After the Independent Charter the story is told: the game runs on as a sandbox, with no forced
   // sale and no ending for the charter world.
   if (c.ending?.kind === 'independent') return;

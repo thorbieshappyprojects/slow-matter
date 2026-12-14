@@ -8,7 +8,7 @@ import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
 import { houseStrength } from './houses';
 import { sendLetter } from './letters';
-import { independenceCheck } from './campaign';
+import { independenceCheck, markMilestone } from './campaign';
 import { leadsOnLot } from './leads';
 import { recordsOf } from './records';
 import { compose } from './map';
@@ -262,6 +262,11 @@ export function exportArrives(draft: GameState, fleet: Fleet, content: Content):
     independenceCheck(draft, order.whileHeld);
   }
   if (order.lot) leadsOnLot(draft);
+  // The founder's own freighter completes its first paying run: a note home (audit result).
+  if ((fleet.ships.freighter ?? 0) > 0 && !draft.campaign.milestones.includes('note:firstRun')) {
+    markMilestone(draft, 'note:firstRun');
+    sendLetter(draft, content, 'founder', 'firstRun');
+  }
   draft.inbox.push({
     id: `r${String(draft.nextId++)}`,
     time: draft.time,

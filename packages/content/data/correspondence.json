@@ -34,6 +34,22 @@
     "whoseFuel": "flavour",
     "registryWindow": "flavour",
     "conflictPosition": "flavour",
-    "collectorOrders": "flavour"
+    "collectorOrders": "flavour",
+    "firstSighting": "business",
+    "ownRegistration": "flavour",
+    "carrierDesk": "flavour",
+    "newCustomer": "flavour",
+    "yardBook": "flavour",
+    "captainLast": "flavour",
+    "tenderIndependent": "business",
+    "openMarketIndependent": "flavour",
+    "collectorOrdersEarly": "flavour",
+    "junctionClue": "flavour",
+    "tankFarmClue": "flavour",
+    "yardTaken": "flavour",
+    "captainLastOwed": "flavour",
+    "captainLastNoPickup": "flavour",
+    "captainFirstPickup": "business",
+    "firstRun": "business"
   }
 }

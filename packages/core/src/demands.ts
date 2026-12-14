@@ -1,8 +1,10 @@
 import type { Content } from '@slow-matter/content';
+import { markMilestone } from './campaign';
 import { difficultyOf } from './economy';
 import { schedule } from './events';
 import { floorToNumber, product } from './fraction';
 import { beginConquest, endlessWar } from './houses';
+import { sendLetter } from './letters';
 import { regionOf } from './map';
 import { createHostileArrival, empireDayValue, pirateCombatLevel } from './pirates';
 import { houseStrength } from './houses';
@@ -196,6 +198,11 @@ function sightingCheck(
     observedAt: draft.time,
     value: target.value,
   });
+  // The first sighting: Kit says aloud that the advice has turned (sealed review, M6).
+  if (!draft.campaign.milestones.includes('kit:firstSighting')) {
+    markMilestone(draft, 'kit:firstSighting');
+    sendLetter(draft, content, 'kit', 'firstSighting', { planetId: target.p.id });
+  }
   const hours = Math.max(s.warningHours, content.settings.pirateWarningFloorHours);
   createHostileArrival(
     draft,

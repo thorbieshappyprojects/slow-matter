@@ -302,6 +302,8 @@ export function collectionPickup(
   ch.delivered.loan += loanValue;
   ch.principal = Math.max(0, ch.principal - loanValue);
   leadsOnPickup(draft);
+  // The captain's first signed note: the player meets her before any order she may carry.
+  if (ch.period === 1) sendLetter(draft, content, 'lambda', 'captainFirstPickup');
   const short = !isZero(add(add(rollRoyalty, rollLoan), add(arrearsRoyalty, arrearsLoan)));
   ch.shortStreak = short ? ch.shortStreak + 1 : 0;
   if (short && ch.period <= 4) recordsOf(draft).shortEarly = true;

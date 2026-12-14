@@ -10,6 +10,7 @@ import {
   bundledContent,
   validateContent,
 } from '@slow-matter/content';
+import { bannedWordProblems } from './bannedWords';
 import { letterClassProblems } from './letters';
 
 const problems: string[] = [];
@@ -31,6 +32,7 @@ try {
     if (!(key in content.locale)) problems.push(`locales/en.json: missing "${key}"`);
   }
   problems.push(...letterClassProblems(content));
+  problems.push(...bannedWordProblems(content.locale));
   if (problems.length === 0) {
     console.log(
       `Content check passed: ${String(content.buildings.length)} buildings, ${String(Object.keys(content.locale).length)} messages.`,
