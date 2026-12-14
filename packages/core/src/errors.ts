@@ -75,6 +75,8 @@ export const COMMAND_ERROR_CODES = [
   'invalidName',
   'insufficientNotes',
   'licenceUnavailable',
+  'houseClosed',
+  'nothingToCollect',
   'unknownGameSpeed',
 ] as const;
 export type CommandErrorCode = (typeof COMMAND_ERROR_CODES)[number];

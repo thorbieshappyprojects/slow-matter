@@ -54,6 +54,7 @@ const MISSION_ICON: Record<Mission, string> = {
   deliver: 'mission/deliver',
   occupy: 'mission/occupy',
   export: 'nav/trade',
+  collect: 'mission/transport',
 };
 
 const CARGO_MISSIONS: readonly Mission[] = [

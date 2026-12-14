@@ -8,7 +8,13 @@ import {
   exchangeQuote,
   exportProceeds,
   feePercent,
+  forgeAt,
+  houseSells,
+  importPrice,
+  quenchSells,
   readAccount,
+  shipPrice,
+  waitingOf,
   resourcesAt,
   shiftAt,
   type ConvoyOffer,
@@ -18,13 +24,30 @@ import { Cost } from '../components/Cost';
 import { Icon } from '../components/Icon';
 import { planetName } from '../components/reportText';
 import { useGame } from '../game/hooks';
-import { formatCoords, formatDuration, formatNumber, formatUnits, formatWhen } from '../format';
+import {
+  formatAmounts,
+  formatCoords,
+  formatDuration,
+  formatNumber,
+  formatUnits,
+  formatWhen,
+} from '../format';
 import { content, t, unitName } from '../i18n';
 import { hashFor } from './screens';
 import { NumberInput } from '../components/NumberInput';
 import { ShipNames } from '../components/ShipNames';
 
 const resourceName = (r: ResourceId) => t(`resource.${r}`);
+/** A cost's value at the signing prices: what it costs in notes (2.1). */
+const costValue = (cost: Readonly<Record<ResourceId, number>>) =>
+  RESOURCES.reduce(
+    (n, r) =>
+      n +
+      Math.floor(
+        (cost[r] * content.economy.valueWeights[r].num) / content.economy.valueWeights[r].den,
+      ),
+    0,
+  );
 
 /** Whether a consignment can be met, in one line and one state (USABILITY_PLAN.md 1.7). */
 function Feasibility({ contract }: { contract: Contract }) {
@@ -228,10 +251,11 @@ function Offer({ offer }: { offer: ConvoyOffer }) {
   const [message, setMessage] = useState<string | null>(null);
   if (!planet) return null;
   const have = resourcesAt(planet, state.time);
-  const accept = () => {
-    const error = store.dispatch({ type: 'acceptOffer', offerId: offer.id, amount });
+  const accept = (inNotes = false) => {
+    const error = store.dispatch({ type: 'acceptOffer', offerId: offer.id, amount, inNotes });
     setMessage(error ? t(`error.${error}`) : null);
   };
+  const notes = offer.kind === 'swap' ? 0 : costValue(offer.cost);
   return (
     <li className="panel offer">
       {offer.kind === 'swap' && (
@@ -285,10 +309,26 @@ function Offer({ offer }: { offer: ConvoyOffer }) {
         </>
       )}
       {message && <p className="blocked">{message}</p>}
-      <button type="button" onClick={accept}>
+      <button
+        type="button"
+        onClick={() => {
+          accept();
+        }}
+      >
         <Icon name="ui/confirm" />
         {t('trade.accept')}
-      </button>
+      </button>{' '}
+      {notes > 0 && readAccount(state).notes >= notes && (
+        <button
+          type="button"
+          className="quiet"
+          onClick={() => {
+            accept(true);
+          }}
+        >
+          {t('trade.acceptNotes', { notes: formatNumber(notes) })}
+        </button>
+      )}
     </li>
   );
 }
@@ -453,6 +493,112 @@ function Exports() {
   );
 }
 
+/** Imports at Registry (2.1): bought in notes, collected at the exit by a Collect mission. */
+function Imports() {
+  const { state, store } = useGame();
+  const [resource, setResource] = useState<ResourceId>('fuel');
+  const [amount, setAmount] = useState(10_000);
+  const [message, setMessage] = useState<string | null>(null);
+  const waiting = waitingOf(state).imports;
+  const price = importPrice(resource, Math.max(0, amount), content);
+  const waits = RESOURCES.some((r) => waiting[r] > 0);
+  return (
+    <section className="panel imports">
+      <h3>{t('trade.imports')}</h3>
+      <p>{t('trade.imports.body')}</p>
+      <div className="inline-fields">
+        <select
+          value={resource}
+          aria-label={t('trade.imports.resource')}
+          onChange={(e) => {
+            setResource(e.target.value as ResourceId);
+          }}
+        >
+          {RESOURCES.map((r) => (
+            <option key={r} value={r}>
+              {resourceName(r)}
+            </option>
+          ))}
+        </select>
+        <NumberInput
+          value={amount}
+          aria-label={t('trade.amount')}
+          onValue={(v) => {
+            setAmount(v);
+          }}
+        />
+        <button
+          type="button"
+          disabled={amount < 1 || readAccount(state).notes < price}
+          onClick={() => {
+            const error = store.dispatch({ type: 'buyImport', resource, amount });
+            setMessage(error ? t(`error.${error}`) : t('trade.imports.bought'));
+          }}
+        >
+          {t('trade.imports.buy', { notes: formatNumber(price) })}
+        </button>
+      </div>
+      {waits && (
+        <p className="hint">
+          {t('trade.imports.waiting', { goods: formatAmounts(waiting) })}{' '}
+          <a href={hashFor('fleet', { mission: 'collect' })}>{t('trade.collect')}</a>
+        </p>
+      )}
+      {message && <p className="hint">{message}</p>}
+    </section>
+  );
+}
+
+/** Ships from the Quench yards at Forge (2.1): bought in notes while Quench sells, collected there. */
+function QuenchYards() {
+  const { state, store } = useGame();
+  const [message, setMessage] = useState<string | null>(null);
+  const forge = forgeAt(state);
+  const open = houseSells(state, 'quench') && forge !== null;
+  const ships = content.ships.filter(
+    (s) => s.id !== 'flagship' && quenchSells(state, s.id, content),
+  );
+  const waiting = waitingOf(state).ships;
+  const waits = Object.values(waiting).some((n) => n > 0);
+  if (ships.length === 0 && !waits) return null;
+  return (
+    <section className="panel quench-yards">
+      <h3>{t('trade.quench')}</h3>
+      <p>{t(open ? 'trade.quench.body' : 'trade.quench.closed')}</p>
+      {open && (
+        <ul className="compact">
+          {ships.map((s) => {
+            const price = shipPrice(s.id, 1, content);
+            return (
+              <li key={s.id}>
+                <span>{unitName(s.id, 1)}</span>
+                <button
+                  type="button"
+                  className="quiet"
+                  disabled={readAccount(state).notes < price}
+                  onClick={() => {
+                    const error = store.dispatch({ type: 'buyShips', unit: s.id, count: 1 });
+                    setMessage(error ? t(`error.${error}`) : t('trade.quench.bought'));
+                  }}
+                >
+                  {t('trade.quench.buy', { notes: formatNumber(price) })}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {waits && (
+        <p className="hint">
+          {t('trade.quench.waiting', { ships: formatUnits(waiting) })}{' '}
+          <a href={hashFor('fleet', { mission: 'collect' })}>{t('trade.collect')}</a>
+        </p>
+      )}
+      {message && <p className="hint">{message}</p>}
+    </section>
+  );
+}
+
 export function Trade() {
   const { state, planet } = useGame();
   return (
@@ -463,6 +609,8 @@ export function Trade() {
       </header>
       <Exchange />
       <Exports />
+      <Imports />
+      <QuenchYards />
       <section>
         <h2 className="section-title">{t('trade.convoy')}</h2>
         <ConvoyPanel />

@@ -1,3 +1,4 @@
+import { buyImport, buyShips } from './markets';
 import { buyLicence } from './account';
 import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
 import { cloneState } from './clone';
@@ -65,12 +66,14 @@ export type Command =
   | PayPassage
   | Decide
   | { type: 'exchange'; planetId: string; sell: ResourceId; buy: ResourceId; amount: number }
-  | { type: 'acceptOffer'; offerId: string; amount: number }
+  | { type: 'acceptOffer'; offerId: string; amount: number; inNotes?: boolean }
   | { type: 'raidConvoy' }
-  | { type: 'payTribute'; hostileId: string }
+  | { type: 'payTribute'; hostileId: string; inNotes?: boolean }
   /** 1 to 24 characters after trimming, or null to restore the default name. */
   | { type: 'renamePlanet'; planetId: string; name: string | null }
   | { type: 'buyLicence'; research: string }
+  | { type: 'buyImport'; resource: ResourceId; amount: number }
+  | { type: 'buyShips'; unit: string; count: number }
   /** Makes a holding an outpost, if a place under the outpost limit is free. */
   | { type: 'developHolding'; planetId: string }
   /** Admin and playtesting only: change the running game's speed. Times already fixed stay as they are. */
@@ -419,15 +422,19 @@ function dispatch(state: GameState, command: Command, content: Content): Command
     case 'exchange':
       return exchange(state, command.planetId, command.sell, command.buy, command.amount, content);
     case 'acceptOffer':
-      return acceptOffer(state, command.offerId, command.amount, content);
+      return acceptOffer(state, command.offerId, command.amount, content, command.inNotes === true);
     case 'raidConvoy':
       return raidConvoy(state, content);
     case 'payTribute':
-      return payTribute(state, command.hostileId, content);
+      return payTribute(state, command.hostileId, content, command.inNotes === true);
     case 'renamePlanet':
       return renamePlanet(state, command.planetId, command.name);
     case 'buyLicence':
       return buyLicence(state, command.research, content);
+    case 'buyImport':
+      return buyImport(state, command.resource, command.amount, content);
+    case 'buyShips':
+      return buyShips(state, command.unit, command.count, content);
     case 'developHolding':
       return developHolding(state, command.planetId, content);
     case 'setGameSpeed': {

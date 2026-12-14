@@ -22,6 +22,7 @@ export const BOARDS = [
   { id: 'worlds', lower: false },
   { id: 'outputPerDay', lower: false },
   { id: 'largestExport', lower: false },
+  { id: 'fortune', lower: false },
 ] as const;
 export type BoardId = (typeof BOARDS)[number]['id'];
 
@@ -163,6 +164,10 @@ export function boardValues(state: GameState): Partial<Record<BoardId, number>> 
   };
   if (r.largestExport > 0) out.largestExport = r.largestExport;
   if (r.flagshipAt !== null) out.flagshipDays = days(r.flagshipAt);
-  if (ending?.kind === 'independent') out.independentCharterDays = days(ending.at);
+  if (ending?.kind === 'independent') {
+    out.independentCharterDays = days(ending.at);
+    // The Fortune opens with independence: lifetime earnings in notes, imports netted (2.1).
+    out.fortune = state.account?.earned ?? 0;
+  }
   return out;
 }

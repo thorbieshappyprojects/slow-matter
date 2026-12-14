@@ -1,3 +1,4 @@
+import { readAccount } from '@slow-matter/core';
 import { RESOURCES } from '@slow-matter/content';
 import { hostileViews, resourcesAt, type GameState, type HostileView } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
@@ -62,11 +63,31 @@ function Conquest({ h }: { h: HostileView }) {
             >
               <Icon name="ui/tribute" />
               {t('hostile.payTribute')}
-            </button>
+            </button>{' '}
+            {readAccount(state).notes >= tributeNotes(tribute) && (
+              <button
+                type="button"
+                className="quiet"
+                onClick={() =>
+                  store.dispatch({ type: 'payTribute', hostileId: h.id, inNotes: true })
+                }
+              >
+                {t('hostile.payTributeNotes', { notes: formatNumber(tributeNotes(tribute)) })}
+              </button>
+            )}
           </span>
         )}
       </span>
     </div>
+  );
+}
+
+/** A tribute's value at the signing prices: what it costs in notes (2.1). */
+function tributeNotes(tribute: Readonly<Record<'metal' | 'crystal' | 'fuel', number>>): number {
+  const w = content.economy.valueWeights;
+  return (['metal', 'crystal', 'fuel'] as const).reduce(
+    (n, r) => n + Math.floor((tribute[r] * w[r].num) / w[r].den),
+    0,
   );
 }
 

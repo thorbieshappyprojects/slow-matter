@@ -2,6 +2,8 @@
   "freightFeeShare": "0.1",
   "passageShare": "0.1",
   "oreCreditShare": "0.85",
+  "importShare": "1.25",
+  "shipShare": "1.5",
   "receiptsKept": 60,
   "licence": {
     "priceShare": "0.75",

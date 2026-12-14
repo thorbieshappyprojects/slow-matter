@@ -171,6 +171,12 @@ export function reportText(report: Report, state: GameState | null = null): stri
         proceeds: formatNumber(report.proceeds),
         fee: formatNumber(report.freightFee ?? 0),
       });
+    case 'collected':
+      return t('report.collected', {
+        place: formatCoords(report.target),
+        cargo: formatAmounts(report.cargo),
+        ships: formatUnits(report.ships),
+      });
     case 'licenceArrived':
       return t('report.licenceArrived', {
         research: t(`research.${report.research}.name`),

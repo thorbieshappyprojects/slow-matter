@@ -1,4 +1,4 @@
-import { recordEvidence } from './account';
+import { readAccount, recordEvidence, settleNotes } from './account';
 import { activityStopped, demandSettled } from './demands';
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { addDebris, fight, takeLoot } from './battle';
@@ -41,7 +41,7 @@ import {
   type ResourceAmounts,
   type UnitCounts,
 } from './state';
-import { addCounts, cleanCounts, subtractCounts, unitValue } from './units';
+import { addCounts, cleanCounts, subtractCounts, unitValue, valueOf } from './units';
 
 /** The Houses, GAME_DESIGN.md section 11.2. */
 
@@ -360,7 +360,12 @@ export function conquestStage(
 }
 
 /** Pays the house from the colony's own stock. The colony is then safe from that house for a while. */
-export function payTribute(state: GameState, hostileId: string, content: Content): CommandResult {
+export function payTribute(
+  state: GameState,
+  hostileId: string,
+  content: Content,
+  inNotes = false,
+): CommandResult {
   const hostile = state.hostiles[hostileId];
   if (hostile?.kind !== 'conquest') return fail('unknownHostile');
   if (!hostile.tribute) return fail('noTributeYet');
@@ -368,11 +373,17 @@ export function payTribute(state: GameState, hostileId: string, content: Content
   if (!planet) return fail('unknownPlanet');
   const have = resourcesAt(planet, state.time);
   const tribute = hostile.tribute;
-  if (RESOURCES.some((r) => have[r] < tribute[r])) return fail('insufficientResources');
+  // The delay can be paid from the Assay account at the tribute's value (2.1).
+  const notes = valueOf(tribute, content);
+  if (inNotes) {
+    if (readAccount(state).notes < notes) return fail('insufficientNotes');
+  } else if (RESOURCES.some((r) => have[r] < tribute[r])) return fail('insufficientResources');
   const draft = cloneState(state);
   const p = draft.planets[planet.id] as Planet;
   settle(p, draft.time);
-  for (const r of RESOURCES) p.stocks[r].amount -= tribute[r];
+  if (inNotes)
+    settleNotes(draft, content, { kind: 'service', notes: -notes, party: hostile.house ?? '' });
+  else for (const r of RESOURCES) p.stocks[r].amount -= tribute[r];
   recompute(draft, p, content);
   const h = draft.hostiles[hostileId] as HostileFleet;
   endConquest(draft, h);

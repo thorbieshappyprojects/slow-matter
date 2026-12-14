@@ -1,3 +1,4 @@
+import { readAccount, settleNotes } from './account';
 import { RESOURCES, type Content, type Ratio, type ResourceId } from '@slow-matter/content';
 import { addDebris, fight, takeLoot } from './battle';
 import { cloneState } from './clone';
@@ -34,7 +35,7 @@ import {
   type UnitCounts,
 } from './state';
 import { cargoCapacity, distance, fleetSpeed, travelSeconds } from './travel';
-import { addCounts, cleanCounts, subtractCounts, unitOf, unitValue } from './units';
+import { addCounts, cleanCounts, subtractCounts, unitOf, unitValue, valueOf } from './units';
 
 /** Traders, GAME_DESIGN.md section 11.3. */
 
@@ -418,6 +419,7 @@ export function acceptOffer(
   offerId: string,
   amount: number,
   content: Content,
+  inNotes = false,
 ): CommandResult {
   const convoy = state.traders.convoy;
   if (!convoy) return fail('noConvoy');
@@ -442,8 +444,15 @@ export function acceptOffer(
     p.stocks[offer.sell].amount -= amount;
     p.stocks[offer.buy].amount += receive;
   } else {
-    if (RESOURCES.some((r) => have[r] < offer.cost[r])) return fail('insufficientResources');
-    for (const r of RESOURCES) p.stocks[r].amount -= offer.cost[r];
+    // Mercenaries and ship batches can be paid from the Assay account at the cost's value (2.1).
+    const notes = valueOf(offer.cost, content);
+    if (inNotes) {
+      if (readAccount(state).notes < notes) return fail('insufficientNotes');
+      settleNotes(draft, content, { kind: 'service', notes: -notes, party: 'convoy' });
+    } else {
+      if (RESOURCES.some((r) => have[r] < offer.cost[r])) return fail('insufficientResources');
+      for (const r of RESOURCES) p.stocks[r].amount -= offer.cost[r];
+    }
     if (offer.kind === 'batch') {
       addCounts(p.ships, { [offer.unit]: offer.count });
     } else {

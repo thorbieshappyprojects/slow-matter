@@ -49,6 +49,7 @@ function startingShips(ships: UnitCounts, mission: Mission): UnitCounts {
     case 'transport':
     case 'deliver':
     case 'export':
+    case 'collect':
       return all(freight);
     case 'station':
       return {};

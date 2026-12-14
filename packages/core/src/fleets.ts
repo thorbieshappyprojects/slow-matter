@@ -1,3 +1,4 @@
+import { collectArrives, exitAt, forgeAt, somethingWaits } from './markets';
 import { passageNotes, readAccount } from './account';
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { addDebris, fight, takeLoot } from './battle';
@@ -71,6 +72,7 @@ const ROUND_TRIP: Record<Mission, boolean> = {
   deliver: true,
   occupy: true,
   export: true,
+  collect: true,
 };
 
 /** Whether the fleet comes back. Station and Colonise are one way. */
@@ -89,6 +91,7 @@ const CARRIES_CARGO: Record<Mission, boolean> = {
   deliver: true,
   occupy: false,
   export: true,
+  collect: false,
 };
 
 export interface FleetPlan {
@@ -168,6 +171,9 @@ export function targetBlocker(
       return contractAt(state, c) ? null : 'noContract';
     case 'export':
       return c.system === content.planets.exitSystem ? null : 'notTheExit';
+    case 'collect':
+      // Imports wait at the exit, Quench ships at Forge (2.1 wave 3).
+      return somethingWaits(state, c, content) ? null : 'nothingToCollect';
   }
 }
 
@@ -195,6 +201,7 @@ function shipBlocker(content: Content, cmd: SendFleet): CommandErrorCode | null 
         ? null
         : 'missionNeedsArmedShips';
     case 'station':
+    case 'collect':
       return null;
   }
 }
@@ -275,6 +282,11 @@ export function defaultTarget(
     case 'export':
       // The homeward exit, beside Registry.
       return { system: content.planets.exitSystem, slot: 1 };
+    case 'collect': {
+      // Imports at the exit first, then Quench ships at Forge.
+      const forge = forgeAt(state);
+      return [exitAt(content), ...(forge ? [forge] : [])].find(valid) ?? null;
+    }
   }
 }
 
@@ -690,6 +702,9 @@ export function fleetArrives(
       break;
     case 'export':
       exportArrives(draft, fleet, content);
+      break;
+    case 'collect':
+      collectArrives(draft, fleet, content);
       break;
     case 'salvage': {
       const key = coordKey(fleet.target);

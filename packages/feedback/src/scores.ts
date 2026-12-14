@@ -33,6 +33,7 @@ export const SCORES = {
       unit: 'resources',
       title: 'Largest single export delivered',
     },
+    fortune: { direction: 'higher', unit: 'resources', title: 'Fortune in Assay notes' },
   },
   achievements: {
     houseFounded: {

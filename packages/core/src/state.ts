@@ -230,6 +230,7 @@ export const MISSIONS = [
   'deliver',
   'occupy',
   'export',
+  'collect',
 ] as const;
 export type Mission = (typeof MISSIONS)[number];
 
@@ -507,6 +508,12 @@ export type Report = ReportBase &
   (
     | { kind: 'buildComplete'; planetId: PlanetId; building: string; level: number }
     | { kind: 'researchComplete'; research: string; level: number }
+    | {
+        kind: 'collected';
+        target: Coordinates;
+        cargo: ResourceAmounts;
+        ships: UnitCounts;
+      }
     | { kind: 'licenceArrived'; research: string; level: number; house: string }
     | { kind: 'unitsBuilt'; planetId: PlanetId; unit: string; count: number }
     | {
@@ -752,7 +759,16 @@ export interface GameState {
 export interface Receipt {
   id: string;
   time: GameTime;
-  kind: 'export' | 'freight' | 'licence' | 'passage' | 'collection' | 'released';
+  kind:
+    | 'export'
+    | 'freight'
+    | 'licence'
+    | 'passage'
+    | 'collection'
+    | 'released'
+    | 'service'
+    | 'import'
+    | 'ships';
   /** Notes in (positive) or out (negative). */
   notes: number;
   /** Export: the buyer. Licence: the House. */
@@ -788,6 +804,8 @@ export interface AccountState {
   receipts: Receipt[];
   /** Research id to its licence. */
   licences: Record<string, Licence>;
+  /** Bought and waiting to be collected: imports at the exit, Quench ships at Forge (2.1). */
+  waiting?: { imports: ResourceAmounts; ships: UnitCounts };
   evidence: Evidence[];
 }
 

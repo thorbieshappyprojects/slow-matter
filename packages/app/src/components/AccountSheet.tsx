@@ -4,13 +4,19 @@ import { formatAmounts, formatMoment, formatNumber } from '../format';
 import { t } from '../i18n';
 import { Icon } from './Icon';
 
+const HOUSES = new Set(['lambda', 'quench', 'vale', 'orrel']);
+
+/** Who a receipt names: a House by its name, an export buyer or the convoy by its label. */
+function partyName(r: Receipt): string {
+  if (!r.party) return '';
+  if (r.kind === 'export') return t(`notes.party.${r.party}`);
+  if (HOUSES.has(r.party)) return t(`house.${r.party}.name`);
+  return r.party === 'convoy' ? t('notes.party.convoy') : '';
+}
+
 function receiptText(r: Receipt): string {
   return t(`notes.receipt.${r.kind}`, {
-    party: !r.party
-      ? ''
-      : r.kind === 'licence'
-        ? t(`house.${r.party}.name`)
-        : t(`notes.party.${r.party}`),
+    party: partyName(r),
     sold: r.sold ? formatAmounts({ ...r.sold, fuel: 0 }) : '',
     research: r.research ? t(`research.${r.research}.name`) : '',
     level: r.level ?? 0,
@@ -33,7 +39,9 @@ export function AccountSheet() {
       <dl className="facts">
         <dt>{t('notes.available')}</dt>
         <dd>{formatNumber(account.notes)}</dd>
-        <dt>{t('notes.earned')}</dt>
+        <dt>
+          {t(state.campaign.ending?.kind === 'independent' ? 'notes.fortune' : 'notes.earned')}
+        </dt>
         <dd>{formatNumber(account.earned)}</dd>
       </dl>
       <h4>{t('notes.receipts')}</h4>

@@ -567,6 +567,10 @@ export const notesSchema = z.strictObject({
   passageShare: decimal,
   /** Lambda credits ore on a pad at this share of its own export price (2.1 wave 2). */
   oreCreditShare: decimal,
+  /** Imports at Registry cost this share of their value, in notes (2.1 wave 3). */
+  importShare: decimal,
+  /** Quench ships at Forge cost this share of their cost's value, in notes. */
+  shipShare: decimal,
   /** Receipts kept on the account, newest first. */
   receiptsKept: z.number().int().positive(),
   licence: z.strictObject({
