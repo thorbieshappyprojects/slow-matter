@@ -35,6 +35,17 @@ export async function testBuild(): Promise<BuildInfo | null> {
   }
 }
 
+/** The app's version and build on iOS, test build or not; null elsewhere. */
+export async function iosBuild(): Promise<BuildInfo | null> {
+  if (Capacitor.getPlatform() !== 'ios') return null;
+  try {
+    const info = await Feedback.info();
+    return { version: info.version, build: info.build };
+  } catch {
+    return null;
+  }
+}
+
 export function onScreenshot(listener: () => void): () => void {
   const handle = Feedback.addListener('screenshot', listener);
   return () => {

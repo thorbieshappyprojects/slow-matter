@@ -113,3 +113,7 @@ The glossary covers part of the game. The items below are not in it. The "Why fl
 | The return, Lien, Thaw, Thermal floor, Still, Cure, Stay | Removed or renamed per the glossary | |
 | Fuel | Keep, with new text | |
 | *(new)* | Charter, Royalty, Loan, Consignment, Collection, Recognized and disputed systems, Kit, Export | |
+
+## House pacts (planned)
+
+The follow-up to A5, A6, A9, A11 and A14 sets out evidence-based offers, ceasefires, compatible pacts and treaty access to Forge. [House pacts and implementation guideline](HOUSE_PACTS.md).

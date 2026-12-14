@@ -11,3 +11,7 @@ The story for Slow Matter 2.0.
 - `OPEN_POINTS.md`: the questions the proposals answer (reference).
 
 Version 1 is archived in `docs/archive/v1/`.
+
+## House pacts (planned)
+
+The follow-on campaign design and build checklist are in [House pacts and implementation guideline](HOUSE_PACTS.md).

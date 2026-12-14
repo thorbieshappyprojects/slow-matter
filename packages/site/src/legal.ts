@@ -14,7 +14,7 @@ export interface Owner {
 
 export const MISSING = '[to be filled in site.env]';
 
-export const UPDATED = '12 December 2026';
+export const UPDATED = '13 December 2026';
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -48,7 +48,19 @@ ${contact(owner)}
 <p>Pages are delivered through Cloudflare, Inc., which protects the site and passes requests on to the server. To do that, Cloudflare processes connection data such as your IP address, the page requested and your browser details, and may process them in the United States. Cloudflare is certified under the EU-U.S. Data Privacy Framework. The legal basis is Art. 6 (1) (f) GDPR: the legitimate interest in delivering the site securely and reliably.</p>
 
 <h2>The app</h2>
-<p>Slow Matter keeps your games on your device. It has no account, no analytics and no advertising, and it sends nothing anywhere on its own. Notifications are scheduled on the device.</p>
+<p>Slow Matter keeps your games on your device. It has no account, no analytics and no advertising. By default it collects nothing and sends nothing anywhere. Notifications are scheduled on the device.</p>
+
+<h2>Published scores</h2>
+<p>The game sends scores only if you turn on Publish scores in Settings. Then it sends to this server:</p>
+<ul>
+<li>the name you chose, which is shown publicly on the <a href="/scores">Scores</a> page,</li>
+<li>a random player number made on your device, which is never shown and keeps your entries together,</li>
+<li>the app version and build,</li>
+<li>the game’s difficulty and speed,</li>
+<li>the records and achievements listed on the Scores page.</li>
+</ul>
+<p>None of it is linked to your identity: there is no account and no email address. Your IP address is used in memory only, to limit how many scores one address can send per hour. It is not stored.</p>
+<p>The legal basis is your consent, Art. 6 (1) (a) GDPR, given by turning on Publish scores. Turning it off in Settings stops the sending. To have entries already published removed, write to the address above. Published scores are kept for as long as the Scores page runs.</p>
 
 <h2>Feedback from test builds</h2>
 <p>Test builds of the app (TestFlight) offer to send feedback after you take a screenshot. Only if you tap Send, the app sends to this server:</p>

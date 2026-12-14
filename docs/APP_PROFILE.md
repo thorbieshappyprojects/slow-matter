@@ -14,7 +14,7 @@ the website and the store listing, so it gives nothing away about the story.
 | Price | Free to download. No ads, no in-app purchases, no accounts. |
 | Category | Games: Strategy. Secondary: Games: Simulation. |
 | Age rating | Mild, infrequent fantasy violence (battles appear only as written reports) |
-| Privacy | No data collected. The game and its saves stay on the device. |
+| Privacy | Nothing collected by default. Players may opt in to publish records and achievements under a chosen name on playslowmatter.com/scores. The game and its saves stay on the device. |
 | Language | English |
 | Version | 2.0 |
 
@@ -56,6 +56,7 @@ tells you when something needs you.
 - A story told in acts, through logs, statements and recovered records
 - Four difficulties and several game speeds
 - Colonies, convoys, contracts and an exchange
+- Optional public records and achievements on playslowmatter.com, under a name you choose
 - No accounts, no ads, no purchases. The game and its saves stay on your device.
 
 ## How it plays

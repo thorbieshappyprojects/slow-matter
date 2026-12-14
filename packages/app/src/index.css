@@ -3374,3 +3374,41 @@ button.launch:disabled {
 .fleet-count.unarmed {
   color: var(--text-muted);
 }
+
+/* Naming the House after the Independent Charter, in the aim line. */
+.house-form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px 8px;
+}
+.house-form input {
+  width: 12rem;
+  font-size: 0.85rem;
+}
+
+/* Records and achievements in Settings. */
+.achievements {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.achievements li {
+  display: flex;
+  flex-direction: column;
+}
+.achievements li.open strong {
+  color: var(--text-faint);
+}
+.achievements li.earned strong {
+  color: var(--sunlight);
+}
+.scores .field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+}

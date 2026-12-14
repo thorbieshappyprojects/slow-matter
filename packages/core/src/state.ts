@@ -290,6 +290,30 @@ export interface CampaignState {
   /** The forced sale is pending: both conditions hold, and the relief window runs until then. */
   saleDueAt: GameTime | null;
   ending: { kind: Ending; at: GameTime; house?: string } | null;
+  /** Records and achievements (records.ts). Absent in saves from before 2026-12-13. */
+  records?: RecordsState;
+}
+
+/** What the Scores page can show: running maximums and achievements earned (records.ts). */
+export interface RecordsState {
+  /** When the first flagship stood. */
+  flagshipAt: GameTime | null;
+  /** The most worlds held at once. */
+  maxWorlds: number;
+  /** The highest output of metal, crystal and fuel together, per day. */
+  maxOutputPerDay: number;
+  /** The largest export delivered: metal and crystal sold. */
+  largestExport: number;
+  /** Breaker raids beaten off. */
+  raidsBeaten: number;
+  /** House takeovers beaten off. */
+  takeoversBeaten: number;
+  /** An independent export delivered on Orrel's paid passage. */
+  passageDelivered: boolean;
+  /** One of the first four collections came up short. */
+  shortEarly: boolean;
+  /** Achievement id to the time it was earned. */
+  earned: Record<string, GameTime>;
 }
 
 /** A standing transport between two own planets (GAME_DESIGN.md, trade routes). */

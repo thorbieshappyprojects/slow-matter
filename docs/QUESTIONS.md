@@ -373,3 +373,7 @@ These hold for all work until the user changes them.
 - Work non-destructively while the user playtests on port 5173: back up the save before any reload, reload only when needed, and tell the user when it happens.
 - A second playtest server for a fresh start runs on port 5174.
 - Commit only when asked. Git is blocked until the user runs `sudo xcodebuild -license accept`.
+
+## House pacts (planned)
+
+The follow-up decisions on House support are in the spoiler-marked story design and implementation guide: [House pacts and implementation guideline](story/HOUSE_PACTS.md).

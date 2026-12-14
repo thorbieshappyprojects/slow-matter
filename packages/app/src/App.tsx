@@ -33,7 +33,8 @@ import { Admin } from './screens/Admin';
 import { TEST_MODE } from './testMode';
 import { FeedbackCatch } from './components/FeedbackCatch';
 import { setClockRate } from './game/timeRate';
-import { activeGame, openGame, returnGame } from './game/games';
+import { activeGame, markImported, openGame, returnGame } from './game/games';
+import { publishScores } from './game/scores';
 import { Changes } from './screens/Changes';
 import { Trade } from './screens/Trade';
 import { Sites } from './screens/Sites';
@@ -173,6 +174,7 @@ function Shell({ onIntro }: { onIntro: () => void }) {
           </span>
         </div>
         <AimLine />
+        <ScorePublisher />
         <ResourceBar />
         <HostileBanner />
         <ConvoyBadge />
@@ -273,6 +275,15 @@ function AimLine() {
   );
 }
 
+/** Posts records and achievements when they change, if the player publishes them. */
+function ScorePublisher() {
+  const { state } = useGame();
+  useEffect(() => {
+    void publishScores(state);
+  }, [state]);
+  return null;
+}
+
 /** Aims with a line on how to reach them (aim.how.*). */
 const AIM_HOW = new Set<string>(['tender', 'seats', 'shipment']);
 
@@ -290,6 +301,7 @@ export function App() {
         onStart={(options) => {
           // A new game runs at the speed chosen for it: the test clock rate goes back to x1.
           setClockRate(1);
+          markImported(activeGame(), false);
           store.newGame(options);
           setIntro(true);
           window.location.hash = 'system';

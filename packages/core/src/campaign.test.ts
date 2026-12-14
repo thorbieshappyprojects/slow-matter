@@ -77,3 +77,28 @@ describe('endings', () => {
     ).toEqual({ ok: false, error: 'campaignOver' });
   });
 });
+
+describe('sector mail', () => {
+  it('covers four weeks and all five senders without repeating an edition', () => {
+    const s = cloneState(newGame(3, content));
+    for (let day = 1; day <= 27; day += 2) {
+      s.time = day * 24 * HOUR;
+      campaignCheck(s, content);
+      campaignCheck(s, content);
+    }
+    const editions = s.correspondence.occasions.filter((id) => /^mail:[^:]+$/.test(id));
+    expect(editions).toHaveLength(14);
+    expect(s.inbox.filter((r) => r.kind === 'letter').map((r) => r.sender)).toEqual(
+      expect.arrayContaining(['assay', 'lambda', 'orrel', 'vale', 'quench']),
+    );
+  });
+
+  it('uses the current political position on a late return', () => {
+    const s = cloneState(newGame(3, content));
+    s.time = 21 * 24 * HOUR;
+    s.charter.standing = 'broken';
+    campaignCheck(s, content);
+    expect(s.inbox.some((r) => r.kind === 'letter' && r.letter === 'collectorOrders')).toBe(true);
+    expect(s.correspondence.occasions).not.toContain('mail:packingSlip');
+  });
+});

@@ -15,6 +15,8 @@ export const NAV = [
   { href: '/', label: 'The game' },
   { href: '/briefing', label: 'Briefing' },
   { href: '/glossary', label: 'Glossary' },
+  // Served by the inbox server (packages/feedback/src/scores-page.ts), which copies this nav.
+  { href: '/scores', label: 'Scores' },
 ];
 
 export const LEGAL_NAV = [

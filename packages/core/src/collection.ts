@@ -6,6 +6,7 @@ import { schedule } from './events';
 import { recompute, resourcesAt, settle } from './economy';
 import { floorToNumber, product } from './fraction';
 import { sendLetter } from './letters';
+import { recordsOf } from './records';
 import { leadsOnPickup } from './leads';
 import type { CharterState, CollectionLine, EventOf, GameState, Planet, PlanetId } from './state';
 
@@ -247,6 +248,7 @@ export function collectionPickup(
   leadsOnPickup(draft);
   const short = !isZero(add(add(rollRoyalty, rollLoan), add(arrearsRoyalty, arrearsLoan)));
   ch.shortStreak = short ? ch.shortStreak + 1 : 0;
+  if (short && ch.period <= 4) recordsOf(draft).shortEarly = true;
   draft.inbox.push({
     id: `r${String(draft.nextId++)}`,
     time: draft.time,

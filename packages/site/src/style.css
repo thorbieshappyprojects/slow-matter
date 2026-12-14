@@ -221,3 +221,68 @@ footer {
 footer p {
   margin: 0;
 }
+
+/* The Scores page, served by the inbox (packages/feedback/src/scores-page.ts). */
+.switch {
+  display: grid;
+  gap: 8px;
+  margin: 24px 0 8px;
+}
+
+.switch div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+}
+
+.switch span {
+  min-width: 6.5em;
+  color: var(--sunlight);
+  letter-spacing: 0.06em;
+}
+
+.board {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.board th,
+.board td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.board th {
+  color: var(--text-muted);
+  font-weight: 400;
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+}
+
+.board th:first-child,
+.board td:first-child {
+  width: 3.5em;
+  color: var(--text-muted);
+}
+
+.board th:last-child,
+.board td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.board td:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  color: var(--text-muted);
+}
+
+.terms dd.earned {
+  color: var(--cyan);
+  font-size: 0.9rem;
+}

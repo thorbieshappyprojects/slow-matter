@@ -38,7 +38,7 @@ At the export desk, show the buyer, price and royalty before launch. The first i
 
 An export is an outbound ore consignment for a home-market buyer, routed through the exit at Registry. Dispatch reserves the goods aboard the ship. Sale settles on delivery. A Lambda buyer is a counterparty on Lambda’s approved home-market list. The Assay also posts independent tenders and settles either sale for its ordinary fee. Use the existing Assay quote for that cargo as the approved price. For a first playtest, offer an independent buyer paying 10% above that quote. Show the net proceeds and the risk.
 
-Only stock belonging to the founder after the production royalty is reserved can be exported. There is no second royalty at the exit. A pre-independence attempt can be intercepted and can fail. The final independence receipt requires a shipment dispatched after the player holds Forge and Registry, delivered while both are still held. Local sales, transfers between outposts and routine freight jobs never trigger A5.
+Only stock belonging to the founder after the production royalty is reserved can be exported. There is no second royalty at the exit. A pre-independence attempt can be intercepted and can fail. The final independence receipt requires a shipment dispatched with Forge secured (ownership or honoured Quench treaty) and Registry controlled, with both conditions met again at delivery. Local sales, transfers between outposts and routine freight jobs never trigger A5.
 
 ### A7 · End the campaign on a real loss
 
@@ -71,7 +71,7 @@ Retire the Factor. Kit handles the briefing, probe interpretation and operationa
 
 ### A11 · Keep one aim the player can act on
 
-Start with “Bring the mine online.” Move through “Prepare the first collection”, “Establish a second outpost” and “Carry a load in your own freighter” as the player completes them. Then surface the independent tender, followed by “Secure Forge and Registry” and “Deliver the independent shipment.” Skip already-completed steps. Put a live defence or rescue warning above the ordinary aim until resolved. Repaying the loan is a visible account goal, never a gate. Keep the workshop investigation as a separate optional lead so a missing log cannot stall the campaign.
+Start with “Bring the mine online.” Move through “Prepare the first collection”, “Establish a second outpost” and “Carry a load in your own freighter” as the player completes them. Then surface the independent tender, followed by “Secure a yard and an exit” and “Deliver the independent shipment.” Skip already-completed steps. Put a live defence or rescue warning above the ordinary aim until resolved. Repaying the loan is a visible account goal, never a gate. Keep the workshop investigation as a separate optional lead so a missing log cannot stall the campaign.
 
 ### A12 · Write four prior charters
 
@@ -101,7 +101,7 @@ Keep the seven proposals. Flare/particle storm, debris crossing, distress call a
 
 ### A14 · Name the achievement precisely
 
-Ending title: **Independent Charter**. Hold the yard that can replace your ships, the registry that controls clearance, and deliver an independent shipment through the exit. The receipt proves the route works while the player holds the means to keep it open. It establishes this charter’s independence. Other crews and settlements now have an alternative carrier. Political sovereignty over all forty systems would require a separate conquest condition.
+Ending title: **Independent Charter**. Secure yard access through occupation or an honoured Quench treaty, hold Registry, and deliver an independent shipment through the exit. The receipt proves the route works while the player holds the means to keep it open. It establishes this charter’s independence. Other crews and settlements now have an alternative carrier. Political sovereignty over all forty systems would require a separate conquest condition.
 
 ### A15–A18 · Keep familiar systems economical
 
@@ -213,3 +213,7 @@ Names grouped on a row share a decision. A name in both columns is a deliberate 
 ## First playtest
 
 Test one ordinary collection, one missed collection and one independent export before setting the campaign calendar. Check whether the player can explain what they owe, why a particular House objects and which action risks their charter. Then play through Mara’s investigation with its evidence discovered out of order. The player should be able to explain why an ore-rich mine failed and identify one decision that could give their own crew a different outcome.
+
+### Follow-up decision · Support after the break
+
+For A5, A6, A9, A11 and A14, the break opens evidence-based House offers. Conditional alliances affect the fleet, route and yard-access checks. See [House pacts and implementation guideline](HOUSE_PACTS.md).

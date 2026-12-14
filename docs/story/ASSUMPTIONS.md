@@ -104,3 +104,7 @@ Decisions I made where the story file, the proposals and the plan left a gap. Ea
 
 - Total destruction (decision O4).
 - Wave 11: no balance pass or bot targets for the new systems yet; the numbers in `charter.json`, `exports.json`, `events.json` and the House demand and sighting blocks are first guesses.
+
+## House pacts (planned)
+
+The wave 7 ownership check above describes the build prior to pacts. The planned replacement checks Registry control and yard access at dispatch and delivery. A valid Quench treaty supplies the latter. [House pacts and implementation guideline](HOUSE_PACTS.md).

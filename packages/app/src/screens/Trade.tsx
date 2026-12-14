@@ -6,6 +6,7 @@ import {
   contractView,
   exchangeFor,
   exchangeQuote,
+  exportProceeds,
   feePercent,
   resourcesAt,
   shiftAt,
@@ -403,6 +404,86 @@ function Contracts() {
   );
 }
 
+/** A round cargo for comparing prices. */
+const SAMPLE = 10_000;
+
+/**
+ * The export desk (2026-12-13): what an export pays against the Exchange for a round cargo of
+ * metal, who may buy, and a way into the Export mission. The mission itself is on Fleet.
+ */
+function Exports() {
+  const { state, planet } = useGame();
+  const [payIn, setPayIn] = useState<ResourceId>('fuel');
+  const broken = state.charter.standing === 'broken';
+  const cargo = { metal: SAMPLE, crystal: 0, fuel: 0 };
+  const lambda = exportProceeds(state, cargo, 'lambda', payIn, content);
+  const independent = exportProceeds(state, cargo, 'independent', payIn, content);
+  const exchanged =
+    payIn === 'metal'
+      ? null
+      : exchangeQuote(state, planet, 'metal', payIn, SAMPLE, content).receive;
+  const name = (r: ResourceId) => resourceName(r).toLowerCase();
+  return (
+    <section className="panel exports-desk">
+      <h3>{t('trade.exports')}</h3>
+      <p>{t(broken ? 'trade.exports.bodyBroken' : 'trade.exports.body')}</p>
+      <div className="segmented tabs-inline" role="radiogroup" aria-label={t('export.payIn')}>
+        {RESOURCES.map((r) => (
+          <button
+            key={r}
+            type="button"
+            role="radio"
+            aria-checked={payIn === r}
+            className={payIn === r ? 'selected' : undefined}
+            onClick={() => {
+              setPayIn(r);
+            }}
+          >
+            {resourceName(r)}
+          </button>
+        ))}
+      </div>
+      <dl className="facts">
+        {!broken && (
+          <>
+            <dt>{t('trade.exports.lambda')}</dt>
+            <dd>
+              {formatNumber(lambda)} {name(payIn)}
+            </dd>
+          </>
+        )}
+        <dt>{t('trade.exports.independent')}</dt>
+        <dd>
+          {formatNumber(independent)} {name(payIn)}
+        </dd>
+        {exchanged !== null && (
+          <>
+            <dt>{t('trade.exports.exchange')}</dt>
+            <dd>
+              {formatNumber(exchanged)} {name(payIn)}
+            </dd>
+          </>
+        )}
+      </dl>
+      <p className="hint">
+        {t('trade.exports.sample', { amount: formatNumber(SAMPLE) })}{' '}
+        {t(broken ? 'trade.exports.riskBroken' : 'trade.exports.risk')}
+      </p>
+      <p className="hint">
+        {t('trade.exports.count', {
+          all: state.campaign.exports,
+          independent: state.campaign.independentExports,
+        })}
+      </p>
+      <div className="actions">
+        <a className="button" href={hashFor('fleet', { mission: 'export' })}>
+          {t('trade.exports.plan')}
+        </a>
+      </div>
+    </section>
+  );
+}
+
 export function Trade() {
   const { state, planet } = useGame();
   return (
@@ -412,6 +493,7 @@ export function Trade() {
         <p className="stats">{planetName(state, planet.id)}</p>
       </header>
       <Exchange />
+      <Exports />
       <section>
         <h2 className="section-title">{t('trade.convoy')}</h2>
         <ConvoyPanel />

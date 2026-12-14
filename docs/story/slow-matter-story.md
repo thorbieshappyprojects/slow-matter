@@ -38,7 +38,7 @@ Before you sign, Kit opens the loan schedule beside the survey. You can see what
 
 The collection captain gives you her next sailing date. Someone asks how quickly she can come back in an emergency. “While I’m in the system, call me. Once I’ve left, somebody has to bring me the message.”
 
-You sign. The charter says nothing about why the last holder surrendered it.
+You and the Assay clerk sign. When your freight shift closed on Earth, moving ports would have meant leaving home for another wage. Here you can earn a share and buy your own ship. Lambda signs the equipment and buyer schedule as sponsor. The charter says nothing about why the last holder surrendered it.
 
 ### The eighteen tonnes
 
@@ -84,7 +84,9 @@ Everyone escaped. The empty coat hooks and the ore on the pad could never have t
 
 > “The tug could keep us aboard until morning. Then he had a paying job. Lambda offered eleven passages home if I signed the works over before he sailed. I signed. We’d spent three weeks getting that ore out. See if you can get something for it.”
 
-If you choose to carry her load, the Assay pays Mara’s crew from the sale. Kit closes the ticket. “Eighteen tonnes delivered. I sent her the receipt.” For the first time, owning a freighter means something more than the number of crates it can carry.
+If you carry the eighteen tonnes to Registry, the settlement comes back with two entries. Mara’s crew receives the proceeds of its ore. Your account receives the agreed freight fee. Both are paid in Assay notes. Kit closes the ticket. “Eighteen tonnes delivered. I sent her the receipt.”
+
+The first notes were paper. A captain could take a signed Assay receipt to any of its offices and collect what a buyer owed. Soon a fuel seller would accept the receipt and save the captain a trip. These days the clerk enters the sale in two accounts. The payment is yours as soon as the buyer signs. A Breaker can catch your freighter on the way home and still find the hold empty.
 
 ### The last shift at South Cut
 
@@ -100,7 +102,17 @@ Elsewhere, a mine survives its founder’s business. The old name of Neri’s pa
 
 Your first collection captain keeps coming back. She brings drill heads, signs receipts and eats at your table. When an independent buyer on Earth offers to take your ore, she brings a letter bearing the Chair’s signature. Dispatch under your own registration and she has orders to impound the shipment. Kit puts the buyer, the price and the protection you will lose on the same screen. The order to sail is yours.
 
-If your crews can hold Forge and Registry and carry a shipment home, the buyer signs for ore under your own name. Another founder can now book a passage with you. If a House takes your last yard and cuts your route out, you may have to make Mara’s decision. South Cut tells you what else can happen.
+If your crews can secure Forge by treaty or occupation, hold Registry and carry a shipment home, the buyer signs for ore under your own name. Another founder can now book a passage with you. If a House takes your last yard and cuts your route out, you may have to make Mara’s decision. South Cut tells you what else can happen.
+
+### A guarantee for the next crew
+
+After independence, a crew asks you for a regular supply run. They want to put a drill down on a moon with one landing pad. Their engineer remembers waiting for a carrier at Mara’s mine. “If your ship misses us,” she asks, “who pays for the next one?”
+
+The Assay clerk has your delivery record and your permission to set some notes aside. She writes the crew’s name, the promised sailing, the amount covered and the last day to make a claim. If you miss the agreed delivery, the Assay pays the crew from the reserve. If you make it, the clerk releases the notes when the crew signs. The Assay earns its fee either way. It offers the same service to captains who still fly for Lambda.
+
+Later, the same crew comes back with a survey of its own. This time they want a charter. You can advance the drill and the ship. You set the royalty, the collection schedule and the terms of passage home. The engineer runs a finger down the return clause. “All of us? Even if the shaft comes up dry?”
+
+You put the passage money on reserve. The Assay signs for that promise up to the amount on the page. If you fail to arrange passage as agreed, the crew can claim directly at Registry and book a carrier. The clerk hands the charter across. The engineer reads it once more and signs. Only then does the clerk open a register headed **House [name]**. She gives the crew the first copy. You remember who got the first copy when Lambda sent you out.
 
 ## 2. The world
 
@@ -116,11 +128,11 @@ The reactor supplies the energy. Every transit costs fuel and needs a braking re
 
 ### Forty systems and four Chairs
 
-The Seam extends beyond the playable sector. Lambda’s charter covers forty systems, ten where its rights are recognized and thirty where another House also asserts a claim. Lambda can offer a crew its own rights throughout the forty. It cannot grant a rival’s consent. In the ten, attacking a flagged outpost would oblige Lambda to retaliate or lose the confidence of every crew it sponsors. In the thirty, Kit can show you two charts with different owners marked over the same moon.
+The Seam extends beyond the playable sector. The charter registered with the Assay covers forty systems, ten where its rights are recognized and thirty where another House also asserts a claim. Lambda can offer a crew its own rights throughout the forty. It cannot grant a rival’s consent. In the ten, attacking a flagged outpost would oblige Lambda to retaliate or lose the confidence of every crew it sponsors. In the thirty, Kit can show you two charts with different owners marked over the same moon.
 
 | Who | What they need from the Seam | What brings them into conflict with you |
 | --- | --- | --- |
-| House Lambda | A steady ore royalty and control of the buyers who supply the home markets. Its Chair has foundries and charter income to defend. | Independent exports turn a successful customer into a competing supplier. |
+| House Lambda | A royalty on mining output and control of the buyers who supply the home markets. Its Chair has foundries and charter income to defend. | Independent exports turn a successful customer into a competing supplier. |
 | House Quench | Drive rings for its shipyards. Its yards at Forge take years to replace. | An armed refuelling stop on the approach to Forge could support a blockade. |
 | House Vale | Fuel traffic. A prosperous mine usually means more tanker business. | A chain of independent depots lets freighters bypass Vale’s pumps. |
 | House Orrel | Full freighters and control of profitable routes home. Its mail and passenger business pays for regular sailings. | Your export fleet competes for its customers and berths. |
@@ -147,7 +159,7 @@ Start with one crew, a ship, a loan and the right to work a proven claim. Build 
 
 | When the player can learn it | What becomes known | Who can establish it |
 | --- | --- | --- |
-| Before signing | Ore grade, loan principal, royalty, collection schedule, protection boundaries and the previous holder’s surrender. | The Assay certifies the survey. Lambda supplies the signed terms. The captain explains the limits of emergency contact. |
+| Before signing | Ore grade, loan principal, royalty, collection schedule, protection boundaries and the previous holder’s surrender. | The founder signs with the Assay. Lambda supplies the sponsor terms. The captain explains the limits of emergency contact. |
 | First landing and construction | The mine worked long enough to pack a saleable load. The old crew repurposed the pad’s pipe to repair the shelter. | Physical crates, scale ticket and matching fittings. Kit can date and identify the repair. |
 | Opening the shift log and receiving Assay mail | Eleven people needed the shelter. A storm damaged the pad, two people were hurt and a late message cost them their booked ship. | Mara wrote the maintenance entry and shipping request. The carrier’s reply has a delivery stamp. |
 | Following the tug’s registration | All eleven left aboard a working salvage vessel. Mara surrendered the charter for passage home. | The tug log accounts for the passengers. Mara explains the bargain. |
@@ -156,25 +168,49 @@ Start with one crew, a ship, a loan and the right to work a proven claim. Build 
 
 Keep the investigation optional and available in any discovery order. If the tug log turns up first, Kit records eleven passengers and waits for a matching crew list. A captured or destroyed site leaves a copy of its critical records with the Assay. The instrument log reports observations, the collections clerk issues manifests, captains sign for cargo, and Kit interprets the evidence in hand. A crew member’s reasons belong in their own words.
 
+### What arrives with the mail
+
+Over four weeks the regular sailings carry news from people with different interests in the same freight route. A dispatch stays in the inbox. New editions pass about every two charter days while the campaign is active. Business notices and discoveries still arrive with the events that caused them.
+
+| Week at 1× | What lands on the founder’s desk | How it connects to play |
+| --- | --- | --- |
+| First | Lambda’s drill case bears the foundry account number. Orrel’s mail clerk tells you when the bag closes. Vale’s tanker crew explains the two marks on the reserve gauge. The Assay sends the two signatures from your file. | Learn who owns the drill, who can carry a letter and why some fuel has to be kept for the voyage home. Lambda is your sponsor. Your contract is with the Assay. |
+| Second | A Quench yard worker tells you why a school once owned a drive ring. Lambda sends the subscription form behind its first furnace. Orrel’s harbourmaster admits signing the requisition that left Anik without a ship. | Local drive manufacture threatens family investments. A survey at Junction can test the harbourmaster’s account. |
+| Third | Vale explains the old lettering at Tank Farm. The Assay reports interest in another carrier. Quench identifies the approach it needs open. The collection captain writes about her orders. | The player sees why a fuel merchant wants traffic, a yard fears a blockade and a bank would welcome a second route. An active conflict changes what the correspondent will say. |
+| Fourth | Orrel explains the reach of a paid passage. Vale describes the point where a customer becomes a competitor. The Registry clerk describes the two windows facing each other across the corridor. | Orrel can let one paid cargo through its own stretch even while Lambda seeks impound. Vale acts on threats to fuel sales. The bank certifies delivery. Control of a port belongs to whoever can hold it. |
+
+### The letters after Lambda’s impound order
+
+The first captain to answer is the one who knows what you did. At Junction, the harbourmaster opens the passage book and finds your docket.
+
+> You paid for passage at Junction. I have an outbound convoy with two armed ships and room for one more freighter. Carry our pressure seals and I’ll put your name on the board. If Lambda orders you to heave to, my captain has instructions to stay alongside. The departure is on the docket. I have a mail contract to keep.
+
+Orrel’s ordinary stamp gets one cargo through its own patrols. This offer puts Orrel sailors beside yours when Lambda challenges the convoy at Registry. There is a price in hold space and a sailing to catch.
+
+If you delivered ore to Forge, or pulled your warships back when its pilots asked, the Quench yardmaster has a different offer. “Give my furnaces first call on your next loads. Keep your guns outside my gate. I can put a ship beside yours and enter you in the yard book.” While those terms hold, Forge can service the independent route under treaty. You can earn independence with Quench still flying its own flag over the yard.
+
+At Last Stop the Vale dispatcher can look up a fuel purchase, a shipment delivered through a shortage, or the day you shut down a competing fuel outlet. She offers a loaded reserve tanker and its guard. You pick the rendezvous. In return, she wants your expedition fuel business and outside sales suspended at the disputed port named in the contract. If Lambda blocks your usual stop, that tanker gives the fleet a way to try again.
+
+A captured depot changes the letter. Vale names the site it wants returned before it will discuss fuel. A stranger might get a small delivery to prove themselves. A founder can take compatible offers or go alone. The Assay records what each party promises. Lambda gets to see which flags will be alongside the freighter. The founder still gives the sailing order.
+
+
 ### Dates in the recovered records
 
 Each charter kept its own calendar. Mara’s log dates the storm to her nineteenth day, the tug’s departure to her twenty-third, and the surrender to the following morning. Neri lost her tanker on day 67 and paid her crew on day 71. Anik wound up her partnership on its forty-second day. South Cut’s shift board stopped on day eight. The player can find any of these records before the corresponding date in their own campaign.
 
 ### Campaign aims
 
-Show one actionable aim at a time. Bring the mine online, prepare the first collection, establish a second outpost and carry a load in your own freighter. Then surface the independent tender, secure Forge and Registry, and deliver an independent shipment. Skip completed steps and give urgent rescue or defence warnings priority. Loan repayment and the workshop investigation have their own entries.
+Show one actionable aim at a time. Bring the mine online, prepare the first collection, establish a second outpost and carry a load in your own freighter. Then surface the independent tender, secure a yard and an exit, and deliver an independent shipment. Skip completed steps and give urgent rescue or defence warnings priority. Loan repayment and the workshop investigation have their own entries.
 
 ## 4. Proposed game mechanics
 
 ### Collections, export and independence
 
-Initial playtest terms: principal equals the starting equipment’s recorded Assay value at signing, fixed for the run. Reserve 10% of newly mined Metal and Crystal as Lambda’s royalty, and another 10% against the outstanding loan, capped at the unpaid principal. Convert the loan portion at the fixed signing prices. Exclude Fuel, Energy, salvage, purchases, transfers and starting stock. Carry fractional units across periods. A mine can predict its share from its output.
+Lambda bills the weekly royalty on newly mined Metal and Crystal and lists the equipment loan instalment separately, both in notes. The manifest shows the amount due, Lambda’s ore credit price and the current export quote after fees. Pay in notes, put ore on the pad, or split the bill. A founder with no notes can still make a collection. Only the ore pledged to the pickup is reserved. The receipt credits what actually arrived and carries any unpaid balance forward. A sale at Registry attracts no second royalty.
 
-Issue one consolidated manifest 24 hours before the weekly pickup, with a line for each producing site. Collection ships pick up locally under the one manifest. Beginners need no empire-wide hauling chore. New output after the manifest cutoff enters the next period. Mark reserved stock on site and remove it only on pickup. Raids or disruption may leave the physical load short. Roll forward the uncollected amount exactly once, credit loan principal only on delivery, and allow make-up deliveries. Two consecutive short pickups trigger a clerk’s demand for a repayment plan and suspension of further House advances. Keep the route to repayment open. Arrears alone neither start the finale nor end the save. After the break with Lambda, regular pickups cease and the closing statement records outstanding claims.
+At Registry, approved home-market buyers pay the founder’s Assay account on delivery. Independent buyers offer more. The export desk identifies the buyer, fee, net notes and impound risk before dispatch. Settled notes survive raids and a break with Lambda. Licences from friendly Houses buy tested designs for one level: Lambda specializes in mining and charter operations, Quench in hulls and drives, Vale in fuel and refining, Orrel in logistics and fleet command. A courier carries the designs from Registry. The receiving lab can then complete that level in half its usual research time.
 
-An export is an outbound ore consignment for a home-market buyer, routed through the exit at Registry. Dispatch reserves the goods aboard the ship. Sale settles on delivery. A Lambda buyer is a counterparty on Lambda’s approved home-market list. The Assay also posts independent tenders and settles either sale for its ordinary fee. Use the existing Assay quote for that cargo as the approved price. For a first playtest, offer an independent buyer paying 10% above that quote. Show the net proceeds and the risk.
-
-Only stock belonging to the founder after the production royalty is reserved can be exported. There is no second royalty at the exit. A pre-independence attempt can be intercepted and can fail. The final independence receipt requires a shipment dispatched after the player holds Forge and Registry, delivered while both are still held. Local sales, transfers between outposts and routine freight jobs never trigger the impound order.
+Later, notes buy ships for collection at Forge, passage through Orrel’s routes, hired crews and time to answer a takeover. Imports must be bought at Registry, at a higher price than the Assay pays to buy back the same goods, then carried home. The Fortune board opens after independence and counts eligible earnings from the first settlement. Spending notes on crews or research preserves the founder’s standing.
 
 When the player confirms dispatch to an independent buyer after reading the impound order, Lambda becomes hostile. Its protection ends throughout the recognized ten. Rival Houses still respect Lambda’s borders. Ordinary consignments, building a freighter and internal transfers are safe.
 
@@ -193,7 +229,7 @@ Mobile fleets and commercial activity attract attention. Fixed defences raise th
 
 ### How the campaign ends
 
-**Independent Charter.** Hold Forge and Registry through delivery of a newly dispatched independent export. The Assay receipt proves a founder can supply and defend a route to market. The other Houses still own territory.
+**Independent Charter.** Dispatch and deliver an independent export with Registry under your control and Forge secured by ownership or a valid Quench treaty. The Assay receipt proves a founder can supply and defend a route to market. The other Houses still own territory.
 
 **Forced sale.** Once the founder has operated a shipyard, an attacking House can demand a sale by holding the last working yard and blocking the last usable supply route. Allow a visible relief window of 24 hours on Steady for testing. Regaining either cancels the sale. Otherwise show the sale price, the crews accounted for and the new ownership. The completed save remains readable.
 
@@ -358,11 +394,13 @@ Freighter and Courier are hull classes. A collection ship can be an ordinary Fre
 | Cure → Reinforce | Raise an outpost’s defence to the strength shown in the takeover warning. |
 | Stay → Pay for a Delay | Pay the displayed fee to postpone this House’s action at this site. |
 | Fuel | Powers transit and local manoeuvres. The fleet order includes the fuel needed to brake. |
-| Charter | A House agreement giving a crew the right to work specified claims under its flag. |
-| Royalty | The House share of material newly mined under its charter. |
-| Loan | The agreed value of the equipment advanced at signing. Deliveries reduce the amount still owed. |
+| Charter | An agreement signed with the Assay giving a crew the right to work specified claims under the sponsor’s flag. |
+| Royalty | A bill in notes based on new mining output. Lambda accepts notes and ore at its posted credit price. |
+| Loan | The signing value of the equipment advance. Settled instalments reduce principal. |
 | Consignment | A specified load entrusted to a carrier for delivery. |
-| Collection | A scheduled pickup of the House share and any loan payment. The manifest lists what is due at each site. |
+| Collection | Weekly settlement of the royalty and loan instalment. The captain picks up any ore pledged on the manifest. |
+| Assay notes | Money held on account at the Assay. Buyers pay when a shipment is delivered. |
+| Assay guarantee | A written promise to pay a named crew up to the covered amount if the founder fails to meet the signed terms. |
 | Recognized system | A system where rival Houses recognize Lambda’s claim. Its charter protects your flag here while the agreement holds. |
 | Disputed system | A system where Lambda and another House claim operating rights. The map names the rival. |
 | Kit | The guidance robot supplied with your charter. Kit reads contracts, equipment and survey records. |

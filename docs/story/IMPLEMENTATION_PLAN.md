@@ -26,9 +26,9 @@ How the work runs:
 | Lambda's turn | At the export desk, the first independent order shows the impound notice. Confirming the dispatch breaks with Lambda once. Its protection then ends in the ten, while rival Houses still respect Lambda's border. | A5 |
 | Export | Ore sold to a home-market buyer through the exit at Registry. Lambda buyers pay the Assay quote, an independent tender pays 10% more. Only the founder's stock after the royalty can be exported, and there is no second royalty. | A6 |
 | Collection | Principal is the Assay value of the starting equipment. 10% of new Metal and Crystal is the royalty, and another 10% goes against the loan at signing prices. One manifest 24 h before the weekly pickup. A shortfall rolls forward once, make-up deliveries are allowed, two short pickups bring a clerk's demand, and arrears never end the game. Pickups stop after the break. | A8 |
-| Endings | Independent Charter: hold Forge and Registry while a newly dispatched independent export is delivered. Forced sale: the last working yard is held and the last supply route is blocked, with a 24 h relief window on Steady. Total destruction: no inhabited outpost and no crewed ship. A finished save stays readable and can be restarted. | A7, A14 |
+| Endings | Independent Charter: secure Forge by ownership or valid Quench treaty and control Registry at independent dispatch and delivery. Forced sale: the last working yard is held and the last supply route is blocked, with a 24 h relief window on Steady. Total destruction: no inhabited outpost and no crewed ship. A finished save stays readable and can be restarted. | A7, A14 |
 | Voices | The Factor is retired. Kit: briefing, probe reading and advice. The collections clerk: manifests and arrears. The captain: cargo and operations. The Chair signs only the impound. The Assay: weights and receipts. Instruments: timestamped observations. Crews: their own dispatches. | A10 |
-| Aims | Bring the mine online, prepare the first collection, establish a second outpost, carry a load in your own freighter, the independent tender, secure Forge and Registry, deliver the independent shipment. Completed steps are skipped and urgent warnings come first. The loan and the investigation are separate entries. | A11 |
+| Aims | Bring the mine online, prepare the first collection, establish a second outpost, carry a load in your own freighter, the independent tender, secure a yard and an exit, deliver the independent shipment. Completed steps are skipped and urgent warnings come first. The loan and the investigation are separate entries. | A11 |
 | Prior charters | Mara (system 20), Neri (Tank Farm, 25), Anik (near Junction, 10), South Cut (18). They can be found in any order, and copies of key records stay with the Assay. | A12 |
 | Events | One framework. Recurring: flare, debris crossing, distress call, war closing a route. Once per site: pumping mine, dead courier, exposed vein. Version 1 plans that are kept: Derelict Ship, Discounted Cargo, Coolant Leak, Evacuation Convoy, Cargo Audit. Rock shower merges into Debris Crossing. A required clue never depends on a random roll. | A13 |
 | Bonded Warehouse, salvage, Breaker yards, resources | No new systems. Seals explain the protected share, drive rings are flavour on Metal and Crystal, and a reoccupied yard is reported when it is seen. The four resources stay. | A15 to A18 |
@@ -144,7 +144,7 @@ How the work runs:
 **Done on 2026-12-04.** See `ASSUMPTIONS.md`.
 
 - **Aim line:** follows A11, with a completion check per step (O6).
-- **Independent Charter:** checks Forge and Registry when a newly dispatched independent export is delivered.
+- **Independent Charter:** checks yard access and Registry control at dispatch and delivery.
 - **Forced sale:** two announced conditions, the relief window, the closing account and a read-only end screen with restart.
 - **Total destruction:** depends on O4.
 
@@ -192,9 +192,13 @@ All eleven follow my suggestion. For O1, the fitted starting kit is chosen: abou
 | O3 | 6 | **Where an interception happens.** Fleets have travel times but no position along the way, and today hostiles only attack planets. | Contact happens at the moment the fleet crosses into the claimant's zone along the line. The battle uses the normal rules, a won battle takes the cargo, and the fleet's survivors return home. |
 | O4 | 7 | **Total destruction** needs inhabited sites, crewed ships and attacks that destroy a site. None of these exist today, and planets can only be occupied. | Keep it out of the first 2.0 playtest and add it after wave 11 if wanted. |
 | O5 | 7 | **"Last usable supply route"** for the forced sale. | Blocked means a House holds or blockades every system between the founder's yards and both the exit (1) and a fuel source. Simpler: the founder has no outpost left that is not occupied or under a live takeover. |
-| O6 | 7 | **When each aim is complete.** | Mine online: Metal Mine level 2. First collection: the first receipt. Second outpost: two worlds. Own freighter load: a Freighter delivers cargo. Then the tender is offered. Forge and Registry: both occupied. Shipment: delivered. |
+| O6 | 7 | **When each aim is complete.** | Mine online: Metal Mine level 2. First collection: the first receipt. Second outpost: two worlds. Own freighter load: a Freighter delivers cargo. Then the tender is offered. Yard and exit: Forge controlled or available by honoured treaty; Registry controlled. Shipment: delivered. |
 | O7 | 4 | **"Suspension of further House advances"** after two short pickups. The game has no advances today. | Lambda stops the drill-head deliveries and the escort of collections until a make-up delivery is made. Both effects are visible. |
 | O8 | 8 | **Units and people.** "Eighteen tonnes", "eleven aboard", "six people" and "crews accounted for": the game has no crews or people and its stocks have no unit. | Tonnes are flavour (lot eighteen is a fixed amount of Metal in content). People appear only in text, with no crew model. This is linked to O4. |
 | O9 | 8 | **Meeting Mara.** Where is she, and what does "under a flag of trade" mean as an action? | Mara runs salvage out of a named Breaker yard. A Courier sent there on a new "Request records" mission gets the log or a meeting without a battle. |
 | O10 | 5 | **A start day for House demands per difficulty**, as in version 1 (day 21, 14, 10 or 7). | Keep it, since activity checks alone could fire on day 2. |
 | O11 | 3 | **Lambda's five places before the break.** Can they be visited, traded with or attacked? | Visible and friendly. Attacking them counts as the break, after a confirmation. |
+
+## Follow-on wave: House pacts
+
+After the existing war, export and mail systems, implement evidence capture, courier offers, contract settlement, fleet support, shared yard-access checks and forecast copy in that order. Enable note-backed escrow alongside the account wave. [House pacts and implementation guideline](HOUSE_PACTS.md) contains the rules and release checks.

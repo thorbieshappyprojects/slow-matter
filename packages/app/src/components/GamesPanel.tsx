@@ -6,6 +6,7 @@ import {
   freeGame,
   gameLabel,
   gameName,
+  markImported,
   openGame,
   playedAt,
   renameGame,
@@ -85,6 +86,7 @@ export function GamesPanel() {
       return;
     }
     await shelf().write(free, text);
+    markImported(free, true);
     openGame(free);
   };
 

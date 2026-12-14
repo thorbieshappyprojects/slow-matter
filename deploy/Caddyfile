@@ -17,11 +17,19 @@
 		-Server
 	}
 
-	# The feedback inbox: posts from the app's test builds.
+	# The feedback inbox and the public scores, one Node service (packages/feedback):
+	# POST /api/feedback from test builds, POST /api/scores from players who opted in,
+	# GET /api/scores.json. It sets its own Cache-Control.
 	handle /api/* {
 		request_body {
 			max_size 12MB
 		}
+		reverse_proxy feedback:8080
+	}
+
+	# The Scores page, rendered by the same service. The headers above (CSP and the rest) apply.
+	@scores path /scores /scores/
+	handle @scores {
 		reverse_proxy feedback:8080
 	}
 

@@ -13,6 +13,27 @@
     "raidAnswered": "business",
     "repaymentPlan": "business",
     "interceptNotice": "business",
-    "closingStatement": "business"
+    "closingStatement": "business",
+    "buyers": "business",
+    "homeMarket": "business",
+    "tender": "business",
+    "seats": "business",
+    "shipment": "business",
+    "packingSlip": "flavour",
+    "mailbag": "flavour",
+    "reserveGauge": "flavour",
+    "twoSignatures": "flavour",
+    "firstRing": "flavour",
+    "ownersCopy": "flavour",
+    "junctionRecord": "flavour",
+    "tankFarm": "flavour",
+    "openMarket": "flavour",
+    "yardGate": "flavour",
+    "captainsCopy": "flavour",
+    "passageBook": "flavour",
+    "whoseFuel": "flavour",
+    "registryWindow": "flavour",
+    "conflictPosition": "flavour",
+    "collectorOrders": "flavour"
   }
 }

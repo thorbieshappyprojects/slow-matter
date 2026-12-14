@@ -2,11 +2,16 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, readdir, rename, writeFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
+import { scoresJson, scoresPage } from './scores-page.ts';
+import { ScoreBook, parseSubmission, readQuery } from './scores.ts';
 
 /**
  * The feedback inbox on playslowmatter.com (docs/WEBSITE.md). Test builds of the app post a report:
  * the game screen, a note, the build, and the open game's save. Each lands in its own folder,
- * where the developer pulls it from (scripts/feedback-pull.sh). Nothing is ever served back.
+ * where the developer pulls it from (scripts/feedback-pull.sh). Nothing of it is ever served back.
+ *
+ * The same process keeps the public scores (scores.ts): POST /api/scores from players who opted
+ * in, GET /scores (HTML) and GET /api/scores.json to read them.
  *
  * No dependencies, so it runs as plain `node server.ts` in a stock Node image.
  */
@@ -22,6 +27,12 @@ export interface Options {
   perDay: number;
   /** Folders kept at most; beyond it the inbox refuses until it is emptied. */
   maxReports: number;
+  /** Score submissions one address may send per hour. */
+  scoresPerHour: number;
+  /** Score submissions accepted per day from everyone together. */
+  scoresPerDay: number;
+  /** Players kept on the score boards at most; new players are refused beyond it. */
+  maxPlayers: number;
   /** The clock, for tests. */
   now?: () => number;
 }
@@ -31,9 +42,13 @@ export const DEFAULTS: Omit<Options, 'dir'> = {
   perHour: 20,
   perDay: 300,
   maxReports: 2000,
+  scoresPerHour: 30,
+  scoresPerDay: 2000,
+  maxPlayers: 20000,
 };
 
 const MAX_BODY = 12 * 1024 * 1024;
+const MAX_SCORES_BODY = 16 * 1024;
 const MAX_PICTURE = 8 * 1024 * 1024;
 const MAX_SAVE = 3 * 1024 * 1024;
 const MAX_NOTE = 2000;
@@ -140,13 +155,13 @@ export class Limiter {
   }
 }
 
-function readBody(req: IncomingMessage): Promise<Buffer | null> {
+function readBody(req: IncomingMessage, max: number): Promise<Buffer | null> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
     req.on('data', (chunk: Buffer) => {
       size += chunk.length;
-      if (size > MAX_BODY) {
+      if (size > max) {
         resolve(null);
         req.destroy();
         return;
@@ -165,10 +180,51 @@ function send(res: ServerResponse, status: number, body: Record<string, unknown>
   res.end(JSON.stringify(body));
 }
 
+/** The JSON body, or null after answering 413 or 400. */
+async function readJson(
+  req: IncomingMessage,
+  res: ServerResponse,
+  max: number,
+): Promise<{ value: unknown } | null> {
+  const body = await readBody(req, max);
+  if (body === null) {
+    send(res, 413, { error: 'too large' });
+    return null;
+  }
+  try {
+    return { value: JSON.parse(body.toString('utf8')) as unknown };
+  } catch {
+    send(res, 400, { error: 'not JSON' });
+    return null;
+  }
+}
+
+function preflight(res: ServerResponse): void {
+  res.writeHead(204, {
+    'Access-Control-Allow-Methods': 'POST',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Max-Age': '86400',
+  });
+  res.end();
+}
+
+/** Public, briefly cached reads: the Scores page and its JSON. */
+function sendPublic(req: IncomingMessage, res: ServerResponse, type: string, body: string): void {
+  res.writeHead(200, {
+    'Content-Type': type,
+    'Content-Length': Buffer.byteLength(body),
+    'Cache-Control': 'public, max-age=60',
+  });
+  res.end(req.method === 'HEAD' ? undefined : body);
+}
+
 export function feedbackServer(options: Options): Server {
   const now = options.now ?? Date.now;
   const perAddress = new Limiter(3600_000, options.perHour);
   const everyone = new Limiter(86_400_000, options.perDay);
+  const scoresPerAddress = new Limiter(3600_000, options.scoresPerHour);
+  const scoresEveryone = new Limiter(86_400_000, options.scoresPerDay);
+  const book = new ScoreBook(options.dir, options.maxPlayers);
 
   return createServer((req, res) => {
     const origin = req.headers.origin;
@@ -176,22 +232,38 @@ export function feedbackServer(options: Options): Server {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
     }
-    const path = (req.url ?? '').split('?')[0];
+    const [path = '', search = ''] = (req.url ?? '').split('?', 2);
+    const reading = req.method === 'GET' || req.method === 'HEAD';
     if (path === '/api/health' && req.method === 'GET') {
       send(res, 200, { ok: true });
       return;
     }
-    if (path !== '/api/feedback') {
+    if ((path === '/scores' || path === '/scores/') && reading) {
+      const q = readQuery(search);
+      sendPublic(
+        req,
+        res,
+        'text/html; charset=utf-8',
+        scoresPage(book.standings(q.difficulty, q.speed)),
+      );
+      return;
+    }
+    if (path === '/api/scores.json' && reading) {
+      const q = readQuery(search);
+      sendPublic(
+        req,
+        res,
+        'application/json',
+        JSON.stringify(scoresJson(book.standings(q.difficulty, q.speed))),
+      );
+      return;
+    }
+    if (path !== '/api/feedback' && path !== '/api/scores') {
       send(res, 404, { error: 'not found' });
       return;
     }
     if (req.method === 'OPTIONS') {
-      res.writeHead(204, {
-        'Access-Control-Allow-Methods': 'POST',
-        'Access-Control-Allow-Headers': 'Content-Type',
-        'Access-Control-Max-Age': '86400',
-      });
-      res.end();
+      preflight(res);
       return;
     }
     if (req.method !== 'POST') {
@@ -201,20 +273,43 @@ export function feedbackServer(options: Options): Server {
     const forwarded = req.headers['cf-connecting-ip'];
     const address =
       (Array.isArray(forwarded) ? forwarded[0] : forwarded) ?? req.socket.remoteAddress ?? '?';
+
+    if (path === '/api/scores') {
+      void (async () => {
+        const body = await readJson(req, res, MAX_SCORES_BODY);
+        if (body === null) return;
+        const submission = parseSubmission(body.value);
+        if (typeof submission === 'string') {
+          send(res, 400, { error: submission });
+          return;
+        }
+        const at = now();
+        if (!scoresPerAddress.take(address, at) || !scoresEveryone.take('all', at)) {
+          send(res, 429, { error: 'too many submissions, try later' });
+          return;
+        }
+        if (book.broken) {
+          send(res, 503, { error: 'scores unavailable' });
+          return;
+        }
+        if (!book.merge(submission, at)) {
+          send(res, 507, { error: 'boards full' });
+          return;
+        }
+        await mkdir(options.dir, { recursive: true });
+        await book.save();
+        send(res, 200, { ok: true });
+      })().catch((err: unknown) => {
+        console.error(err);
+        if (!res.headersSent) send(res, 500, { error: 'not stored' });
+      });
+      return;
+    }
+
     void (async () => {
-      const body = await readBody(req);
-      if (body === null) {
-        send(res, 413, { error: 'too large' });
-        return;
-      }
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(body.toString('utf8'));
-      } catch {
-        send(res, 400, { error: 'not JSON' });
-        return;
-      }
-      const report = parseReport(parsed);
+      const body = await readJson(req, res, MAX_BODY);
+      if (body === null) return;
+      const report = parseReport(body.value);
       if (typeof report === 'string') {
         send(res, 400, { error: report });
         return;
@@ -225,7 +320,10 @@ export function feedbackServer(options: Options): Server {
         return;
       }
       await mkdir(options.dir, { recursive: true });
-      const kept = (await readdir(options.dir)).filter((n) => !n.startsWith('.')).length;
+      // Report folders only: the score file lives beside them.
+      const kept = (await readdir(options.dir, { withFileTypes: true })).filter(
+        (e) => e.isDirectory() && !e.name.startsWith('.'),
+      ).length;
       if (kept >= options.maxReports) {
         send(res, 507, { error: 'inbox full' });
         return;

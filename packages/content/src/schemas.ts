@@ -226,6 +226,9 @@ export const settingsSchema = z.strictObject({
   maxGames: count.min(1),
   /** Where test builds post screenshot feedback (packages/feedback, docs/WEBSITE.md). */
   feedbackUrl: z.url(),
+  /** Where opted-in founders post records and achievements, and the page that shows them. */
+  scoresUrl: z.url(),
+  scoresPageUrl: z.url(),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 export type Difficulty = Settings['difficulties'][number];

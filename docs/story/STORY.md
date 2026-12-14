@@ -11,14 +11,24 @@ The reference for player text. The story itself, the sector chart and the mechan
   - The collections clerk: manifests and arrears notices.
   - The captain: cargo and operations.
   - The Chair: signs only the impound.
-  - The Assay: weights and receipts.
+  - The Assay: weights, signed receipts, account settlements and guarantees.
   - Instruments: timestamped observations.
   - Crews: their own dispatches.
 - Never in player text: keel, thaw, cold contact, stills, the Vigil, the floor, sinking or surfacing, the return, lien, statute, cure, stay, holding, the Tenured, casts, the Factor.
 
 ## The world in one paragraph
 
-Slow matter is iron (or another element) locked into a structure that briefly holds a distortion of space after a field is switched off. Earth foundries make it, and the Seam has it naturally in the ground. Transit drives use rings of it to shorten distances, and every transit costs fuel and needs a braking reserve. Four Houses grew from the firms that built freight between the stars: Lambda (foundries and charters), Quench (shipyards, at Forge), Vale (fuel stops) and Orrel (mail and routes home). Each is run by a Chair appointed by family trusts. The Assay weighs and certifies cargo for everyone. Breakers came from licensed shipbreakers. The founder signs a Lambda charter for a proven claim in system 20, with a loan for the equipment and a royalty on what it mines.
+Slow matter is iron (or another element) locked into a structure that briefly holds a distortion of space after a field is switched off. Earth foundries make it, and the Seam has it naturally in the ground. Transit drives use rings of it to shorten distances, and every transit costs fuel and needs a braking reserve. Four Houses grew from the firms that built freight between the stars: Lambda (foundries and charters), Quench (shipyards, at Forge), Vale (fuel stops) and Orrel (mail and routes home). Each is run by a Chair appointed by family trusts. The Assay weighs and certifies cargo for everyone. Breakers came from licensed shipbreakers. The founder signs a charter with the Assay for a proven claim in system 20, with Lambda supplying the claim rights, equipment loan and protection in exchange for royalties and exclusive sales.
+
+## Assay notes and the first House charter
+
+Use **Assay notes** on first mention and **notes** thereafter. The resource bar says **Notes**. A delivery receipt names the owner of the goods and the carrier. On Mara’s shipment, her crew receives the ore proceeds and the founder earns the freight fee. The Assay keeps settled notes safe even after Lambda issues its impound order.
+
+The Assay acts as a neutral banking house. Independence earns the founder the right to trade under their own registration. Later, notes in reserve and a record of honoured agreements earn the Assay’s backing. The founder writes a first mining charter for another crew and funds its promised return passage. The clerk signs the guarantee. The crew’s acceptance founds the player’s House. Give the founder the issuer’s copy of the agreement they once read as a borrower.
+
+## Letters after the sponsor break
+
+Lambda’s captain issues the impound order. Each other House cites a docket, warning or grievance it can actually know. Quench’s yardmaster offers a loaned escort and working access to Forge for future ore. Vale’s dispatcher offers an escorted tanker for a fuel commitment. Orrel’s harbourmaster offers a convoy berth and escort to Registry for freight space and a punctual sailing. A hostile House names its ceasefire terms. A stranger gets a qualifying job. Kit compares the routes and the Assay records the agreements. Use “Secure a yard and an exit” wherever treaty access counts.
 
 ## Names in the game
 

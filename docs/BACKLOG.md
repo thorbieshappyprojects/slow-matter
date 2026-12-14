@@ -48,9 +48,16 @@ A hidden control in Settings that makes real time run 2x, 5x, 10x or 100x, as if
 
 - Story plan, not built by decision (QUESTIONS 121, 125): breakers stripping wreck fields (`STORY_PLAN.md` 10.2), the Derelict hull event (10.5), the Solar flare's fleet delay, the other events of `GAME_DESIGN.md` 11.4.
 
-## Another House backs the founder against Lambda (asked 2026-12-12)
+## House pacts after the break with Lambda (planned)
 
-If the founder attacks Lambda before any other House, a second House may step in and offer support, for example resources or escorts. Its pitch: break the charter and sign with us, or break it and take the chance to become a House of your own. The most likely candidate is the second biggest House, which wants to become the biggest and would rather accept a small new House than submit to Lambda. Needs a design pass first: which House, what it offers, what it asks in return, and how it fits the break and the endings. Check against the story plan before building.
+Keep Assay banking and military sponsorship distinct. Quench, Vale and Orrel can each back an expedition under written terms. The founder’s past dealings determine an offer, a qualifying job or ceasefire terms. The Assay records agreements. Its later guarantee of the founder’s first charter remains a separate sandbox milestone.
+
+- Capture receipts, warning resolutions and grievances; queue courier offers on either confirmed sponsor-break path.
+- Implement commitments, remedies, compatible pacts and conflicts over cargo, reserves and sailing windows.
+- Add the Quench escort and Forge treaty, Vale tanker rendezvous, and Orrel convoy with escort through Registry.
+- Update the forecast, aims and dispatch/delivery checks; verify lone, allied, mixed and breached runs. Tune after all paths work.
+
+Implementation order, dependencies and acceptance tests: [House pacts and implementation guideline](story/HOUSE_PACTS.md).
 
 ## Own economy curves (needs testing) (asked 2026-12-12)
 
@@ -73,3 +80,14 @@ A possible redesign, to be designed in `GAME_DESIGN.md` first and decided number
 targets in `GAME_DESIGN.md` section 2 before and after, playtest on TestFlight, and expect
 playtest saves to need a new game. Builds on the planned wave 11 balance pass.
 
+## Assay notes, guarantees and the founder’s first charter (approved design, 2026-12-14)
+
+**Decisions 2026-12-14.** Notes are a separate account shown like a resource in the bar (GAME_DESIGN.md section 3). Licences arrive by timed delivery. Pact simplifications: the Vale tanker is one fuel top-up at a Vale place on the route, the Orrel convoy is a departure window, loaned escorts ride with one export order and go home after; Fortune nets import purchases. Release 2.1: waves 1 to 3 (account, collections, licences, services, markets, Fortune). Release 3.0: House pacts, guarantees and the first charter, then the balance pass. Saves from 2.0 do not carry over. Independence opens the sandbox but no longer names a House; House Founded waits for the first charter.
+
+The export playtest identified a missing reward: mining every resource made an export another resource swap. The agreed design pays exports in notes and lets founders buy expertise, services and the backing of a neutral bank. See GAME_DESIGN.md section 3 and the story chapter “A guarantee for the next crew”. Deliver in this order.
+
+1. **Account, exports and licences.** Add the Notes display, ledger and settlement receipts. Pay on delivery at Registry, show the Lambda and independent quotes, revise the export desk and impound letters, and split Mara’s sale proceeds from the founder’s freight fee. Add House-specific, courier-delivered licences for one half-time research level. Record eligible earnings from the first sale. Verify interception before settlement, raid safety afterwards, single settlement on reload, and the licence’s travel, prerequisites and single use.
+2. **Collections in notes or ore.** Bill royalties and instalments in notes. Show Lambda’s ore credit price and net export quote. Support mixed payment, pledged pad loads, arrears, make-up payments and release on charter break. Verify a founder with zero notes can still pay in ore and a split payment reduces the bill exactly once.
+3. **Markets, services and Fortune.** Price delays, passage and mercenaries in notes. Add friendly Quench ship purchases at Forge, Registry imports with a buy/sell spread, note-paying contracts and sales of recovered cargo. Evaluate hull scrapping separately. Track import cost for resale earnings. Reveal lifetime Fortune after independence under existing Scores eligibility. Verify spending preserves rank, refunds and cargo round trips cannot generate artificial earnings, and purchases require physical pickup.
+4. **Assay guarantees and House founding.** Offer a supply guarantee based on available funds and delivery history. Implement reservation, fee, fulfilment and claim settlement. After independence and an honoured agreement, let the founder write a first mining charter with equipment, royalty, collection and return-passage terms. Have the Assay guarantee passage to the named crew. Acceptance registers the House and creates an enforceable agreement. Verify refusal releases holds, default pays the crew once, and independence still opens the sandbox. Preserve existing House names and awards when introducing the new recognition trigger.
+5. **Balance and playtest.** Extend the balance bot through approved exports, mixed collections, licences, imports, guarantees and the first House charter. Compare a self-sufficient mining path with a freight-focused path at early and late output. Tune prices, spreads, reserve sizes and qualification thresholds after the loops work.

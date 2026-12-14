@@ -63,6 +63,8 @@ export function saveFilesOf(id: string): SaveNames {
 interface Info {
   name?: string;
   playedAt?: number;
+  /** Came from a save file: its scores are not published (game/scores.ts). */
+  imported?: boolean;
 }
 
 function readInfo(): Record<string, Info> {
@@ -109,6 +111,20 @@ export function markPlayed(): void {
   const id = activeGame();
   info[id] = { ...info[id], playedAt: Date.now() };
   writeInfo(info);
+}
+
+/** Marks a game as imported from a file, or clears the mark for a new game in that place. */
+export function markImported(id: string, imported: boolean): void {
+  const info = readInfo();
+  const entry: Info = { ...info[id] };
+  if (imported) entry.imported = true;
+  else Reflect.deleteProperty(entry, 'imported');
+  info[id] = entry;
+  writeInfo(info);
+}
+
+export function isImported(id: string): boolean {
+  return readInfo()[id]?.imported === true;
 }
 
 export function playedAt(id: string): number | null {

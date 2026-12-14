@@ -59,6 +59,51 @@ Fuel powers reactors and every transit: a fleet order includes the fuel it needs
 
 The start stock is the founder's loan from `STORY.md`.
 
+### Assay account and House standing (approved design, pending implementation)
+
+**Account.** Add Notes to the resource bar. Opening it shows available notes, reserved notes, lifetime eligible earnings and dated receipts. One Assay account serves the founder across all worlds. It survives raids, occupation and the break with Lambda. Ore, ships and imports remain exposed in transit. Each delivery, fee, payout or reserve release settles once, including after a reload.
+
+**Earning notes.** At the exit, a Lambda-approved sale pays notes to the account when the buyer accepts the cargo. Independent tenders pay more and retain their impound risk. Quote buyer, fees, net proceeds and risk at dispatch. A lost shipment pays nothing. The returning ship carries no sale proceeds. Delivery contracts can pay freight fees. Recovered goods can be exported. A later scrap sale may retire a hull for notes. Lot eighteen has two beneficiaries: Mara’s crew owns the ore and the founder earns only the freight fee. Record both on one receipt.
+
+**Buying research.** A friendly House sells a licence for one named research level. Lambda covers mining and charter operations, Quench hulls and drive grades, Vale fuel and refining, and Orrel logistics and fleet command. Show price, courier ETA from Registry and research finish time before purchase. On arrival, use the licence once to halve that level’s normal research duration. Existing prerequisites, lab, material costs and queue still apply. The offer is for an unstarted level and cannot stack. Higher levels cost more. Hostility closes new sales. Delivered designs stay usable.
+
+**Weekly bill.** Keep the existing eligible production base and weekly collection cadence. At signing, state the equipment principal in notes and how new output is valued for billing. The consolidated manifest itemizes royalty, loan instalment, prior shortfall and ore pledged per pad. Quote Lambda’s discounted ore credit beside the comparable net export price. Allow notes, ore, or a mixture. Reserve only the notes or ore actually pledged. Apply their combined settled value once, royalty first, then principal up to the amount owed. A raided pad earns credit only for ore delivered. Carry the remaining debt once and permit make-up payments. At the break, release unsettled pledges and issue the closing statement. Charging royalty on production leaves the sale proceeds free of a second royalty.
+
+**Paid services and imports.** Quote takeover delays, Orrel passage and mercenary hires in notes. Friendly Quench offers expensive ships for physical collection at Forge. Bought imports are collected at Registry and need cargo capacity for the return. The landed cost of buying a lot exceeds what immediate resale would pay after fees. The existing local Exchange still handles resource swaps.
+
+**Fortune.** Track eligible lifetime earnings from the first settlement and open the Fortune board after Independent Charter. Count net settled sale proceeds on own production, freight fees and contract income. For imported goods resold, count only the positive trading gain after purchase cost and fees. Exclude transfers, loans, refunds, reserve releases and amounts belonging to other crews. Purchases never subtract from recorded earnings. Apply existing Scores publication consent and eligibility rules.
+
+**The Assay guarantee.** After independence, a history of honoured deliveries and sufficient available notes qualify the founder for a guaranteed supply agreement. Display the beneficiary, deliverable, deadline, fee and maximum exposure before signing. Reserve the full covered amount. On fulfilment release the reserve. On a valid default pay the beneficiary up to its covered claim and release any remainder. The bank takes a fee and applies the same terms regardless of flag. Its backing confers commercial standing without granting patrols or immunity.
+
+**First charter as a House.** After honouring a guaranteed agreement, an independent founder with sufficient funds can offer equipment, a royalty, a collection schedule and a return-passage promise to a prospective mining crew. Show the advance separately from the bank fee and the full passage reserve. The Assay commits its guarantee to that crew, with payment due if the founder fails to provide the agreed passage. Give the crew the offer to accept or decline. Acceptance commits the advance and reserve, registers the named House, awards House Founded and creates the first signed charter and guarantee record. Decline or cancellation releases any provisional holds. The guarantee remains enforceable after recognition. Independent Charter stays the campaign victory. Recognition is optional sandbox progression. Keep names and achievements already earned in existing games and permit those founders to issue a backed charter.
+
+**How the player sees notes (proposed 2026-12-14).** Notes are an account, not a resource: no planet stores, produces or loses them, so storage, production and raids stay as they are. They still look like one. The resource bar shows Notes as a fourth entry after Metal, Crystal and Fuel, with its own icon and the same type, but with no capacity and no rate per hour, and with the same figure on every planet. Tapping it opens the Account sheet: available, reserved, lifetime earnings (Fortune, shown from independence on) and the dated receipts. Costs in notes use the same cost line as resources, with the notes icon; a price the account cannot cover is marked short like any other.
+
+**Proposed starting numbers (to approve, 2026-12-14).** First guesses for the playtest, all in a new `notes.json` unless noted. Every one is balance-pass data.
+
+| Item | Proposal | Reasoning |
+|---|---|---|
+| The note | 1 note = value 1 at the signing prices: 1 metal, 2/3 crystal, 1/3 fuel (`economy.json`, `valueWeights`) | Every existing value in the game converts without a new table. |
+| Export to a Lambda buyer | Cargo value × (100 − Assay fee)% notes: 90, 85, 80, 75 per 100 value from Calm to Brutal | The current formula, paid in notes. The fleet returns empty. |
+| Independent tender | Lambda price × 1.1 (`exports.json`, `independentPremium`) | Unchanged. |
+| Royalty and loan | 10% and 10% of new metal and crystal value, billed in notes; principal 150,000 notes (`charter.json`) | Unchanged shares, so the weekly weight stays the same. |
+| Lambda's ore credit | Ore on the pad is credited at 85% of the Lambda export quote (Steady: 0.72 notes per metal) | Paying in ore stays possible from day 1, but costs about 18% more than exporting the same ore, before flight costs. |
+| Mara's lot | Her crew is paid the ore; the founder earns a freight fee of 10% of the lot's value (1,800 notes) | Story: two entries on one receipt. |
+| Research licence | 75% of the value of that level's research cost, in notes; materials are still paid; halves that level's research time once | Worth it when time matters, never a full replacement of the lab. |
+| Licence delivery | 12 hours after purchase, timed, cannot be intercepted | Decision 2026-12-14. |
+| Who sells what | Lambda: Seam Studies, Energy Systems, Outpost Logistics, Research Network. Quench: Drive Manufacturing, Structural Engineering, Weapons Engineering, Shield Systems, Fortification. Vale: Transit Control, Ship Efficiency, Salvage Engineering. Orrel: Standing Orders, Sensors | Matches each House's trade. A House at war, or Lambda after the break, sells nothing new. |
+| Orrel passage | 10% of the cargo's value in notes, instead of 10% of the cargo | Same weight, no longer taken from the hold. |
+| Pay for a delay (tribute) | The same value as now (days of the planet's production), in notes | Unchanged weight; the stores stay untouched. |
+| Mercenaries | 30% of their cost value, in notes (`traders.json`, `mercenaryPrice`) | Unchanged weight. |
+| Imports at Registry | 125% of the value per unit, before the Assay fee; collected at Registry in your own hold | Landed cost is well above what a sale pays (85% at Steady), so a round trip always loses. |
+| Quench ships | 150% of the ship's cost value, while not at war with Quench; collected at Forge | Expensive, but no shipyard time. |
+| Fortune | Export income + freight fees + note-paying contracts, minus notes spent on imports; licences, services and ships do not count against it | Decision 2026-12-14: stock cannot be traced to its source, so imports are netted. |
+| Assay guarantee | Fee 5% of the covered amount; the full covered amount is reserved until fulfilment or claim | Simple and visible. |
+| Qualifying for a guarantee | Independence and 3 honoured deliveries (exports, contracts or pact obligations) | Placeholder for the standing rule. |
+| First charter | An equipment advance of 50,000 notes, a passage reserve of 20,000 notes, the 5% guarantee fee | A third of the founder's own loan: big enough to mean something late in the game. |
+
+Rates, prices, reserves, standing thresholds and rewards are balance-pass data. The following descriptions of current collection, export, trade and scoring behaviour document the shipped baseline until their respective waves land.
+
 ### Energy
 
 Energy is a capacity, not a stockpile. If a planet's mines and refinery need more energy than its plants supply, all three produce at `supply / demand` of their normal rate. Base income is never reduced.
@@ -548,6 +593,26 @@ A House takes back what is taken from it: 3 days after the player captures one o
 
 **The charter world lost (2026-12-12).** When Orrel, Vale or Quench holds the charter world (possible only in a war without end), the game is lost at once: the ending `charterWorldLost`, and from then on every command but pause is refused, as after the forced sale. Lambda holding it goes through the forced sale as before, with its 24-hour relief window.
 
+### Sector mail and faction positions
+
+The founder signs the operating charter with the Assay. Lambda sponsors the concession and attaches the equipment loan, royalty and approved-buyer terms. Breaking with Lambda ends that sponsorship. The Assay keeps the file and accepts an independent delivery under the existing victory conditions.
+
+Fourteen editions of sector mail cover charter days 1–28. Each has a two-day delivery window, goes out once and respects the existing sender interval. Urgent correspondence takes precedence. A founder joining the sequence late gets the current edition. Active House wars replace ordinary mail from that House with its position on the dispute. Lambda’s captain changes her letter after the break. The story document lists the editions by week.
+
+Diplomatic positions are expressed through existing actions. Orrel sells passage for a single cargo. Vale challenges competing fuel sales. Quench challenges military pressure near its yards and answers the capture of Forge. Lambda orders impound. No general alliance is implied by one paid passage. The Assay can offer a tender and later guarantee a contract. It neither commands fleets nor requires a declaration of war to keep an account open.
+
+### House pacts after the sponsor break (planned)
+
+Both confirmed ways to break with Lambda open one round of courier offers before the next decisive dispatch. A House cites recorded conduct. Active war yields ceasefire terms tied to the grievance; insufficient history yields a qualifying job. Show compatible offers together, pledge specific cargo and capacity, and retain the independent route.
+
+| House | Offer | Obligation and operational effect |
+| --- | --- | --- |
+| Quench | Loaned combat escort and access to Forge while the treaty is honoured | First call on future ore loads and a clear yard approach. The treaty satisfies the yard condition without transferring ownership. |
+| Vale | An escorted reserve tanker at a selected rendezvous | Purchase expedition fuel from Vale and suspend the specified competing sales. The fleet gains a finite refuelling opportunity on its chosen approach. |
+| Orrel | A timed convoy slot, patrol clearance and armed escort through Registry | Carry the named consignment and meet the departure. Orrel’s ships can fight at the Lambda interception. Ordinary paid passage still clears only Orrel. |
+
+The Assay records the terms and administers pledged notes. Quench and Orrel may compete for the same hold space; Vale can fuel an Orrel convoy. The fleet forecast must show the actual consequences before the founder accepts. See [House pacts and implementation guideline](story/HOUSE_PACTS.md).
+
 ### 11.2b The charter and collections (2.0, wave 4)
 
 The charter world starts with a Courier besides its Operations Centre. The loan is the agreed value of that starting kit: 150,000 at the signing prices, which are the value weights (metal 1, crystal 1.5). It is fixed for the run (`charter.json`; proposal, to playtest).
@@ -577,14 +642,50 @@ The charter world starts with a Courier besides its Operations Centre. The loan 
 | Establish a second outpost | Two worlds |
 | Carry a load in your own Freighter | A Freighter delivers cargo to one of your worlds |
 | The independent tender | An independent export, or the charter is broken |
-| Secure Forge and Registry | Both are your worlds and neither is occupied |
+| Secure a yard and an exit | Registry controlled; Forge controlled or secured by an honoured Quench treaty (planned). The current build checks actual control of both. |
 | Deliver the independent shipment | The Independent Charter |
 
-**Independent Charter.** An independent export dispatched while the founder holds Forge and Registry, delivered while both are still held. The game goes on afterwards.
+**Aim letters (2026-12-13).** The first time an aim shows, one letter explains it, sent at once whatever the letter interval (`correspondence.json`, business): the second outpost brings Lambda's note on its approved buyers and the export at the Assay quote; carrying a load in your own Freighter, Kit on why a mine that carries its own ore is a business; the tender, the Assay's notice of tender and that it ends the charter; Forge and Registry, Kit on what a House is (a yard, an exit and a receipt); the shipment, the Assay's word that a delivery now is entered as an independent charter. The last three aims open a short line on how to reach them, and the export aims link to the export form.
+
+**Independent Charter.** Check yard access and Registry control at both dispatch and delivery of an independent export. Under the planned pact rules Quench can supply yard access by treaty; the current build requires ownership of Forge. Independence does not found a House: that comes later, when a crew accepts the founder's first Assay-backed charter (BACKLOG wave F). From then on the game is a sandbox: no aims, no forced sale, and the charter world falling to a rival no longer ends anything. Raids, House wars, the Exchange and exports carry on. (Sandbox since 2026-12-13; before, the forced sale could still follow.)
 
 **Forced sale.** Once a Shipyard has stood on one of the founder's worlds: when no Shipyard works (every world with one is occupied) and no world is free of a House (each is occupied or under a takeover), the sale is announced with a relief window of 24 hours (`charter.json`, `reliefHours`). Retaking a yard or freeing a world calls it off. Otherwise the charter is sold: the save stays readable, and no order but pause is accepted.
 
 Total destruction is not built (decision O4).
+
+### 11.2f Records, achievements and the Scores page (2026-12-13)
+
+Every game keeps records and achievements (`core/src/records.ts`), shown in Settings under Records. Off by default, the player may publish them under a chosen name (3 to 24 letters, digits, spaces and . ' - _) to `playslowmatter.com/scores` (`settings.json`, `scoresUrl`). The game posts when something changes, at most every 5 minutes, with a random player number made on the device. Test builds, test clock rates and speeds, and games imported from a file are never published. Boards are kept per difficulty and game speed; days are game days.
+
+| Board | Value |
+|---|---|
+| Independent Charter | Day it was won (lower is better) |
+| First flagship | Day the first flagship stood (lower is better) |
+| Highest Metal Mine, Crystal Mine, Fuel Refinery, Shipyard | Highest level on a held world |
+| Seam Studies | Level |
+| Most worlds at once | Running maximum |
+| Highest output per day | Metal, crystal and fuel together, running maximum |
+| Largest export delivered | Metal and crystal sold in one export |
+
+| Achievement | Earned when |
+|---|---|
+| House Founded | A crew accepts the founder's first Assay-backed charter (wave F; not reachable before) |
+| Paid in Full | The loan is cleared, charter intact |
+| Never Short | The first four collections paid in full |
+| Own Bottom | A load carried in your own Freighter |
+| Lot Eighteen | The stranded load delivered |
+| Passage Paid | An independent export delivered on Orrel's paid passage |
+| Long Haul | One trade route running 7 days |
+| The Yard and the Exit | Forge and Registry held |
+| No Quarter Given | 10 breaker raids beaten off |
+| Held | A House takeover beaten off |
+| Three Houses | Planets taken from Orrel, Vale and Quench held at once |
+| Brutal Charter | The Independent Charter on Brutal |
+| Wide | 20 worlds held at once |
+| Flagship, Flagship by Day 30 | A flagship built, before day 30 for the second |
+| The Records | Every step of every former charter's record found |
+
+The server side (`packages/feedback/src/scores.ts`) and its storage are described in `docs/WEBSITE.md`.
 
 ### 11.2e The investigation (2.0, wave 8)
 

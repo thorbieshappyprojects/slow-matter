@@ -1,5 +1,7 @@
 import type { Content } from '@slow-matter/content';
 import { schedule, unschedule } from './events';
+import { sendLetter } from './letters';
+import { recordsCheck } from './records';
 import type { GameState } from './state';
 
 /**
@@ -60,6 +62,65 @@ export function currentAim(state: GameState): Aim | null {
   return AIMS.find((a) => !reached(state, a)) ?? null;
 }
 
+/**
+ * The letter each aim opens with, once, when it first becomes the aim: who explains the export,
+ * the tender and the seats (2026-12-13). Sender and letter key: letter.<sender>.<letter>.
+ */
+const AIM_LETTERS: Partial<Record<Aim, { sender: string; letter: string }>> = {
+  secondOutpost: { sender: 'lambda', letter: 'buyers' },
+  ownFreighter: { sender: 'kit', letter: 'homeMarket' },
+  tender: { sender: 'assay', letter: 'tender' },
+  seats: { sender: 'kit', letter: 'seats' },
+  shipment: { sender: 'assay', letter: 'shipment' },
+};
+
+function aimLetters(draft: GameState, content: Content): void {
+  if (draft.campaign.ending) return;
+  const aim = currentAim(draft);
+  if (!aim || draft.campaign.milestones.includes(`aim:${aim}`)) return;
+  markMilestone(draft, `aim:${aim}`);
+  const letter = AIM_LETTERS[aim];
+  if (letter) sendLetter(draft, content, letter.sender, letter.letter);
+}
+
+// Mail packets carried on the regular run. Each edition covers two charter days.
+// A late save resumes with its current edition, without replaying weeks of old mail.
+const MAIL_RUN: ReadonlyArray<readonly [number, string, string]> = [
+  [1, 'lambda', 'packingSlip'],
+  [3, 'orrel', 'mailbag'],
+  [5, 'vale', 'reserveGauge'],
+  [7, 'assay', 'twoSignatures'],
+  [9, 'quench', 'firstRing'],
+  [11, 'lambda', 'ownersCopy'],
+  [13, 'orrel', 'junctionRecord'],
+  [15, 'vale', 'tankFarm'],
+  [17, 'assay', 'openMarket'],
+  [19, 'quench', 'yardGate'],
+  [21, 'lambda', 'captainsCopy'],
+  [23, 'orrel', 'passageBook'],
+  [25, 'vale', 'whoseFuel'],
+  [27, 'assay', 'registryWindow'],
+];
+
+function sectorMail(draft: GameState, content: Content): void {
+  if (draft.campaign.ending) return;
+  const day = Math.floor(draft.time / (24 * HOUR));
+  const packet = MAIL_RUN.find(([start]) => day >= start && day < start + 2);
+  if (!packet) return;
+  const [, sender, edition] = packet;
+  const editionId = `mail:${edition}`;
+  if (draft.correspondence.occasions.includes(editionId)) return;
+  const war = draft.houses.houses[sender]?.war;
+  let letter = edition;
+  if (sender === 'lambda' && draft.charter.standing === 'broken') letter = 'collectorOrders';
+  if (war && !war.ended) letter = 'conflictPosition';
+  const positionId = `mail:${sender}:${letter}`;
+  if (draft.correspondence.occasions.includes(positionId)) return;
+  if (sendLetter(draft, content, sender, letter)) {
+    draft.correspondence.occasions.push(editionId, positionId);
+  }
+}
+
 /** Marks a milestone once. Mutates. */
 export function markMilestone(draft: GameState, id: string): void {
   if (!draft.campaign.milestones.includes(id))
@@ -88,6 +149,12 @@ function saleConditions(state: GameState): { holds: boolean; house: string | nul
 export function campaignCheck(draft: GameState, content: Content): void {
   const c = draft.campaign;
   if (campaignOver(draft)) return;
+  recordsCheck(draft, content);
+  aimLetters(draft, content);
+  sectorMail(draft, content);
+  // After the Independent Charter the story is told: the game runs on as a sandbox, with no forced
+  // sale and no ending for the charter world.
+  if (c.ending?.kind === 'independent') return;
   // The claim is registered at the charter world: a rival House holding it ends the story at
   // once. Lambda holding it goes through the forced sale instead, with its relief window.
   const charterWorld = Object.values(draft.planets).find((p) => p.homeworld);

@@ -9,6 +9,7 @@ import { houseStrength } from './houses';
 import { sendLetter } from './letters';
 import { independenceCheck } from './campaign';
 import { leadsOnLot } from './leads';
+import { recordsOf } from './records';
 import { compose } from './map';
 import { playerCombatResearch, uniformCombatResearch } from './modifiers';
 import { pirateCombatLevel } from './pirates';
@@ -231,6 +232,9 @@ export function exportArrives(draft: GameState, fleet: Fleet, content: Content):
   fleet.cargo = { metal: 0, crystal: 0, fuel: 0 };
   fleet.cargo[order.payIn] = proceeds;
   draft.campaign.exports += 1;
+  const records = recordsOf(draft);
+  records.largestExport = Math.max(records.largestExport, sold.metal + sold.crystal);
+  if (order.buyer === 'independent' && order.passagePaid) records.passageDelivered = true;
   if (order.buyer === 'independent') {
     draft.campaign.independentExports += 1;
     independenceCheck(draft, order.whileHeld);

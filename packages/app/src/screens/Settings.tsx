@@ -4,6 +4,7 @@ import { shareSave } from '../game/phoneExport';
 import { TEST_MODE } from '../testMode';
 import { Icon } from '../components/Icon';
 import { GamesPanel } from '../components/GamesPanel';
+import { ScoresPanel } from '../components/ScoresPanel';
 import { useClockRate, useGame, useSnapshot } from '../game/hooks';
 import { setClockRate, toRealTime } from '../game/timeRate';
 import { formatDuration } from '../format';
@@ -182,6 +183,8 @@ export function Settings({ onIntro }: { onIntro: () => void }) {
         </div>
         {message && <p className="hint">{message}</p>}
       </section>
+
+      <ScoresPanel />
 
       <section className="panel">
         <h3>{t('intro.label')}</h3>

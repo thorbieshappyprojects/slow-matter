@@ -41,7 +41,9 @@ echo "== stack config"
 rsync "${rsync_opts[@]}" deploy/compose.yml deploy/Caddyfile "$DEPLOY_HOST:$DEPLOY_DIR/"
 echo "== feedback inbox"
 changed=$(rsync "${rsync_opts[@]}" --itemize-changes \
-  packages/feedback/src/server.ts packages/feedback/src/main.ts "$DEPLOY_HOST:$DEPLOY_DIR/feedback-server/")
+  packages/feedback/src/server.ts packages/feedback/src/main.ts \
+  packages/feedback/src/scores.ts packages/feedback/src/scores-page.ts \
+  "$DEPLOY_HOST:$DEPLOY_DIR/feedback-server/")
 echo "$changed"
 
 if [[ ${#dry[@]} -eq 0 ]]; then

@@ -18,6 +18,7 @@ import {
   planetBattleReport,
 } from './pirates';
 import { sendLetter } from './letters';
+import { recordsOf } from './records';
 import { drawInt } from './rng';
 import { cargoCapacity } from './travel';
 import {
@@ -433,6 +434,7 @@ export function conquestArrives(draft: GameState, hostile: HostileFleet, content
   const battle = defendPlanet(draft, planet, attacker, content);
   planetBattleReport(draft, planet, battle, attacker, { metal: 0, crystal: 0, fuel: 0 }, content);
   if (battle.outcome.outcome !== 'attacker') {
+    recordsOf(draft).takeoversBeaten += 1;
     sendLetter(draft, content, hostile.house ?? '', 'defeated', { planetId: planet.id });
     return;
   }

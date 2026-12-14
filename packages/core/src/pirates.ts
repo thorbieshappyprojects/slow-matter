@@ -4,6 +4,7 @@ import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
 import { dayValue, difficultyOf, planetEconomy, recompute, settle, unprotectedAt } from './economy';
 import { sendLetter } from './letters';
+import { recordsOf } from './records';
 import { lootPad } from './collection';
 import { sightingDispersed } from './demands';
 import { compose, equipBase, regionOf, splitStockValue } from './map';
@@ -485,6 +486,7 @@ export function hostileArrives(draft: GameState, hostile: HostileFleet, content:
   };
   const battle = defendPlanet(draft, planet, attacker, content);
   const { outcome } = battle;
+  if (outcome.outcome !== 'attacker') recordsOf(draft).raidsBeaten += 1;
   let loot = { metal: 0, crystal: 0, fuel: 0 };
   if (outcome.outcome === 'attacker') {
     const survivors = { ...hostile.ships };

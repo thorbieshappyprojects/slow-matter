@@ -33,7 +33,7 @@ Do not reopen these without asking.
 | Visual style | Noir, matching the story. Dark palette from the mood board in `visuals/`. Not hopeful or bright. |
 | Licence | MIT. Permissive, so it is compatible with App Store distribution. |
 | Language | English only. Text still lives in locale files. |
-| Out of scope | Multiplayer, alliances, moons, monetisation. |
+| Out of scope | Multiplayer, open alliances, moons (the story may mention one; it is a planet slot in play), monetisation. Written House pacts after the break are in scope (`docs/story/HOUSE_PACTS.md`). |
 
 Exact numbers (costs, timings, combat values, difficulty presets) are not in this file. Starting values are in `GAME_DESIGN.md`. They belong in content data and will be tuned with the balance bot.
 

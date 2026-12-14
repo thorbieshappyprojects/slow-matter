@@ -57,7 +57,7 @@ Package `com.playslowmatter.slowmatter`, version name 2.0. Google Play takes an 
    The bundle is `app/build/outputs/bundle/release/app-release.aab`. Without `keystore.properties` it comes out unsigned, and Play refuses it.
 4. Upload it in Play Console to a testing track (internal testing first).
 
-Play Console, once: a developer account (one-time fee, identity check), the app (free, game, category Strategy), Play App Signing on, store listing as below, the content rating questionnaire (answers as for iOS), Data safety (no data collected or shared; the screenshot feedback exists only in iOS test builds), privacy policy `https://playslowmatter.com/privacy`, target audience 13 and over. A personal developer account created after November 2023 must run a closed test with at least 12 testers for 14 days before it can apply for production.
+Play Console, once: a developer account (one-time fee, identity check), the app (free, game, category Strategy), Play App Signing on, store listing as below, the content rating questionnaire (answers as for iOS), Data safety (optional, opt-in: user IDs and in-app gameplay data, shared publicly on the Scores page by the player's choice, not linked to identity, not required to use the app; the screenshot feedback exists only in iOS test builds), privacy policy `https://playslowmatter.com/privacy`, target audience 13 and over. A personal developer account created after November 2023 must run a closed test with at least 12 testers for 14 days before it can apply for production.
 
 Differences from iOS: notifications are inexact alarms and may arrive up to about an hour late (ARCHITECTURE.md); there is no screenshot feedback; the save export uses the Android share sheet.
 
@@ -102,7 +102,7 @@ strategy,space,colony,fleet,4x,sci-fi,empire,offline,real time,mining,planets,no
 
 **Age rating questionnaire:** violence appears only as battle reports in text, never shown. Suggested answer: Cartoon or Fantasy Violence, Infrequent/Mild. Everything else None. No unrestricted web access, no user-generated content, no chat.
 
-**App Privacy:** Data Not Collected.
+**App Privacy:** since 2.0 (20), opt-in published scores (Settings, Records): User ID (the chosen name and a random player number) and Gameplay Content, both not linked to the user's identity, not used for tracking, purpose App Functionality. Nothing else. Before that build: Data Not Collected. The answers in App Store Connect must be changed by hand before the build is submitted for review; the privacy manifest (`App/PrivacyInfo.xcprivacy`) already declares both.
 
 **TestFlight, what to test:** Start a game, play it for a few days with the phone notifications on. Watch for notifications that arrive late, too often, or not at all, and for anything that looks wrong on your screen size.
 
