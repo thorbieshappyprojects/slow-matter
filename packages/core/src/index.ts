@@ -117,7 +117,13 @@ export { decodeSave, encodeSave, SaveError, type SaveFile, type WallMark } from 
 export type { Content } from '@slow-matter/content';
 export { awaySummary, type AwaySummary, type PlanetAway } from './away';
 export { claimOf, rivalOf, type Claim } from './territory';
-export { charterView, pairValue, type CharterView, type MakeUpDelivery } from './collection';
+export {
+  charterView,
+  oreCredit,
+  pairValue,
+  type CharterView,
+  type MakeUpDelivery,
+} from './collection';
 export { gatheredValue, sightingLine } from './demands';
 export { cargoValue, exportProceeds, type Buyer, type PayPassage } from './exports';
 export { seatsHeld } from './fleets';

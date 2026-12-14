@@ -1,4 +1,4 @@
-import { charterView, type PlanetId } from '@slow-matter/core';
+import { charterView, oreCredit, readAccount, type PlanetId } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatAmounts, formatNumber, formatWhen } from '../format';
 import { content, t } from '../i18n';
@@ -12,6 +12,8 @@ import { storyImage } from './storyArt';
 export function CharterPanel() {
   const { state, store, planet } = useGame();
   const v = charterView(state, content);
+  const credit = oreCredit(state, content);
+  const fromNotes = state.charter.payFromNotes !== false;
   const makeUp = (planetId: PlanetId) => {
     store.dispatch({ type: 'makeUpDelivery', planetId });
   };
@@ -57,7 +59,29 @@ export function CharterPanel() {
             <span>{formatNumber(v.carried)}</span>
           </li>
         )}
+        {v.standing !== 'broken' && (
+          <li>
+            <span>{t('charter.oreCredit')}</span>
+            <span>
+              {t('charter.oreCreditValue', {
+                percent: Math.round((credit.num * 100) / credit.den),
+              })}
+            </span>
+          </li>
+        )}
       </ul>
+      {v.standing !== 'broken' && (
+        <label className="charter-notes">
+          <input
+            type="checkbox"
+            checked={fromNotes}
+            onChange={(e) => {
+              store.dispatch({ type: 'setCollectionPayment', fromNotes: e.target.checked });
+            }}
+          />{' '}
+          {t('charter.payFromNotes', { notes: formatNumber(readAccount(state).notes) })}
+        </label>
+      )}
       {v.short.map((s) => (
         <p key={s.planetId} className="charter-short">
           {t('charter.short', {
@@ -86,7 +110,18 @@ export function CharterPanel() {
             }}
           >
             {t('charter.payArrears', { planet: planetName(state, planet.id) })}
-          </button>
+          </button>{' '}
+          {readAccount(state).notes > 0 && (
+            <button
+              type="button"
+              className="quiet"
+              onClick={() => {
+                store.dispatch({ type: 'payArrearsNotes' });
+              }}
+            >
+              {t('charter.payArrearsNotes')}
+            </button>
+          )}
         </p>
       )}
     </section>

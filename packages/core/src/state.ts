@@ -560,7 +560,16 @@ export type Report = ReportBase &
         observedAt: GameTime;
         value: number;
       }
-    | { kind: 'collectionManifest'; period: number; pickupAt: GameTime; lines: CollectionLine[] }
+    | {
+        kind: 'collectionManifest';
+        period: number;
+        pickupAt: GameTime;
+        lines: CollectionLine[];
+        /** Notes set aside from the account (2.1). */
+        notes?: number;
+        /** Ore the pads still lack at Lambda's credit price (2.1). */
+        short?: { metal: number; crystal: number };
+      }
     | { kind: 'saleWarning'; house: string; at: GameTime }
     | { kind: 'saleCancelled' }
     | {
@@ -743,7 +752,7 @@ export interface GameState {
 export interface Receipt {
   id: string;
   time: GameTime;
-  kind: 'export' | 'freight' | 'licence' | 'passage';
+  kind: 'export' | 'freight' | 'licence' | 'passage' | 'collection' | 'released';
   /** Notes in (positive) or out (negative). */
   notes: number;
   /** Export: the buyer. Licence: the House. */
@@ -818,7 +827,15 @@ export interface CharterState {
   principal: number;
   /** Pickups so far. */
   period: number;
-  manifest: { at: GameTime; pickupAt: GameTime; lines: CollectionLine[] } | null;
+  manifest: {
+    at: GameTime;
+    pickupAt: GameTime;
+    lines: CollectionLine[];
+    /** Notes set aside from the account for this collection (2.1); settled at pickup. */
+    notes?: { royalty: number; loan: number };
+  } | null;
+  /** Pay collections from the Assay account first (2.1). Absent means yes. */
+  payFromNotes?: boolean;
   /** Left short at the last pickup: due again, once, at the charter world. */
   carried: { royalty: Pair; loan: Pair };
   /** Short twice: paid only by a make-up delivery. */

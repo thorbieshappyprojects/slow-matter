@@ -565,6 +565,8 @@ export const notesSchema = z.strictObject({
   freightFeeShare: decimal,
   /** Orrel's passage, as a share of the cargo's value, paid in notes. */
   passageShare: decimal,
+  /** Lambda credits ore on a pad at this share of its own export price (2.1 wave 2). */
+  oreCreditShare: decimal,
   /** Receipts kept on the account, newest first. */
   receiptsKept: z.number().int().positive(),
   licence: z.strictObject({

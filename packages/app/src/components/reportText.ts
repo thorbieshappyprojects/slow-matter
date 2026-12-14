@@ -138,8 +138,9 @@ export function reportText(report: Report, state: GameState | null = null): stri
       return t('report.collectionManifest', {
         period: report.period,
         loaded: formatAmounts(loaded),
-        short: formatAmounts(short),
+        short: formatAmounts(report.short ?? short),
         when: formatMoment(report.pickupAt),
+        notes: formatNumber(report.notes ?? 0),
       });
     }
     case 'decisionOffered':

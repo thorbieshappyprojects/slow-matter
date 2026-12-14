@@ -26,7 +26,14 @@ import { startNextResearch } from './research';
 import { startNextOrder } from './shipyard';
 import { endRoute, startRoute, updateRoute, type StartRoute } from './routes';
 import { moveQueueItem, payFirst, type MoveQueueItem, type PayFirst } from './reorder';
-import { makeUpDelivery, type MakeUpDelivery } from './collection';
+import {
+  makeUpDelivery,
+  payArrearsNotes,
+  setCollectionPayment,
+  type MakeUpDelivery,
+  type PayArrearsNotes,
+  type SetCollectionPayment,
+} from './collection';
 import { payPassage, type PayPassage } from './exports';
 import { campaignCheck, campaignOver } from './campaign';
 import { leadsOnBuild } from './leads';
@@ -53,6 +60,8 @@ export type Command =
   | MoveQueueItem
   | PayFirst
   | MakeUpDelivery
+  | SetCollectionPayment
+  | PayArrearsNotes
   | PayPassage
   | Decide
   | { type: 'exchange'; planetId: string; sell: ResourceId; buy: ResourceId; amount: number }
@@ -399,6 +408,10 @@ function dispatch(state: GameState, command: Command, content: Content): Command
       return payFirst(state, command, content, startNextIfIdle);
     case 'makeUpDelivery':
       return makeUpDelivery(state, command, content);
+    case 'setCollectionPayment':
+      return setCollectionPayment(state, command);
+    case 'payArrearsNotes':
+      return payArrearsNotes(state, command, content);
     case 'payPassage':
       return payPassage(state, command, content);
     case 'decide':

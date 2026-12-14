@@ -1,6 +1,7 @@
 {
   "freightFeeShare": "0.1",
   "passageShare": "0.1",
+  "oreCreditShare": "0.85",
   "receiptsKept": 60,
   "licence": {
     "priceShare": "0.75",

@@ -121,3 +121,50 @@ describe('the weekly collection', () => {
     ).toContain('nothingToMakeUp');
   });
 });
+
+describe('collections in notes or ore (2.1)', () => {
+  const manifestAt = c.periodDays * DAY - c.manifestHoursBefore * HOUR;
+  const withNotes = (notes: number) => {
+    const s = calm();
+    s.account = { notes, earned: notes, receipts: [], licences: {}, evidence: [] };
+    return s;
+  };
+
+  it('take ore at Lambda credit price when there are no notes', () => {
+    const s = advance(calm(), manifestAt, content);
+    const line = reports(s, 'collectionManifest')[0]?.lines[0];
+    const due = pairValue(
+      { metal: (line?.royalty.metal ?? 0) + (line?.loan.metal ?? 0), crystal: 0 },
+      content,
+    );
+    // Steady: 85% of 85% per unit of value, so the pad holds more metal than is due.
+    expect(home(s).pad?.metal).toBe(Math.ceil((due * 10_000) / 7_225));
+  });
+
+  it('take notes first, at face value, and leave the pads empty when notes cover the bill', () => {
+    let s = advance(withNotes(1_000_000), manifestAt, content);
+    const manifest = s.charter.manifest;
+    const paid = (manifest?.notes?.royalty ?? 0) + (manifest?.notes?.loan ?? 0);
+    expect(paid).toBeGreaterThan(0);
+    expect(s.account?.notes).toBe(1_000_000 - paid);
+    expect(home(s).pad ?? { metal: 0, crystal: 0 }).toEqual({ metal: 0, crystal: 0 });
+    s = advance(s, c.periodDays * DAY, content);
+    const receipt = reports(s, 'collectionReceipt')[0];
+    expect((receipt?.royaltyValue ?? 0) + (receipt?.loanValue ?? 0)).toBe(paid);
+    expect(receipt?.carried).toBe(0);
+  });
+
+  it('split the bill: what the notes leave goes on the pads', () => {
+    const s = advance(withNotes(50), manifestAt, content);
+    expect(s.account?.notes).toBe(0);
+    expect(s.charter.manifest?.notes?.royalty).toBe(50);
+    expect((home(s).pad?.metal ?? 0) + (home(s).pad?.crystal ?? 0)).toBeGreaterThan(0);
+  });
+
+  it('take ore only when the founder says so', () => {
+    const s = must(withNotes(1_000_000), { type: 'setCollectionPayment', fromNotes: false });
+    const after = advance(s, manifestAt, content);
+    expect(after.account?.notes).toBe(1_000_000);
+    expect(home(after).pad?.metal ?? 0).toBeGreaterThan(0);
+  });
+});

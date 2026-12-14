@@ -53,6 +53,9 @@ export function breakCharter(draft: GameState, content: Content): void {
   const ch = draft.charter;
   if (ch.standing === 'broken') return;
   ch.standing = 'broken';
+  // Notes set aside for the next collection go back to the account.
+  const setAside = (ch.manifest?.notes?.royalty ?? 0) + (ch.manifest?.notes?.loan ?? 0);
+  if (setAside > 0) settleNotes(draft, content, { kind: 'released', notes: setAside });
   ch.manifest = null;
   for (const p of Object.values(draft.planets)) {
     if (!p.pad) continue;
