@@ -4,7 +4,8 @@ import { TEST_MODE } from './testMode';
 /**
  * Admin settings for playtesting: overrides applied on top of the bundled content data, kept in
  * this browser only. They change what the rules allow, not any saved game, and take effect after
- * a reload. Hidden from the navigation; reached through Settings or #admin, and only in test mode.
+ * a reload. Hidden from the navigation; reached through Settings or #admin. The overrides apply
+ * only in test mode.
  */
 export interface AdminConfig {
   buildQueueBaseSlots?: number;

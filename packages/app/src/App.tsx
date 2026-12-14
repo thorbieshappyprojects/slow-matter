@@ -30,7 +30,6 @@ import { Shipyard } from './screens/Shipyard';
 import { Settings } from './screens/Settings';
 import { System } from './screens/System';
 import { Admin } from './screens/Admin';
-import { TEST_MODE } from './testMode';
 import { FeedbackCatch } from './components/FeedbackCatch';
 import { setClockRate } from './game/timeRate';
 import { activeGame, markImported, openGame, returnGame } from './game/games';
@@ -205,7 +204,7 @@ function Shell({ onIntro }: { onIntro: () => void }) {
           {screen === 'sites' && <Sites />}
           {screen === 'inbox' && <Inbox />}
           {screen === 'settings' && <Settings onIntro={onIntro} />}
-          {screen === 'admin' && TEST_MODE && <Admin />}
+          {screen === 'admin' && <Admin />}
           {screen === 'changes' && <Changes />}
         </ErrorBoundary>
       </main>

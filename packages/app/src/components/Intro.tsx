@@ -53,7 +53,7 @@ const STEP_MS = 900;
 function SeamScene({ scene, home }: { scene: Scene; home: number }) {
   const { systems } = content.planets;
   return (
-    <svg className={`intro-seam ${scene}`} viewBox="0 0 1000 300" aria-hidden>
+    <svg className={`intro-seam ${scene}`} viewBox="0 90 1000 130" aria-hidden>
       <defs>
         <radialGradient id="intro-glow">
           <stop offset="0%" stopColor="#ffecd9" />

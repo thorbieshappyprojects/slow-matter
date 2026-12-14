@@ -8,12 +8,21 @@ import { AccountSheet } from './AccountSheet';
 import { Icon } from './Icon';
 import { planetName } from './reportText';
 
-/** Stock against storage capacity and the hourly rate, per resource, plus the energy balance. */
+/** An hourly rate in a narrow tile: five figures as "12.3k". */
+function formatRate(value: number): string {
+  if (Math.abs(value) < 10_000 || Math.abs(value) >= 100_000) return formatNumber(value);
+  return `${(value / 1000).toFixed(1)}k`;
+}
+
+/** Stock against storage capacity and the hourly rate, per resource and notes; energy as a bar below. */
 export function ResourceBar() {
   const { state, planet } = useGame();
   const econ = planetEconomy(state, planet, content);
   const have = resourcesAt(planet, state.time);
   const shortage = econ.energyDemand > econ.energySupply;
+  const load =
+    econ.energySupply > 0 ? Math.min(1, econ.energyDemand / econ.energySupply) : shortage ? 1 : 0;
+  const stored = econ.energyStorage > 0 ? Math.min(1, econ.energyStored / econ.energyStorage) : 0;
   // A tap on a tile shows the exact stock, time to full, and what is protected: no hover on a phone.
   const [open, setOpen] = useState<string | null>(null);
   // Trade routes pay fuel per trip, not per hour: shown beside the rate as an average.
@@ -55,7 +64,7 @@ export function ResourceBar() {
                 </span>
                 <span className="rate">
                   {econ.ratePerHour[r] >= 0 ? '+' : ''}
-                  {formatNumber(econ.ratePerHour[r])}/h
+                  {formatRate(econ.ratePerHour[r])}/h
                   {r === 'fuel' && routeFuel > 0 && (
                     <span
                       className="route-fuel"
@@ -80,30 +89,6 @@ export function ResourceBar() {
             </div>
           );
         })}
-        <div className={shortage ? 'full' : undefined}>
-          <dt>
-            <Icon name="resource/energy" label={t('resource.energy')} />
-          </dt>
-          <dd>
-            <span className="amount">{formatNumber(econ.energySupply - econ.energyDemand)}</span>
-            <span className="rate energy-rate">
-              {shortage
-                ? econ.storeCovering
-                  ? t('energy.barCovered', { stored: formatCompact(econ.energyStored) })
-                  : t('energy.barShortage', { percent: Math.floor(econ.energyFactorPermille / 10) })
-                : `${formatNumber(econ.energySupply)} / ${formatNumber(econ.energyDemand)}`}
-              {!shortage && econ.energyStorage > 0 && (
-                <span className="stored">
-                  {' '}
-                  {t('energy.barStored', {
-                    stored: formatCompact(econ.energyStored),
-                    capacity: formatCompact(econ.energyStorage),
-                  })}
-                </span>
-              )}
-            </span>
-          </dd>
-        </div>
         {/* Notes: the Assay account, the same on every planet. A tap opens the account. */}
         <div
           className="notes-tile"
@@ -126,6 +111,39 @@ export function ResourceBar() {
           </dd>
         </div>
       </dl>
+      {/* Energy: a thin bar under the tiles. Its fill is the load, demand against supply. */}
+      <button
+        type="button"
+        className={`energy-strip${shortage ? (econ.storeCovering ? ' covered' : ' short') : ''}`}
+        aria-expanded={open === 'energy'}
+        aria-label={t('resource.energy')}
+        onClick={() => {
+          setOpen(open === 'energy' ? null : 'energy');
+        }}
+      >
+        <span className="load" style={{ width: `${String(load * 100)}%` }} />
+        {econ.energyStorage > 0 && (
+          <span className="store" style={{ width: `${String(stored * 100)}%` }} />
+        )}
+      </button>
+      {(open === 'energy' || (shortage && !econ.storeCovering)) && (
+        <p className={`gauge-detail${shortage ? ' warning' : ''}`} role="status">
+          <Icon name="resource/energy" label={t('resource.energy')} />
+          {shortage
+            ? econ.storeCovering
+              ? t('energy.barCovered', { stored: formatCompact(econ.energyStored) })
+              : t('energy.barShortage', { percent: Math.floor(econ.energyFactorPermille / 10) })
+            : t('energy.barDetail', {
+                supply: formatNumber(econ.energySupply),
+                demand: formatNumber(econ.energyDemand),
+              })}
+          {econ.energyStorage > 0 &&
+            ` ${t('energy.barStored', {
+              stored: formatCompact(econ.energyStored),
+              capacity: formatCompact(econ.energyStorage),
+            })}`}
+        </p>
+      )}
       {open === 'notes' && <AccountSheet />}
       {shown && (
         <p className="gauge-detail" role="status">

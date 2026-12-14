@@ -26,7 +26,8 @@ export function Settings({ onIntro }: { onIntro: () => void }) {
   const [message, setMessage] = useState<string | null>(null);
   const paused = state.settings.paused;
   const [alerts, setAlerts] = useState<AlertState>(alertState);
-  // The clock rate is hidden: a few taps on "Game time" show it. Once above x1 it stays in view.
+  // The clock rate and the admin link are hidden in a release build: a few taps on "Game time" show
+  // them. Once the rate is above x1 it stays in view.
   const rate = useClockRate();
   const [taps, setTaps] = useState(0);
   const showRate = rate !== 1 || taps >= content.settings.clockRateRevealTaps;
@@ -196,7 +197,7 @@ export function Settings({ onIntro }: { onIntro: () => void }) {
         </div>
       </section>
 
-      {TEST_MODE && (
+      {(TEST_MODE || showRate) && (
         <section className="panel">
           <h3>{t('admin.title')}</h3>
           <p className="hint">{t('admin.link')}</p>
