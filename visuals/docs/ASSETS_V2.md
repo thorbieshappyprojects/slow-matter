@@ -91,7 +91,7 @@ All nine use a 24 × 24 viewBox, consistent 1.5-unit strokes and transparent bac
 | N6       | Collections Clerk | `icons/senders/collections_clerk.svg` |
 | N6       | Instruments       | `icons/senders/instruments.svg`       |
 
-`icons/preview_v2.svg` and `icons/preview_v2.png` show only these nine new SVGs. They do not replace the original full icon sheet.
+`icons/previews/preview_v2.svg` (not delivered) and `icons/previews/preview_v2.png` show only these nine new SVGs. They do not replace the original full icon sheet.
 
 ## Content and integration notes
 
@@ -105,7 +105,7 @@ All nine use a 24 × 24 viewBox, consistent 1.5-unit strokes and transparent bac
 
 ## Existing icons outside this delivery
 
-Section 1 of the brief reports these four icons as already redrawn: `ui/heat_output`, `ui/heat_capacity`, `ui/cooling`, and `research/cooling_systems`. Their source SVGs were not supplied, so they have not been recreated or included. The low-priority checks for `research/trim`, `research/depth`, and `research/keel_cutting` also remain outside this delivery. Rebuilding the original full `visuals/icons/preview.svg` and `preview.png` requires that complete, updated icon collection.
+Section 1 of the brief reports these four icons as already redrawn: `ui/heat_output`, `ui/heat_capacity`, `ui/cooling`, and `research/cooling_systems`. Their source SVGs were not supplied, so they have not been recreated or included. The low-priority checks for `research/trim`, `research/depth`, and `research/keel_cutting` also remain outside this delivery. Rebuilding the original full `visuals/icons/previews/preview.svg` and `preview.png` requires that complete, updated icon collection.
 
 ## Production record
 

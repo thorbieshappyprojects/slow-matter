@@ -89,7 +89,7 @@ Decisions I made where the story file, the proposals and the plan left a gap. Ea
 
 ## The 2.0 art (2026-12-05)
 
-- The delivered files follow the delivery's own folder layout (`visuals/headers`, `senders`, `letters`, `endings`, `optional`, `icons/senders`). The delivery README and prompts are kept as `visuals/ASSETS_V2.md` and `visuals/ASSET_PROMPTS_V2.md`, whitespace formatted by Prettier.
+- The delivered files follow the delivery's own folder layout (`visuals/headers`, `senders`, `letters`, `endings`, `icons/senders`; the Mara portrait, first in `optional`, is in `senders` since 2026-12-14). The delivery README and prompts are kept as `visuals/docs/ASSETS_V2.md` and `visuals/docs/ASSET_PROMPTS_V2.md`, whitespace formatted by Prettier.
 - The nine new icons were restyled to `currentColor` with accent classes so they recolour like the rest; their shapes are unchanged.
 - Placements follow `docs/story/VISUALS.md` section 4. My calls there: Kit's header goes on briefing page 4, where Kit is introduced; the Charter panel picture hides once the charter is broken; the export desk shows the impound order only for an independent sale before the break; an interception is any House battle away from a planet.
 - The ending dispatch is the "shown once" ending card: it already appears once and waits to be acknowledged, so no separate screen was added.

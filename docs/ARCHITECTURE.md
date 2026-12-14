@@ -63,10 +63,11 @@ slow-matter/
     ARCHITECTURE.md
     GAME_DESIGN.md
   visuals/
-    mood_board.png
-    slow_matter_design_proposal.md
-    ASSET_PROMPTS.md
-    brand/ buildings/ ships/ defences/ planets/ surfaces/ icons/
+    docs/        mood board, design proposal, asset prompts, delivery notes
+    brand/ buildings/ ships/ defences/ planets/ surfaces/ headers/ endings/ senders/ letters/
+    icons/       line icons by group, previews/
+    app_ready/   art delivered at app size (story, endings, buildings, planets, website)
+    archive/     superseded sources
     story/part_a/ story/part_b_sealed/   (see visuals/README.md)
 ```
 
@@ -243,5 +244,5 @@ Enforce these in one place in `core` and cover each with property tests.
 
 Ask before deciding any of these.
 
-- Whether any art beyond icons is needed for version 1. The asset list is in `visuals/ASSET_PROMPTS.md`.
+- Whether any art beyond icons is needed for version 1. The asset list is in `visuals/docs/ASSET_PROMPTS.md`.
 - The open points listed at the end of `GAME_DESIGN.md`.

@@ -28,9 +28,9 @@ story="$src/story/part_a"
 mkdir -p "$app/src/assets/story"
 for pair in \
   A03_assay_ticket:assayTicket A04_instruments:instruments A05_field_dispatch:fieldDispatch \
-  A12_how_to_begin:landing A18_first_survey:oreFace A19_statement:ledger \
-  A21_first_colony:outpostLanding A22_breaker_yard:breakerYard A23_raid_warning:raidWarning \
-  A25_struck_registration:registration A26_assay_convoy:convoy A27_empty_depot:emptyDepot \
+  A12_how_to_begin:landing A18_first_survey:oreFace \
+  A22_breaker_yard:breakerYard A23_raid_warning:raidWarning \
+  A25_struck_registration:registration A27_empty_depot:emptyDepot \
   A28_occupied_holding:occupied A31_conquest_notice:takeoverNotice; do
   jpeg "$story/${pair%%:*}.png" "$app/src/assets/story/${pair##*:}.jpg" 960 70
 done
@@ -57,25 +57,27 @@ done
 for file in "$src"/planets/*.png; do
   jpeg "$file" "$app/src/assets/planets/$(camel "$(basename "$file" .png)").jpg" 160 75
 done
-# Delivered as app-ready jpg (visuals/assets, visuals/website, 2026-12-14): same folders as the app,
-# endings into story/ beside the other ending cards; website art into packages/site/art.
-for file in "$src"/assets/story/*.jpg; do
+# Delivered as app-ready jpg (visuals/app_ready, 2026-12-14): same folders and names as the app,
+# endings into story/ beside the other ending cards; website art into packages/site/art. These
+# replace older sources (ledger, outpost landing and convoy from part A; the planets and five
+# headers now in visuals/archive/superseded).
+for file in "$src"/app_ready/story/*.jpg; do
   case "$(basename "$file")" in
     *Tall.jpg|*Wide.jpg) jpeg "$file" "$app/src/assets/story/$(basename "$file")" 1280 72 ;;
     *) jpeg "$file" "$app/src/assets/story/$(basename "$file")" 960 70 ;;
   esac
 done
-for file in "$src"/assets/endings/*.jpg; do
+for file in "$src"/app_ready/endings/*.jpg; do
   jpeg "$file" "$app/src/assets/story/$(basename "$file")" 1280 72
 done
-for file in "$src"/assets/buildings/*.jpg; do
+for file in "$src"/app_ready/buildings/*.jpg; do
   jpeg "$file" "$app/src/assets/buildings/$(basename "$file")" 384 70
 done
-for file in "$src"/assets/planets/*.jpg; do
+for file in "$src"/app_ready/planets/*.jpg; do
   jpeg "$file" "$app/src/assets/planets/$(basename "$file")" 160 75
 done
 mkdir -p "$root/packages/site/art"
-for file in "$src"/website/*.jpg; do
+for file in "$src"/app_ready/website/*.jpg; do
   jpeg "$file" "$root/packages/site/art/$(basename "$file")" 1600 72
 done
 echo "App assets written to $app"

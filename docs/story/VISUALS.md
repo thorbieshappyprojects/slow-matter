@@ -1,6 +1,6 @@
 # Slow Matter 2.0: visuals
 
-What the game shows today, which version 1 art still fits the 2.0 story, and the requirements for new art. Style for all new art follows `visuals/ASSET_PROMPTS.md` and `visuals/slow_matter_design_proposal.md`:
+What the game shows today, which version 1 art still fits the 2.0 story, and the requirements for new art. Style for all new art follows `visuals/docs/ASSET_PROMPTS.md` and `visuals/docs/design_proposal.md`:
 
 - Flat vector style, restrained gradients, no outlines, no text.
 - Deep space #0B1020 and void blue #0F2A44, with orbit blue #1E5C80.
@@ -34,7 +34,7 @@ Part B (`visuals/story/part_b_sealed`) may be opened since 2026-12-14; which ima
 | `research/anchor_theory` | a mast with two rings | Outpost Logistics | Replace later: see N4. |
 | `research/trim`, `depth`, `keel_cutting` | version 1 drawings | Ship Efficiency, Transit Control, Drive Manufacturing | Check against the new names. Low priority. |
 | `ui/tribute` | coins leaving a stack | Pay for a Delay | Fits. |
-| `visuals/icons/preview.svg`, `preview.png` | the icon sheet | | Out of date after the redraw: regenerate. |
+| `visuals/icons/previews/preview.svg`, `preview.png` | the icon sheet | | Out of date after the redraw: regenerate. |
 
 ### Story art (part A) now shown in the game
 
@@ -183,7 +183,7 @@ Each entry is a requirement for a generated image unless marked SVG. P1 means it
 
 ## 4. Delivered and in the game (2026-12-05)
 
-The 2.0 art arrived as 34 pictures and 9 icons (`visuals/ASSETS_V2.md`, prompts in `visuals/ASSET_PROMPTS_V2.md`). Each was checked against its brief above. The icons were brought to the house SVG style: `currentColor` line, `accent-cool` and `accent-warm` classes, no built-in title.
+The 2.0 art arrived as 34 pictures and 9 icons (`visuals/docs/ASSETS_V2.md`, prompts in `visuals/docs/ASSET_PROMPTS_V2.md`). Each was checked against its brief above. The icons were brought to the house SVG style: `currentColor` line, `accent-cool` and `accent-warm` classes, no built-in title.
 
 | Art | Where the game shows it |
 |---|---|

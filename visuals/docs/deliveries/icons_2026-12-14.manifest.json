@@ -1,0 +1,387 @@
+{
+  "count": 36,
+  "core_icons": 4,
+  "achievement_ids": [
+    "houseFounded",
+    "paidInFull",
+    "neverShort",
+    "ownBottom",
+    "lotEighteen",
+    "passagePaid",
+    "longHaul",
+    "yardAndExit",
+    "noQuarter",
+    "held",
+    "threeHouses",
+    "brutalCharter",
+    "wide",
+    "flagship",
+    "flagshipBy30",
+    "records"
+  ],
+  "achievement_state_files": 32,
+  "viewBox": "0 0 24 24",
+  "stroke_width": 1.5,
+  "icons": [
+    {
+      "id": "resource/notes",
+      "filename": "visuals/icons/resource/notes.svg",
+      "symbol_id": "sm-resource-notes",
+      "state": "default",
+      "achievement_id": null,
+      "coloraccent": "#F4C28B",
+      "accent_class": "accent-warm",
+      "sha256": "6953fcc60c115cdb85c940c8195d796ed4b30e337b351efd58ea24ff7e6fe26f"
+    },
+    {
+      "id": "mission/collect",
+      "filename": "visuals/icons/mission/collect.svg",
+      "symbol_id": "sm-mission-collect",
+      "state": "default",
+      "achievement_id": null,
+      "coloraccent": "#6CB7C9",
+      "accent_class": "accent-cool",
+      "sha256": "723eaa80e07804622727603087243d7841adf6c338d8440f5e78a3567d5ab7d2"
+    },
+    {
+      "id": "mission/export",
+      "filename": "visuals/icons/mission/export.svg",
+      "symbol_id": "sm-mission-export",
+      "state": "default",
+      "achievement_id": null,
+      "coloraccent": "#F4C28B",
+      "accent_class": "accent-warm",
+      "sha256": "0308ff94a31b0bbb16c0cc6009f7b7fc3659316376da200db52930c68eb47405"
+    },
+    {
+      "id": "senders/mara",
+      "filename": "visuals/icons/senders/mara.svg",
+      "symbol_id": "sm-senders-mara",
+      "state": "default",
+      "achievement_id": null,
+      "coloraccent": "#F4C28B",
+      "accent_class": "accent-warm",
+      "sha256": "ce1f32c9d8125d27d7ca88add42108944ddb4892490fd4a375504cda092e4dde"
+    },
+    {
+      "id": "achievements/houseFounded",
+      "filename": "visuals/icons/achievements/houseFounded.svg",
+      "symbol_id": "sm-achievements-houseFounded",
+      "state": "earned",
+      "achievement_id": "houseFounded",
+      "coloraccent": "#F4C28B",
+      "accent_class": "accent-warm",
+      "sha256": "a0e4adc5891e95d22af6217178e2c2cdb00c8498050701aec1266115006b9f2d"
+    },
+    {
+      "id": "achievements/houseFounded_unearned",
+      "filename": "visuals/icons/achievements/houseFounded_unearned.svg",
+      "symbol_id": "sm-achievements-houseFounded-unearned",
+      "state": "unearned",
+      "achievement_id": "houseFounded",
+      "coloraccent": null,
+      "accent_class": null,
+      "sha256": "a8cd607b1495125e540bd4080a6bdea55fe82db32b3ee0c3b56c178289646db9"
+    },
+    {
+      "id": "achievements/paidInFull",
+      "filename": "visuals/icons/achievements/paidInFull.svg",
+      "symbol_id": "sm-achievements-paidInFull",
+      "state": "earned",
+      "achievement_id": "paidInFull",
+      "coloraccent": "#F4C28B",
+      "accent_class": "accent-warm",
+      "sha256": "82b6426b105bc7a3f79362bb9d7c7298c02eddd47df3a82c64c6580694420b4e"
+    },
+    {
+      "id": "achievements/paidInFull_unearned",
+      "filename": "visuals/icons/achievements/paidInFull_unearned.svg",
+      "symbol_id": "sm-achievements-paidInFull-unearned",
+      "state": "unearned",
+      "achievement_id": "paidInFull",
+      "coloraccent": null,
+      "accent_class": null,
+      "sha256": "e5b1ccc1da2011db2b50d9837e12f29db8b0dc4c8c5fb32e3bec3f7ce4d8e9c5"
+    },
+    {
+      "id": "achievements/neverShort",
+      "filename": "visuals/icons/achievements/neverShort.svg",
+      "symbol_id": "sm-achievements-neverShort",
+      "state": "earned",
+      "achievement_id": "neverShort",
+      "coloraccent": "#F4C28B",
+      "accent_class": "accent-warm",
+      "sha256": "16f62b68fc037565034f5356811ccae60837fcffb8410542bbfc38c460d2d2fb"
+    },
+    {
+      "id": "achievements/neverShort_unearned",
+      "filename": "visuals/icons/achievements/neverShort_unearned.svg",
+      "symbol_id": "sm-achievements-neverShort-unearned",
+      "state": "unearned",
+      "achievement_id": "neverShort",
+      "coloraccent": null,
+      "accent_class": null,
+      "sha256": "8a805621a6ddf4f9b44c0de23b0afd2da6b9f2819ce54266fcaf4bcf306fd271"
+    },
+    {
+      "id": "achievements/ownBottom",
+      "filename": "visuals/icons/achievements/ownBottom.svg",
+      "symbol_id": "sm-achievements-ownBottom",
+      "state": "earned",
+      "achievement_id": "ownBottom",
+      "coloraccent": "#6CB7C9",
+      "accent_class": "accent-cool",
+      "sha256": "adc0b873696dde0fda5c1c940a306d50a27ed864144f3413aa65097b1efb6749"
+    },
+    {
+      "id": "achievements/ownBottom_unearned",
+      "filename": "visuals/icons/achievements/ownBottom_unearned.svg",
+      "symbol_id": "sm-achievements-ownBottom-unearned",
+      "state": "unearned",
+      "achievement_id": "ownBottom",
+      "coloraccent": null,
+      "accent_class": null,
+      "sha256": "7335bc674ac73354f1f39d2e701ffc5af5cf5ac2e528b8fa663d22943767e982"
+    },
+    {
+      "id": "achievements/lotEighteen",
+      "filename": "visuals/icons/achievements/lotEighteen.svg",
+      "symbol_id": "sm-achievements-lotEighteen",
+      "state": "earned",
+      "achievement_id": "lotEighteen",
+      "coloraccent": "#F4C28B",
+      "accent_class": "accent-warm",
+      "sha256": "d16216786cd4e848d46f6fed4edb9e4c00da5a9bedd20c4ce5ba8230f2eef35d"
+    },
+    {
+      "id": "achievements/lotEighteen_unearned",
+      "filename": "visuals/icons/achievements/lotEighteen_unearned.svg",
+      "symbol_id": "sm-achievements-lotEighteen-unearned",
+      "state": "unearned",
+      "achievement_id": "lotEighteen",
+      "coloraccent": null,
+      "accent_class": null,
+      "sha256": "bed972993bf199c0105e4c584ca442dcfcba52aefea4242962798206b447623c"
+    },
+    {
+      "id": "achievements/passagePaid",
+      "filename": "visuals/icons/achievements/passagePaid.svg",
+      "symbol_id": "sm-achievements-passagePaid",
+      "state": "earned",
+      "achievement_id": "passagePaid",
+      "coloraccent": "#F4C28B",
+      "accent_class": "accent-warm",
+      "sha256": "5895d41f122a874edd169994b36491ddafe1475299d5f64f296ca0ac725f66a7"
+    },
+    {
+      "id": "achievements/passagePaid_unearned",
+      "filename": "visuals/icons/achievements/passagePaid_unearned.svg",
+      "symbol_id": "sm-achievements-passagePaid-unearned",
+      "state": "unearned",
+      "achievement_id": "passagePaid",
+      "coloraccent": null,
+      "accent_class": null,
+      "sha256": "7407468fba88e2b6fbbfb4c40e2dbd4f332e35c9df051f4f645bc57d73931ad0"
+    },
+    {
+      "id": "achievements/longHaul",
+      "filename": "visuals/icons/achievements/longHaul.svg",
+      "symbol_id": "sm-achievements-longHaul",
+      "state": "earned",
+      "achievement_id": "longHaul",
+      "coloraccent": "#6CB7C9",
+      "accent_class": "accent-cool",
+      "sha256": "0f59031f29eaddeb8baf7e2989f79ba08184253a807e29c76e6a2ba458acd44c"
+    },
+    {
+      "id": "achievements/longHaul_unearned",
+      "filename": "visuals/icons/achievements/longHaul_unearned.svg",
+      "symbol_id": "sm-achievements-longHaul-unearned",
+      "state": "unearned",
+      "achievement_id": "longHaul",
+      "coloraccent": null,
+      "accent_class": null,
+      "sha256": "7ceba9af04bd0f2e30b1715b69927dfc66e71fd1d38a37f6a8aed141cbe4cf56"
+    },
+    {
+      "id": "achievements/yardAndExit",
+      "filename": "visuals/icons/achievements/yardAndExit.svg",
+      "symbol_id": "sm-achievements-yardAndExit",
+      "state": "earned",
+      "achievement_id": "yardAndExit",
+      "coloraccent": "#6CB7C9",
+      "accent_class": "accent-cool",
+      "sha256": "db2fda2f42bb72264e2c3459cff02812236ce062ee52c4fb37ef9087ab4974a9"
+    },
+    {
+      "id": "achievements/yardAndExit_unearned",
+      "filename": "visuals/icons/achievements/yardAndExit_unearned.svg",
+      "symbol_id": "sm-achievements-yardAndExit-unearned",
+      "state": "unearned",
+      "achievement_id": "yardAndExit",
+      "coloraccent": null,
+      "accent_class": null,
+      "sha256": "5d073f68600c8b937819d12c24f4355933238ef21d5f94b9ece213a475ca7009"
+    },
+    {
+      "id": "achievements/noQuarter",
+      "filename": "visuals/icons/achievements/noQuarter.svg",
+      "symbol_id": "sm-achievements-noQuarter",
+      "state": "earned",
+      "achievement_id": "noQuarter",
+      "coloraccent": "#F4C28B",
+      "accent_class": "accent-warm",
+      "sha256": "8ba89cd75290773747148a27c895b4eedef764fb358edf84a9621e6cc07e395b"
+    },
+    {
+      "id": "achievements/noQuarter_unearned",
+      "filename": "visuals/icons/achievements/noQuarter_unearned.svg",
+      "symbol_id": "sm-achievements-noQuarter-unearned",
+      "state": "unearned",
+      "achievement_id": "noQuarter",
+      "coloraccent": null,
+      "accent_class": null,
+      "sha256": "868182107f8c059fc911be0cfa1ffcf2534ba200dc4c3307c8793a4e3affa019"
+    },
+    {
+      "id": "achievements/held",
+      "filename": "visuals/icons/achievements/held.svg",
+      "symbol_id": "sm-achievements-held",
+      "state": "earned",
+      "achievement_id": "held",
+      "coloraccent": "#6CB7C9",
+      "accent_class": "accent-cool",
+      "sha256": "bbedf2570c67069fb8dc17f681d230fe96c3f2a05cba21a2de6ab95d42abf4d3"
+    },
+    {
+      "id": "achievements/held_unearned",
+      "filename": "visuals/icons/achievements/held_unearned.svg",
+      "symbol_id": "sm-achievements-held-unearned",
+      "state": "unearned",
+      "achievement_id": "held",
+      "coloraccent": null,
+      "accent_class": null,
+      "sha256": "35dc7fd0c1ae8244019073eeae58923388d582276443afebaf003163f1f97f0e"
+    },
+    {
+      "id": "achievements/threeHouses",
+      "filename": "visuals/icons/achievements/threeHouses.svg",
+      "symbol_id": "sm-achievements-threeHouses",
+      "state": "earned",
+      "achievement_id": "threeHouses",
+      "coloraccent": "#F4C28B",
+      "accent_class": "accent-warm",
+      "sha256": "facf5c3d33f35a7c34f424f2877f61dab26e9100003b4953ddb32d2e5f782b60"
+    },
+    {
+      "id": "achievements/threeHouses_unearned",
+      "filename": "visuals/icons/achievements/threeHouses_unearned.svg",
+      "symbol_id": "sm-achievements-threeHouses-unearned",
+      "state": "unearned",
+      "achievement_id": "threeHouses",
+      "coloraccent": null,
+      "accent_class": null,
+      "sha256": "350aae6562a6460dc5ab94b0319b6fc975820c70a70f6b77cc365da234028196"
+    },
+    {
+      "id": "achievements/brutalCharter",
+      "filename": "visuals/icons/achievements/brutalCharter.svg",
+      "symbol_id": "sm-achievements-brutalCharter",
+      "state": "earned",
+      "achievement_id": "brutalCharter",
+      "coloraccent": "#F4C28B",
+      "accent_class": "accent-warm",
+      "sha256": "b865299569a017fac74811d39f6f15f71d904bb0d93aac44feb2273f3569a160"
+    },
+    {
+      "id": "achievements/brutalCharter_unearned",
+      "filename": "visuals/icons/achievements/brutalCharter_unearned.svg",
+      "symbol_id": "sm-achievements-brutalCharter-unearned",
+      "state": "unearned",
+      "achievement_id": "brutalCharter",
+      "coloraccent": null,
+      "accent_class": null,
+      "sha256": "c320e49e0096bcaa06e4f1f610c480e816a0cc56d1552705a02f2f584ea9b876"
+    },
+    {
+      "id": "achievements/wide",
+      "filename": "visuals/icons/achievements/wide.svg",
+      "symbol_id": "sm-achievements-wide",
+      "state": "earned",
+      "achievement_id": "wide",
+      "coloraccent": "#6CB7C9",
+      "accent_class": "accent-cool",
+      "sha256": "0638d953bdabc1edd9dd9268ad438d54f7870cb549871d3784db930984936be5"
+    },
+    {
+      "id": "achievements/wide_unearned",
+      "filename": "visuals/icons/achievements/wide_unearned.svg",
+      "symbol_id": "sm-achievements-wide-unearned",
+      "state": "unearned",
+      "achievement_id": "wide",
+      "coloraccent": null,
+      "accent_class": null,
+      "sha256": "5706032488939a05dcd7e141646f6c1bed9c92d85682adfaa68246a4506ab1cc"
+    },
+    {
+      "id": "achievements/flagship",
+      "filename": "visuals/icons/achievements/flagship.svg",
+      "symbol_id": "sm-achievements-flagship",
+      "state": "earned",
+      "achievement_id": "flagship",
+      "coloraccent": "#6CB7C9",
+      "accent_class": "accent-cool",
+      "sha256": "ed8cda502a2cba9743d52031b01b38a463c848b9789589d79e83c6f2661ccb6a"
+    },
+    {
+      "id": "achievements/flagship_unearned",
+      "filename": "visuals/icons/achievements/flagship_unearned.svg",
+      "symbol_id": "sm-achievements-flagship-unearned",
+      "state": "unearned",
+      "achievement_id": "flagship",
+      "coloraccent": null,
+      "accent_class": null,
+      "sha256": "aba0b24dcd9dd846c6edc227fc3051ef9e947e6b4e807cf26345e6f0de7d360c"
+    },
+    {
+      "id": "achievements/flagshipBy30",
+      "filename": "visuals/icons/achievements/flagshipBy30.svg",
+      "symbol_id": "sm-achievements-flagshipBy30",
+      "state": "earned",
+      "achievement_id": "flagshipBy30",
+      "coloraccent": "#6CB7C9",
+      "accent_class": "accent-cool",
+      "sha256": "4ce46092fb3801556af8d74579a9274dd5c7c3abb443a30be795c8e86e1d186c"
+    },
+    {
+      "id": "achievements/flagshipBy30_unearned",
+      "filename": "visuals/icons/achievements/flagshipBy30_unearned.svg",
+      "symbol_id": "sm-achievements-flagshipBy30-unearned",
+      "state": "unearned",
+      "achievement_id": "flagshipBy30",
+      "coloraccent": null,
+      "accent_class": null,
+      "sha256": "c0c9d2bd9fa51fbcdff3f4571e4a9de79f43b4bcd113b91efaf724dcd76ba108"
+    },
+    {
+      "id": "achievements/records",
+      "filename": "visuals/icons/achievements/records.svg",
+      "symbol_id": "sm-achievements-records",
+      "state": "earned",
+      "achievement_id": "records",
+      "coloraccent": "#F4C28B",
+      "accent_class": "accent-warm",
+      "sha256": "86d31f9f6b07da4bf990246c364d60e58df80fd6fa6f9b3dc0b919314ea27f65"
+    },
+    {
+      "id": "achievements/records_unearned",
+      "filename": "visuals/icons/achievements/records_unearned.svg",
+      "symbol_id": "sm-achievements-records-unearned",
+      "state": "unearned",
+      "achievement_id": "records",
+      "coloraccent": null,
+      "accent_class": null,
+      "sha256": "448d229ca550576e3d2bf08dbb3fbd389bffc6adc2968399be00f603ff6d1e5b"
+    }
+  ]
+}

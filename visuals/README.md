@@ -4,52 +4,54 @@ The look of the game: mood board, design proposal, asset prompts, and the genera
 
 ```
 visuals/
-  mood_board.png                  the dark mood board the style follows
-  slow_matter_design_proposal.md  palette, type, and layout proposal
-  ASSET_PROMPTS.md                prompts for every generated image (version 1 set)
-  ASSET_PROMPTS_V2.md             prompts for the 2.0 art (N1 to N24)
-  ASSETS_V2.md                    the 2.0 delivery: sizes, palette, file list
-  brand/        app icon, logo, wordmark, hero and splash images
-  buildings/    one image per building
-  ships/        one image per ship
-  defences/     one image per defence
-  planets/      planet globes, star, and trait overlays
-  surfaces/     planet surfaces by climate
-  headers/      2.0 scene headers, 16:9 (N8 to N22)
-  senders/      2.0 sender portrait: Kit (N5)
-  letters/      2.0 letter paper: House Vale and House Orrel (N7)
-  endings/      2.0 ending cards (N23, N24)
-  optional/     2.0 extras not yet used: Mara (N20)
-  icons/        line icons as SVG (below), with preview.svg and preview.png
+  README.md       this file: layout, conventions, how art reaches the app
+  docs/           mood_board.png, design_proposal.md (palette, type, layout),
+                  ASSET_PROMPTS.md (version 1 prompts), ASSET_PROMPTS_V2.md (2.0 prompts, N1 to N24),
+                  ASSETS_V2.md (the 2.0 delivery), deliveries/ (notes and manifests of later packs)
+  brand/          app icon, logo, wordmarks, hero and splash images
+  buildings/      one source image per building (PNG, snake_case)
+  ships/          one source image per ship
+  defences/       one source image per defence
+  planets/        climate globes and the homeworld
+  surfaces/       planet surfaces by climate
+  headers/        2.0 scene headers, 16:9 (N8 to N22)
+  endings/        2.0 ending cards (N23, N24)
+  senders/        sender portraits: Kit (N5), Mara (N20)
+  letters/        letter paper: House Vale and House Orrel (N7)
+  icons/          line icons as SVG, by group (below), and previews/ (icon sheets)
+  app_ready/      art delivered already at app size, named like the app (camelCase JPG):
+                  story/, endings/, buildings/, planets/, website/
+  archive/superseded/  sources replaced by a later delivery, kept for reference
   story/
-    part_a/          story visuals for the frames and acts 1 and 2, with INDEX.md
-    part_b_sealed/   sealed: acts 3 to 6 and the endings. Do not open ahead of play.
+    part_a/          story visuals for the frames and acts 1 and 2 (version 1), with INDEX.md
+    part_b_sealed/   version 1, acts 3 to 6 (open since 2026-12-14; identical copy in docs/archive/v1)
 ```
+
+**How art reaches the app.** `pnpm --filter @slow-matter/tools assets` (macOS, `packages/tools/scripts/build-app-assets.sh`) sizes the sources and `app_ready/` into `packages/app/src/assets` and `packages/site/art`; the outputs are committed. Icons are read straight from `visuals/icons` by the app (`Icon.tsx`). Which art is still missing is in `docs/ART_NEEDED.md`.
 
 Story visual IDs (A1, A2, ...) refer to `docs/archive/v1/STORY_VISUALS.md` (version 1). Which of them the 2.0 game shows, and the requirements for new art, are in `docs/story/VISUALS.md`. Building images serve the research cards too; there is no separate research folder.
 
 ## Icons
 
-87 line icons as SVG, drawn for the design proposal's palette and style.
+126 line icons as SVG, drawn for the design proposal's palette and style.
 
 ## Structure
 
 ```
 icons/
-  nav/          10  main menu, one per screen
-  action/        8  the mood board set
-  resource/      4  metal, crystal, fuel, energy
-  ui/           29  interface and status symbols
-  mission/       8  fleet missions
-  research/     16  research fields
-  senders/       8  2.0 sender marks: Kit, the four Houses, the Assay, the clerk, Instruments
-  difficulty/    4  difficulty presets
-  preview.svg   all icons on the Deep Space background
-  preview.png   the same, as an image (before the 2.0 redraws)
-  preview_v2.png the nine 2.0 icons (N4, N6)
+  nav/           10  main menu, one per screen
+  action/         8  the mood board set
+  resource/       5  metal, crystal, fuel, energy, notes
+  ui/            29  interface and status symbols
+  mission/       10  fleet missions, export and collect included
+  research/      19  research fields
+  senders/        9  sender marks: Kit, the four Houses, the Assay, the clerk, Instruments, Mara
+  difficulty/     4  difficulty presets
+  achievements/  32  16 badges, each earned (<id>.svg) and unearned (<id>_unearned.svg)
+  previews/          preview.svg and preview.png (all icons before the 2.0 redraws),
+                     preview_v2.png (the nine 2.0 icons), icons_2026-12-14.* (the 36 icons of
+                     2026-12-14, with a sprite)
 ```
-
-File names match the ids in `GAME_DESIGN.md` and the paths in `ASSET_PROMPTS.md`, with `.svg` in place of `.png`.
 
 ## How they are built
 
