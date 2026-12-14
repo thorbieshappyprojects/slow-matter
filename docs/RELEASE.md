@@ -108,18 +108,6 @@ strategy,space,colony,fleet,4x,sci-fi,empire,offline,real time,mining,planets,no
 
 **Notes for App Review:** No login. The game runs in real time; building and travel take minutes to hours, so a review session sees the first steps only. Breakers keep away from a new charter for its first days, so raid warnings and battle reports appear within the first week.
 
-## Privacy policy (draft)
+## Privacy policy
 
-> **Slow Matter: privacy policy**
->
-> Slow Matter does not collect, store or share any personal data.
->
-> The game has no accounts, no advertising, no analytics and no tracking, and it does not connect to the internet. Your game and its saves are stored only on your device. When you export a save, the file goes where you send it, through your device's share sheet; the game itself sends nothing anywhere.
->
-> Notifications are scheduled on your device by the game itself. You can turn them off in the game's settings or in your device's settings.
->
-> If this changes, this page will say so before the change reaches the game.
->
-> Contact: (your email)
->
-> Last updated: 2 December 2026
+The policy is published at https://playslowmatter.com/privacy (source: `packages/site/src/legal.ts`; updated 13 December 2026). In short: nothing is collected by default. A player who turns on Publish scores in Settings sends a chosen name, a random player number made on the device, the app build, the game's difficulty and speed, and its records and achievements to the Scores page; nothing is linked to an identity, the IP address is used in memory only for rate limits, and the legal basis is consent. Screenshot feedback from test builds is described separately on the same page.
