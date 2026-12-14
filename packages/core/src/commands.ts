@@ -72,6 +72,7 @@ export type Command =
   /** 1 to 24 characters after trimming, or null to restore the default name. */
   | { type: 'renamePlanet'; planetId: string; name: string | null }
   | { type: 'buyLicence'; research: string }
+  | { type: 'setTestInstant'; on: boolean }
   | { type: 'buyImport'; resource: ResourceId; amount: number }
   | { type: 'buyShips'; unit: string; count: number }
   /** Makes a holding an outpost, if a place under the outpost limit is free. */
@@ -264,7 +265,7 @@ function queueBuilding(
   const draft = cloneState(state);
   const p = draft.planets[planetId] as Planet;
   const level = nextLevel(p, building);
-  const cost = levelCost(content, building, level);
+  const cost = state.settings.testInstant ? FREE : levelCost(content, building, level);
   // Anything waiting that has just become affordable pays first, so it is not counted as waiting.
   payWaiting(draft, p, content);
   // Pay now if the stock covers it and nothing is still waiting: the planet pays in queue order, so
@@ -352,6 +353,17 @@ function renamePlanet(state: GameState, planetId: string, name: string | null): 
   return { ok: true, state: draft };
 }
 
+/** The cost of anything ordered while test mode's instant building is on. */
+const FREE = { metal: 0, crystal: 0, fuel: 0 };
+
+/** Test builds: turns instant, free building on or off for this game. */
+function setTestInstant(state: GameState, on: boolean): CommandResult {
+  const draft = cloneState(state);
+  if (on) draft.settings.testInstant = true;
+  else Reflect.deleteProperty(draft.settings, 'testInstant');
+  return { ok: true, state: draft };
+}
+
 /**
  * Validates and applies one command at `state.time`. Assumes the state is already advanced to now.
  * Never mutates its input and never throws for a rule violation.
@@ -431,6 +443,8 @@ function dispatch(state: GameState, command: Command, content: Content): Command
       return renamePlanet(state, command.planetId, command.name);
     case 'buyLicence':
       return buyLicence(state, command.research, content);
+    case 'setTestInstant':
+      return setTestInstant(state, command.on);
     case 'buyImport':
       return buyImport(state, command.resource, command.amount, content);
     case 'buyShips':

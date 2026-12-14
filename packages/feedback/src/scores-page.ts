@@ -154,6 +154,7 @@ ${rows}
     .join('\n');
   return chrome(
     `<h1>${esc(PAGE.title)}</h1>
+<img class="art" src="/art/scores.jpg" alt="" loading="lazy">
 <p class="lead">${esc(PAGE.intro)}</p>
 <div class="switch">
 <div><span>${esc(PAGE.difficulty)}</span><nav aria-label="${esc(PAGE.difficulty)}">${difficulties}</nav></div>

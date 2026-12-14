@@ -96,6 +96,18 @@ export function Admin() {
           </div>
           <span className="hint">{t('admin.currentSpeedHint')}</span>
         </div>
+        <label className="admin-setting">
+          <input
+            type="checkbox"
+            checked={state.settings.testInstant === true}
+            onChange={(e) => {
+              const error = store.dispatch({ type: 'setTestInstant', on: e.target.checked });
+              if (error) setMessage(t(`error.${error}`));
+            }}
+          />{' '}
+          {t('admin.instant')}
+        </label>
+        <span className="hint">{t('admin.instantHint')}</span>
         {message && <p className="hint">{message}</p>}
       </section>
 

@@ -42,6 +42,7 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
     case 'fleetReturn':
       fleetReturns(draft, event, content);
       return;
+    case 'energyStoreEmpty':
     case 'fuelDepleted': {
       const planet = draft.planets[event.planetId];
       if (!planet) return;

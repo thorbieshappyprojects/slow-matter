@@ -63,6 +63,8 @@ const effect = z.discriminatedUnion('type', [
     growth: decimal,
   }),
   z.strictObject({ type: z.literal('protects'), coefficient: count, growth: decimal }),
+  // Energy-hours the planet can hold from its surplus and spend in a shortfall (2026-12-14).
+  z.strictObject({ type: z.literal('energyStorage'), coefficient: count, growth: decimal }),
   z.strictObject({ type: z.literal('buildSpeed') }),
   z.strictObject({ type: z.literal('buildSpeedDoubling') }),
   z.strictObject({ type: z.literal('queueSlots'), perLevel: count }),

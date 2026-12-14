@@ -200,6 +200,9 @@ for (const [name, html] of Object.entries(pages)) writeFileSync(join(out, name),
 copyFileSync(join(here, 'style.css'), join(out, 'style.css'));
 for (const art of ['claimListing', 'workshop', 'kitDispatch'])
   copyFileSync(join(app, 'src', 'assets', 'story', `${art}.jpg`), join(out, 'art', `${art}.jpg`));
+// Website-only art (visuals/website, sized by the tools' asset script into packages/site/art).
+for (const art of ['scores'])
+  copyFileSync(join(here, '..', 'art', `${art}.jpg`), join(out, 'art', `${art}.jpg`));
 for (const icon of ['icon-192.png', 'apple-touch-icon.png'])
   copyFileSync(join(app, 'public', icon), join(out, icon));
 const jost = join(

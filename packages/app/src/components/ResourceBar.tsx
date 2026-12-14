@@ -88,8 +88,19 @@ export function ResourceBar() {
             <span className="amount">{formatNumber(econ.energySupply - econ.energyDemand)}</span>
             <span className="rate energy-rate">
               {shortage
-                ? t('energy.barShortage', { percent: Math.floor(econ.energyFactorPermille / 10) })
+                ? econ.storeCovering
+                  ? t('energy.barCovered', { stored: formatCompact(econ.energyStored) })
+                  : t('energy.barShortage', { percent: Math.floor(econ.energyFactorPermille / 10) })
                 : `${formatNumber(econ.energySupply)} / ${formatNumber(econ.energyDemand)}`}
+              {!shortage && econ.energyStorage > 0 && (
+                <span className="stored">
+                  {' '}
+                  {t('energy.barStored', {
+                    stored: formatCompact(econ.energyStored),
+                    capacity: formatCompact(econ.energyStorage),
+                  })}
+                </span>
+              )}
             </span>
           </dd>
         </div>

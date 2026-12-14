@@ -68,6 +68,11 @@ export interface PlanetEconomy {
   potentialPerHour: ResourceAmounts;
   /** Share of mine and refinery output the energy supply allows, in per mille (1000 = full). */
   energyFactorPermille: number;
+  /** Energy-hours the planet's Accumulator holds at most; 0 without one. */
+  energyStorage: number;
+  /** The Accumulator's charge now, and whether it covers a shortfall now. */
+  energyStored: number;
+  storeCovering: boolean;
   capacity: ResourceAmounts;
   /** Stock that raids can never take. */
   protected: ResourceAmounts;
@@ -144,6 +149,7 @@ export function planetEconomy(
   let warningHours = 0;
   let salvageYardLevel = 0;
   let tradePortLevel = 0;
+  let energyStorage = 0;
   const capacity = zeroAmounts();
   const nominal: { resource: keyof ResourceAmounts; amount: number }[] = [];
 
@@ -194,6 +200,12 @@ export function planetEconomy(
             product(effect.coefficient, power(effect.growth, level)),
           );
           break;
+        case 'energyStorage':
+          if (level > 0)
+            energyStorage += floorToNumber(
+              product(effect.coefficient, power(effect.growth, level)),
+            );
+          break;
         case 'protects':
           if (level > 0)
             vault += floorToNumber(product(effect.coefficient, power(effect.growth, level)));
@@ -229,6 +241,10 @@ export function planetEconomy(
     }
   }
 
+  // A charged Accumulator makes up a shortfall in full until it runs empty (energyStoreEmpty).
+  const energyStored = storedAt(planet, state.time, energyStorage);
+  const storeCovering = energyDemand > energySupply && energyStored > 0;
+  const usable = storeCovering ? energyDemand : energySupply;
   const ratePerHour = zeroAmounts();
   for (const r of RESOURCES) {
     ratePerHour[r] = floorToNumber(product(content.economy.baseIncomePerHour[r], speed));
@@ -237,14 +253,14 @@ export function planetEconomy(
   for (const { resource, amount } of nominal) {
     potentialPerHour[resource] += amount;
     ratePerHour[resource] +=
-      energyDemand > energySupply
-        ? floorToNumber(product(amount, { num: energySupply, den: energyDemand }))
+      energyDemand > usable
+        ? floorToNumber(product(amount, { num: usable, den: energyDemand }))
         : amount;
   }
   ratePerHour.fuel -= fuelBurn;
   potentialPerHour.fuel -= fuelBurn;
   const energyFactorPermille =
-    energyDemand > energySupply ? Math.floor((energySupply * 1000) / energyDemand) : 1000;
+    energyDemand > usable ? Math.floor((usable * 1000) / energyDemand) : 1000;
 
   const protectedAmounts = zeroAmounts();
   for (const r of RESOURCES) {
@@ -261,6 +277,9 @@ export function planetEconomy(
     ratePerHour,
     potentialPerHour,
     energyFactorPermille,
+    energyStorage,
+    energyStored,
+    storeCovering,
     capacity,
     protected: protectedAmounts,
     fieldsTotal: planet.fields + fieldsBonus,
@@ -370,8 +389,20 @@ export function resourcesAt(planet: Planet, t: GameTime): ResourceAmounts {
   };
 }
 
+/** The Accumulator's charge at t, within its capacity (energy-hours). */
+export function storedAt(planet: Planet, t: GameTime, capacity: number): number {
+  const s = planet.energyStore;
+  if (!s || capacity <= 0) return 0;
+  const raw = s.amount + Math.floor((s.ratePerHour * (t - s.since)) / 3600);
+  return Math.max(0, Math.min(Math.min(capacity, s.capacity), raw));
+}
+
 /** Brings every stock segment forward to t. Call before changing amounts, rates, or capacity. Mutates. */
 export function settle(planet: Planet, t: GameTime): void {
+  if (planet.energyStore) {
+    planet.energyStore.amount = storedAt(planet, t, planet.energyStore.capacity);
+    planet.energyStore.since = t;
+  }
   for (const r of RESOURCES) {
     const stock = planet.stocks[r];
     const next = amountAt(stock, t);
@@ -419,12 +450,37 @@ export function recompute(draft: GameState, planet: Planet, content: Content): v
     planet.stocks[r].capacity = econ.capacity[r];
   }
   unschedule(draft, (e) => e.kind === 'fuelDepleted' && e.planetId === planet.id);
+  storeAfter(draft, planet, econ);
   const fuel = planet.stocks.fuel;
   if (fuel.ratePerHour < 0 && fuel.amount > 0) {
     const at = fuel.since + Math.ceil((fuel.amount * 3600) / -fuel.ratePerHour);
     schedule(draft, { kind: 'fuelDepleted', time: Math.max(at, draft.time), planetId: planet.id });
   }
   scheduleAffordable(draft, planet);
+}
+
+/**
+ * The Accumulator's segment after a recompute: it charges from the surplus, or covers the
+ * shortfall and is due to run empty at a known time. Mutates.
+ */
+function storeAfter(draft: GameState, planet: Planet, econ: PlanetEconomy): void {
+  unschedule(draft, (e) => e.kind === 'energyStoreEmpty' && e.planetId === planet.id);
+  if (econ.energyStorage <= 0) {
+    Reflect.deleteProperty(planet, 'energyStore');
+    return;
+  }
+  const amount = Math.min(econ.energyStorage, planet.energyStore?.amount ?? 0);
+  const ratePerHour =
+    econ.energySupply > econ.energyDemand
+      ? econ.energySupply - econ.energyDemand
+      : econ.storeCovering
+        ? econ.energySupply - econ.energyDemand
+        : 0;
+  planet.energyStore = { amount, since: draft.time, ratePerHour, capacity: econ.energyStorage };
+  if (ratePerHour < 0 && amount > 0) {
+    const at = draft.time + Math.ceil((amount * 3600) / -ratePerHour);
+    schedule(draft, { kind: 'energyStoreEmpty', time: at, planetId: planet.id });
+  }
 }
 
 /**

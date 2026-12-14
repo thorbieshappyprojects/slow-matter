@@ -34,6 +34,7 @@ import {
 } from '../format';
 import { content, t, unitName } from '../i18n';
 import { hashFor } from './screens';
+import { storyImage } from '../components/storyArt';
 import { NumberInput } from '../components/NumberInput';
 import { ShipNames } from '../components/ShipNames';
 
@@ -506,6 +507,7 @@ function Imports() {
   const waits = RESOURCES.some((r) => waiting[r] > 0);
   return (
     <section className="panel imports">
+      <img className="story-art panel-art" src={storyImage('registryImports') ?? ''} alt="" />
       <h3>{t('trade.imports')}</h3>
       <p>{t('trade.imports.body')}</p>
       <div className="inline-fields">
@@ -565,6 +567,7 @@ function QuenchYards() {
   if (ships.length === 0 && !waits) return null;
   return (
     <section className="panel quench-yards">
+      <img className="story-art panel-art" src={storyImage('quenchYards') ?? ''} alt="" />
       <h3>{t('trade.quench')}</h3>
       <p>{t(open ? 'trade.quench.body' : 'trade.quench.closed')}</p>
       {open && (

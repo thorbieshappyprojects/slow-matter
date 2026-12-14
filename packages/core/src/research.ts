@@ -233,8 +233,9 @@ export function queueResearch(
   // Anything waiting on this planet that has become affordable goes first, so it pays in order.
   payWaiting(draft, p, content);
   const level = nextResearchLevel(draft, id);
-  const cost = researchCost(content, id, level);
-  const paid = researchPaysNow(draft, p, id, content);
+  const free = draft.settings.testInstant === true;
+  const cost = free ? { metal: 0, crystal: 0, fuel: 0 } : researchCost(content, id, level);
+  const paid = free || researchPaysNow(draft, p, id, content);
   if (paid) {
     settle(p, draft.time);
     for (const r of RESOURCES) p.stocks[r].amount -= cost[r];

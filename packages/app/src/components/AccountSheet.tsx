@@ -2,6 +2,7 @@ import { readAccount, type Receipt } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatAmounts, formatMoment, formatNumber } from '../format';
 import { t } from '../i18n';
+import { storyImage } from './storyArt';
 import { Icon } from './Icon';
 
 const HOUSES = new Set(['lambda', 'quench', 'vale', 'orrel']);
@@ -35,6 +36,7 @@ export function AccountSheet() {
       <h3>
         <Icon name="resource/notes" /> {t('notes.account')}
       </h3>
+      <img className="story-art panel-art" src={storyImage('ledger') ?? ''} alt="" />
       <p className="hint">{t('notes.body')}</p>
       <dl className="facts">
         <dt>{t('notes.available')}</dt>

@@ -15,11 +15,12 @@ export function storyImage(name: string | null | undefined): string | null {
   return images[`../assets/story/${name}.jpg`] ?? null;
 }
 
-/** One picture per event in the Seam; the derelict has none of its own yet. */
+/** One picture per event in the Seam. */
 const EVENT_ART: Record<string, string> = {
   flare: 'flare',
   debrisCrossing: 'debrisCrossing',
-  distressCall: 'breakerYard',
+  distressCall: 'distressCall',
+  derelictShip: 'derelictShip',
   warClosesRoute: 'routeClosedByWar',
   pumpingMine: 'pumpingMine',
   deadCourier: 'deadCourier',
@@ -61,15 +62,61 @@ export function dispatchArt(report: Report): string | null {
         : null;
     case 'decisionOffered':
       return eventArt(report.event);
+    case 'contractOffered':
+      return storyImage('contractOffered');
+    case 'contractFulfilled':
+      return storyImage('contractFulfilled');
+    case 'contractMissed':
+      return storyImage('contractMissed');
+    case 'colonyCaptured':
+      return storyImage('colonyCaptured');
+    case 'planetRetaken':
+      return storyImage('planetRetaken');
+    case 'houseWarEnded':
+      return storyImage('houseWarEnded');
+    case 'licenceArrived':
+      return storyImage('licenceDelivery');
+    case 'collected':
+      return storyImage(Object.keys(report.ships).length > 0 ? 'quenchShipPickup' : 'importPickup');
+    case 'letter':
+      return storyImage(LETTER_ART[report.letter]);
     default:
       return null;
   }
 }
 
+/** Letters with a header of their own: the sector mail editions and the captain's orders. */
+const LETTER_ART: Record<string, string> = {
+  packingSlip: 'lambdaPackingSlip',
+  mailbag: 'orrelMailbag',
+  reserveGauge: 'valeReserveGauge',
+  twoSignatures: 'assayTwoSignatures',
+  firstRing: 'quenchFirstRing',
+  ownersCopy: 'lambdaOwnersCopy',
+  junctionRecord: 'harbourOrders',
+  tankFarm: 'nerisTankFarm',
+  openMarket: 'registryExit',
+  yardGate: 'quenchYardGate',
+  captainsCopy: 'lambdaCaptainsCopy',
+  passageBook: 'orrelPassageBook',
+  whoseFuel: 'valeWhoseFuel',
+  registryWindow: 'assayRegistryWindow',
+  collectorOrders: 'impoundOrder',
+  conflictPosition: 'conflictPosition',
+  tender: 'registryExit',
+  closingStatement: 'ledger',
+};
+
 /** The ending card, full screen: a tall picture for phones, a wide one for wider screens. */
 export function endingArt(ending: Ending): { tall: string; wide: string } {
-  const tall = storyImage(ending === 'independent' ? 'independentCharterTall' : 'forcedSale');
-  const wide = storyImage(ending === 'independent' ? 'independentCharterWide' : 'forcedSale');
+  const name =
+    ending === 'independent'
+      ? 'independentCharter'
+      : ending === 'charterWorldLost'
+        ? 'charterWorldLost'
+        : null;
+  const tall = storyImage(name ? `${name}Tall` : 'forcedSale');
+  const wide = storyImage(name ? `${name}Wide` : 'forcedSale');
   return { tall: tall ?? '', wide: wide ?? tall ?? '' };
 }
 

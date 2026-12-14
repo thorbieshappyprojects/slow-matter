@@ -8,7 +8,7 @@ import { content, t, unitName } from '../i18n';
 import { planetName, reportText } from './reportText';
 import { ShipNames } from './ShipNames';
 import { Icon } from './Icon';
-import { senderMark } from './storyArt';
+import { dispatchArt, senderMark } from './storyArt';
 
 /** The fight, unit by unit for both sides, with how it went and what it left behind. */
 function BattleDetail({ report }: { report: Extract<Report, { kind: 'battle' }> }) {
@@ -133,7 +133,10 @@ export function ReportList({
         const r = Array.isArray(row) ? (row[0] as Report) : row;
         const mark = senderMark(r);
         const told = isUrgent(r) ? dispatchFor(r, state) : null;
-        const expandable = r.kind === 'battle' || r.kind === 'probeReport' || told !== null;
+        // Letters and reports with a header picture open to show it (2026-12-14 art).
+        const art = dispatchArt(r);
+        const expandable =
+          r.kind === 'battle' || r.kind === 'probeReport' || told !== null || art !== null;
         const hostile =
           r.kind === 'raidWarning' || (r.kind === 'battle' && r.attacker.owner === 'pirates');
         return (
@@ -174,6 +177,7 @@ export function ReportList({
                   <ShipNames text={reportText(r, state)} />
                 </span>
               )}
+              {open === r.id && art && <img className="story-art report-art" src={art} alt="" />}
               {open === r.id && told && (
                 <div className="report-detail">
                   <p className="hint">{told.from}</p>

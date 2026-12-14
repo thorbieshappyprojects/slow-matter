@@ -178,10 +178,11 @@ export function orderUnits(
   const draft = cloneState(state);
   const p = draft.planets[planetId] as Planet;
   const u = unitOf(content, unit);
-  const each = orderUnitCost(content, unit);
+  const free = draft.settings.testInstant === true;
+  const each = free ? { metal: 0, crystal: 0, fuel: 0 } : orderUnitCost(content, unit);
   const cost = totalCost(each, count);
   payWaiting(draft, p, content);
-  const paid = orderPaysNow(draft, p, unit, count, content);
+  const paid = free || orderPaysNow(draft, p, unit, count, content);
   settle(p, draft.time);
   if (paid) for (const r of RESOURCES) p.stocks[r].amount -= cost[r];
   p.shipyard.push({

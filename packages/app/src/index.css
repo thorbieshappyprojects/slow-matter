@@ -3472,3 +3472,12 @@ p.licence .icon {
   margin-right: 4px;
   vertical-align: -2px;
 }
+
+/* A header picture inside an opened inbox entry (2026-12-14). */
+.report-art {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  margin: 6px 0;
+  border-radius: var(--radius);
+}

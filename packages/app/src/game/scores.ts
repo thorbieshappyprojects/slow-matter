@@ -82,7 +82,7 @@ const SPEEDS = new Set(['x0.5', 'x1', 'x2', 'x4']);
 
 /** Why this game's scores stay on the device, or null when they may be published. */
 export function notPublishedWhy(state: GameState): 'test' | 'speed' | 'imported' | null {
-  if (TEST_MODE || clockRate() !== 1) return 'test';
+  if (TEST_MODE || clockRate() !== 1 || state.settings.testInstant) return 'test';
   if (!SPEEDS.has(state.settings.gameSpeed)) return 'speed';
   if (!content.settings.difficulties.some((d) => d.id === state.settings.difficulty))
     return 'speed';

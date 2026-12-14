@@ -9,6 +9,7 @@ import {
   setScorePrefs,
   NAME_MAX,
 } from '../game/scores';
+import { storyImage } from './storyArt';
 import { formatNumber } from '../format';
 import { content, t } from '../i18n';
 
@@ -36,6 +37,7 @@ export function ScoresPanel() {
 
   return (
     <section className="panel scores">
+      <img className="story-art panel-art" src={storyImage('scoresHeader') ?? ''} alt="" />
       <h3>{t('scores.title')}</h3>
       <dl className="facts">
         {BOARDS.map((b) => {

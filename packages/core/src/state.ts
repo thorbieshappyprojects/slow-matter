@@ -76,6 +76,11 @@ export interface Planet {
   /** Held by a house: the anchor is dark until retaken. */
   occupation: Occupation | null;
   /**
+   * The Accumulator's charge (2026-12-14), in energy-hours: a segment like a stock. It fills from
+   * surplus energy and covers a shortfall until empty. Absent without an Accumulator.
+   */
+  energyStore?: { amount: number; since: GameTime; ratePerHour: number; capacity: number };
+  /**
    * A House planet taken by Occupy and kept as it was (2026-12-11): the House it was taken from. It
    * needs no outpost place, nothing is built there, and its mines run as taken. `developHolding`
    * makes it an outpost when a place is free. Absent on outposts, the seats included.
@@ -454,6 +459,7 @@ export type ScheduledEvent = EventBase &
     | { kind: 'fleetArrive'; fleetId: string }
     | { kind: 'fleetReturn'; fleetId: string }
     | { kind: 'fuelDepleted'; planetId: PlanetId }
+    | { kind: 'energyStoreEmpty'; planetId: PlanetId }
     | { kind: 'pirateCheck'; region: number }
     | { kind: 'hostileReview'; hostileId: string }
     | { kind: 'hostileArrive'; hostileId: string }
@@ -707,6 +713,11 @@ export interface GameSettings {
   gameSpeed: string;
   /** Pause is a freeze: game time does not advance and only `unpause` is accepted. */
   paused: boolean;
+  /**
+   * Test builds only (Admin page): new buildings, research and shipyard orders cost nothing and
+   * take the minimum time. Such a game is never published to the Scores page.
+   */
+  testInstant?: boolean;
 }
 
 export interface ResearchState {

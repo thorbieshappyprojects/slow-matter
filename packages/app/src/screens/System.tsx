@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   hostileViews,
   randomUint32,
@@ -12,7 +12,7 @@ import {
 import { Icon } from '../components/Icon';
 import { SlotActions, SlotHints } from '../components/SlotInfo';
 import { slotLabel } from '../components/slotLabel';
-import { globeUrl } from '../components/globes';
+import { globeUrl, starUrl } from '../components/globes';
 import { planetName } from '../components/reportText';
 import { useGame } from '../game/hooks';
 import { formatDuration, formatNumber } from '../format';
@@ -401,6 +401,24 @@ export function System({ params }: { params: URLSearchParams }) {
     };
   });
 
+  // A horizontal swipe on the scene goes to the next or previous system (phones, 2026-12-14). A
+  // tap or a mostly vertical drag (scrolling) does nothing here.
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t0 = e.touches[0];
+    swipe.current = e.touches.length === 1 && t0 ? { x: t0.clientX, y: t0.clientY } : null;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = swipe.current;
+    const t1 = e.changedTouches[0];
+    swipe.current = null;
+    if (!start || !t1) return;
+    const dx = t1.clientX - start.x;
+    const dy = t1.clientY - start.y;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    go(dx < 0 ? system + 1 : system - 1);
+  };
+
   const behind = list.filter((b) => b.y < CY).sort((a, b) => a.y - b.y);
   const front = list.filter((b) => b.y >= CY).sort((a, b) => a.y - b.y);
   const chosen = list.find((b) => b.slot.slot === selected);
@@ -444,10 +462,10 @@ export function System({ params }: { params: URLSearchParams }) {
         </g>
       );
     }
-    const url = globeUrl(
-      s.slot,
-      s.planetId !== null && state.planets[s.planetId]?.homeworld === true,
-    );
+    const own = s.planetId !== null ? state.planets[s.planetId] : undefined;
+    const trait =
+      own?.trait ?? (view.discovered && s.content.kind === 'planet' ? s.content.trait : null);
+    const url = globeUrl(s.slot, own?.homeworld === true, trait);
     return (
       <g
         key={s.slot}
@@ -541,7 +559,11 @@ export function System({ params }: { params: URLSearchParams }) {
         </div>
       </header>
 
-      <div className={`orrery ${view.discovered ? '' : 'unsurveyed'}`}>
+      <div
+        className={`orrery ${view.discovered ? '' : 'unsurveyed'}`}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+      >
         <svg
           viewBox={`0 0 ${String(W)} ${String(H)}`}
           role="img"
@@ -556,6 +578,10 @@ export function System({ params }: { params: URLSearchParams }) {
             </radialGradient>
             <clipPath id="globe-clip" clipPathUnits="objectBoundingBox">
               <circle cx="0.5" cy="0.5" r="0.5" />
+            </clipPath>
+            {/* The star picture has a dark margin: crop to its disc. */}
+            <clipPath id="star-clip" clipPathUnits="objectBoundingBox">
+              <circle cx="0.5" cy="0.5" r="0.37" />
             </clipPath>
             {/* Dark on the side away from the star. Rotated per planet towards the star. */}
             <linearGradient id="night-side" x1="1" y1="0" x2="0" y2="0">
@@ -581,7 +607,19 @@ export function System({ params }: { params: URLSearchParams }) {
           ))}
           {behind.map(drawBody)}
           <circle cx={CX} cy={CY} r={110} fill="url(#star-glow)" className="star" />
-          <circle cx={CX} cy={CY} r={26} className="star-core" />
+          {starUrl ? (
+            <image
+              href={starUrl}
+              x={CX - 40}
+              y={CY - 40}
+              width={80}
+              height={80}
+              clipPath="url(#star-clip)"
+              className="star-image"
+            />
+          ) : (
+            <circle cx={CX} cy={CY} r={26} className="star-core" />
+          )}
           {front.map(drawBody)}
           <FlightPaths list={flights(state, system, time)} now={state.time} />
         </svg>
