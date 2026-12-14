@@ -132,6 +132,4 @@ Hashtags: #SlowMatter #indiegame #strategygame #scifi #mobilegame #iosgaming #ga
 
 ## Release notes
 
-Per-build notes live in `docs/RELEASE.md` ("Builds so far"). Latest: 2.0 (19), 2026-12-13, captured
-planets power their own mines, ships at a glance on Home and the system map, Fleet split into
-Missions and Trade routes, how-to lines on the last aims.
+Per-build notes live in `docs/RELEASE.md` ("Builds so far"). Latest: 2.1 (20), 2026-12-14: the Assay notes economy, House pacts, the first charter that founds the founder's House, records and achievements on playslowmatter.com/scores, the Accumulator, new art and icons.
