@@ -219,7 +219,7 @@ button.link {
 
 .resource-bar {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 6px;
   margin: 0;
 }
@@ -257,7 +257,14 @@ button.link {
 /* Four tiles in a row need about 430px once stocks reach five figures; below that, two by two. */
 @media (max-width: 430px) {
   .resource-bar {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(6, 1fr);
+  }
+  /* Phones: metal, crystal and fuel on the first row; energy and notes share the second. */
+  .resource-bar > div {
+    grid-column: span 2;
+  }
+  .resource-bar > div:nth-child(n + 4) {
+    grid-column: span 3;
   }
 }
 /* Energy's second line is words or two figures: it wraps rather than running out of its tile. */
@@ -3411,4 +3418,57 @@ button.launch:disabled {
   flex-direction: column;
   gap: 4px;
   margin: 8px 0;
+}
+
+/* The Assay account, opened from the Notes tile. */
+.notes-tile {
+  cursor: pointer;
+}
+.account-sheet {
+  margin: 6px auto;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--panel-solid);
+  border: 1px solid var(--line-strong);
+}
+.account-sheet h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+}
+.receipts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 14rem;
+  overflow-y: auto;
+}
+.receipts li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.85rem;
+}
+.receipts .in {
+  color: var(--cyan);
+}
+.receipts .out {
+  color: var(--sunlight);
+}
+
+/* A research licence offer or the licence held (2.1). */
+.licence {
+  margin: 4px 0;
+}
+.licence .icon,
+p.licence .icon {
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+  vertical-align: -2px;
 }

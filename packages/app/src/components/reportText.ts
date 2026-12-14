@@ -168,7 +168,13 @@ export function reportText(report: Report, state: GameState | null = null): stri
       return t(report.lot ? 'report.exportSold.lot' : `report.exportSold.${report.buyer}`, {
         sold: formatAmounts(report.sold),
         proceeds: formatNumber(report.proceeds),
-        resource: t(`resource.${report.payIn}`).toLowerCase(),
+        fee: formatNumber(report.freightFee ?? 0),
+      });
+    case 'licenceArrived':
+      return t('report.licenceArrived', {
+        research: t(`research.${report.research}.name`),
+        level: report.level,
+        house: t(`house.${report.house}.name`),
       });
     case 'collectionReceipt':
       return t('report.collectionReceipt', {

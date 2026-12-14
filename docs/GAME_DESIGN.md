@@ -626,8 +626,8 @@ The charter world starts with a Courier besides its Operations Centre. The loan 
 
 ### 11.2c Exports and the break with Lambda (2.0, wave 6)
 
-- **Export** is a mission: Freighters or Couriers carry metal and crystal to the homeward exit at system 1. The buyer pays in fuel, metal or crystal, chosen at dispatch, and the payment rides home.
-- **Price.** The ore's value at the signing prices, less the Assay fee of the difficulty. A Lambda buyer pays that; an independent tender pays 10% more (`exports.json`).
+- **Export** is a mission: Freighters or Couriers carry metal and crystal to the homeward exit at system 1. Since 2.1 the buyer pays the founder's Assay account in notes on delivery, and the ship comes home empty (before 2.1: fuel, metal or crystal, carried home).
+- **Price.** The ore's value at the signing prices, less the Assay fee of the difficulty, in notes. A Lambda buyer pays that; an independent tender pays 10% more (`exports.json`). Orrel's passage costs 10% of the cargo's value in notes (`notes.json`, `passageShare`), no longer taken from the hold. Mara's lot is paid to her crew; the founder earns a freight fee of 10% of its value (`freightFeeShare`).
 - **The break.** Dispatching to an independent buyer, or attacking a Lambda place, needs a confirmation that shows the Chair's impound order. Confirmed, it breaks the charter once: collections stop, packed loads go back to stock, and the clerk sends the closing statement. From then on Lambda buyers are gone, and Lambda can move against the founder's worlds in the recognized systems, the charter world included, and counts ships there like any rival.
 - **Interception.** An independent export meets Orrel where it enters Orrel's systems, unless Orrel's passage (10% of the cargo, from the hold) was paid at dispatch or in flight. After the break, Lambda's collection captain meets it on the approach to the exit. The House force is the larger of half the cargo's value and 1.5 times the escort, capped by house strength. If it wins, the cargo is taken and the survivors turn home. The House writes when contact will come; the export desk shows the risk before dispatch.
 

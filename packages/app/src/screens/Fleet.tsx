@@ -248,7 +248,6 @@ export function Fleet({ params }: { params: URLSearchParams }) {
       ? 'independent'
       : 'lambda',
   );
-  const [payIn, setPayIn] = useState<'metal' | 'crystal' | 'fuel'>('fuel');
   const [passage, setPassage] = useState(false);
   const [carryLot, setCarryLot] = useState(false);
   const [confirmBreak, setConfirmBreak] = useState(false);
@@ -308,7 +307,7 @@ export function Fleet({ params }: { params: URLSearchParams }) {
     cargo: withCargo ? cargo : { metal: 0, crystal: 0, fuel: 0 },
     throttle,
     ...(mission === 'export'
-      ? { buyer, payIn, payPassage: passage, ...(carryLot ? { carryLot: true } : {}) }
+      ? { buyer, payPassage: passage, ...(carryLot ? { carryLot: true } : {}) }
       : {}),
     ...(confirmBreak ? { breakCharter: true } : {}),
   };
@@ -593,8 +592,6 @@ export function Fleet({ params }: { params: URLSearchParams }) {
                 <ExportDesk
                   buyer={buyer}
                   setBuyer={setBuyer}
-                  payIn={payIn}
-                  setPayIn={setPayIn}
                   passage={passage}
                   setPassage={setPassage}
                   carryLot={carryLot}

@@ -1,0 +1,22 @@
+{
+  "freightFeeShare": "0.1",
+  "passageShare": "0.1",
+  "receiptsKept": 60,
+  "licence": {
+    "priceShare": "0.75",
+    "deliveryHours": 12,
+    "timeFactor": "0.5",
+    "sellers": {
+      "lambda": ["extraction", "energySystems", "anchorTheory", "researchNetwork"],
+      "quench": [
+        "keelCutting",
+        "hullCapacity",
+        "heatProjection",
+        "coolingSystems",
+        "fortification"
+      ],
+      "vale": ["depth", "trim", "salvageTechniques"],
+      "orrel": ["logistics", "sensors"]
+    }
+  }
+}

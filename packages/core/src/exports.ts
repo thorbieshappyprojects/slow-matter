@@ -1,4 +1,5 @@
-import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
+import { freightFee, passageNotes, readAccount, recordEvidence, settleNotes } from './account';
+import type { Content } from '@slow-matter/content';
 import { fight } from './battle';
 import { cloneState } from './clone';
 import { difficultyOf } from './economy';
@@ -34,21 +35,17 @@ export function cargoValue(cargo: ResourceAmounts, content: Content): number {
   return valueOf({ metal: cargo.metal, crystal: cargo.crystal, fuel: 0 }, content);
 }
 
-/** What a buyer pays for a cargo, in the resource asked for: the Assay quote less its fee. */
+/** What a buyer pays for a cargo, in notes: the Assay quote less its fee (2.1). */
 export function exportProceeds(
   state: GameState,
   cargo: ResourceAmounts,
   buyer: Buyer,
-  payIn: ResourceId,
   content: Content,
 ): number {
   const e = content.exports;
   const fee = { num: 100 - difficultyOf(state, content).traderFeePercent, den: 100 };
   const premium = buyer === 'independent' ? e.independentPremium : { num: 1, den: 1 };
-  const w = content.economy.valueWeights[payIn];
-  return floorToNumber(
-    product(cargoValue(cargo, content), fee, premium, { num: w.den, den: w.num }),
-  );
+  return floorToNumber(product(cargoValue(cargo, content), fee, premium));
 }
 
 /** Breaks the charter with Lambda, once: collections stop, pads are unpacked, the clerk closes the account. */
@@ -118,7 +115,7 @@ export function scheduleInterceptions(
   }
 }
 
-/** Orrel's passage: a share of the cargo, paid from the hold, and Orrel lets it through. */
+/** Orrel's passage: a share of the cargo's value, paid in notes, and Orrel lets it through. */
 export interface PayPassage {
   type: 'payPassage';
   fleetId: string;
@@ -129,14 +126,21 @@ export function payPassage(state: GameState, cmd: PayPassage, content: Content):
   if (fleet?.export?.buyer !== 'independent' || fleet.phase !== 'outbound')
     return fail('unknownFleet');
   if (fleet.export.passagePaid) return fail('alreadyPaid');
+  const price = passageNotes(fleet.cargo, content);
+  if (readAccount(state).notes < price) return fail('insufficientNotes');
   const draft = cloneState(state);
   const f = draft.fleets[cmd.fleetId] as Fleet;
   const order = f.export as ExportOrder;
-  for (const r of RESOURCES)
-    f.cargo[r] -= floorToNumber(product(f.cargo[r], content.exports.passageShare));
+  paidPassage(draft, price, content);
   order.passagePaid = true;
   unschedule(draft, (e) => e.kind === 'interception' && e.fleetId === f.id && e.house === 'orrel');
   return { ok: true, state: draft };
+}
+
+/** Pays Orrel's passage from the account and records it for Orrel's later letters. Mutates. */
+export function paidPassage(draft: GameState, price: number, content: Content): void {
+  settleNotes(draft, content, { kind: 'passage', notes: -price, party: 'orrel' });
+  recordEvidence(draft, { house: 'orrel', action: 'passagePaid' });
 }
 
 /**
@@ -223,14 +227,29 @@ function claimLine(house: string, content: Content): number {
   return Math.max(...runs.map((r) => r.to), exit);
 }
 
-/** At the exit: the buyer signs, the Assay settles, and the payment rides home. Mutates. */
+/**
+ * At the exit: the buyer signs and the Assay pays the founder's account at once (2.1). The ship
+ * comes home empty. Mara's lot is paid to her crew; the founder earns the freight fee. Mutates.
+ */
 export function exportArrives(draft: GameState, fleet: Fleet, content: Content): void {
   const order = fleet.export;
   if (!order) return;
-  const proceeds = exportProceeds(draft, fleet.cargo, order.buyer, order.payIn, content);
+  const proceeds = exportProceeds(draft, fleet.cargo, order.buyer, content);
   const sold = { ...fleet.cargo };
   fleet.cargo = { metal: 0, crystal: 0, fuel: 0 };
-  fleet.cargo[order.payIn] = proceeds;
+  settleNotes(
+    draft,
+    content,
+    {
+      kind: 'export',
+      notes: proceeds,
+      party: order.buyer,
+      sold: { metal: sold.metal, crystal: sold.crystal },
+    },
+    true,
+  );
+  const fee = order.lot ? freightFee(content) : 0;
+  if (fee > 0) settleNotes(draft, content, { kind: 'freight', notes: fee, party: 'mara' }, true);
   draft.campaign.exports += 1;
   const records = recordsOf(draft);
   records.largestExport = Math.max(records.largestExport, sold.metal + sold.crystal);
@@ -246,8 +265,8 @@ export function exportArrives(draft: GameState, fleet: Fleet, content: Content):
     kind: 'exportSold',
     buyer: order.buyer,
     sold,
-    payIn: order.payIn,
     proceeds,
     lot: order.lot ?? false,
+    ...(fee > 0 ? { freightFee: fee } : {}),
   });
 }

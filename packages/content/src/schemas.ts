@@ -559,6 +559,27 @@ export const exportsSchema = z.strictObject({
 });
 export type Exports = z.infer<typeof exportsSchema>;
 
+/** Assay notes (2.1): the account, freight fees, passage and research licences (GAME_DESIGN.md 3). */
+export const notesSchema = z.strictObject({
+  /** The founder's fee for carrying another crew's ore, as a share of its value. */
+  freightFeeShare: decimal,
+  /** Orrel's passage, as a share of the cargo's value, paid in notes. */
+  passageShare: decimal,
+  /** Receipts kept on the account, newest first. */
+  receiptsKept: z.number().int().positive(),
+  licence: z.strictObject({
+    /** The price as a share of the value of that level's research cost. */
+    priceShare: decimal,
+    /** From purchase to arrival at the lab, in hours. */
+    deliveryHours: z.number().positive(),
+    /** The licensed level's research time is multiplied by this. */
+    timeFactor: decimal,
+    /** House to the research it sells. */
+    sellers: z.record(id, z.array(id)),
+  }),
+});
+export type Notes = z.infer<typeof notesSchema>;
+
 /** The investigation (wave 8): South Cut's system, Mara's lot, and the leads in list order. */
 export const leadsSchema = z.strictObject({
   southCutSystem: count.min(1),

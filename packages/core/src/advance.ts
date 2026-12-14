@@ -1,3 +1,4 @@
+import { licenceArrives } from './account';
 import type { Content } from '@slow-matter/content';
 import { solarFlare, solarFlareEnd } from './flares';
 import { cloneState } from './clone';
@@ -95,6 +96,9 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
       return;
     case 'collectionPickup':
       collectionPickup(draft, event, content);
+      return;
+    case 'licenceArrives':
+      licenceArrives(draft, event.research, content);
       return;
     case 'queueAffordable': {
       const planet = draft.planets[event.planetId];

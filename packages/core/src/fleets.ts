@@ -1,7 +1,7 @@
-import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
+import { passageNotes, readAccount } from './account';
+import { RESOURCES, type Content } from '@slow-matter/content';
 import { addDebris, fight, takeLoot } from './battle';
 import { cloneState } from './clone';
-import { floorToNumber, product } from './fraction';
 import { fail, type CommandErrorCode, type CommandResult } from './errors';
 import { schedule, unschedule } from './events';
 import { difficultyOf, recompute, resourcesAt, settle } from './economy';
@@ -20,7 +20,7 @@ import { baseStock, respawnBaseLater } from './pirates';
 import { contractAt, deliverArrives } from './traders';
 import { routeArrives, routeReturns } from './routes';
 import { seatOf } from './state';
-import { breakCharter, exportArrives, scheduleInterceptions } from './exports';
+import { breakCharter, exportArrives, paidPassage, scheduleInterceptions } from './exports';
 import { markMilestone } from './campaign';
 import { leadsOnProbe, leadsOnSurvey, lotReady } from './leads';
 import { eventsOnSalvage, eventsOnSurvey } from './seamEvents';
@@ -50,14 +50,13 @@ export interface SendFleet {
   cargo: ResourceAmounts;
   /** Percent of full speed, 50 to 100. Fuel scales with its square. */
   throttle: number;
-  /** Export only: who buys, and in what the buyer pays. Independent breaks the charter. */
+  /** Export only: who buys. Independent breaks the charter. The buyer pays notes (2.1). */
   buyer?: 'lambda' | 'independent';
-  payIn?: ResourceId;
   /** Confirms an order that breaks the charter with Lambda: an independent export, or an attack on a Lambda place. */
   breakCharter?: boolean;
   /** Export only: carries Mara's lot eighteen as well (wave 8). */
   carryLot?: boolean;
-  /** Export only: pays Orrel's passage from the hold at dispatch. */
+  /** Export only: pays Orrel's passage in notes at dispatch. */
   payPassage?: boolean;
 }
 
@@ -327,7 +326,7 @@ export function fleetBlocker(
     const contract = contractAt(state, cmd.target);
     if (contract && cmd.cargo[contract.resource] < contract.amount) return 'contractCargoShort';
   }
-  const charterBlocker = exportBlocker(state, cmd);
+  const charterBlocker = exportBlocker(state, cmd, content);
   if (charterBlocker) return charterBlocker;
 
   for (const r of RESOURCES) {
@@ -358,11 +357,21 @@ function breaksCharter(state: GameState, cmd: SendFleet): boolean {
 }
 
 /** Exports carry ore only; Lambda buys only while the charter stands; a break must be confirmed. */
-function exportBlocker(state: GameState, cmd: SendFleet): CommandErrorCode | null {
+function exportBlocker(
+  state: GameState,
+  cmd: SendFleet,
+  content: Content,
+): CommandErrorCode | null {
   if (cmd.mission === 'export') {
     if (cmd.cargo.fuel > 0 || cmd.cargo.metal + cmd.cargo.crystal <= 0) return 'exportOreOnly';
     if (cmd.buyer === 'lambda' && state.charter.standing === 'broken') return 'noLambdaBuyer';
     if (cmd.carryLot && !lotReady(state)) return 'noLot';
+    if (
+      cmd.payPassage &&
+      cmd.buyer === 'independent' &&
+      readAccount(state).notes < passageNotes(cmd.cargo, content)
+    )
+      return 'insufficientNotes';
   }
   if (breaksCharter(state, cmd) && !cmd.breakCharter) return 'wouldBreakCharter';
   return null;
@@ -406,11 +415,9 @@ export function sendFleet(state: GameState, cmd: SendFleet, content: Content): C
   };
   if (cmd.mission === 'export') {
     if (cmd.payPassage && cmd.buyer === 'independent')
-      for (const r of RESOURCES)
-        fleet.cargo[r] -= floorToNumber(product(fleet.cargo[r], content.exports.passageShare));
+      paidPassage(draft, passageNotes(cmd.cargo, content), content);
     fleet.export = {
       buyer: cmd.buyer ?? 'lambda',
-      payIn: cmd.payIn ?? 'fuel',
       passagePaid: cmd.payPassage === true && cmd.buyer === 'independent',
       whileHeld: seatsHeld(draft),
       ...(cmd.carryLot ? { lot: true } : {}),

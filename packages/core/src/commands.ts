@@ -1,3 +1,4 @@
+import { buyLicence } from './account';
 import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
 import { cloneState } from './clone';
 import { schedule, unschedule } from './events';
@@ -60,6 +61,7 @@ export type Command =
   | { type: 'payTribute'; hostileId: string }
   /** 1 to 24 characters after trimming, or null to restore the default name. */
   | { type: 'renamePlanet'; planetId: string; name: string | null }
+  | { type: 'buyLicence'; research: string }
   /** Makes a holding an outpost, if a place under the outpost limit is free. */
   | { type: 'developHolding'; planetId: string }
   /** Admin and playtesting only: change the running game's speed. Times already fixed stay as they are. */
@@ -411,6 +413,8 @@ function dispatch(state: GameState, command: Command, content: Content): Command
       return payTribute(state, command.hostileId, content);
     case 'renamePlanet':
       return renamePlanet(state, command.planetId, command.name);
+    case 'buyLicence':
+      return buyLicence(state, command.research, content);
     case 'developHolding':
       return developHolding(state, command.planetId, content);
     case 'setGameSpeed': {

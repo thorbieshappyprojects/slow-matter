@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { Research as ResearchData } from '@slow-matter/content';
 import {
+  licenceOffer,
+  readAccount,
   researchRequires,
   researchStreams,
   researchOutcome,
@@ -49,6 +51,68 @@ function blockerText(
     default:
       return t(`error.${option.blocker}`);
   }
+}
+
+/**
+ * A research licence from the House that sells this line (2.1): price in notes, delivery, and the
+ * licence held, if any. Shown once the founder has notes, or holds a licence.
+ */
+function LicenceLine({
+  research,
+  onError,
+}: {
+  research: string;
+  onError: (e: CommandErrorCode | null) => void;
+}) {
+  const { state, store } = useGame();
+  const account = readAccount(state);
+  const held = account.licences[research];
+  const offer = licenceOffer(state, research, content);
+  if (!offer) return null;
+  if (held)
+    return (
+      <p className="hint licence">
+        <Icon name="resource/notes" />
+        {t('licence.held', {
+          level: held.level,
+          house: t(`house.${held.house}.name`),
+          status:
+            held.arrivesAt === null
+              ? t('licence.ready', { level: held.level })
+              : t('licence.onTheWay', { time: formatDuration(held.arrivesAt - state.time) }),
+        })}
+      </p>
+    );
+  if (account.notes <= 0 && account.earned <= 0) return null;
+  const house = t(`house.${offer.house}.name`);
+  if (offer.blocker === 'houseClosed')
+    return <p className="hint licence">{t('licence.closed', { house })}</p>;
+  return (
+    <div className="licence">
+      <p className="hint">
+        <Icon name="resource/notes" />
+        {t('licence.offer', {
+          house,
+          notes: formatNumber(offer.price),
+          hours: content.notes.licence.deliveryHours,
+          level: offer.level,
+        })}
+      </p>
+      <button
+        type="button"
+        className="quiet"
+        disabled={offer.blocker !== null}
+        onClick={() => {
+          onError(store.dispatch({ type: 'buyLicence', research }));
+        }}
+      >
+        {t('licence.buy')}
+      </button>
+      {offer.blocker === 'insufficientNotes' && (
+        <p className="hint">{t('licence.short', { notes: formatNumber(offer.price) })}</p>
+      )}
+    </div>
+  );
 }
 
 export function Research() {
@@ -157,6 +221,14 @@ export function Research() {
                       {formatDuration(o.seconds)}
                     </span>
                   </div>
+                )}
+                {!locked && o.blocker !== 'maxLevel' && (
+                  <LicenceLine
+                    research={o.research}
+                    onError={(e) => {
+                      setError(e);
+                    }}
+                  />
                 )}
                 {blocked === null ? (
                   <>

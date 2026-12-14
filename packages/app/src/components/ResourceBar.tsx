@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { RESOURCES } from '@slow-matter/content';
-import { planetEconomy, resourcesAt, routeFuelPerHour } from '@slow-matter/core';
+import { planetEconomy, readAccount, resourcesAt, routeFuelPerHour } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatCompact, formatDuration, formatExact, formatNumber } from '../format';
 import { content, t } from '../i18n';
+import { AccountSheet } from './AccountSheet';
 import { Icon } from './Icon';
 import { planetName } from './reportText';
 
@@ -92,7 +93,29 @@ export function ResourceBar() {
             </span>
           </dd>
         </div>
+        {/* Notes: the Assay account, the same on every planet. A tap opens the account. */}
+        <div
+          className="notes-tile"
+          role="button"
+          tabIndex={0}
+          aria-expanded={open === 'notes'}
+          onClick={() => {
+            setOpen(open === 'notes' ? null : 'notes');
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') setOpen(open === 'notes' ? null : 'notes');
+          }}
+        >
+          <dt>
+            <Icon name="resource/notes" label={t('notes.name')} />
+          </dt>
+          <dd>
+            <span className="amount">{formatNumber(readAccount(state).notes)}</span>
+            <span className="rate">{t('notes.name')}</span>
+          </dd>
+        </div>
       </dl>
+      {open === 'notes' && <AccountSheet />}
       {shown && (
         <p className="gauge-detail" role="status">
           <Icon name={`resource/${shown}`} label={t(`resource.${shown}`)} />

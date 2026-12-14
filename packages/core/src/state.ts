@@ -254,8 +254,9 @@ export interface Fleet {
 
 export interface ExportOrder {
   buyer: 'lambda' | 'independent';
-  payIn: ResourceId;
-  /** Orrel's passage paid from the hold: Orrel lets it through. */
+  /** Before 2.1 the buyer paid in this resource, carried home; since then notes, paid at the exit. */
+  payIn?: ResourceId;
+  /** Orrel's passage paid (in notes since 2.1): Orrel lets it through. */
   passagePaid: boolean;
   /** Dispatched while the founder held Forge and Registry: the shipment that can win (wave 7). */
   whileHeld: boolean;
@@ -484,6 +485,7 @@ export type ScheduledEvent = EventBase &
     | { kind: 'seamEvent' }
     | { kind: 'decisionDue'; decisionId: string }
     | { kind: 'collectionPickup' }
+    | { kind: 'licenceArrives'; research: string }
   );
 
 export type EventKind = ScheduledEvent['kind'];
@@ -505,6 +507,7 @@ export type Report = ReportBase &
   (
     | { kind: 'buildComplete'; planetId: PlanetId; building: string; level: number }
     | { kind: 'researchComplete'; research: string; level: number }
+    | { kind: 'licenceArrived'; research: string; level: number; house: string }
     | { kind: 'unitsBuilt'; planetId: PlanetId; unit: string; count: number }
     | {
         kind: 'fleetArrived';
@@ -575,9 +578,12 @@ export type Report = ReportBase &
         kind: 'exportSold';
         buyer: 'lambda' | 'independent';
         sold: ResourceAmounts;
-        payIn: ResourceId;
+        /** Before 2.1 the buyer paid in a resource; since then always in notes (absent). */
+        payIn?: ResourceId;
         proceeds: number;
         lot: boolean;
+        /** The founder's freight fee for Mara's lot, in notes (2.1). */
+        freightFee?: number;
       }
     | {
         kind: 'collectionReceipt';
@@ -729,6 +735,51 @@ export interface GameState {
   colonyNamesUsed: string[];
   /** Recent production samples, oldest first, for the dashboard. */
   history: HistorySample[];
+  /** The founder's account at the Assay (2.1). Absent in saves from before it: read as empty. */
+  account?: AccountState;
+}
+
+/** One entry on the Assay account: what was paid in or out, and why. */
+export interface Receipt {
+  id: string;
+  time: GameTime;
+  kind: 'export' | 'freight' | 'licence' | 'passage';
+  /** Notes in (positive) or out (negative). */
+  notes: number;
+  /** Export: the buyer. Licence: the House. */
+  party?: string;
+  /** Export: metal and crystal sold. */
+  sold?: { metal: number; crystal: number };
+  /** Licence: the research and level. */
+  research?: string;
+  level?: number;
+}
+
+/** A research licence bought from a House: one level, delivered, used once when it starts. */
+export interface Licence {
+  house: string;
+  level: number;
+  /** When the designs reach the lab; null once delivered. */
+  arrivesAt: GameTime | null;
+}
+
+/** A House's conduct the founder can be credited with later (House pacts, recorded from 2.1). */
+export interface Evidence {
+  house: string;
+  action: 'passagePaid' | 'demandMet' | 'evacuationAided' | 'siteCaptured' | 'exportDelivered';
+  time: GameTime;
+  target?: Coordinates;
+}
+
+export interface AccountState {
+  notes: number;
+  /** Lifetime eligible earnings (Fortune): sales, freight fees, contracts, less imports. */
+  earned: number;
+  /** Newest first, capped at `notes.json` receiptsKept. */
+  receipts: Receipt[];
+  /** Research id to its licence. */
+  licences: Record<string, Licence>;
+  evidence: Evidence[];
 }
 
 /** Per resource in RESOURCES order: metal, crystal, fuel. Arrays keep the save small. */

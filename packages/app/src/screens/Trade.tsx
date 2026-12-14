@@ -8,6 +8,7 @@ import {
   exchangeQuote,
   exportProceeds,
   feePercent,
+  readAccount,
   resourcesAt,
   shiftAt,
   type ConvoyOffer,
@@ -408,62 +409,30 @@ function Contracts() {
 const SAMPLE = 10_000;
 
 /**
- * The export desk (2026-12-13): what an export pays against the Exchange for a round cargo of
- * metal, who may buy, and a way into the Export mission. The mission itself is on Fleet.
+ * The export desk (2026-12-13, notes since 2.1): what an export pays in notes for a round cargo of
+ * metal, what is on account, and a way into the Export mission. The mission itself is on Fleet.
  */
 function Exports() {
-  const { state, planet } = useGame();
-  const [payIn, setPayIn] = useState<ResourceId>('fuel');
+  const { state } = useGame();
   const broken = state.charter.standing === 'broken';
   const cargo = { metal: SAMPLE, crystal: 0, fuel: 0 };
-  const lambda = exportProceeds(state, cargo, 'lambda', payIn, content);
-  const independent = exportProceeds(state, cargo, 'independent', payIn, content);
-  const exchanged =
-    payIn === 'metal'
-      ? null
-      : exchangeQuote(state, planet, 'metal', payIn, SAMPLE, content).receive;
-  const name = (r: ResourceId) => resourceName(r).toLowerCase();
+  const lambda = exportProceeds(state, cargo, 'lambda', content);
+  const independent = exportProceeds(state, cargo, 'independent', content);
   return (
     <section className="panel exports-desk">
       <h3>{t('trade.exports')}</h3>
       <p>{t(broken ? 'trade.exports.bodyBroken' : 'trade.exports.body')}</p>
-      <div className="segmented tabs-inline" role="radiogroup" aria-label={t('export.payIn')}>
-        {RESOURCES.map((r) => (
-          <button
-            key={r}
-            type="button"
-            role="radio"
-            aria-checked={payIn === r}
-            className={payIn === r ? 'selected' : undefined}
-            onClick={() => {
-              setPayIn(r);
-            }}
-          >
-            {resourceName(r)}
-          </button>
-        ))}
-      </div>
       <dl className="facts">
         {!broken && (
           <>
             <dt>{t('trade.exports.lambda')}</dt>
-            <dd>
-              {formatNumber(lambda)} {name(payIn)}
-            </dd>
+            <dd>{t('trade.exports.notes', { notes: formatNumber(lambda) })}</dd>
           </>
         )}
         <dt>{t('trade.exports.independent')}</dt>
-        <dd>
-          {formatNumber(independent)} {name(payIn)}
-        </dd>
-        {exchanged !== null && (
-          <>
-            <dt>{t('trade.exports.exchange')}</dt>
-            <dd>
-              {formatNumber(exchanged)} {name(payIn)}
-            </dd>
-          </>
-        )}
+        <dd>{t('trade.exports.notes', { notes: formatNumber(independent) })}</dd>
+        <dt>{t('notes.available')}</dt>
+        <dd>{t('trade.exports.notes', { notes: formatNumber(readAccount(state).notes) })}</dd>
       </dl>
       <p className="hint">
         {t('trade.exports.sample', { amount: formatNumber(SAMPLE) })}{' '}

@@ -1,3 +1,4 @@
+import { licensedSeconds } from './account';
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { leadsOnResearch } from './leads';
 import { cloneState } from './clone';
@@ -180,7 +181,13 @@ function start(draft: GameState, item: ResearchItem, content: Content): void {
   toPlanetFront(draft.research.queue, item);
   const labs = planet ? labLevels(draft, planet, content) : 0;
   item.startedAt = draft.time;
-  const seconds = researchSeconds(draft, labs, item.cost, content);
+  const seconds = licensedSeconds(
+    draft,
+    item.research,
+    item.level,
+    researchSeconds(draft, labs, item.cost, content),
+    content,
+  );
   // Proof: what is left of the released lab work is taken off research as it starts.
   item.endsAt = draft.time + seconds;
   schedule(draft, { kind: 'researchComplete', time: item.endsAt, itemId: item.id });

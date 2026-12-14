@@ -1,3 +1,4 @@
+import { recordEvidence } from './account';
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { cloneState } from './clone';
 import { markMilestone } from './campaign';
@@ -387,6 +388,8 @@ function resolve(draft: GameState, d: Decision, choice: string, content: Content
     }
     case 'evacuationConvoy': {
       if (choice !== 'carry' || !planet) break;
+      // Pact evidence: Orrel's harbourmaster remembers who fuelled the evacuation.
+      recordEvidence(draft, { house: 'orrel', action: 'evacuationAided' });
       const fuel = daysOfValue(draft, e.evacuationFuelDays, content);
       addStock(
         draft,

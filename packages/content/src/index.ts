@@ -16,6 +16,7 @@ import correspondenceJson from '../data/correspondence.json';
 import glossaryJson from '../data/glossary.json';
 import charterJson from '../data/charter.json';
 import exportsJson from '../data/exports.json';
+import notesJson from '../data/notes.json';
 import leadsJson from '../data/leads.json';
 import eventsJson from '../data/events.json';
 import {
@@ -30,6 +31,7 @@ import {
   glossarySchema,
   charterSchema,
   exportsSchema,
+  notesSchema,
   leadsSchema,
   eventsSchema,
   researchSchema,
@@ -49,6 +51,7 @@ import {
   type Glossary,
   type Charter,
   type Exports,
+  type Notes,
   type Leads,
   type Events,
   type Research,
@@ -86,6 +89,7 @@ export interface Content {
   readonly glossary: Glossary;
   readonly charter: Charter;
   readonly exports: Exports;
+  readonly notes: Notes;
   readonly leads: Leads;
   readonly events: Events;
 }
@@ -108,6 +112,7 @@ export interface RawContent {
   glossary: unknown;
   charter: unknown;
   exports: unknown;
+  notes: unknown;
   leads: unknown;
   events: unknown;
 }
@@ -130,6 +135,7 @@ export const bundledContent: RawContent = {
   glossary: glossaryJson,
   charter: charterJson,
   exports: exportsJson,
+  notes: notesJson,
   leads: leadsJson,
   events: eventsJson,
 };
@@ -180,6 +186,7 @@ export function validateContent(raw: RawContent): Content {
   const glossary = parse(problems, 'data/glossary.json', glossarySchema, raw.glossary);
   const charter = parse(problems, 'data/charter.json', charterSchema, raw.charter);
   const exportsData = parse(problems, 'data/exports.json', exportsSchema, raw.exports);
+  const notes = parse(problems, 'data/notes.json', notesSchema, raw.notes);
   const leads = parse(problems, 'data/leads.json', leadsSchema, raw.leads);
   const events = parse(problems, 'data/events.json', eventsSchema, raw.events);
   if (
@@ -200,6 +207,7 @@ export function validateContent(raw: RawContent): Content {
     !glossary ||
     !charter ||
     !exportsData ||
+    !notes ||
     !leads ||
     !events
   ) {
@@ -387,6 +395,7 @@ export function validateContent(raw: RawContent): Content {
     glossary,
     charter,
     exports: exportsData,
+    notes,
     leads,
     events,
   };

@@ -30,7 +30,6 @@ const send = (s: GameState, extra: Record<string, unknown> = {}) =>
       cargo: { metal: 40_000, crystal: 20_000, fuel: 0 },
       throttle: 100,
       buyer: 'lambda',
-      payIn: 'fuel',
       ...extra,
     },
     content,
@@ -40,7 +39,7 @@ const reports = <K extends Report['kind']>(s: GameState, kind: K) =>
   s.inbox.filter((r): r is Extract<Report, { kind: K }> => r.kind === kind);
 
 describe('exports', () => {
-  it('sell to a Lambda buyer at the exit and bring the payment home', () => {
+  it('sell to a Lambda buyer at the exit and pay notes into the account', () => {
     const sent = send(ready());
     if (!sent.ok) throw new Error(sent.error);
     const fleet = Object.values(sent.state.fleets)[0];
@@ -51,12 +50,14 @@ describe('exports', () => {
       sent.state,
       { metal: 40_000, crystal: 20_000, fuel: 0 },
       'lambda',
-      'fuel',
       content,
     );
     expect(sold?.proceeds).toBe(expected);
     expect(s.charter.standing).toBe('good');
-    expect(s.fleets[fleet?.id ?? '']?.cargo.fuel).toBe(expected);
+    // Paid into the account at the exit; the ship comes home empty.
+    expect(s.account?.notes).toBe(expected);
+    expect(s.account?.receipts[0]?.kind).toBe('export');
+    expect(s.fleets[fleet?.id ?? '']?.cargo).toEqual({ metal: 0, crystal: 0, fuel: 0 });
   });
 
   it('carry ore only, to the exit only', () => {
@@ -84,7 +85,6 @@ describe('exports', () => {
       cargo: { metal: 40_000, crystal: 20_000, fuel: 0 },
       throttle: 100,
       buyer: 'independent',
-      payIn: 'fuel',
       breakCharter: true,
     });
     expect(s.charter.standing).toBe('broken');
@@ -93,8 +93,8 @@ describe('exports', () => {
     const houses = s.events.flatMap((e) => (e.kind === 'interception' ? [e.house] : []));
     expect(houses).toEqual(['orrel', 'lambda']);
     const cargo = { metal: 40_000, crystal: 20_000, fuel: 0 };
-    expect(exportProceeds(s, cargo, 'independent', 'fuel', content)).toBeGreaterThan(
-      exportProceeds(s, cargo, 'lambda', 'fuel', content),
+    expect(exportProceeds(s, cargo, 'independent', content)).toBeGreaterThan(
+      exportProceeds(s, cargo, 'lambda', content),
     );
   });
 
@@ -108,13 +108,22 @@ describe('exports', () => {
       cargo: { metal: 40_000, crystal: 20_000, fuel: 0 },
       throttle: 100,
       buyer: 'independent',
-      payIn: 'fuel',
       breakCharter: true,
     });
     const fleetId = Object.keys(s.fleets)[0] ?? '';
-    const paid = must(s, { type: 'payPassage', fleetId });
+    // Passage is paid in notes: none on the account, none paid.
+    expect(applyCommand(s, { type: 'payPassage', fleetId }, content)).toEqual({
+      ok: false,
+      error: 'insufficientNotes',
+    });
+    const funded = cloneState(s);
+    funded.account = { notes: 10_000, earned: 0, receipts: [], licences: {}, evidence: [] };
+    const paid = must(funded, { type: 'payPassage', fleetId });
     expect(paid.events.some((e) => e.kind === 'interception' && e.house === 'orrel')).toBe(false);
-    expect(paid.fleets[fleetId]?.cargo.metal).toBe(36_000);
+    expect(paid.fleets[fleetId]?.cargo.metal).toBe(40_000);
+    // 10% of 40,000 metal and 20,000 crystal at the value weights: 7,000 notes.
+    expect(paid.account?.notes).toBe(3_000);
+    expect(paid.account?.evidence.map((e) => e.action)).toEqual(['passagePaid']);
     const at = s.events.find((e) => e.kind === 'interception')?.time ?? 0;
     s = advance(s, at, content);
     const fight = reports(s, 'battle').at(-1);

@@ -38,7 +38,7 @@ it('the icons the app names exist', () => {
     'inbox',
     'settings',
   ].map((n) => `nav/${n}`);
-  names.push(...['metal', 'crystal', 'fuel', 'energy'].map((n) => `resource/${n}`));
+  names.push(...['metal', 'crystal', 'fuel', 'energy', 'notes'].map((n) => `resource/${n}`));
   names.push(
     ...[
       'kit',

@@ -1,10 +1,15 @@
-import { exportProceeds, lotReady, type ResourceAmounts } from '@slow-matter/core';
+import {
+  exportProceeds,
+  freightFee,
+  lotReady,
+  passageNotes,
+  readAccount,
+  type ResourceAmounts,
+} from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatNumber } from '../format';
 import { content, t } from '../i18n';
 import { storyImage } from './storyArt';
-
-type Pay = 'metal' | 'crystal' | 'fuel';
 
 /**
  * The export desk in the Fleet form: who buys, what they pay and in what, the risk, and what the
@@ -13,8 +18,6 @@ type Pay = 'metal' | 'crystal' | 'fuel';
 export function ExportDesk(props: {
   buyer: 'lambda' | 'independent';
   setBuyer: (b: 'lambda' | 'independent') => void;
-  payIn: Pay;
-  setPayIn: (r: Pay) => void;
   passage: boolean;
   setPassage: (v: boolean) => void;
   carryLot: boolean;
@@ -24,7 +27,9 @@ export function ExportDesk(props: {
   const { state } = useGame();
   const broken = state.charter.standing === 'broken';
   const proceeds = (b: 'lambda' | 'independent') =>
-    formatNumber(exportProceeds(state, props.cargo, b, props.payIn, content));
+    formatNumber(exportProceeds(state, props.cargo, b, content));
+  const passage = passageNotes(props.cargo, content);
+  const notes = readAccount(state).notes;
   // Before the break, selling outside the list is what Lambda's impound order answers.
   const art = storyImage(
     props.buyer === 'independent' && !broken ? 'impoundOrder' : 'registryExit',
@@ -48,25 +53,9 @@ export function ExportDesk(props: {
           </button>
         ))}
       </div>
-      <label>
-        {t('export.payIn')}{' '}
-        <select
-          value={props.payIn}
-          onChange={(e) => {
-            props.setPayIn(e.target.value as Pay);
-          }}
-        >
-          {(['fuel', 'metal', 'crystal'] as const).map((r) => (
-            <option key={r} value={r}>
-              {t(`resource.${r}`)}
-            </option>
-          ))}
-        </select>
-      </label>
       <p className="hint">
         {t(`export.terms.${props.buyer}`, {
           proceeds: proceeds(props.buyer),
-          resource: t(`resource.${props.payIn}`).toLowerCase(),
         })}
       </p>
       {props.buyer === 'independent' && (
@@ -76,14 +65,14 @@ export function ExportDesk(props: {
             <input
               type="checkbox"
               checked={props.passage}
+              disabled={!props.passage && notes < passage}
               onChange={(e) => {
                 props.setPassage(e.target.checked);
               }}
             />{' '}
             {t('export.passage', {
-              percent: Math.round(
-                (content.exports.passageShare.num * 100) / content.exports.passageShare.den,
-              ),
+              notes: formatNumber(passage),
+              have: formatNumber(notes),
             })}
           </label>
         </>
@@ -97,7 +86,7 @@ export function ExportDesk(props: {
               props.setCarryLot(e.target.checked);
             }}
           />{' '}
-          {t('export.carryLot')}
+          {t('export.carryLot', { fee: formatNumber(freightFee(content)) })}
         </label>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { recordEvidence } from './account';
 import { activityStopped, demandSettled } from './demands';
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { addDebris, fight, takeLoot } from './battle';
@@ -290,6 +291,12 @@ export function conquestStage(
   if (event.stage === 'ultimatum') {
     // The activity the House objected to has stopped: it stands down.
     if (activityStopped(draft, hostile, content)) {
+      // Pact evidence: the founder pulled the warships back when the House asked.
+      recordEvidence(draft, {
+        house,
+        action: 'demandMet',
+        target: { system: planet.system, slot: planet.slot },
+      });
       endConquest(draft, hostile);
       draft.inbox.push({
         ...report(draft),
@@ -653,6 +660,12 @@ export function occupyArrives(draft: GameState, fleet: Fleet, content: Content):
   // A seat is kept as an outpost; every other House planet as a holding.
   if (seatOf(colony.nameKey) === null) planet.holding = colony.house;
   planet.takenFrom = colony.house;
+  // Pact evidence: a grievance the House will name in its terms.
+  recordEvidence(draft, {
+    house: colony.house,
+    action: 'siteCaptured',
+    target: { system: colony.system, slot: colony.slot },
+  });
   subtractCounts(fleet.ships, { garrisonShip: 1 });
   addCounts(planet.ships, fleet.ships);
   draft.planets[planet.id] = planet;
