@@ -406,7 +406,8 @@ export interface Contract {
   id: string;
   resource: ResourceId;
   amount: number;
-  reward: { resource: ResourceId; amount: number };
+  /** `inNotes`: every second contract pays notes to the account instead (2.1); `amount` is notes. */
+  reward: { resource: ResourceId; amount: number; inNotes?: boolean };
   /** A free planet in the Seam where the trader waits. */
   target: Coordinates;
   offeredAt: GameTime;
@@ -768,7 +769,8 @@ export interface Receipt {
     | 'released'
     | 'service'
     | 'import'
-    | 'ships';
+    | 'ships'
+    | 'contract';
   /** Notes in (positive) or out (negative). */
   notes: number;
   /** Export: the buyer. Licence: the House. */

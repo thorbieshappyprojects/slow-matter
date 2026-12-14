@@ -235,13 +235,17 @@ export function reportText(report: Report, state: GameState | null = null): stri
         resource: t(`resource.${report.contract.resource}`).toLowerCase(),
         target: formatCoords(report.contract.target),
         reward: formatNumber(report.contract.reward.amount),
-        rewardResource: t(`resource.${report.contract.reward.resource}`).toLowerCase(),
+        rewardResource: report.contract.reward.inNotes
+          ? t('notes.word')
+          : t(`resource.${report.contract.reward.resource}`).toLowerCase(),
       });
     case 'contractFulfilled': {
       return t('report.contractFulfilled', {
         target: formatCoords(report.contract.target),
         reward: formatNumber(report.contract.reward.amount),
-        rewardResource: t(`resource.${report.contract.reward.resource}`).toLowerCase(),
+        rewardResource: report.contract.reward.inNotes
+          ? t('notes.word')
+          : t(`resource.${report.contract.reward.resource}`).toLowerCase(),
       });
     }
     case 'contractMissed':

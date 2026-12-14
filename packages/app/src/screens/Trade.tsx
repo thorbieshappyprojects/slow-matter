@@ -421,7 +421,9 @@ function Contracts() {
               resource: resourceName(c.resource).toLowerCase(),
               target: formatCoords(c.target),
               reward: formatNumber(c.reward.amount),
-              rewardResource: resourceName(c.reward.resource).toLowerCase(),
+              rewardResource: c.reward.inNotes
+                ? t('notes.word')
+                : resourceName(c.reward.resource).toLowerCase(),
             })}
           </span>
           <span className="queue-time">

@@ -3,6 +3,7 @@ import { advance } from './advance';
 import { applyCommand } from './commands';
 import { cloneState } from './clone';
 import { exportProceeds } from './exports';
+import { deliverArrives } from './traders';
 import { exitAt, forgeAt, importPrice, shipPrice, waitingOf } from './markets';
 import { boardValues } from './records';
 import type { GameState } from './state';
@@ -85,5 +86,38 @@ describe('markets for notes', () => {
     expect(boardValues(s).fortune).toBeUndefined();
     s.campaign.ending = { kind: 'independent', at: s.time };
     expect(boardValues(s).fortune).toBe(40_000);
+  });
+
+  it('pay a contract in notes to the account, counted toward the Fortune', () => {
+    const s = ready(0);
+    const target = { system: 3, slot: 4 };
+    s.traders.contracts = [
+      {
+        id: 'k2',
+        resource: 'metal',
+        amount: 1_000,
+        reward: { resource: 'crystal', amount: 1_200, inNotes: true },
+        target,
+        offeredAt: s.time,
+        deadline: s.time + DAY,
+      },
+    ];
+    const fleet = {
+      id: 'f1',
+      mission: 'deliver' as const,
+      origin: 'p1',
+      target,
+      ships: { freighter: 1 },
+      cargo: { metal: 1_000, crystal: 0, fuel: 0 },
+      throttle: 100,
+      departAt: s.time,
+      arriveAt: s.time,
+      returnAt: null,
+      phase: 'outbound' as const,
+    };
+    deliverArrives(s, fleet, content);
+    expect(s.account?.notes).toBe(1_200);
+    expect(s.account?.earned).toBe(1_200);
+    expect(fleet.cargo).toEqual({ metal: 0, crystal: 0, fuel: 0 });
   });
 });

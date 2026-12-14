@@ -243,7 +243,10 @@ export function contractView(state: GameState, contract: Contract, content: Cont
         : held(best) >= contract.amount && space >= contract.amount && oneWay !== null
           ? 'ready'
           : 'needsMore',
-    paysPercentOfExchange: quote > 0 ? Math.round((contract.reward.amount * 100) / quote) : null,
+    paysPercentOfExchange:
+      quote > 0 && !contract.reward.inNotes
+        ? Math.round((contract.reward.amount * 100) / quote)
+        : null,
   };
 }
 
@@ -626,21 +629,32 @@ export function contractOffer(
   );
   const amount = contractAmount(draft, resource, content);
   const w = content.economy.valueWeights;
+  const id = draft.nextId++;
+  // Every second contract pays notes (2.1): the goods' value at the Assay quote less its fee,
+  // times the same premium, paid to the account when the goods are handed over.
+  const inNotes = id % 2 === 0;
+  const fee = { num: 100 - difficultyOf(draft, content).traderFeePercent, den: 100 };
   const contract: Contract = {
-    id: `k${String(draft.nextId++)}`,
+    id: `k${String(id)}`,
     resource,
     amount,
-    reward: {
-      resource: rewardResource,
-      amount: floorToNumber(
-        product(
-          amount,
-          w[resource],
-          { num: w[rewardResource].den, den: w[rewardResource].num },
-          { num: percent, den: 100 },
-        ),
-      ),
-    },
+    reward: inNotes
+      ? {
+          resource: rewardResource,
+          amount: floorToNumber(product(amount, w[resource], fee, { num: percent, den: 100 })),
+          inNotes: true,
+        }
+      : {
+          resource: rewardResource,
+          amount: floorToNumber(
+            product(
+              amount,
+              w[resource],
+              { num: w[rewardResource].den, den: w[rewardResource].num },
+              { num: percent, den: 100 },
+            ),
+          ),
+        },
     target,
     offeredAt: draft.time,
     deadline: draft.time + tr.contractHours * HOUR,
@@ -658,15 +672,20 @@ export function contractAt(state: GameState, target: { system: number; slot: num
   return state.traders.contracts.find((c) => coordKey(c.target) === coordKey(target));
 }
 
-/** A Deliver fleet hands over the goods and loads the reward, which rides home beyond cargo space. */
-export function deliverArrives(draft: GameState, fleet: Fleet): void {
+/**
+ * A Deliver fleet hands over the goods and loads the reward, which rides home beyond cargo space,
+ * or is paid to the Assay account for a contract in notes.
+ */
+export function deliverArrives(draft: GameState, fleet: Fleet, content: Content): void {
   const contract = contractAt(draft, fleet.target);
   if (!contract || fleet.cargo[contract.resource] < contract.amount) {
     draft.inbox.push({ ...report(draft), kind: 'contractMissed', target: { ...fleet.target } });
     return;
   }
   fleet.cargo[contract.resource] -= contract.amount;
-  fleet.cargo[contract.reward.resource] += contract.reward.amount;
+  if (contract.reward.inNotes)
+    settleNotes(draft, content, { kind: 'contract', notes: contract.reward.amount }, true);
+  else fleet.cargo[contract.reward.resource] += contract.reward.amount;
   draft.traders.contracts = draft.traders.contracts.filter((c) => c.id !== contract.id);
   unschedule(draft, (e) => e.kind === 'contractExpire' && e.contractId === contract.id);
   draft.inbox.push({ ...report(draft), kind: 'contractFulfilled', contract });

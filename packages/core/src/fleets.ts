@@ -698,7 +698,7 @@ export function fleetArrives(
       }
       break;
     case 'deliver':
-      deliverArrives(draft, fleet);
+      deliverArrives(draft, fleet, content);
       break;
     case 'export':
       exportArrives(draft, fleet, content);

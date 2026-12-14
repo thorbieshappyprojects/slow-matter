@@ -704,7 +704,9 @@ export function Fleet({ params }: { params: URLSearchParams }) {
                     amount: formatNumber(contract.amount),
                     resource: t(`resource.${contract.resource}`).toLowerCase(),
                     reward: formatNumber(contract.reward.amount),
-                    rewardResource: t(`resource.${contract.reward.resource}`).toLowerCase(),
+                    rewardResource: contract.reward.inNotes
+                      ? t('notes.word')
+                      : t(`resource.${contract.reward.resource}`).toLowerCase(),
                     time: formatDuration(contract.deadline - state.time),
                   })}
                 </p>

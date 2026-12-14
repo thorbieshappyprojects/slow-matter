@@ -96,7 +96,7 @@ interface Info {
 }
 
 async function buildInfo(): Promise<Info> {
-  return (await iosBuild()) ?? { version: '2.0', build: Capacitor.getPlatform() };
+  return (await iosBuild()) ?? { version: '2.1', build: Capacitor.getPlatform() };
 }
 
 /** The submission as the Scores page takes it (packages/feedback/src/scores.ts). */

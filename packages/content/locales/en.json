@@ -1377,6 +1377,8 @@
   "export.buyer.lambda": "Lambda buyer",
   "export.buyer.independent": "Independent tender",
   "report.licenceArrived": "The designs for {research} level {level} reached the lab from {house}. The level runs in half the time.",
+  "notes.word": "notes",
+  "notes.receipt.contract": "Contract delivered",
   "notes.name": "Notes",
   "notes.account": "Assay account",
   "notes.available": "On account",
