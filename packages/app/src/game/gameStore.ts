@@ -258,6 +258,11 @@ export class GameStore {
     if (saveFailed !== this.snapshot.saveFailed) this.emit({ saveFailed });
   }
 
+  /** Resolves once the last save is on disk: before the app reloads into another game. */
+  async flushed(): Promise<void> {
+    await this.saves.flushed?.();
+  }
+
   exportSave(): string {
     if (!this.clocked) throw new SaveError('no game to export');
     return encodeSave({

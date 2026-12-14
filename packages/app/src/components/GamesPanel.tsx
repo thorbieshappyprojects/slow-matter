@@ -6,8 +6,11 @@ import {
   freeGame,
   gameLabel,
   gameName,
+  markAutoPaused,
   markImported,
   openGame,
+  pausesWhileClosed,
+  setPausesWhileClosed,
   playedAt,
   renameGame,
   savedGames,
@@ -39,7 +42,8 @@ function detail(state: GameState): string {
  * while closed. Open one, rename it, delete one that is not open, start another, or import one.
  */
 export function GamesPanel() {
-  const { state } = useGame();
+  const { state, store } = useGame();
+  const [, setTick] = useState(0);
   const max = content.settings.maxGames;
   const active = activeGame();
   const [games, setGames] = useState<SavedGame[] | null>(null);
@@ -62,10 +66,25 @@ export function GamesPanel() {
   ].sort((a, b) => Number(a.id) - Number(b.id));
   const full = rows.length >= max;
 
+  /**
+   * Before switching to another game: this one pauses if it is set to, and its save is on disk
+   * before the app reloads (2026-12-14).
+   */
+  const leave = async () => {
+    if (pausesWhileClosed(active) && !state.settings.paused) {
+      store.dispatch({ type: 'pause' });
+      markAutoPaused(active, true);
+    }
+    await store.flushed();
+  };
+
   const startNew = async () => {
     const free = await freeGame(max);
     if (free === null) setMessage(t('games.full', { max }));
-    else openGame(free, active);
+    else {
+      await leave();
+      openGame(free, active);
+    }
   };
 
   const importFile = async (file: File) => {
@@ -87,6 +106,7 @@ export function GamesPanel() {
     }
     await shelf().write(free, text);
     markImported(free, true);
+    await leave();
     openGame(free);
   };
 
@@ -171,11 +191,24 @@ export function GamesPanel() {
                 </div>
               ) : (
                 <div className="actions">
+                  <label className="hint pause-closed">
+                    <input
+                      type="checkbox"
+                      checked={pausesWhileClosed(g.id)}
+                      onChange={(e) => {
+                        setPausesWhileClosed(g.id, e.target.checked);
+                        setTick((n) => n + 1);
+                      }}
+                    />{' '}
+                    {t('games.pauseWhileClosed')}
+                  </label>
                   {!open && g.state && (
                     <button
                       type="button"
                       onClick={() => {
-                        openGame(g.id);
+                        void leave().then(() => {
+                          openGame(g.id);
+                        });
                       }}
                     >
                       {t('games.openAction')}

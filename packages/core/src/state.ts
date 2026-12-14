@@ -268,6 +268,10 @@ export interface ExportOrder {
   whileHeld: boolean;
   /** Carries Mara's lot eighteen as well (wave 8). */
   lot?: boolean;
+  /** Allied ships riding with this export under a pact (3.0): they fight, then go home. */
+  escort?: UnitCounts;
+  /** Sails in Orrel's convoy: Orrel's patrols let it through. */
+  convoy?: boolean;
 }
 
 /** An event in the Seam waiting for the founder's answer (wave 9). */
@@ -297,8 +301,54 @@ export interface CampaignState {
   /** The forced sale is pending: both conditions hold, and the relief window runs until then. */
   saleDueAt: GameTime | null;
   ending: { kind: Ending; at: GameTime; house?: string } | null;
+  /** House pacts after the sponsor break (pacts.ts, 3.0), by House. */
+  pacts?: Record<string, Pact>;
+  /** The Assay guarantee and the first charter (founding.ts, 3.0). */
+  founding?: Founding;
+  /** The founder's House, registered when a crew accepts the first charter. */
+  houseName?: string;
   /** Records and achievements (records.ts). Absent in saves from before 2026-12-13. */
   records?: RecordsState;
+}
+
+/**
+ * A House's offer after the sponsor break and what became of it (docs/story/HOUSE_PACTS.md). A pact
+ * cites the founder's dealings; a ceasefire answers a war; a job is offered to a stranger.
+ */
+export interface Pact {
+  house: string;
+  kind: 'pact' | 'ceasefire' | 'job';
+  status: 'coming' | 'offered' | 'active' | 'fulfilled' | 'declined' | 'expired' | 'breached';
+  /** The courier with the offer arrives; then the founder has until `deadline` to answer. */
+  arrivesAt: GameTime;
+  deadline: GameTime;
+  /** The dealing the offer cites. */
+  evidence?: string;
+  /** Quench and Vale: independent exports still owing their share. */
+  loadsLeft?: number;
+  /** Quench: the loaned escort has sailed its one run. Vale: the tanker has met its one run. */
+  spent?: boolean;
+  /** Orrel: the convoy sails only if an export is dispatched before this. */
+  windowEnds?: GameTime;
+  /** Ceasefire: the notes the terms ask. */
+  price?: number;
+}
+
+/** From the crew's first request to the founder's House (founding.ts). */
+export interface Founding {
+  stage:
+    'guaranteeOffered' | 'guaranteeActive' | 'honoured' | 'defaulted' | 'charterSent' | 'founded';
+  /** The crew's site, the goods and how much, for the guaranteed run. */
+  site: Coordinates;
+  resource: ResourceId;
+  amount: number;
+  /** The value the Assay reserves and the fee it takes. */
+  covered: number;
+  fee: number;
+  deadline: GameTime;
+  /** Independent exports when the request came: a new request needs one more after a default. */
+  exportsAt: number;
+  houseName?: string;
 }
 
 /** What the Scores page can show: running maximums and achievements earned (records.ts). */
@@ -413,6 +463,8 @@ export interface Contract {
   amount: number;
   /** `inNotes`: every second contract pays notes to the account instead (2.1); `amount` is notes. */
   reward: { resource: ResourceId; amount: number; inNotes?: boolean };
+  /** The founder's guaranteed supply run for a crew (founding.ts): no reward, the guarantee. */
+  guarantee?: boolean;
   /** A free planet in the Seam where the trader waits. */
   target: Coordinates;
   offeredAt: GameTime;
@@ -494,6 +546,10 @@ export type ScheduledEvent = EventBase &
     | { kind: 'decisionDue'; decisionId: string }
     | { kind: 'collectionPickup' }
     | { kind: 'licenceArrives'; research: string }
+    | { kind: 'pactCourier' }
+    | { kind: 'crewAnswer' }
+    | { kind: 'crewRoyalty' }
+    | { kind: 'pactDeadline'; house: string }
   );
 
 export type EventKind = ScheduledEvent['kind'];
@@ -522,6 +578,7 @@ export type Report = ReportBase &
         ships: UnitCounts;
       }
     | { kind: 'licenceArrived'; research: string; level: number; house: string }
+    | { kind: 'houseFounded'; house: string }
     | { kind: 'unitsBuilt'; planetId: PlanetId; unit: string; count: number }
     | {
         kind: 'fleetArrived';
@@ -781,7 +838,10 @@ export interface Receipt {
     | 'service'
     | 'import'
     | 'ships'
-    | 'contract';
+    | 'contract'
+    | 'guarantee'
+    | 'charter'
+    | 'royalty';
   /** Notes in (positive) or out (negative). */
   notes: number;
   /** Export: the buyer. Licence: the House. */
@@ -817,6 +877,8 @@ export interface AccountState {
   receipts: Receipt[];
   /** Research id to its licence. */
   licences: Record<string, Licence>;
+  /** Notes held by the Assay against a guarantee or a passage promise: not spendable. */
+  reserved?: number;
   /** Bought and waiting to be collected: imports at the exit, Quench ships at Forge (2.1). */
   waiting?: { imports: ResourceAmounts; ships: UnitCounts };
   evidence: Evidence[];

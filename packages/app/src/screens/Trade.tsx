@@ -481,6 +481,9 @@ function Exports() {
         {t('trade.exports.sample', { amount: formatNumber(SAMPLE) })}{' '}
         {t(broken ? 'trade.exports.riskBroken' : 'trade.exports.risk')}
       </p>
+      {state.campaign.milestones.includes('lead:lambda:standard') && (
+        <p className="hint">{t('trade.exports.standard')}</p>
+      )}
       <p className="hint">
         {t('trade.exports.count', {
           all: state.campaign.exports,

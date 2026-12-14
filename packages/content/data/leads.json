@@ -19,8 +19,17 @@
       "steps": ["orders"]
     },
     {
+      "id": "lambda",
+      "steps": ["tally", "proof", "seal", "standard"]
+    },
+    {
       "id": "finding",
       "steps": ["1", "2", "3", "4", "5", "6", "7", "8"]
     }
-  ]
+  ],
+  "rewards": {
+    "valeLicenceShare": "0.75",
+    "orrelPassageShare": "0.5",
+    "lambdaTributeShare": "0.5"
+  }
 }

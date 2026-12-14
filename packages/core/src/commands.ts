@@ -1,3 +1,5 @@
+import { offerCharter, signGuarantee, type OfferCharter, type SignGuarantee } from './founding';
+import { answerPact, type AnswerPact } from './pacts';
 import { buyImport, buyShips } from './markets';
 import { buyLicence } from './account';
 import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
@@ -73,6 +75,9 @@ export type Command =
   | { type: 'renamePlanet'; planetId: string; name: string | null }
   | { type: 'buyLicence'; research: string }
   | { type: 'setTestInstant'; on: boolean }
+  | AnswerPact
+  | SignGuarantee
+  | OfferCharter
   | { type: 'buyImport'; resource: ResourceId; amount: number }
   | { type: 'buyShips'; unit: string; count: number }
   /** Makes a holding an outpost, if a place under the outpost limit is free. */
@@ -445,6 +450,12 @@ function dispatch(state: GameState, command: Command, content: Content): Command
       return buyLicence(state, command.research, content);
     case 'setTestInstant':
       return setTestInstant(state, command.on);
+    case 'answerPact':
+      return answerPact(state, command, content);
+    case 'signGuarantee':
+      return signGuarantee(state, content);
+    case 'offerCharter':
+      return offerCharter(state, command, content);
     case 'buyImport':
       return buyImport(state, command.resource, command.amount, content);
     case 'buyShips':

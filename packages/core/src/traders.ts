@@ -1,3 +1,4 @@
+import { guaranteeDefaulted, guaranteeHonoured } from './founding';
 import { readAccount, settleNotes } from './account';
 import { RESOURCES, type Content, type Ratio, type ResourceId } from '@slow-matter/content';
 import { addDebris, fight, takeLoot } from './battle';
@@ -596,7 +597,7 @@ export function contractAmount(state: GameState, resource: ResourceId, content: 
 }
 
 /** Free planets in surveyed systems, where a trader can wait for a delivery. */
-function contractSites(draft: GameState, content: Content) {
+export function contractSites(draft: GameState, content: Content) {
   const taken = new Set(draft.traders.contracts.map((c) => coordKey(c.target)));
   const sites = [];
   for (const system of draft.discovered) {
@@ -664,8 +665,15 @@ export function contractOffer(
   draft.inbox.push({ ...report(draft), kind: 'contractOffered', contract });
 }
 
-export function contractExpires(draft: GameState, event: EventOf<'contractExpire'>): void {
+export function contractExpires(
+  draft: GameState,
+  event: EventOf<'contractExpire'>,
+  content: Content,
+): void {
+  const contract = draft.traders.contracts.find((c) => c.id === event.contractId);
   draft.traders.contracts = draft.traders.contracts.filter((c) => c.id !== event.contractId);
+  // A guaranteed run missed: the Assay pays the crew from the founder's reserve.
+  if (contract?.guarantee) guaranteeDefaulted(draft, content);
 }
 
 export function contractAt(state: GameState, target: { system: number; slot: number }) {
@@ -683,7 +691,8 @@ export function deliverArrives(draft: GameState, fleet: Fleet, content: Content)
     return;
   }
   fleet.cargo[contract.resource] -= contract.amount;
-  if (contract.reward.inNotes)
+  if (contract.guarantee) guaranteeHonoured(draft, content);
+  else if (contract.reward.inNotes)
     settleNotes(draft, content, { kind: 'contract', notes: contract.reward.amount }, true);
   else fleet.cargo[contract.reward.resource] += contract.reward.amount;
   draft.traders.contracts = draft.traders.contracts.filter((c) => c.id !== contract.id);

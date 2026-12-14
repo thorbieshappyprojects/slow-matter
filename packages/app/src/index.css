@@ -3404,8 +3404,15 @@ button.launch:disabled {
   gap: 6px;
 }
 .achievements li {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  column-gap: 8px;
+  align-items: center;
+}
+.achievements li .badge {
+  grid-row: span 2;
+  width: 28px;
+  height: 28px;
 }
 .achievements li.open strong {
   color: var(--text-faint);
@@ -3480,4 +3487,26 @@ p.licence .icon {
   max-width: 480px;
   margin: 6px 0;
   border-radius: var(--radius);
+}
+
+/* House offers after the sponsor break (3.0 pacts). */
+.pacts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.pact {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.pact-breached strong,
+.pact-expired strong,
+.pact-declined strong {
+  color: var(--text-faint);
 }

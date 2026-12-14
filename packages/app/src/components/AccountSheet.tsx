@@ -41,6 +41,12 @@ export function AccountSheet() {
       <dl className="facts">
         <dt>{t('notes.available')}</dt>
         <dd>{formatNumber(account.notes)}</dd>
+        {(account.reserved ?? 0) > 0 && (
+          <>
+            <dt>{t('notes.reserved')}</dt>
+            <dd>{formatNumber(account.reserved ?? 0)}</dd>
+          </>
+        )}
         <dt>
           {t(state.campaign.ending?.kind === 'independent' ? 'notes.fortune' : 'notes.earned')}
         </dt>

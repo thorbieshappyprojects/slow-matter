@@ -11,7 +11,14 @@ import { MemoryStorage, StorageSaveStore, type SaveStore } from './game/saveStor
 import { FileSaveStore } from './game/fileSaveStore';
 import { capacitorFiles } from './game/capacitorFiles';
 import { startPhoneNotifications } from './game/phoneNotifications';
-import { activeGame, markPlayed, saveFilesOf, saveKeyOf } from './game/games';
+import {
+  activeGame,
+  markAutoPaused,
+  markPlayed,
+  saveFilesOf,
+  saveKeyOf,
+  wasAutoPaused,
+} from './game/games';
 import { content } from './i18n';
 import './index.css';
 
@@ -77,6 +84,11 @@ async function start(): Promise<void> {
     }
   }
   store.start();
+  // A game paused by switching to another one runs again when it is opened (2026-12-14).
+  if (wasAutoPaused(activeGame())) {
+    markAutoPaused(activeGame(), false);
+    store.dispatch({ type: 'unpause' });
+  }
   // For the Games list: when this game was last opened.
   markPlayed();
 

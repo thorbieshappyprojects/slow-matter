@@ -1,3 +1,4 @@
+import { pactsOnBreak, pactsOnDelivery, splitAllied } from './pacts';
 import { freightFee, passageNotes, readAccount, recordEvidence, settleNotes } from './account';
 import type { Content } from '@slow-matter/content';
 import { fight } from './battle';
@@ -15,7 +16,7 @@ import { compose } from './map';
 import { playerCombatResearch, uniformCombatResearch } from './modifiers';
 import { pirateCombatLevel } from './pirates';
 import type { EventOf, ExportOrder, Fleet, GameState, Planet, ResourceAmounts } from './state';
-import { cleanCounts, countsValue, subtractCounts, valueOf } from './units';
+import { addCounts, cleanCounts, countsValue, subtractCounts, valueOf } from './units';
 
 /**
  * Exports (GAME_DESIGN.md section 11.2c, docs/story wave 6): ore flown to the homeward exit and
@@ -66,6 +67,11 @@ export function breakCharter(draft: GameState, content: Content): void {
   unschedule(draft, (e) => e.kind === 'collectionManifest' || e.kind === 'collectionPickup');
   draft.campaign.brokeAt = draft.time;
   sendLetter(draft, content, 'clerk', 'closingStatement', { figure: ch.principal });
+  // The other Houses put their offers on the next courier (3.0 pacts).
+  pactsOnBreak(draft, content);
+  // Mara signed the works over; she writes once more, if the founder has met her (sealed review).
+  if (draft.campaign.milestones.includes('lead:mara:meeting'))
+    sendLetter(draft, content, 'mara', 'atBreak', {}, false);
 }
 
 /** Where along its flight a fleet from `from` to the exit enters `system`, as a share of the trip. */
@@ -129,7 +135,7 @@ export function payPassage(state: GameState, cmd: PayPassage, content: Content):
   if (fleet?.export?.buyer !== 'independent' || fleet.phase !== 'outbound')
     return fail('unknownFleet');
   if (fleet.export.passagePaid) return fail('alreadyPaid');
-  const price = passageNotes(fleet.cargo, content);
+  const price = passageNotes(fleet.cargo, content, state);
   if (readAccount(state).notes < price) return fail('insufficientNotes');
   const draft = cloneState(state);
   const f = draft.fleets[cmd.fleetId] as Fleet;
@@ -172,7 +178,11 @@ export function interception(
     if (first) ships[first] = 1;
   }
   const level = pirateCombatLevel(draft, content);
-  const start = { ...fleet.ships };
+  // Allied ships under a pact stand with the cargo at Lambda's interception (3.0).
+  const allied = event.house === 'lambda' ? fleet.export.escort : undefined;
+  const side = allied ? cleanCounts({ ...fleet.ships }) : fleet.ships;
+  if (allied) addCounts(side, allied);
+  const start = { ...side };
   const outcome = fight(
     draft,
     {
@@ -180,7 +190,7 @@ export function interception(
       attacker: { owner: 'house', ships, research: uniformCombatResearch(level, content) },
       defender: {
         owner: 'player',
-        ships: fleet.ships,
+        ships: side,
         defences: {},
         research: playerCombatResearch(draft, content),
         rebuildPoints: 0,
@@ -189,8 +199,13 @@ export function interception(
     },
     content,
   );
-  subtractCounts(fleet.ships, outcome.defenderShipsLost);
+  // Allies take the losses first; whatever is left of them sails home to their House.
+  subtractCounts(
+    fleet.ships,
+    allied ? splitAllied(allied, outcome.defenderShipsLost) : outcome.defenderShipsLost,
+  );
   fleet.ships = cleanCounts(fleet.ships);
+  if (allied) Reflect.deleteProperty(fleet.export, 'escort');
   const lost = outcome.outcome === 'attacker' || Object.keys(fleet.ships).length === 0;
   const taken = lost ? { ...fleet.cargo } : { metal: 0, crystal: 0, fuel: 0 };
   draft.inbox.push({
@@ -208,6 +223,9 @@ export function interception(
     rebuilt: {},
     baseDestroyed: false,
   });
+  // The captain writes after meeting the founder's cargo, whichever way it went.
+  if (event.house === 'lambda')
+    sendLetter(draft, content, 'lambda', lost ? 'interceptTaken' : 'interceptHeld', {}, false);
   if (!lost) return;
   fleet.cargo = { metal: 0, crystal: 0, fuel: 0 };
   unschedule(draft, (x) => x.kind === 'interception' && x.fleetId === fleet.id);
@@ -258,6 +276,7 @@ export function exportArrives(draft: GameState, fleet: Fleet, content: Content):
   records.largestExport = Math.max(records.largestExport, sold.metal + sold.crystal);
   if (order.buyer === 'independent' && order.passagePaid) records.passageDelivered = true;
   if (order.buyer === 'independent') {
+    pactsOnDelivery(draft, proceeds, content);
     draft.campaign.independentExports += 1;
     independenceCheck(draft, order.whileHeld);
   }

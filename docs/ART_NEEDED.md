@@ -1,6 +1,6 @@
 # Art needed
 
-**Delivered 2026-12-14** (`visuals/assets`, `visuals/website`, wired into the app by `pnpm --filter @slow-matter/tools assets`): the Accumulator, the star, all seven trait globes (Abandoned Mine included), the charter-world-lost and total-destruction ending cards, the sector-mail and captain headers, distress call and derelict ship events, contract, capture, retake and war-ended headers, licence delivery, import and ship pickup, Registry imports, Quench yards, the scores header and the website Scores picture; new versions of convoy, harbour orders, impound order, interception, ledger, Neri's tank farm, outpost landing and the Registry exit. Waiting for their features (3.0): House Founded cards, pact agreement and forecast, ceasefire terms, Quench escort, Vale reserve tanker, Orrel convoy sailing, Assay supply guarantee, guarantee paid, crew request; not placed yet: closing statement (tall card), capped shaft, total destruction (ending not built). Still missing: the line icons (notes, collect, export), the Mara sender mark, achievement badges.
+**Delivered 2026-12-14** (`visuals/app_ready`, wired into the app by `pnpm --filter @slow-matter/tools assets`): the Accumulator, the star, all seven trait globes (Abandoned Mine included), the charter-world-lost and total-destruction ending cards, the sector-mail and captain headers, distress call and derelict ship events, contract, capture, retake and war-ended headers, licence delivery, import and ship pickup, Registry imports, Quench yards, the scores header and the website Scores picture; new versions of convoy, harbour orders, impound order, interception, ledger, Neri's tank farm, outpost landing and the Registry exit. Waiting for their features (3.0): House Founded cards, pact agreement and forecast, ceasefire terms, Quench escort, Vale reserve tanker, Orrel convoy sailing, Assay supply guarantee, guarantee paid, crew request; not placed yet: closing statement (tall card), capped shaft, total destruction (ending not built). **Icons delivered 2026-12-14** (`visuals/icons`, notes in `visuals/docs/deliveries/icons_2026-12-14.md`): notes, collect, export, the Mara sender mark and the 16 achievement badges, earned and unearned; all wired into the app and the website Scores page. The pact, guarantee and House Founded pictures are now used by the 3.0 features.
 
 
 List of 2026-12-14. Made by comparing what the app renders (`storyArt.ts`, `globes.ts`, `BuildingImage.tsx`, `UnitImage.tsx`, `Icon.tsx`, `researchIcon.ts`, the Fleet mission icons, the website build) with the ids in `packages/content/data`, `packages/core/src/records.ts` and the `letter.*` keys in `en.json`, and with the art in `packages/app/src/assets` and `visuals/`. The 2.0 brief and delivery are in `docs/story/VISUALS.md` and `visuals/ASSETS_V2.md`; the planned features are in `docs/story/HOUSE_PACTS.md`, the story chapter "A guarantee for the next crew" and `docs/BACKLOG.md`. The sealed story folders (`visuals/story/part_b_sealed/` and its identical copy in `docs/archive/v1/visuals/story/part_b_sealed/`) were opened after the owner's playtest and are reviewed in section 11 against the "Removed from the earlier story" table in `docs/story/slow-matter-story.md`.
@@ -31,7 +31,7 @@ Conventions found in the repo:
 - Line icons: SVG in `visuals/icons/{group}/`, 24 × 24 viewBox, shapes inside 2.5 to 21.5, 1.5 stroke, round caps and joins, `currentColor` line, accents as `accent-cool` (#6CB7C9) or `accent-warm` (#F4C28B) classes, no title.
 - Headers: 16:9 PNG at 1920 × 1080 in `visuals/headers/`, shipped as 960 × 540 jpg in `assets/story/`, subject in the middle band so a 180 px strip still reads.
 - Planets and star: 627 × 627 PNG in `visuals/planets/`, shipped as 160 × 160 jpg in `assets/planets/`.
-- Palette and style: flat vector, restrained gradients, no outlines, no text; #0B1020, #0F2A44, #1E5C80, cream #FFECD9, one accent (cyan or amber). See `visuals/slow_matter_design_proposal.md`.
+- Palette and style: flat vector, restrained gradients, no outlines, no text; #0B1020, #0F2A44, #1E5C80, cream #FFECD9, one accent (cyan or amber). See `visuals/docs/design_proposal.md`.
 
 ## 1. Icons
 
@@ -45,13 +45,13 @@ Conventions found in the repo:
 | ui | Licence mark | Research screen licence line, licence delivery dispatch | 24 px line SVG | Low | No icon of its own. |
 | ui | Board marks for the Scores boards (11) | Scores panel in Settings, website /scores | 24 px line SVG | Low | Ids in `BOARDS` (`records.ts`): independentCharterDays, flagshipDays, metalMine, crystalMine, fuelRefinery, shipyard, seamStudies, worlds, outputPerDay, largestExport, fortune. The mine and shipyard boards could reuse building art. |
 | research | Check `trim`, `depth`, `keel_cutting` against their 2.0 names | Research screen | 24 px line SVG | Low | Open since the 2.0 brief (VISUALS.md section 1). |
-| sheet | Regenerate `visuals/icons/preview.svg` and `preview.png` | Design reference only | SVG and PNG | Low | Out of date since the 2.0 redraws and the notes and sender icons. |
+| sheet | Regenerate `visuals/icons/previews/preview.svg` and `preview.png` | Design reference only | SVG and PNG | Low | Out of date since the 2.0 redraws and the notes and sender icons. |
 
 ## 2. Senders
 
 | Group | Item | Where it shows | Size/format | Priority | Notes |
 |---|---|---|---|---|---|
-| senders | `senders/mara` mark | Inbox rows for letters from `letter.from.mara` | 24 px line SVG | Medium | Not in `SENDER_MARK`, so her letters show no mark. `log` maps to the Instruments mark and is covered. A portrait exists (`visuals/optional/mara.png`) but no line mark. |
+| senders | `senders/mara` mark | Inbox rows for letters from `letter.from.mara` | 24 px line SVG | Medium | Not in `SENDER_MARK`, so her letters show no mark. `log` maps to the Instruments mark and is covered. A portrait exists (`visuals/senders/mara.png`) but no line mark. |
 
 ## 3. System view and planets
 
@@ -148,7 +148,7 @@ Not new art; listed so it is not ordered twice.
 | Item | File | Waiting for |
 |---|---|---|
 | Kit portrait | `visuals/senders/kit.png` | A letter view with portraits |
-| Mara portrait | `visuals/optional/mara.png` | The same |
+| Mara portrait | `visuals/senders/mara.png` | The same |
 | Vale and Orrel letter paper | `visuals/letters/` | A letter view |
 | Vale depot, Orrel terminus | `assets/story/valeDepot.jpg`, `orrelTerminus.jpg` | A House place view |
 | Field dispatch (A05), ledger (A19), outpost landing | `assets/story/fieldDispatch.jpg`, `ledger.jpg`, `outpostLanding.jpg` | Wiring |

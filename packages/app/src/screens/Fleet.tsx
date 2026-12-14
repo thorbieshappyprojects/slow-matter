@@ -53,8 +53,8 @@ const MISSION_ICON: Record<Mission, string> = {
   colonise: 'mission/colonise',
   deliver: 'mission/deliver',
   occupy: 'mission/occupy',
-  export: 'nav/trade',
-  collect: 'mission/transport',
+  export: 'mission/export',
+  collect: 'mission/collect',
 };
 
 const CARGO_MISSIONS: readonly Mission[] = [

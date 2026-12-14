@@ -1,3 +1,5 @@
+import { floorToNumber, product } from './fraction';
+import { forgeByTreaty, pactsOnDispatch, pactSupport } from './pacts';
 import { collectArrives, exitAt, forgeAt, somethingWaits } from './markets';
 import { passageNotes, readAccount } from './account';
 import { RESOURCES, type Content } from '@slow-matter/content';
@@ -116,7 +118,12 @@ export function planFleet(
     distance: dist,
     speed,
     seconds: speed > 0 ? travelSeconds(state, content, dist, speed, cmd.throttle) : 0,
-    fuel: ROUND_TRIP[cmd.mission] ? oneWay * 2 : oneWay,
+    fuel:
+      cmd.mission === 'export'
+        ? oneWay + floorToNumber(product(oneWay, content.exports.returnFuelShare))
+        : ROUND_TRIP[cmd.mission]
+          ? oneWay * 2
+          : oneWay,
     cargoCapacity: cargoCapacity(state, content, cmd.ships),
   };
 }
@@ -353,6 +360,12 @@ export function fleetBlocker(
   if (carried > 0 && !CARRIES_CARGO[cmd.mission]) return 'cargoExceedsCapacity';
   const plan = planFleet(state, content, origin, cmd);
   if (carried > plan.cargoCapacity) return 'cargoExceedsCapacity';
+  // Orrel's convoy keeps part of the hold for its consignment.
+  if (cmd.mission === 'export' && cmd.buyer === 'independent') {
+    const hold = pactSupport(state, content).holdShare;
+    if (hold > 0 && carried > Math.floor(plan.cargoCapacity * (1 - hold)))
+      return 'cargoExceedsCapacity';
+  }
   const have = resourcesAt(origin, state.time);
   if (have.metal < cmd.cargo.metal || have.crystal < cmd.cargo.crystal)
     return 'insufficientResources';
@@ -381,7 +394,7 @@ function exportBlocker(
     if (
       cmd.payPassage &&
       cmd.buyer === 'independent' &&
-      readAccount(state).notes < passageNotes(cmd.cargo, content)
+      readAccount(state).notes < passageNotes(cmd.cargo, content, state)
     )
       return 'insufficientNotes';
   }
@@ -396,7 +409,8 @@ export function seatsHeld(state: GameState): boolean {
       .filter((p) => !p.occupation)
       .map((p) => seatOf(p.nameKey)),
   );
-  return held.has('forge') && held.has('registry');
+  // Quench's treaty serves as the yard while it holds (3.0 pacts).
+  return (held.has('forge') || forgeByTreaty(state)) && held.has('registry');
 }
 
 export function sendFleet(state: GameState, cmd: SendFleet, content: Content): CommandResult {
@@ -427,7 +441,7 @@ export function sendFleet(state: GameState, cmd: SendFleet, content: Content): C
   };
   if (cmd.mission === 'export') {
     if (cmd.payPassage && cmd.buyer === 'independent')
-      paidPassage(draft, passageNotes(cmd.cargo, content), content);
+      paidPassage(draft, passageNotes(cmd.cargo, content, draft), content);
     fleet.export = {
       buyer: cmd.buyer ?? 'lambda',
       passagePaid: cmd.payPassage === true && cmd.buyer === 'independent',
@@ -440,6 +454,7 @@ export function sendFleet(state: GameState, cmd: SendFleet, content: Content): C
   draft.fleets[fleet.id] = fleet;
   schedule(draft, { kind: 'fleetArrive', time: fleet.arriveAt, fleetId: fleet.id });
   scheduleInterceptions(draft, fleet, origin, content);
+  pactsOnDispatch(draft, fleet, plan.fuel, content);
   return { ok: true, state: draft };
 }
 
@@ -463,9 +478,15 @@ function report(draft: GameState) {
   return { id: `r${String(draft.nextId++)}`, time: draft.time };
 }
 
-function sendHome(draft: GameState, fleet: Fleet): void {
+function sendHome(draft: GameState, fleet: Fleet, content: Content): void {
   fleet.phase = 'returning';
-  fleet.returnAt = draft.time + (fleet.arriveAt - fleet.departAt);
+  const trip = fleet.arriveAt - fleet.departAt;
+  // An export's ships come home empty and light (balance, 2026-12-14).
+  fleet.returnAt =
+    draft.time +
+    (fleet.mission === 'export'
+      ? Math.max(1, floorToNumber(product(trip, content.exports.returnShare)))
+      : trip);
   schedule(draft, { kind: 'fleetReturn', time: fleet.returnAt, fleetId: fleet.id });
 }
 
@@ -739,7 +760,7 @@ export function fleetArrives(
     Reflect.deleteProperty(draft.fleets, fleet.id);
     return;
   }
-  sendHome(draft, fleet);
+  sendHome(draft, fleet, content);
 }
 
 export function fleetReturns(

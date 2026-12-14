@@ -50,6 +50,13 @@
     "captainLastOwed": "flavour",
     "captainLastNoPickup": "flavour",
     "captainFirstPickup": "business",
-    "firstRun": "business"
+    "firstRun": "business",
+    "atBreak": "business",
+    "interceptHeld": "business",
+    "interceptTaken": "business",
+    "request": "business",
+    "charterAsk": "business",
+    "guaranteePaid": "business",
+    "houseRegistered": "business"
   }
 }

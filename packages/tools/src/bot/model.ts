@@ -16,11 +16,13 @@ import {
   colonySites,
   countsValue,
   fleetSlots,
+  licenceOffer,
   newGame,
   planetEconomy,
   planetList,
   planetThreat,
   planetResearch,
+  readAccount,
   researchOptions,
   researchStreams,
   resourcesAt,
@@ -110,8 +112,10 @@ const FREIGHT = ['freighter', 'courier'];
  * at least half of the homeworld's spare stock into the strike fleet every session. model: as
  * raider, with one main fleet sized by GAME_DESIGN.md section 2 (military spending about a third
  * of a day's production at day 14, 0.7 at day 28), and ships put in flight when a strike comes.
+ * freight (2.1 balance pass): as model, and it also exports surplus ore from the homeworld to
+ * Lambda's buyers, pays collections in notes and buys research licences with the notes left.
  */
-export const POLICIES = ['turtle', 'raider', 'model'] as const;
+export const POLICIES = ['turtle', 'raider', 'model', 'freight'] as const;
 export type Policy = (typeof POLICIES)[number];
 
 export interface DayRow {
@@ -143,6 +147,11 @@ export interface DayRow {
   contractsOffered: number;
   contractsFulfilled: number;
   contractsMissed: number;
+  /** 2.1: notes on account, lifetime earnings, exports delivered, licences bought. */
+  notes: number;
+  fortune: number;
+  exports: number;
+  licences: number;
   /** The largest open consignment, what the empire holds of that resource, and freight capacity. */
   consignment: { resource: ResourceId; amount: number; held: number; cargo: number } | null;
 }
@@ -177,6 +186,8 @@ interface Tally {
   contractsFulfilled: number;
   contractsMissed: number;
   firstColonyAt: number | null;
+  licences: number;
+  exportsSent: number;
 }
 
 export class Bot {
@@ -197,6 +208,8 @@ export class Bot {
     contractsFulfilled: 0,
     contractsMissed: 0,
     firstColonyAt: null,
+    licences: 0,
+    exportsSent: 0,
   };
 
   constructor(
@@ -219,6 +232,11 @@ export class Bot {
     }
     this.rejected[r.error] = (this.rejected[r.error] ?? 0) + 1;
     return false;
+  }
+
+  /** Model and freight play alike except for exports and licences. */
+  private get modelLike(): boolean {
+    return this.policy === 'model' || this.policy === 'freight';
   }
 
   private get day(): number {
@@ -265,6 +283,60 @@ export class Bot {
     // Defence comes before buildings when the homeworld shares its stock.
     short.unshift(...this.units());
     this.fleets(short);
+    if (this.policy === 'freight') {
+      this.exportSurplus();
+      this.buyLicences();
+    }
+  }
+
+  // ---- notes (2.1) --------------------------------------------------------------------------
+
+  /** Idle freighters at any world carry the ore above what its queues need to Lambda's buyers. */
+  private exportSurplus(): void {
+    if (this.state.charter.standing === 'broken') return;
+    for (const p of this.planets()) {
+      if (this.freeSlots() <= 1) return;
+      const ships = this.freightAt(p);
+      const room = this.cargoOf(ships);
+      if (room < 10_000) continue;
+      const cap = planetEconomy(this.state, p, this.content).capacity;
+      const have = this.stock(p);
+      const unpaid = [
+        ...p.queue.filter((q) => !q.paid).map((q) => q.cost),
+        ...this.state.research.queue
+          .filter((q) => !q.paid && q.planetId === p.id)
+          .map((q) => q.cost),
+      ];
+      const keep = (r: 'metal' | 'crystal') =>
+        Math.max(Math.floor(cap[r] * 0.8), ...unpaid.map((c) => c[r]));
+      const metal = Math.max(0, Math.min(room, have.metal - keep('metal')));
+      const crystal = Math.max(0, Math.min(room - metal, have.crystal - keep('crystal')));
+      if (metal + crystal < 10_000) continue;
+      if (
+        this.apply({
+          type: 'sendFleet',
+          origin: p.id,
+          mission: 'export',
+          target: { system: this.content.planets.exitSystem, slot: 1 },
+          ships,
+          cargo: { metal, crystal, fuel: 0 },
+          throttle: 100,
+          buyer: 'lambda',
+        })
+      )
+        this.tally.exportsSent += 1;
+    }
+  }
+
+  /** Notes beyond the next collection's likely bill buy licences for research waiting to start. */
+  private buyLicences(): void {
+    for (const q of this.state.research.queue) {
+      if (q.startedAt !== null) continue;
+      const offer = licenceOffer(this.state, q.research, this.content);
+      if (!offer || offer.blocker !== null) continue;
+      if (offer.price * 2 > readAccount(this.state).notes) continue;
+      if (this.apply({ type: 'buyLicence', research: q.research })) this.tally.licences += 1;
+    }
   }
 
   // ---- buildings ----------------------------------------------------------------------------
@@ -475,7 +547,7 @@ export class Bot {
     const lacking: { planet: Planet; need: ResourceAmounts }[] = [];
     const home = this.home();
     const limit = colonyLimit(this.state, c);
-    const probes = this.policy === 'model' ? 6 : 3;
+    const probes = this.modelLike ? 6 : 3;
     if (this.owned('probe') < probes)
       this.order(home, 'probe', probes - this.owned('probe'), 'ship');
     // A Colony Ship is ordered as soon as one is allowed, paid when the stock covers it; no
@@ -535,19 +607,18 @@ export class Bot {
     const excess = threat.unprotectedValue - Math.floor((threat.stockLine * 7) / 10);
     // Lost colonies are retaken: the strike fleet doubles its share while one is held.
     const held = Object.values(this.state.planets).some((p) => p.occupation);
-    const share =
-      this.policy === 'model'
-        ? this.day < 14
-          ? 33
-          : Math.min(72, 33 + Math.floor(((this.day - 14) * 39) / 14))
-        : this.day < 14
-          ? 40
-          : 70;
+    const share = this.modelLike
+      ? this.day < 14
+        ? 33
+        : Math.min(72, 33 + Math.floor(((this.day - 14) * 39) / 14))
+      : this.day < 14
+        ? 40
+        : 70;
     const target = (this.productionPerDay() * share * (held ? 2 : 1)) / 100;
     const budget = Math.max(
       excess,
       this.fleetValue() < target || this.policy === 'raider'
-        ? (valueOf(this.stock(home), c) * (this.policy === 'model' ? 8 : 6)) / 10
+        ? (valueOf(this.stock(home), c) * (this.modelLike ? 8 : 6)) / 10
         : 0,
     );
     if (budget > 0 && !saving)
@@ -682,11 +753,11 @@ export class Bot {
     const distance = (t: { target: Coordinates }) => Math.abs(t.target.system - home.system);
     // The model player follows the record ladder: the lowest holding first, then the yards.
     out.sort((a, b) =>
-      this.policy === 'model' && a.holding !== b.holding
+      this.modelLike && a.holding !== b.holding
         ? a.holding
           ? -1
           : 1
-        : this.policy === 'model' && a.holding
+        : this.modelLike && a.holding
           ? a.level - b.level || distance(a) - distance(b)
           : distance(a) - distance(b),
     );
@@ -1001,6 +1072,10 @@ export class Bot {
       contractsOffered: this.tally.contractsOffered,
       contractsFulfilled: this.tally.contractsFulfilled,
       contractsMissed: this.tally.contractsMissed,
+      notes: readAccount(this.state).notes,
+      fortune: readAccount(this.state).earned,
+      exports: this.state.campaign.exports,
+      licences: this.tally.licences,
       consignment: open
         ? { resource: open.resource, amount: open.amount, held: held[open.resource], cargo }
         : null,

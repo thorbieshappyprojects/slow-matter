@@ -4,6 +4,8 @@ export interface SaveStore {
   loadBackup(): string | null;
   /** Keeps the previous save as the backup. */
   save(text: string): void;
+  /** Resolves once every save so far is written, where saving is asynchronous. */
+  flushed?(): Promise<void>;
 }
 
 type KeyValue = Pick<Storage, 'getItem' | 'setItem'>;

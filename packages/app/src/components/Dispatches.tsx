@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { GameState, Report } from '@slow-matter/core';
 import { alert, alertState, enableAlerts, isNativeAlerts, type AlertState } from '../game/alerts';
 import { useGame } from '../game/hooks';
-import { dispatchArt, endingArt } from './storyArt';
+import { dispatchArt, endingArt, houseFoundedArt } from './storyArt';
 import { formatMoment } from '../format';
 import { t } from '../i18n';
 import { dispatchFor, isAlertOnly, isUrgent } from './dispatch';
@@ -79,7 +79,12 @@ export function Dispatches({
   const dispatch = current ? dispatchFor(current, state) : null;
   const art = current ? dispatchArt(current) : null;
   // The story's end is told once, full screen, over its own card (N23, N24).
-  const ending = current?.kind === 'campaignEnded' ? endingArt(current.ending) : null;
+  const ending =
+    current?.kind === 'campaignEnded'
+      ? endingArt(current.ending)
+      : current?.kind === 'houseFounded'
+        ? houseFoundedArt()
+        : null;
 
   useEffect(() => {
     if (!blocked && dispatch) button.current?.focus();

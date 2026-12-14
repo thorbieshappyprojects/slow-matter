@@ -1,3 +1,5 @@
+import { crewAnswer, crewRoyalty } from './founding';
+import { pactCourier, pactDeadline } from './pacts';
 import { licenceArrives } from './account';
 import type { Content } from '@slow-matter/content';
 import { solarFlare, solarFlareEnd } from './flares';
@@ -101,6 +103,18 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
     case 'licenceArrives':
       licenceArrives(draft, event.research, content);
       return;
+    case 'crewAnswer':
+      crewAnswer(draft, content);
+      return;
+    case 'crewRoyalty':
+      crewRoyalty(draft, content);
+      return;
+    case 'pactCourier':
+      pactCourier(draft, content);
+      return;
+    case 'pactDeadline':
+      pactDeadline(draft, event.house);
+      return;
     case 'queueAffordable': {
       const planet = draft.planets[event.planetId];
       if (planet) payWaiting(draft, planet, content);
@@ -119,7 +133,7 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
       contractOffer(draft, event, content);
       return;
     case 'contractExpire':
-      contractExpires(draft, event);
+      contractExpires(draft, event, content);
       return;
     case 'mercenariesLeave':
       mercenariesLeave(draft, event);

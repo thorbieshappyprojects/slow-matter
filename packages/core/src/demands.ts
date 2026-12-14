@@ -1,3 +1,4 @@
+import { pactsOnFuelSale } from './pacts';
 import type { Content } from '@slow-matter/content';
 import { markMilestone } from './campaign';
 import { difficultyOf } from './economy';
@@ -127,6 +128,7 @@ export function fuelSold(draft: GameState, planet: Planet, content: Content): vo
   const basis = record.demands[planet.id];
   // Each sale after a settled demand is a restart.
   if (basis && !basis.stopped) return;
+  pactsOnFuelSale(draft, content);
   demand(draft, 'vale', planet, 'fuelSales', 1, content);
 }
 

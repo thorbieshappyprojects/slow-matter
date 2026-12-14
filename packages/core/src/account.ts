@@ -67,10 +67,19 @@ export function recordEvidence(draft: GameState, evidence: Omit<Evidence, 'time'
   ];
 }
 
-/** Orrel's passage for a cargo, in notes: a share of its value. */
-export function passageNotes(cargo: { metal: number; crystal: number }, content: Content): number {
+/** Orrel's passage for a cargo, in notes: a share of its value, halved once Anik's record is known. */
+export function passageNotes(
+  cargo: { metal: number; crystal: number },
+  content: Content,
+  state?: GameState,
+): number {
+  const anik = state?.campaign.milestones.includes('lead:anik:orders') === true;
   return floorToNumber(
-    product(valueOf({ ...cargo, fuel: 0 }, content), content.notes.passageShare),
+    product(
+      valueOf({ ...cargo, fuel: 0 }, content),
+      content.notes.passageShare,
+      anik ? content.leads.rewards.orrelPassageShare : { num: 1, den: 1 },
+    ),
   );
 }
 
@@ -128,6 +137,11 @@ export function licenceOffer(
   if (!house || !r) return null;
   const level = licenceLevel(state, research);
   const max = r.maxLevel ?? Infinity;
+  // Vale remembers who read Neri's receipt: its licences cost less after it (leads that pay).
+  const goodwill =
+    house === 'vale' && state.campaign.milestones.includes('lead:neri:receipt')
+      ? content.leads.rewards.valeLicenceShare
+      : { num: 1, den: 1 };
   const price =
     level > max
       ? 0
@@ -135,6 +149,7 @@ export function licenceOffer(
           product(
             valueOf(researchCost(content, research, level), content),
             content.notes.licence.priceShare,
+            goodwill,
           ),
         );
   const blocker =

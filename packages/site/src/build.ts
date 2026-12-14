@@ -5,7 +5,15 @@
  *
  *   pnpm --filter @slow-matter/site build
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadContent, translate } from '@slow-matter/content';
@@ -200,7 +208,18 @@ for (const [name, html] of Object.entries(pages)) writeFileSync(join(out, name),
 copyFileSync(join(here, 'style.css'), join(out, 'style.css'));
 for (const art of ['claimListing', 'workshop', 'kitDispatch'])
   copyFileSync(join(app, 'src', 'assets', 'story', `${art}.jpg`), join(out, 'art', `${art}.jpg`));
-// Website-only art (visuals/website, sized by the tools' asset script into packages/site/art).
+// Achievement badges for the Scores page, served as files: an <img> does not inherit the page's
+// colour, so the line colour is fixed to Starlight here.
+mkdirSync(join(out, 'art', 'achievements'), { recursive: true });
+const badges = join(here, '..', '..', '..', 'visuals', 'icons', 'achievements');
+for (const file of readdirSync(badges).filter(
+  (f) => f.endsWith('.svg') && !f.includes('_unearned'),
+))
+  writeFileSync(
+    join(out, 'art', 'achievements', file),
+    readFileSync(join(badges, file), 'utf8').replaceAll('currentColor', '#FFECD9'),
+  );
+// Website-only art (visuals/app_ready/website, sized by the tools' asset script into packages/site/art).
 for (const art of ['scores'])
   copyFileSync(join(here, '..', 'art', `${art}.jpg`), join(out, 'art', `${art}.jpg`));
 for (const icon of ['icon-192.png', 'apple-touch-icon.png'])

@@ -1,13 +1,15 @@
 import {
   exportProceeds,
+  forgeByTreaty,
   freightFee,
+  pactSupport,
   lotReady,
   passageNotes,
   readAccount,
   type ResourceAmounts,
 } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { formatNumber } from '../format';
+import { formatNumber, formatUnits } from '../format';
 import { content, t } from '../i18n';
 import { storyImage } from './storyArt';
 
@@ -28,7 +30,7 @@ export function ExportDesk(props: {
   const broken = state.charter.standing === 'broken';
   const proceeds = (b: 'lambda' | 'independent') =>
     formatNumber(exportProceeds(state, props.cargo, b, content));
-  const passage = passageNotes(props.cargo, content);
+  const passage = passageNotes(props.cargo, content, state);
   const notes = readAccount(state).notes;
   // Before the break, selling outside the list is what Lambda's impound order answers.
   const art = storyImage(
@@ -77,6 +79,7 @@ export function ExportDesk(props: {
           </label>
         </>
       )}
+      {props.buyer === 'independent' && <PactLines />}
       {lotReady(state) && (
         <label>
           <input
@@ -90,5 +93,24 @@ export function ExportDesk(props: {
         </label>
       )}
     </div>
+  );
+}
+
+/** Kit's forecast of what the pacts in force add to an independent run (3.0). */
+function PactLines() {
+  const { state } = useGame();
+  const support = pactSupport(state, content);
+  const parts = [
+    ...(Object.keys(support.escort).length > 0
+      ? [t('export.pacts.escort', { ships: formatUnits(support.escort) })]
+      : []),
+    ...(support.convoy ? [t('export.pacts.convoy')] : []),
+    ...(support.fuelBack ? [t('export.pacts.fuel')] : []),
+  ];
+  return (
+    <>
+      {parts.length > 0 && <p className="hint">{t('export.pacts', { list: parts.join('; ') })}</p>}
+      {forgeByTreaty(state) && <p className="hint">{t('export.pacts.treaty')}</p>}
+    </>
   );
 }

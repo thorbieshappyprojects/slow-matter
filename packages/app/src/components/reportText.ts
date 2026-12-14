@@ -1,4 +1,4 @@
-import type { GameState, Report } from '@slow-matter/core';
+import { oreCredit, pairValue, type GameState, type Report } from '@slow-matter/core';
 import {
   formatMoment,
   formatAmounts,
@@ -135,13 +135,26 @@ export function reportText(report: Report, state: GameState | null = null): stri
           loaded[r] += l.loaded[r];
           short[r] += Math.max(0, l.royalty[r] + l.loan[r] - l.loaded[r]);
         }
-      return t('report.collectionManifest', {
-        period: report.period,
-        loaded: formatAmounts(loaded),
-        short: formatAmounts(report.short ?? short),
-        when: formatMoment(report.pickupAt),
-        notes: formatNumber(report.notes ?? 0),
-      });
+      return (
+        t('report.collectionManifest', {
+          period: report.period,
+          loaded: formatAmounts(loaded),
+          short: formatAmounts(report.short ?? short),
+          when: formatMoment(report.pickupAt),
+          notes: formatNumber(report.notes ?? 0),
+        }) +
+        (state && (loaded.metal > 0 || loaded.crystal > 0)
+          ? ` ${t('report.collectionManifest.prices', {
+              value: formatNumber(pairValue(loaded, content)),
+              credit: formatNumber(
+                Math.floor(
+                  (pairValue(loaded, content) * oreCredit(state, content).num) /
+                    oreCredit(state, content).den,
+                ),
+              ),
+            })}`
+          : '')
+      );
     }
     case 'decisionOffered':
       return `${t(`event.${report.event}.title`, decisionParams(report, state))}. ${t(`event.${report.event}.body`, decisionParams(report, state))}`;
@@ -177,6 +190,8 @@ export function reportText(report: Report, state: GameState | null = null): stri
         cargo: formatAmounts(report.cargo),
         ships: formatUnits(report.ships),
       });
+    case 'houseFounded':
+      return t('report.houseFounded', { house: report.house });
     case 'licenceArrived':
       return t('report.licenceArrived', {
         research: t(`research.${report.research}.name`),

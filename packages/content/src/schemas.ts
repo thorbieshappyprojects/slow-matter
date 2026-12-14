@@ -517,6 +517,25 @@ export const housesSchema = z.strictObject({
     endlessFrom: count.min(1),
     restDays: count.min(1),
   }),
+  /**
+   * House pacts after the sponsor break (docs/story/HOUSE_PACTS.md, 3.0). Offers come by courier
+   * `courierHours` after the break and stand for `answerDays`. Quench and Vale take a share of the
+   * notes of the next `loads` independent exports; Quench lends an escort worth `escortShare` of
+   * House strength for one run, Orrel one for its convoy, which must sail within
+   * `orrelWindowHours` and leaves `orrelHoldShare` of the hold for Orrel's consignment. Ceasefire
+   * terms cost `ceasefireDays` of empire production in notes.
+   */
+  pacts: z.strictObject({
+    courierHours: count.min(1),
+    answerDays: count.min(1),
+    escortShare: decimal,
+    loads: count.min(1),
+    quenchLoadShare: decimal,
+    valeLoadShare: decimal,
+    orrelWindowHours: count.min(1),
+    orrelHoldShare: decimal,
+    ceasefireDays: decimal,
+  }),
 });
 export type Houses = z.infer<typeof housesSchema>;
 
@@ -558,6 +577,12 @@ export const exportsSchema = z.strictObject({
   /** An interception's force: this share of the cargo value, or this many times the escort. */
   interceptCargoShare: decimal,
   interceptEscortFactor: decimal,
+  /**
+   * An export's ships fly home empty and light (balance, 2026-12-14): the return takes this share
+   * of the outbound time and burns this share of the outbound fuel.
+   */
+  returnShare: decimal,
+  returnFuelShare: decimal,
 });
 export type Exports = z.infer<typeof exportsSchema>;
 
@@ -585,6 +610,25 @@ export const notesSchema = z.strictObject({
     /** House to the research it sells. */
     sellers: z.record(id, z.array(id)),
   }),
+  /**
+   * The Assay guarantee and the first charter (3.0). After the Independent Charter and
+   * `qualifyingExports` independent exports, a crew asks for a guaranteed supply run: fuel worth
+   * `guaranteeDays` of empire production, to its site within `guaranteeHours`; the Assay reserves
+   * the covered value and takes `guaranteeFeeShare`. Honoured, the crew asks for a charter: an
+   * advance and a passage reserve in notes, answered after `crewAnswerHours`; it then pays
+   * `royaltyPerWeek` notes.
+   */
+  founding: z.strictObject({
+    qualifyingExports: count.min(1),
+    guaranteeFeeShare: decimal,
+    guaranteeDays: decimal,
+    guaranteeHours: count.min(1),
+    answerDays: count.min(1),
+    charterAdvance: count,
+    passageReserve: count,
+    crewAnswerHours: count.min(1),
+    royaltyPerWeek: count,
+  }),
 });
 export type Notes = z.infer<typeof notesSchema>;
 
@@ -594,6 +638,15 @@ export const leadsSchema = z.strictObject({
   /** Lot eighteen: the metal Mara's crew packed, carried on an export for them. */
   lotMetal: count,
   order: z.array(z.strictObject({ id, steps: z.array(z.string().min(1)).min(1) })).min(1),
+  /** Leads that pay (2026-12-14): price shares once the matching record is found. */
+  rewards: z.strictObject({
+    /** Vale's licences after Neri's receipt. */
+    valeLicenceShare: decimal,
+    /** Orrel's passage after Anik's orders. */
+    orrelPassageShare: decimal,
+    /** Tribute to Lambda after Seal's standing orders. */
+    lambdaTributeShare: decimal,
+  }),
 });
 export type Leads = z.infer<typeof leadsSchema>;
 

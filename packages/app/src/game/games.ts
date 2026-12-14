@@ -65,6 +65,10 @@ interface Info {
   playedAt?: number;
   /** Came from a save file: its scores are not published (game/scores.ts). */
   imported?: boolean;
+  /** False: the game runs on while another is played. Absent or true: it pauses (2026-12-14). */
+  pauseWhileClosed?: boolean;
+  /** Paused by switching away, not by the player: unpaused when opened again. */
+  autoPaused?: boolean;
 }
 
 function readInfo(): Record<string, Info> {
@@ -125,6 +129,31 @@ export function markImported(id: string, imported: boolean): void {
 
 export function isImported(id: string): boolean {
   return readInfo()[id]?.imported === true;
+}
+
+/** Whether this game pauses while another game is open. On unless the player turned it off. */
+export function pausesWhileClosed(id: string): boolean {
+  return readInfo()[id]?.pauseWhileClosed !== false;
+}
+
+export function setPausesWhileClosed(id: string, on: boolean): void {
+  const info = readInfo();
+  info[id] = { ...info[id], pauseWhileClosed: on };
+  writeInfo(info);
+}
+
+/** Marks or clears that the game was paused by switching away from it. */
+export function markAutoPaused(id: string, on: boolean): void {
+  const info = readInfo();
+  const entry: Info = { ...info[id] };
+  if (on) entry.autoPaused = true;
+  else Reflect.deleteProperty(entry, 'autoPaused');
+  info[id] = entry;
+  writeInfo(info);
+}
+
+export function wasAutoPaused(id: string): boolean {
+  return readInfo()[id]?.autoPaused === true;
 }
 
 export function playedAt(id: string): number | null {

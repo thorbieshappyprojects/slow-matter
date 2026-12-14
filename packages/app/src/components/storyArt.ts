@@ -79,7 +79,9 @@ export function dispatchArt(report: Report): string | null {
     case 'collected':
       return storyImage(Object.keys(report.ships).length > 0 ? 'quenchShipPickup' : 'importPickup');
     case 'letter':
-      return storyImage(LETTER_ART[report.letter]);
+      return storyImage(
+        LETTER_ART[`${report.sender}.${report.letter}`] ?? LETTER_ART[report.letter],
+      );
     default:
       return null;
   }
@@ -105,6 +107,14 @@ const LETTER_ART: Record<string, string> = {
   conflictPosition: 'conflictPosition',
   tender: 'registryExit',
   closingStatement: 'ledger',
+  'quench.pact.pact': 'quenchEscort',
+  'vale.pact.pact': 'valeReserveTanker',
+  'orrel.pact.pact': 'orrelConvoySailing',
+  'pact.ceasefire': 'ceasefireTerms',
+  'pact.job': 'pactForecast',
+  'crew.request': 'assaySupplyGuarantee',
+  'crew.charterAsk': 'crewRequest',
+  'assay.guaranteePaid': 'guaranteePaid',
 };
 
 /** The ending card, full screen: a tall picture for phones, a wide one for wider screens. */
@@ -120,6 +130,12 @@ export function endingArt(ending: Ending): { tall: string; wide: string } {
   return { tall: tall ?? '', wide: wide ?? tall ?? '' };
 }
 
+/** The card when the founder's House is registered (3.0), full screen like an ending. */
+export function houseFoundedArt(): { tall: string; wide: string } {
+  const tall = storyImage('houseFoundedTall') ?? '';
+  return { tall, wide: storyImage('houseFoundedWide') ?? tall };
+}
+
 /** The picture beside a lead step in the Leads tab. */
 const LEAD_ART: Record<string, string> = {
   'mara.scales': 'instruments',
@@ -131,6 +147,10 @@ const LEAD_ART: Record<string, string> = {
   'southCut.panel': 'southCut',
   'neri.receipt': 'nerisTankFarm',
   'anik.orders': 'harbourOrders',
+  'lambda.tally': 'claimListing',
+  'lambda.proof': 'oreFace',
+  'lambda.seal': 'impoundOrder',
+  'lambda.standard': 'ledger',
 };
 
 export function leadArt(lead: string, step: string): string | null {
@@ -148,6 +168,7 @@ const SENDER_MARK: Record<string, string> = {
   quench: 'house_quench',
   vale: 'house_vale',
   orrel: 'house_orrel',
+  mara: 'mara',
 };
 
 export function senderMark(report: Report): string | null {

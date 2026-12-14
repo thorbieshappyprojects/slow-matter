@@ -85,8 +85,8 @@ function reached(state: GameState, r: RecordsState, id: Achievement, content: Co
   const worlds = held(state);
   switch (id) {
     case 'houseFounded':
-      // Founded when a crew accepts the first Assay-backed charter (planned, BACKLOG wave F).
-      return false;
+      // Founded when a crew accepts the founder's first Assay-backed charter (founding.ts).
+      return state.campaign.houseName !== undefined;
     case 'paidInFull':
       return state.charter.principal <= 0 && state.charter.standing !== 'broken';
     case 'neverShort':

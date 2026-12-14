@@ -1,3 +1,5 @@
+import { FoundingPanel } from '../components/FoundingPanel';
+import { PactsPanel } from '../components/PactsPanel';
 import { Icon } from '../components/Icon';
 import { ReportList } from '../components/ReportList';
 import { WaitingList } from '../components/WaitingList';
@@ -28,6 +30,8 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
     <div className="screen">
       <Decisions />
       <CharterPanel />
+      <PactsPanel />
+      <FoundingPanel />
       {convoy && (
         <p className="hint">
           <Icon name="nav/trade" />

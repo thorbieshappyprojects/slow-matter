@@ -267,5 +267,16 @@
     "strikeShare": "0.8",
     "warningHours": 12,
     "pauseDays": 3
+  },
+  "pacts": {
+    "courierHours": 12,
+    "answerDays": 3,
+    "escortShare": "0.25",
+    "loads": 3,
+    "quenchLoadShare": "0.15",
+    "valeLoadShare": "0.05",
+    "orrelWindowHours": 48,
+    "orrelHoldShare": "0.2",
+    "ceasefireDays": "1"
   }
 }

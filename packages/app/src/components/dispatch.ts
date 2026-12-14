@@ -29,6 +29,7 @@ const URGENT: ReadonlySet<Report['kind']> = new Set([
   'saleCancelled',
   'campaignEnded',
   'fleetSighting',
+  'houseFounded',
 ]);
 
 /** Reports the player is told about at once: a pop-up, and an alert while the tab is hidden. */
@@ -217,6 +218,8 @@ export function dispatchFor(report: Report, state: GameState | null): Dispatch |
       return tell(`ending.${report.ending}`, {
         house: report.house ? houseName(report.house) : '',
       });
+    case 'houseFounded':
+      return tell('houseFounded', { house: report.house });
     case 'fleetSighting':
       return tell('fleetSighting', {
         house: houseName(report.house),

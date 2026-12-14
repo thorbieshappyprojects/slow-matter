@@ -77,6 +77,8 @@ export const COMMAND_ERROR_CODES = [
   'licenceUnavailable',
   'houseClosed',
   'nothingToCollect',
+  'unknownPact',
+  'nothingToSign',
   'unknownGameSpeed',
 ] as const;
 export type CommandErrorCode = (typeof COMMAND_ERROR_CODES)[number];

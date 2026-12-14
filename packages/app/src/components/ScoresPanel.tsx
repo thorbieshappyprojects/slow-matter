@@ -9,6 +9,7 @@ import {
   setScorePrefs,
   NAME_MAX,
 } from '../game/scores';
+import { Icon } from './Icon';
 import { storyImage } from './storyArt';
 import { formatNumber } from '../format';
 import { content, t } from '../i18n';
@@ -56,6 +57,10 @@ export function ScoresPanel() {
       <ul className="achievements">
         {ACHIEVEMENTS.map((a) => (
           <li key={a} className={earned[a] !== undefined ? 'earned' : 'open'}>
+            <Icon
+              name={`achievements/${a}${earned[a] !== undefined ? '' : '_unearned'}`}
+              className="badge"
+            />
             <strong>{t(`achievement.${a}.name`)}</strong>
             <span className="hint">{t(`achievement.${a}.text`)}</span>
           </li>

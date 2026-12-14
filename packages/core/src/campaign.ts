@@ -1,3 +1,5 @@
+import { foundingCheck } from './founding';
+import { forgeByTreaty, pactBreaches } from './pacts';
 import type { Content } from '@slow-matter/content';
 import { schedule, unschedule } from './events';
 import { sendLetter } from './letters';
@@ -53,7 +55,9 @@ function seatsHeldNow(state: GameState): boolean {
       .filter((p) => !p.occupation)
       .map((p) => p.nameKey),
   );
-  return names.has('houseColony.forge') && names.has('houseColony.registry');
+  return (
+    (names.has('houseColony.forge') || forgeByTreaty(state)) && names.has('houseColony.registry')
+  );
 }
 
 /** The aim to show now, or null once the story has ended. */
@@ -237,9 +241,11 @@ export function campaignCheck(draft: GameState, content: Content): void {
   const c = draft.campaign;
   if (campaignOver(draft)) return;
   recordsCheck(draft, content);
+  pactBreaches(draft, content);
   aimLetters(draft, content);
   sectorMail(draft, content);
   afterMail(draft, content);
+  foundingCheck(draft, content);
   // After the Independent Charter the story is told: the game runs on as a sandbox, with no forced
   // sale and no ending for the charter world.
   if (c.ending?.kind === 'independent') return;

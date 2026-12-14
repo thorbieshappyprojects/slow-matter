@@ -1,3 +1,4 @@
+import { accountOf, licenceLevel } from './account';
 import type { Content } from '@slow-matter/content';
 import { markMilestone } from './campaign';
 import type { Coordinates, GameState, PlanetId } from './state';
@@ -73,6 +74,45 @@ export function leadsOnProbe(draft: GameState, target: Coordinates): void {
     findLead(draft, 'neri', 'receipt', 'kit', { target });
   if (colony?.nameKey === 'houseColony.junction')
     findLead(draft, 'anik', 'orders', 'kit', { target });
+  if (colony?.house === 'lambda') leadsAtLambdaPlace(draft, colony.nameKey, target);
+}
+
+/** Lambda's four empty places and what each record holds (sealed review, 2026-12-14). */
+const LAMBDA_RECORDS: Record<string, string> = {
+  'houseColony.tally': 'tally',
+  'houseColony.proof': 'proof',
+  'houseColony.seal': 'seal',
+  'houseColony.standard': 'standard',
+};
+
+/**
+ * A probe or a raid reads one of Lambda's places: its record, once, from the Assay's copy. Tally's
+ * register charts Lambda's other places; Proof's own assay serves as a licence for the next Seam
+ * Studies level. Seal's standing orders halve tribute to Lambda and Standard's buyer list shows
+ * Lambda's margin (both read where they apply). Mutates.
+ */
+export function leadsAtLambdaPlace(draft: GameState, nameKey: string, target: Coordinates): void {
+  const step = LAMBDA_RECORDS[nameKey];
+  if (!step || has(draft, 'lambda', step)) return;
+  findLead(draft, 'lambda', step, 'assay', { target });
+  if (step === 'tally')
+    for (const c of Object.values(draft.houses.colonies))
+      if (c.house === 'lambda' && !draft.discovered.includes(c.system))
+        draft.discovered = [...draft.discovered, c.system].sort((a, b) => a - b);
+  if (step === 'proof') {
+    const account = accountOf(draft);
+    if (!account.licences.extraction)
+      account.licences.extraction = {
+        house: 'lambda',
+        level: licenceLevel(draft, 'extraction'),
+        arrivesAt: null,
+      };
+  }
+}
+
+/** Whether a lead step is known: for the records that pay where they apply. */
+export function leadKnown(state: GameState, lead: string, step: string): boolean {
+  return has(state, lead, step);
 }
 
 /** A system surveyed: South Cut's launch panel lies in its system. Mutates. */

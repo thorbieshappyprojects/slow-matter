@@ -21,5 +21,16 @@
       "vale": ["depth", "trim", "salvageTechniques"],
       "orrel": ["logistics", "sensors"]
     }
+  },
+  "founding": {
+    "qualifyingExports": 3,
+    "guaranteeFeeShare": "0.05",
+    "guaranteeDays": "0.5",
+    "guaranteeHours": 48,
+    "answerDays": 3,
+    "charterAdvance": 50000,
+    "passageReserve": 20000,
+    "crewAnswerHours": 24,
+    "royaltyPerWeek": 2500
   }
 }

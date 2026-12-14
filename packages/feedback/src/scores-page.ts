@@ -149,7 +149,7 @@ ${rows}
   const achievements = s.achievements
     .map((a) => {
       const def = SCORES.achievements[a.id];
-      return `<div><dt>${esc(def.title)}</dt><dd>${esc(def.description)}</dd><dd class="earned">${esc(PAGE.earned(a.earned))}</dd></div>`;
+      return `<div><img class="badge" src="/art/achievements/${esc(a.id)}.svg" alt="" width="28" height="28"><dt>${esc(def.title)}</dt><dd>${esc(def.description)}</dd><dd class="earned">${esc(PAGE.earned(a.earned))}</dd></div>`;
     })
     .join('\n');
   return chrome(

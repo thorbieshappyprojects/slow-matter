@@ -1,3 +1,4 @@
+import { leadKnown, leadsAtLambdaPlace } from './leads';
 import { readAccount, recordEvidence, settleNotes } from './account';
 import { activityStopped, demandSettled } from './demands';
 import { RESOURCES, type Content } from '@slow-matter/content';
@@ -322,6 +323,12 @@ export function conquestStage(
     }
     hostile.stage = 'ultimatum';
     hostile.tribute = tributeFor(draft, planet, content);
+    // Seal's standing orders, once read, cap what Lambda's captains may ask (leads that pay).
+    if (house === 'lambda' && leadKnown(draft, 'lambda', 'seal'))
+      for (const r of RESOURCES)
+        hostile.tribute[r] = floorToNumber(
+          product(hostile.tribute[r], content.leads.rewards.lambdaTributeShare),
+        );
     draft.inbox.push({
       ...report(draft),
       kind: 'conquestUltimatum',
@@ -580,6 +587,9 @@ export function raidHouseColony(
   content: Content,
 ): void {
   const { outcome, push } = playerAttack(draft, fleet, colony, content);
+  // A raid on one of Lambda's places reads its record too (sealed review).
+  if (colony.house === 'lambda')
+    leadsAtLambdaPlace(draft, colony.nameKey, { system: colony.system, slot: colony.slot });
   subtractCounts(colony.ships, outcome.defenderShipsLost);
   subtractCounts(colony.defences, outcome.defenderDefencesLost);
   let loot = { metal: 0, crystal: 0, fuel: 0 };

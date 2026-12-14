@@ -81,6 +81,8 @@ The start stock and the starting kit are the equipment advanced on the loan (`ch
 
 **Markets for notes (built 2.1, wave 3).** Imports are bought on the Trade screen and wait at the exit at Registry; ships bought from the Quench yards wait at Forge. A **Collect** mission flies there and back: at the exit it loads what waits into its free hold, at Forge the bought ships join it (only while Quench sells). Tribute to call off a takeover, mercenaries and convoy ship batches can be paid in notes at their value instead of resources. Every second contract offered pays notes instead of a resource: the goods' value at the Assay quote less the fee, times the contract's premium, paid to the account on delivery and counted toward the Fortune.
 
+**The Assay guarantee and the first charter (built 2026-12-14, `core/src/founding.ts`, `notes.json`, `founding`).** After the Independent Charter and 3 independent exports, a crew asks for a guaranteed supply run: fuel worth half a day of empire production, to its site within 48 hours. Signing costs a 5% fee; the covered value is held in reserve (shown on the account, not spendable). Delivered on time by a Deliver mission, the reserve comes back and the crew asks for a charter; missed, the Assay pays the crew from the reserve, and the crew asks again after the next independent export. The charter costs an advance of 50,000 notes and a 1,000 note fee, and holds 20,000 notes for the crew's passage home; the founder names the House. The crew signs 24 hours later: the House is registered (House Founded, a full-screen card), and the crew pays 2,500 notes a week. The aim line shows "Back a crew's charter and found your House" until then.
+
 **Starting numbers (approved 2026-12-14).** First guesses for the playtest, all in a new `notes.json` unless noted. Every one is balance-pass data.
 
 | Item | Proposal | Reasoning |
@@ -606,7 +608,9 @@ Fourteen editions of sector mail cover charter days 1–28. Each has a two-day d
 
 Diplomatic positions are expressed through existing actions. Orrel sells passage for a single cargo. Vale challenges competing fuel sales. Quench challenges military pressure near its yards and answers the capture of Forge. Lambda orders impound. No general alliance is implied by one paid passage. The Assay can offer a tender and later guarantee a contract. It neither commands fleets nor requires a declaration of war to keep an account open.
 
-### House pacts after the sponsor break (planned)
+### House pacts after the sponsor break (built 2026-12-14, 3.0)
+
+**As built (`core/src/pacts.ts`, numbers in `houses.json`, `pacts`).** The break (an independent dispatch or an attack on a Lambda place) sends one courier: 12 hours later Quench, Vale and Orrel each make an offer, open for 3 days, on the Home screen's House offers panel and as a letter. A House at war sends ceasefire terms (one day of empire production in notes: the war ends and its takeovers stop). A House with a record of the founder's dealings (evidence recorded since 2.1: passage paid, demands met, evacuation aid, exports delivered) offers its pact and cites the latest dealing. A stranger gets a qualifying job: deliver one independent export, and its pact follows on the next courier. Quench: an escort worth 25% of House strength rides with the next independent export and fights at Lambda's interception (allies take losses first, then go home), and while the treaty holds Forge counts as the founder's yard for the Independent Charter; the founder owes 15% of the notes of the next 3 independent exports and no armed ships in Forge's system (a breach voids the treaty). Vale: the next independent export's flight fuel comes back on dispatch; the founder owes 5% of the next 3 exports' notes and no fuel sold at disputed ports. Orrel: an export dispatched within 48 hours sails in its convoy: Orrel's patrols let it through and its escort stands with it at Lambda's interception; a fifth of the hold stays free for Orrel's consignment. Offers can be combined. First guesses, to playtest.
 
 Both confirmed ways to break with Lambda open one round of courier offers before the next decisive dispatch. A House cites recorded conduct. Active war yields ceasefire terms tied to the grievance; insufficient history yields a qualifying job. Show compatible offers together, pledge specific cargo and capacity, and retain the independent route.
 
@@ -632,7 +636,7 @@ The charter world starts with a Courier besides its Operations Centre. The loan 
 
 ### 11.2c Exports and the break with Lambda (2.0, wave 6)
 
-- **Export** is a mission: Freighters or Couriers carry metal and crystal to the homeward exit at system 1. Since 2.1 the buyer pays the founder's Assay account in notes on delivery, and the ship comes home empty (before 2.1: fuel, metal or crystal, carried home).
+- **Export** is a mission: Freighters or Couriers carry metal and crystal to the homeward exit at system 1. Since 2.1 the buyer pays the founder's Assay account in notes on delivery, and the ship comes home empty, in half the outbound time and on half the outbound fuel (`exports.json`, `returnShare`, `returnFuelShare`; balance decision 2026-12-14) (before 2.1: fuel, metal or crystal, carried home).
 - **Price.** The ore's value at the signing prices, less the Assay fee of the difficulty, in notes. A Lambda buyer pays that; an independent tender pays 10% more (`exports.json`). Orrel's passage costs 10% of the cargo's value in notes (`notes.json`, `passageShare`), no longer taken from the hold. Mara's lot is paid to her crew; the founder earns a freight fee of 10% of its value (`freightFeeShare`).
 - **The break.** Dispatching to an independent buyer, or attacking a Lambda place, needs a confirmation that shows the Chair's impound order. Confirmed, it breaks the charter once: collections stop, packed loads go back to stock, and the clerk sends the closing statement. From then on Lambda buyers are gone, and Lambda can move against the founder's worlds in the recognized systems, the charter world included, and counts ships there like any rival.
 - **Interception.** An independent export meets Orrel where it enters Orrel's systems, unless Orrel's passage (10% of the cargo, from the hold) was paid at dispatch or in flight. After the break, Lambda's collection captain meets it on the approach to the exit. The House force is the larger of half the cargo's value and 1.5 times the escort, capped by house strength. If it wins, the cargo is taken and the survivors turn home. The House writes when contact will come; the export desk shows the risk before dispatch.
@@ -710,6 +714,12 @@ The former charters' records come in any order, each once, as an inbox entry fro
 | Neri (Tank Farm) | Sale receipt and wage roll | A probe reads Tank Farm |
 | Anik (near Junction) | Harbour orders and her letter | A probe reads Junction |
 | Seam Studies | One finding per level, 1 to 8 | The level completes |
+| Lambda's empty places (2026-12-14) | Tally's register of claim 20 (charts Lambda's other places) | A probe or raid reads Tally |
+| | Proof's own assay (a delivered licence for the next Seam Studies level) | A probe or raid reads Proof |
+| | Seal's standing orders (tribute to Lambda halved from then on) | A probe or raid reads Seal |
+| | Standard's buyer list (the Exports desk shows Lambda's margin) | A probe or raid reads Standard |
+
+**Leads that pay (2026-12-14, `leads.json`, `rewards`).** After Neri's receipt Vale's licences cost 75%; after Anik's orders Orrel's passage costs half; after Seal's orders a Lambda takeover asks half the tribute. Mara writes once more at the break if the founder has met her; Lambda's captain writes after each interception she carries out; Kit guesses lot eighteen is Lambda's and corrects itself at the Assay's ticket; the collection manifest shows the pads' ore at the Assay's value and at Lambda's credit.
 
 ### 11.3 Traders
 

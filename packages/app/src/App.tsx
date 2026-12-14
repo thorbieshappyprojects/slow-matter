@@ -245,6 +245,14 @@ function Shell({ onIntro }: { onIntro: () => void }) {
 function AimLine() {
   const { state } = useGame();
   const ending = state.campaign.ending;
+  // After the Independent Charter, until the House is founded: the last aim, with its help (3.0).
+  if (ending?.kind === 'independent' && !state.campaign.houseName)
+    return (
+      <details className="aim aim-how">
+        <summary title={t('aim.label')}>{t('aim.found')}</summary>
+        <p>{t('aim.how.found')}</p>
+      </details>
+    );
   if (ending)
     return (
       <p className={`aim ending ending-${ending.kind}`} title={t('aim.label')}>
