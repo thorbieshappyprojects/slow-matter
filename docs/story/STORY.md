@@ -26,11 +26,13 @@ Use **Assay notes** on first mention and **notes** thereafter. The resource bar 
 
 The Assay acts as a neutral banking house. Independence earns the founder the right to trade under their own registration. Later, notes in reserve and a record of honoured agreements earn the Assay’s backing. The founder writes a first mining charter for another crew and funds its promised return passage. The clerk signs the guarantee. The crew’s acceptance founds the player’s House. Give the founder the issuer’s copy of the agreement they once read as a borrower.
 
-## Letters after the sponsor break
+## Letters after the sponsor break (planned with the House pacts)
 
-Lambda’s captain issues the impound order. Each other House cites a docket, warning or grievance it can actually know. Quench’s yardmaster offers a loaned escort and working access to Forge for future ore. Vale’s dispatcher offers an escorted tanker for a fuel commitment. Orrel’s harbourmaster offers a convoy berth and escort to Registry for freight space and a punctual sailing. A hostile House names its ceasefire terms. A stranger gets a qualifying job. Kit compares the routes and the Assay records the agreements. Use “Secure a yard and an exit” wherever treaty access counts.
+The Chair of Lambda signs the impound order; the collection captain carries it out. Each other House cites a docket, warning or grievance it can actually know. Quench’s yardmaster offers a loaned escort and working access to Forge for future ore. Vale’s dispatcher offers an escorted tanker for a fuel commitment. Orrel’s harbourmaster offers a convoy berth and escort to Registry for freight space and a punctual sailing. A hostile House names its ceasefire terms. A stranger gets a qualifying job. Kit compares the routes and the Assay records the agreements. Use “Secure a yard and an exit” wherever treaty access counts.
 
 ## Names in the game
+
+A House planet taken by Occupy and kept as it was is an **annex** in player text (decided 2026-12-14; code ids keep `holding`).
 
 Internal ids stay as they were. Only the player text changed.
 

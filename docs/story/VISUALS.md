@@ -6,7 +6,7 @@ What the game shows today, which version 1 art still fits the 2.0 story, and the
 - Deep space #0B1020 and void blue #0F2A44, with orbit blue #1E5C80.
 - Cream #FFECD9 highlights, one accent in cyan #6CB7C9 or warm amber #F4C28B.
 
-Part B (`visuals/story/part_b_sealed`) was not opened.
+Part B (`visuals/story/part_b_sealed`) may be opened since 2026-12-14; which images 2.0 can reuse is listed in `docs/ART_NEEDED.md`, section 11.
 
 ## 1. Checked and in use
 

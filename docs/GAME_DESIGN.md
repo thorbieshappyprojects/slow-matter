@@ -24,7 +24,7 @@ Target: the story arc takes about four weeks at Standard difficulty for someone 
 | 3 to 7 | First colonies | First colony around day 4 or 5. First small pirate raids. |
 | 7 to 14 | Expansion | Four to six planets. Cruisers and battleships. Raiding pirate bases. |
 | 14 to 21 | The houses | Conquest raids begin. Defence has to keep up with growth. |
-| 21 to 28 | Endgame | Ten or more planets, many of them outposts and captured holdings, heavy ships, the strongest pirate bases and house colonies. The flagship comes within reach around day 28 to 36. |
+| 21 to 28 | Endgame | Ten or more planets, many of them outposts and captured annexes, heavy ships, the strongest pirate bases and house colonies. The flagship comes within reach around day 28 to 36. |
 
 ### Model player
 
@@ -54,12 +54,12 @@ Fuel powers reactors and every transit: a fleet order includes the fuel it needs
 |---|---|---:|---:|---:|
 | Metal | Structures, hulls | 60 / h | 2,500 | 1 |
 | Crystal | Electronics, research, anchors | 30 / h | 1,500 | 1.5 |
-| Fuel | Coolant and braking energy for fleets, advanced builds | 15 / h | 500 | 3 |
-| Energy | Runs mines and refineries | 0 | 0 | not stored |
+| Fuel | Drive and braking reserve for fleets, advanced builds | 15 / h | 500 | 3 |
+| Energy | Runs mines and refineries | 0 | 0 | stored only in an Accumulator |
 
-The start stock is the founder's loan from `STORY.md`.
+The start stock and the starting kit are the equipment advanced on the loan (`charter.json`).
 
-### Assay account and House standing (approved design, pending implementation)
+### Assay account and House standing (approved design; account, collections, licences, markets and Fortune built in 2.1, guarantees and the first charter planned for 3.0)
 
 **Account.** Add Notes to the resource bar. Opening it shows available notes, reserved notes, lifetime eligible earnings and dated receipts. One Assay account serves the founder across all worlds. It survives raids, occupation and the break with Lambda. Ore, ships and imports remain exposed in transit. Each delivery, fee, payout or reserve release settles once, including after a reload.
 
@@ -109,6 +109,8 @@ Rates, prices, reserves, standing thresholds and rewards are balance-pass data. 
 ### Energy
 
 Energy is a capacity, not a stockpile. If a planet's mines and refinery need more energy than its plants supply, all three produce at `supply / demand` of their normal rate. Base income is never reduced.
+
+**Accumulator (2026-12-14).** A planet with an Accumulator stores its surplus energy, in energy-hours, up to the building's capacity. While supply falls short (a solar flare, a new mine before its arrays), the charge makes up the whole shortfall and production stays at full rate; the moment it runs empty, the shortfall applies as above. It charges at the surplus rate whenever supply exceeds demand. Capacity = 1,000 x 1.3^L energy-hours (level 1: 1,300; level 5: 3,712; level 10: 13,785; level 20: 190,049). First guesses, to playtest.
 
 ### Storage and protection
 
@@ -221,6 +223,7 @@ Any two points in the Seam are within about six hours of each other, so reinforc
 | Fuel Refinery | 200 / 120 / 0 | 1.3 | - | - | Fuel per hour = 25 x L x (7 + L) / 7 x cold factor. Uses energy 28 x L x (7 + L) / 7. |
 | Solar Array | 100 / 35 / 0 | 1.3 | - | - | Energy = 33 x L x (7 + L) / 7 x sun factor x (1 + 1% x Energy Systems). |
 | Fusion Plant | 1,200 / 600 / 150 | 1.45 | - | Fuel Refinery 5, Energy Systems 3 | Energy = 52 x L x (7 + L) / 7 x (1 + 3% x Energy Systems). Burns fuel 6 x L x (7 + L) / 7 per hour. |
+| Accumulator | 600 / 900 / 0 | 1.5 | - | Solar Array 4, Energy Systems 2 | Stores 1,000 x 1.3^L energy-hours of surplus and covers a shortfall in full until empty (since 2026-12-14). |
 | Metal Depot | 900 / 150 / 0 | 1.7 | - | - | Metal capacity = 10,000 x 1.8^L. |
 | Crystal Depot | 700 / 500 / 0 | 1.7 | - | - | Crystal capacity = 10,000 x 1.8^L. |
 | Fuel Tank | 700 / 500 / 150 | 1.7 | - | - | Fuel capacity = 10,000 x 1.8^L. |
@@ -572,7 +575,7 @@ The conquest fleet is worth `min(house strength, max(2.5 x defence value, one da
 
 **Retaking.** Win a battle against the garrison with an Occupy mission. The colony returns with its buildings and an empty stock.
 
-**House colonies** are targets for the player. Conquering one with an Occupy mission adds a developed planet. Its mines and refinery start at level `10 + 2 x colony level`. Its Solar Array is sized for its slot's sun: the lowest level that runs those mines at full rate (`houses.json`, `capturedPower`; since 2026-12-12, before which the array had the mines' level and a holding could run thousands of energy short). Since 2026-12-11 it is kept as a **holding**: it needs no outpost place, so all 18 House planets can be held, but nothing is built there (no buildings, research, ships or defences), its mines and arrays run as taken, and it keeps the House's stores: Metal Depot, Crystal Depot and Fuel Tank at level 2, or level 3 when the House place was level 6 or higher (`houses.json`, `capturedStorage`; since 2026-12-12), enough to refuel a fleet. Its output still has to be carried away. Ships stationed there are its only defence. The founder can make a holding an outpost when a place under the Outpost Logistics limit is free; from then on it counts and builds like any outpost. The seats (Forge, Registry) are kept as outposts that need no place, as before. Planets captured before this change stay outposts.
+**House colonies** are targets for the player. Conquering one with an Occupy mission adds a developed planet. Its mines and refinery start at level `10 + 2 x colony level`. Its Solar Array is sized for its slot's sun: the lowest level that runs those mines at full rate (`houses.json`, `capturedPower`; since 2026-12-12, before which the array had the mines' level and a holding could run thousands of energy short). Since 2026-12-11 it is kept as a **holding** (shown to the player as an **annex** since 2026-12-14): it needs no outpost place, so all 18 House planets can be held, but nothing is built there (no buildings, research, ships or defences), its mines and arrays run as taken, and it keeps the House's stores: Metal Depot, Crystal Depot and Fuel Tank at level 2, or level 3 when the House place was level 6 or higher (`houses.json`, `capturedStorage`; since 2026-12-12), enough to refuel a fleet. Its output still has to be carried away. Ships stationed there are its only defence. The founder can make a holding an outpost when a place under the Outpost Logistics limit is free; from then on it counts and builds like any outpost. The seats (Forge, Registry) are kept as outposts that need no place, as before. Planets captured before this change stay outposts.
 
 | Colony level | Defence value |
 |---:|---:|
@@ -622,7 +625,7 @@ The charter world starts with a Courier besides its Operations Centre. The loan 
 - Each world counts the metal and crystal its mines add. Fuel, salvage, purchases, transfers and starting stock do not count.
 - **Since 2.1 (wave 2): billed in notes.** The dues below are counted as before, at the signing value, and billed in notes. Notes on the Assay account pay first at face value, royalty before loan, and leave the account at the manifest (the founder can switch this off on Home: ore only). What notes leave unpaid is packed on the pads as ore, credited at Lambda's ore price: 85% of its own export price (`notes.json`, `oreCreditShare`; 72% of value at Steady), so ore covers less than before. Arrears can also be paid in notes at face value. Notes set aside for a pickup go back to the account if the charter breaks first.
 - Every 7 days Lambda collects. A day before, the manifest sets aside 10% of what each world mined since the last manifest as royalty, and another 10% against the loan, capped at what is still owed. The load is packed on that world's pad from its stock, as far as the stock allows. Fractions carry to the next period.
-- At pickup the pads go. The load pays the royalty first, then the loan; principal falls only by what was delivered. The receipt shows royalty, loan paid, principal left, what is carried and arrears.
+- At pickup the pads go. The load pays the royalty first, then the loan; principal falls only by what was delivered. Since 2.1 notes set aside at the manifest pay first. The receipt shows royalty, loan paid, principal left, what is carried and arrears.
 - A shortfall rolls forward once, due at the charter world with the next manifest. What is still short then becomes arrears. Arrears are paid only by a delivery from a world's stock.
 - Two short pickups in a row bring the clerk's demand for a repayment plan, and Lambda stops guarding the pads: until the arrears are paid, a breaker raid that wins takes a share of a pad too. Arrears never end the game.
 - A short pad can be topped up from its world's stock at any time before pickup.
@@ -648,7 +651,7 @@ The charter world starts with a Courier besides its Operations Centre. The loan 
 | Secure a yard and an exit | Registry controlled; Forge controlled or secured by an honoured Quench treaty (planned). The current build checks actual control of both. |
 | Deliver the independent shipment | The Independent Charter |
 
-**Aim letters (2026-12-13).** The first time an aim shows, one letter explains it, sent at once whatever the letter interval (`correspondence.json`, business): the second outpost brings Lambda's note on its approved buyers and the export at the Assay quote; carrying a load in your own Freighter, Kit on why a mine that carries its own ore is a business; the tender, the Assay's notice of tender and that it ends the charter; Forge and Registry, Kit on what a House is (a yard, an exit and a receipt); the shipment, the Assay's word that a delivery now is entered as an independent charter. The last three aims open a short line on how to reach them, and the export aims link to the export form.
+**Aim letters (2026-12-13, revised 2026-12-14).** When an aim first shows, one letter explains it, sent at once whatever the letter interval (`correspondence.json`, business); an aim passed without being shown (a second world before the first collection) still gets its letter, in order. Second outpost: Lambda on its approved buyers and the export paid in notes. Own Freighter: Kit on why a mine that carries its own ore is a business. Tender: the Assay's notice of tender, and that a dispatch to it ends the charter. Yard and exit: Kit on Forge building the ships and Registry clearing the cargo, and on trading under one's own registration. Shipment: the Assay's word that a delivery now is entered as an independent charter. The last three aims open a short line on how to reach them, and the export aims link to the export form. The first Fleet Sighting brings Kit's warning that ships massed in a House zone now draw a strike. After the Independent Charter, one letter every two days from the Assay, Orrel, Vale, Quench and Lambda's captain shows what changed. **Letters that follow the run (2026-12-14, from `docs/STORY_AND_DESIGN_AUDIT_RESULT.md`):** Lambda's buyers letter only while it sponsors and after a first pickup; after the break the tender letter and the Assay's open-market edition acknowledge independent standing, and Lambda's editions become the captain's orders (without shared receipts if no pickup came). The captain signs a note at the first pickup. Orrel's day-13 and Vale's day-15 editions send a clue before the Junction or Tank Farm survey and testimony after it. The first export carried by the founder's own Freighter brings a note home. After independence Quench writes to the holder of Forge, and the captain's farewell follows the loan record.
 
 **Independent Charter.** Check yard access and Registry control at both dispatch and delivery of an independent export. Under the planned pact rules Quench can supply yard access by treaty; the current build requires ownership of Forge. Independence does not found a House: that comes later, when a crew accepts the founder's first Assay-backed charter (BACKLOG wave F). From then on the game is a sandbox: no aims, no forced sale, and the charter world falling to a rival no longer ends anything. Raids, House wars, the Exchange and exports carry on. (Sandbox since 2026-12-13; before, the forced sale could still follow.)
 

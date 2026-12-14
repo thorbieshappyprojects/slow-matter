@@ -40,7 +40,7 @@ Decisions I made where the story file, the proposals and the plan left a gap. Ea
 ## Wave 6: exports and the break
 
 - An export is a mission to any slot of system 1. It carries metal and crystal only, in Freighters or Couriers.
-- There is no money in the game: a buyer pays in a resource the player picks (fuel, metal or crystal), converted at the value weights after the Assay fee.
+- Superseded by 2.1 (2026-12-14): buyers pay Assay notes into the founder's account (GAME_DESIGN.md section 3). Before 2.1 there was no money; a buyer paid in a resource the player picked.
 - Lambda-buyer exports are never intercepted: they sail under Lambda's arrangement with Orrel. Only independent exports meet Orrel, and Lambda after the break.
 - The warning for an interception is the export desk itself (the risk is shown before dispatch) plus the House's letter at dispatch. Exports are short flights, so no warning floor applies.
 - Passage can be paid at dispatch or in flight; it costs 10% of the cargo, taken from the hold.
@@ -62,7 +62,7 @@ Decisions I made where the story file, the proposals and the plan left a gap. Ea
 
 - "Bringing the scales online" is the first Metal Mine level finishing on the charter world; "fitting the new pump" is the next building there.
 - The tug's registration turns up at whichever Breaker yard is probed first, and its log arrives from the Assay archive with it. There is no separate "Request records" mission yet (decision O9 asked for one); meeting Mara happens by letter with the next convoy.
-- Lot eighteen is 18,000 metal of hold space on an export. It is not part of the founder's stock, earns the founder nothing, and is lost if the export is intercepted (the lot stays on offer).
+- Lot eighteen is 18,000 metal of hold space on an export. It is not part of the founder's stock and is lost if the export is intercepted (the lot stays on offer). Since 2.1 the Assay pays Mara's crew for the ore and the founder a freight fee in notes.
 - Kit's warning when crews crowd a port (South Cut's lesson) is not built; the Fleet Sighting report plays that part.
 - Seam Studies findings are rewritten as plain geology and charter records, one per level up to 8.
 - Lead entries do not count toward the letter interval and need no business or flavour class.

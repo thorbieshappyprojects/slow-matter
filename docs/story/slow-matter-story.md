@@ -233,7 +233,9 @@ Mobile fleets and commercial activity attract attention. Fixed defences raise th
 
 **Forced sale.** Once the founder has operated a shipyard, an attacking House can demand a sale by holding the last working yard and blocking the last usable supply route. Allow a visible relief window of 24 hours on Steady for testing. Regaining either cancels the sale. Otherwise show the sale price, the crews accounted for and the new ownership. The completed save remains readable.
 
-**Total destruction.** If the last inhabited outpost is destroyed and no crewed ship survives, close on the last confirmed dispatch. A crew still in flight can recover. This outcome requires explicit tracking of inhabited sites and surviving crewed vessels. Occupation alone cannot establish that everyone died.
+**The charter world lost.** If Orrel, Vale or Quench holds the charter world (possible only in a House war without end), the claim is lost at once: the claim is registered there. Lambda holding it goes through the forced sale instead.
+
+**Total destruction (not built; decision O4).** If the last inhabited outpost is destroyed and no crewed ship survives, close on the last confirmed dispatch. A crew still in flight can recover. This outcome requires explicit tracking of inhabited sites and surviving crewed vessels. Occupation alone cannot establish that everyone died.
 
 ### Events in the Seam
 

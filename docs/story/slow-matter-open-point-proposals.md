@@ -200,7 +200,7 @@ Names grouped on a row share a decision. A name in both columns is a deliberate 
 | Cure → Reinforce | Raise an outpost’s defence to the strength shown in the takeover warning. |
 | Stay → Pay for a Delay | Pay the displayed fee to postpone this House’s action at this site. |
 | Fuel | Powers transit and local manoeuvres. The fleet order includes the fuel needed to brake. |
-| Charter | A House agreement giving a crew the right to work specified claims under its flag. |
+| Charter | An agreement signed with the Assay giving a crew the right to work specified claims; a House sponsors it under its flag. |
 | Royalty | The House share of material newly mined under its charter. |
 | Loan | The agreed value of the equipment advanced at signing. Deliveries reduce the amount still owed. |
 | Consignment | A specified load entrusted to a carrier for delivery. |

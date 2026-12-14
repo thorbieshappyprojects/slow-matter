@@ -23,9 +23,9 @@ at a time, planets on their orbits, markers for holdings, yards, debris, consign
 hostiles, a slot list, and the 40-system strip. Still open:
 
 - Fleets in flight: show them as light trails between orbits, or only in the Fleet screen.
-- Orbits run on the wall clock and are decorative. Decide whether they should follow game time.
+- Orbits stay on the wall clock and decorative (decided 2026-12-14): at high game speeds they would spin too fast to select a planet.
 - Art: a proper star illustration and planet art per trait would lift it further.
-- A touch gesture (swipe) to switch systems on phones.
+- A touch gesture (swipe) to switch systems on phones. *Built 2026-12-14.*
 
 ## Hide the test speeds and the admin page
 
@@ -37,6 +37,8 @@ The admin page (`#admin`, linked from Settings) overrides queue sizes, the speed
 **2026-12-02:** the admin page, its Settings link and its stored overrides are gated behind test mode. `pnpm ios:release` builds the phone app without test mode; `pnpm ios` keeps it for playtests on the phone, as the user asked. Switch the archive to `ios:release` before the first build for outside testers or the App Store.
 
 ## Energy storage (iOS playtest, 2026-12-02)
+
+**Built 2026-12-14:** the Accumulator (GAME_DESIGN.md section 3, Energy). The solar flare already cuts power; no new event was added.
 
 A building that stores surplus energy and releases it when supply falls short: during an event, or while a new building comes online. It would come with a new kind of event that cuts energy, such as a solar storm. Numbers and the event belong in `GAME_DESIGN.md` first. `QUESTIONS.md` point 81.
 
@@ -91,3 +93,8 @@ The export playtest identified a missing reward: mining every resource made an e
 3. **Markets, services and Fortune.** *Built 2026-12-14: tribute and convoy offers (mercenaries, ship batches) payable in notes at their value; imports at Registry (125% of value) and Quench ships at Forge (150% of cost value, research required, not while at war) bought in notes and brought home by the new Collect mission; Fortune (lifetime earnings, imports netted) shown on the account and published as a board after independence. Every second contract pays notes (value at the export price times its premium), counted toward the Fortune. Still open: hull scrapping.* Price delays, passage and mercenaries in notes. Add friendly Quench ship purchases at Forge, Registry imports with a buy/sell spread, note-paying contracts and sales of recovered cargo. Evaluate hull scrapping separately. Track import cost for resale earnings. Reveal lifetime Fortune after independence under existing Scores eligibility. Verify spending preserves rank, refunds and cargo round trips cannot generate artificial earnings, and purchases require physical pickup.
 4. **Assay guarantees and House founding.** Offer a supply guarantee based on available funds and delivery history. Implement reservation, fee, fulfilment and claim settlement. After independence and an honoured agreement, let the founder write a first mining charter with equipment, royalty, collection and return-passage terms. Have the Assay guarantee passage to the named crew. Acceptance registers the House and creates an enforceable agreement. Verify refusal releases holds, default pays the crew once, and independence still opens the sandbox. Preserve existing House names and awards when introducing the new recognition trigger.
 5. **Balance and playtest.** Extend the balance bot through approved exports, mixed collections, licences, imports, guarantees and the first House charter. Compare a self-sufficient mining path with a freight-focused path at early and late output. Tune prices, spreads, reserve sizes and qualification thresholds after the loops work.
+
+## Records at Lambda's empty places (from the sealed review, 2026-12-14)
+
+`docs/story/SEALED_REVIEW.md` section 5, items 2 and 3: one human document at each of Tally, Proof, Seal and Standard, found by probe or raid, each with a play effect (Tally's register of claim 20 and what Lambda earned reselling it; Proof's own assay; Seal's standing orders; Standard's buyer list with Lambda's margin). It would give 2.0 a second turn mid-campaign. Its own wave; design in `GAME_DESIGN.md` first. The review's other ideas (Mara's second letter at the break, the captain's letter after an interception, Kit wrong once about lot eighteen, leads that pay, both prices on collection receipts) are listed there too, not yet scheduled.
+
