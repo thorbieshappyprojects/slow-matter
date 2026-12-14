@@ -24,7 +24,7 @@ hostiles, a slot list, and the 40-system strip. Still open:
 
 - Fleets in flight: show them as light trails between orbits, or only in the Fleet screen.
 - Orbits stay on the wall clock and decorative (decided 2026-12-14): at high game speeds they would spin too fast to select a planet.
-- Art: a proper star illustration and planet art per trait would lift it further.
+- Art: a proper star illustration and planet art per trait would lift it further. *Delivered and wired in 2026-12-14.*
 - A touch gesture (swipe) to switch systems on phones. *Built 2026-12-14.*
 
 ## Hide the test speeds and the admin page
