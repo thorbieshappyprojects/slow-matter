@@ -424,10 +424,28 @@ export interface PirateBase {
   defences: UnitCounts;
   stock: ResourceAmounts;
   destroyedAt: GameTime | null;
+  /** When the founder last destroyed Salvagers here: the yard has its full count again a day later. */
+  salvagersLostAt?: GameTime;
+}
+
+/** Breaker Salvagers on their way to strip the wreck field over one of the founder's planets. */
+export interface BreakerSalvage {
+  id: string;
+  baseId: string;
+  /** The yard's generation at launch: a yard destroyed and rebuilt meanwhile does not get them back. */
+  generation: number;
+  planetId: PlanetId;
+  target: Coordinates;
+  salvagers: number;
+  arriveAt: GameTime;
+  /** Set once they have loaded: then they are on their way home. */
+  returnAt?: GameTime;
 }
 
 export interface PirateState {
   bases: Record<string, PirateBase>;
+  /** Salvage runs after raids (2026-12-15). Absent in older saves. */
+  salvage?: Record<string, BreakerSalvage>;
   /** Region number to the time its last raid ended. */
   lastRaid: Record<string, GameTime>;
   destroyed: { region: number; at: GameTime }[];
@@ -516,6 +534,9 @@ export type ScheduledEvent = EventBase &
     | { kind: 'hostileReview'; hostileId: string }
     | { kind: 'hostileArrive'; hostileId: string }
     | { kind: 'baseRespawn'; baseId: string }
+    /** Breaker Salvagers reach the wrecks over a planet, or get home. */
+    | { kind: 'breakerSalvageArrive'; runId: string }
+    | { kind: 'breakerSalvageHome'; runId: string }
     | { kind: 'convoyArrive' }
     | { kind: 'convoyLeave'; convoyId: string }
     | { kind: 'contractOffer' }
@@ -624,6 +645,10 @@ export type Report = ReportBase &
     | { kind: 'solarFlare'; planetId: PlanetId; until: GameTime }
     | { kind: 'raidCalledOff'; planetId: PlanetId }
     | { kind: 'salvaged'; target: Coordinates; collected: Debris }
+    /** A Sensor Array saw breaker Salvagers leave for the wrecks over a planet. */
+    | { kind: 'salvageSighted'; planetId: PlanetId; salvagers: number; arriveAt: GameTime }
+    /** Breaker Salvagers reached the wrecks over a planet: what they took, nothing if it was gone. */
+    | { kind: 'wreckStripped'; planetId: PlanetId; target: Coordinates; taken: Debris }
     | {
         kind: 'fleetSighting';
         house: string;

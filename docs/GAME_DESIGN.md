@@ -48,7 +48,7 @@ First colony for the model player: day 4.2 (4.0 to 4.5 across the seeds).
 
 ## 3. Resources
 
-Fuel powers reactors and every transit: a fleet order includes the fuel it needs to brake. Player-facing names follow `docs/story/STORY.md`. This file keeps the data names where they differ: combat stats are `heatOutput`, `heatCapacity` and `cooling` in data and show as Damage, Hull (Structure on defences) and Shields; `Hull Capacity` is Structural Engineering, `Cryogenics` belonged to Ship Efficiency, and the Cryogenic trait shows as Icy.
+Fuel powers reactors and every transit: a fleet order includes the fuel it needs to brake. Player-facing names follow `docs/story/STORY.md`. Combat stats are `heatOutput`, `heatCapacity` and `cooling` in data and show as Damage, Hull (Structure on defences) and Shields. Since 2026-12-15 the ship, defence, research and combat sections use the player names, with the code name in brackets where it differs. Elsewhere this file may still use data names: `Hull Capacity` is Structural Engineering, `Cryogenics` belonged to Ship Efficiency, and the Cryogenic trait shows as Icy.
 
 | Resource | Used for | Base income per planet | Start stock | Value weight |
 |---|---|---:|---:|---:|
@@ -183,7 +183,7 @@ A colony planet has at most one trait. Half of all planets have none. Since 2026
 - `travel seconds = 900 + floor(3600 x sqrt(distance / speed))`. Implement with an integer square root.
 - A fleet moves at the speed of its slowest ship. Speed includes drive research (section 6).
 - A fleet can be throttled to between 50% and 100% of its speed. Fuel use scales with the square of the throttle.
-- `fuel = ceil(fuel use x ships x (1 + distance / 400))` per ship type, one way, reduced by Cryogenics.
+- `fuel = ceil(fuel use x ships x (1 + distance / 400) x run²)` per ship type, one way, reduced by Ship Efficiency. `run` is the throttle for the fleet's slowest ships; a faster ship held back runs at `throttle x fleet speed / its own speed`, never below 50% (since 2026-12-15: escorts are cheaper to take along).
 
 | Ship (no drive research) | Speed | Same system, 4 slots apart | Next system | 10 systems | End to end, 39 systems |
 |---|---:|---:|---:|---:|---:|
@@ -262,7 +262,7 @@ Any two points in the Seam are within about six hours of each other, so reinforc
 | 25 | 18k / 5,962 | 8,000 | 20k / 14k | 5,142 | 48k / 29k | 2,857 | 3,771 | 10 | 26 min |
 | 30 | 45k / 15k | 11,100 | 53k / 38k | 7,135 | 119k / 71k | 3,964 | 5,232 | 10 | 1.1 h |
 
-Production figures are before planet factors, traits, Extraction research, and difficulty. Since 2026-12-15 the mines, the refinery and the Solar Array cost three times as much at level 1 and grow by 1.2 a level (Crystal Mine 1.22), so a level 25 Metal Mine pays for itself in about 32 hours and level 30 in about 67. Before, the base was a third and the growth 1.3 (1.33): level 25 took 73 hours and level 30 nine and a half days.
+Production figures are before planet factors, traits, Seam Studies research, and difficulty. Since 2026-12-15 the mines, the refinery and the Solar Array cost three times as much at level 1 and grow by 1.2 a level (Crystal Mine 1.22), so a level 25 Metal Mine pays for itself in about 32 hours and level 30 in about 67. Before, the base was a third and the growth 1.3 (1.33): level 25 took 73 hours and level 30 nine and a half days.
 
 ## 6. Research
 
@@ -273,7 +273,7 @@ Production figures are before planet factors, traits, Extraction research, and d
 - The planet where research is queued pays for it, by the same rule as the build queue, in the planet's payment order (section 5): at once if its stock covers the cost and nothing waits, otherwise unpaid until it reaches the head of the queue, its turn comes, and the stock covers it. Unpaid research refunds nothing when cancelled.
 - Research applies everywhere at once.
 
-Drive Manufacturing grades (STORY_PLAN.md 7.2; display names: Structural Engineering for Hull Capacity, Standing Orders for Logistics, Salvage Engineering for Salvage Techniques, Seam Studies for Extraction):
+Drive Manufacturing grades (STORY_PLAN.md 7.2):
 
 | Grade | Needs | Cost (M / C / F) |
 |---:|---|---|
@@ -292,19 +292,19 @@ Seam Studies writes one finding to the log per completed level, levels 1 to 8.
 | Research | Base cost | Growth | Requires | Effect |
 |---|---:|---:|---|---|
 | Energy Systems | 0 / 800 / 200 | 2.0 | Lab 1 | +3% Fusion Plant output and +1% Solar Array output per level. Gate for other research. |
-| Drive Manufacturing | per grade (below) | per grade | Grade 1 with the starting equipment | Which drives the Shipyard can fit. Each grade opens hulls (section 7). Maximum grade 9. |
+| Drive Manufacturing | per grade (above) | per grade | Grade 1 with the starting equipment | Which drives the Shipyard can fit. Each grade opens hulls (section 7). Maximum grade 9. |
 | Transit Control | 1,000 / 2,000 / 500 | 2.0 | Lab 1 | +25% speed for every ship per level. Gate for the Lancer (6). |
-| Weapons Engineering | 800 / 200 / 0 | 2.0 | Lab 4 | +10% heat output per level, ships and defences. |
-| Shield Systems | 200 / 600 / 0 | 2.0 | Lab 6, Energy Systems 3 | +10% cooling per level, ships and defences. |
-| Hull Capacity | 1,000 / 0 / 0 | 2.0 | Lab 2 | +10% heat capacity per level, ships and defences. |
-| Sensors | 400 / 2,000 / 200 | 2.0 | Lab 1 | Better probe reports. Compared against the target's Sensors level. Opens the Probe (1). |
-| Logistics | 0 / 400 / 300 | 2.0 | Lab 1 | Fleet slots = 3 + L. |
+| Weapons Engineering | 800 / 200 / 0 | 2.0 | Lab 4 | +10% damage per level, ships and defences. |
+| Shield Systems | 200 / 600 / 0 | 2.0 | Lab 6, Energy Systems 3 | +10% shields per level, ships and defences. |
+| Structural Engineering (`hullCapacity`) | 1,000 / 0 / 0 | 2.0 | Lab 2 | +10% hull and structure per level, ships and defences. |
+| Sensors | 400 / 2,000 / 200 | 2.0 | Lab 1 | Better probe reports. Compared against the target's Sensors level. Opens the Survey Probe (1). |
+| Standing Orders (`logistics`) | 0 / 400 / 300 | 2.0 | Lab 1 | Fleet slots = 3 + L. |
 | Ship Efficiency | 3,000 / 4,500 / 1,500 | 2.0 | Lab 3, Energy Systems 2 | +5% cargo capacity and -3% fleet fuel use per level, to a floor of -45%. |
 | Outpost Logistics | 800 / 1,600 / 300 | 1.3 | Lab 3, Sensors 2, Drive Manufacturing 4 | Colonies allowed = L. Maximum level 14. Growth 2.5 until 2026-12-11, then 1.75 with maximum 8; since 2026-12-12 cheap, so outposts are the way to grow once mines slow down. |
-| Salvage Techniques | 3,000 / 1,500 / 500 | 2.0 | Lab 4, Drive Manufacturing 3 | +5% debris left by battles in your favour per level. Unlocks the Salvager. |
-| Extraction | 3,000 / 6,000 / 1,500 | 2.0 | Lab 5, Energy Systems 4 | +2% metal, crystal and fuel production per level. |
+| Salvage Engineering (`salvageTechniques`) | 3,000 / 1,500 / 500 | 2.0 | Lab 4, Drive Manufacturing 3 | +5% wreckage left by battles in your favour per level. Unlocks the Salvager. |
+| Seam Studies (`extraction`) | 3,000 / 6,000 / 1,500 | 2.0 | Lab 5, Energy Systems 4 | +2% metal, crystal and fuel production per level. |
 | Research Network | 10,000 / 20,000 / 5,000 | 2.5 | Lab 4, Outpost Logistics 3 | One more research at the same time per level. Maximum level 8. Reached with the third or fourth colony. |
-| Fortification | 1,500 / 1,000 / 0 | 2.0 | Lab 4, Hull Capacity 2 | +5% heat capacity for defences and +2 points defence rebuild per level. |
+| Fortification | 1,500 / 1,000 / 0 | 2.0 | Lab 4, Structural Engineering 2 | +5% structure for defences and +2 points defence rebuild per level. |
 
 ## 7. Ships
 
@@ -314,17 +314,17 @@ Seam Studies writes one finding to the log per completed level, levels 1 to 8.
 - A shipyard works through its orders in sequence. Orders can be for any number of units.
 - An order is paid in full when placed if the stock covers it. Otherwise it waits unpaid, by the payment order in section 5, and is paid when it reaches the head of the shipyard queue and the stock covers it. Cancelling an unpaid order refunds nothing.
 - Speed: base speed x (1 + Transit Control bonus), the same bonus for every ship (Transit Control, +25% per level). Hulls are gated by Drive Manufacturing grade (section 6).
-- Fleets in flight are limited by fleet slots: `3 + Logistics level`. A trade route holds one slot while it runs.
+- Fleets in flight are limited by fleet slots: `3 + Standing Orders level`. A trade route holds one slot while it runs.
 - Unarmed ships can be destroyed in battle but cannot hold the field (section 9).
 
 ### Cost and movement
 
 | Ship | Class | Metal | Crystal | Fuel | Drive grade | Speed | Cargo | Fuel use |
 |---|---|---:|---:|---:|---|---:|---:|---:|
-| Probe | Light, unarmed | 0 | 1,000 | 0 | 1 | 2,500 | 5 | 1 |
+| Survey Probe (`probe`) | Light, unarmed | 0 | 1,000 | 0 | 1 | 2,500 | 5 | 1 |
 | Courier | Light, unarmed | 2,000 | 2,000 | 0 | 2 | 300 | 6,000 | 8 |
 | Freighter | Medium, unarmed | 6,000 | 6,000 | 0 | 3 | 160 | 30,000 | 30 |
-| Colony Ship | Medium, unarmed | 8,000 | 12,000 | 3,000 | 4 | 110 | 8,000 | 60 |
+| Outpost Ship (`colonyShip`) | Medium, unarmed | 8,000 | 12,000 | 3,000 | 4 | 110 | 8,000 | 60 |
 | Salvager | Medium, unarmed | 10,000 | 6,000 | 2,000 | 4 | 100 | 20,000 | 25 |
 | Garrison Ship | Heavy | 25,000 | 15,000 | 10,000 | 6 | 120 | 2,000 | 50 |
 | Interceptor | Light | 2,400 | 800 | 0 | 1 | 420 | 50 | 2 |
@@ -338,21 +338,21 @@ Seam Studies writes one finding to the log per completed level, levels 1 to 8.
 
 ### Combat values and requirements
 
-| Ship | Heat output | Heat capacity | Cooling | Bonus | Requires | Role |
+| Ship | Damage | Hull | Shields | Bonus | Requires | Role |
 |---|---:|---:|---:|---|---|---|
-| Probe | 0 | 15 | 0 | - | Shipyard 1, Drive Manufacturing 1, Sensors 1 | Gathers reports. Does not fight. |
+| Survey Probe (`probe`) | 0 | 15 | 0 | - | Shipyard 1, Drive Manufacturing 1, Sensors 1 | Gathers reports. Does not fight. |
 | Courier | 0 | 400 | 20 | - | Shipyard 2, Drive Manufacturing 2 | Small, fast cargo. |
 | Freighter | 0 | 1,200 | 60 | - | Shipyard 3, Drive Manufacturing 3 | Bulk cargo. |
-| Colony Ship | 0 | 2,100 | 100 | - | Shipyard 4, Drive Manufacturing 4, Outpost Logistics 1 | Carries an anchor. Consumed on arrival. |
-| Salvager | 0 | 2,000 | 100 | - | Shipyard 4, Drive Manufacturing 4, Salvage Techniques 1 | Harvests debris fields. |
-| Garrison Ship | 190 | 7,800 | 390 | - | Shipyard 6, Drive Manufacturing 6, Hull Capacity 4 | Occupies or retakes a planet after a won battle. |
+| Outpost Ship (`colonyShip`) | 0 | 2,100 | 100 | - | Shipyard 4, Drive Manufacturing 4, Outpost Logistics 1 | Carries an anchor. Consumed on arrival. |
+| Salvager | 0 | 2,000 | 100 | - | Shipyard 4, Drive Manufacturing 4, Salvage Engineering 1 | Harvests wreck fields. |
+| Garrison Ship | 190 | 7,800 | 390 | - | Shipyard 6, Drive Manufacturing 6, Structural Engineering 4 | Occupies or retakes a planet after a won battle. |
 | Interceptor | 90 | 360 | 18 | - | Shipyard 1, Drive Manufacturing 1 (the kit) | Cheap swarm ship. |
-| Striker | 340 | 1,100 | 53 | x1.6 vs Medium | Shipyard 3, Drive Manufacturing 4, Hull Capacity 2 | Hunts cruisers and lancers. |
+| Striker | 340 | 1,100 | 53 | x1.6 vs Medium | Shipyard 3, Drive Manufacturing 4, Structural Engineering 2 | Hunts cruisers and lancers. |
 | Cruiser | 730 | 3,400 | 170 | x2.5 vs Light | Shipyard 5, Drive Manufacturing 5, Weapons Engineering 2 | Clears light ships. |
 | Battleship | 1,600 | 7,600 | 460 | - | Shipyard 7, Drive Manufacturing 7 | Line ship. No weakness to light ships. |
 | Lancer | 2,900 | 11,000 | 550 | x2 vs Heavy, x2 vs Capital | Shipyard 8, Drive Manufacturing 7, Weapons Engineering 6, Transit Control 6 | Fast hunter of heavy ships. |
 | Siege Ship | 1,900 | 13,000 | 970 | x3.5 vs Structure | Shipyard 8, Drive Manufacturing 7, Weapons Engineering 5 | Breaks planetary defences. |
-| Dreadnought | 5,400 | 25,000 | 1,600 | x1.5 vs Light | Shipyard 9, Drive Manufacturing 8, Hull Capacity 6 | Heaviest line ship. Shrugs off swarms. |
+| Dreadnought | 5,400 | 25,000 | 1,600 | x1.5 vs Light | Shipyard 9, Drive Manufacturing 8, Structural Engineering 6 | Heaviest line ship. Shrugs off swarms. |
 | Flagship | 86,000 | 520,000 | 39,000 | - | Shipyard 12, Automated Works 1, Drive Manufacturing 9 | One per empire. Anchor of a main fleet. |
 
 Transit Control raises the speed of every ship by 25% per level (story wave 3; before it, three drive fields raised the speed of their own ships).
@@ -363,41 +363,41 @@ Lore check: heavier is slower. Interceptors and Lancers are the fast hulls. Sieg
 
 - Built in the shipyard, fixed to the planet, never move.
 - After a battle, a share of destroyed defences is rebuilt for free: 50% at Standard, plus Salvage Yard and Fortification bonuses, to a ceiling of 85%.
-- Screens have no weapons. They absorb heat for the whole defence line.
+- Planetary Shields have no weapons. They take fire for the whole defence line.
 
-| Defence | Cost | Heat output | Heat capacity | Cooling | Bonus | Limit | Requires | Role |
+| Defence | Cost | Damage | Structure | Shields | Bonus | Limit | Requires | Role |
 |---|---:|---:|---:|---:|---|---|---|---|
-| Flak Battery | 1,500 / 0 / 0 | 40 | 190 | 7 | x2 vs Light | - | Shipyard 1 | Cheap screen against light ships. |
+| Scatter Battery (`flakBattery`) | 1,500 / 0 / 0 | 40 | 190 | 7 | x2 vs Light | - | Shipyard 1 | Cheap screen against light ships. |
 | Lance Turret | 1,200 / 400 / 0 | 54 | 220 | 11 | - | - | Shipyard 2, Energy Systems 2 | General-purpose light defence. |
 | Heavy Lance | 5,000 / 2,000 / 0 | 260 | 1,000 | 48 | - | - | Shipyard 4, Weapons Engineering 3 | General-purpose medium defence. |
-| Thermal Sink | 4,000 / 5,000 / 0 | 120 | 1,900 | 220 | - | - | Shipyard 4, Shield Systems 2 | Soaks heat. Little firepower. |
-| Rail Battery | 16,000 / 12,000 / 1,500 | 1,200 | 4,800 | 230 | x1.8 vs Medium | - | Shipyard 6, Weapons Engineering 4, Hull Capacity 3 | Answers cruisers and lancers. |
+| Armoured Bunker (`thermalSink`) | 4,000 / 5,000 / 0 | 120 | 1,900 | 220 | - | - | Shipyard 4, Shield Systems 2 | Draws and survives heavy fire. Light weapons. |
+| Arc Battery (`railBattery`) | 16,000 / 12,000 / 1,500 | 1,200 | 4,800 | 230 | x1.8 vs Medium | - | Shipyard 6, Weapons Engineering 4, Structural Engineering 3 | Answers cruisers and lancers. |
 | Plasma Battery | 40,000 / 40,000 / 20,000 | 4,800 | 20,000 | 960 | x2 vs Heavy, x2 vs Capital | - | Shipyard 8, Weapons Engineering 8 | Answers heavy ships. |
 | Planetary Shield | 8,000 / 16,000 / 0 | 0 | 4,800 | 1,800 | - | 1 per planet | Shipyard 2, Shield Systems 2 | A shield covering the planet. One per planet. |
-| Deep Screen | 40,000 / 80,000 / 0 | 0 | 24,000 | 9,200 | - | 1 per planet | Shipyard 6, Shield Systems 6 | Stronger field. One per planet. |
+| Heavy Planetary Shield (`deepScreen`) | 40,000 / 80,000 / 0 | 0 | 24,000 | 9,200 | - | 1 per planet | Shipyard 6, Shield Systems 6 | Stronger field. One per planet. |
 
-Per unit of value, defences have about 20% more heat output and 25% more heat capacity than ships. An attacker needs roughly 1.2 times the defender's value to break even against pure defences, before Siege Ships are counted.
+Per unit of value, defences have about 20% more damage and 25% more structure than ships. An attacker needs roughly 1.2 times the defender's value to break even against pure defences, before Siege Ships are counted.
 
 ## 9. Combat
 
-Weapons are heat (`STORY.md`). Every unit has three values:
+Every unit has three values (code names `heatOutput`, `cooling`, `heatCapacity`):
 
-- **Heat output**: what it deals each round.
-- **Cooling**: heat it sheds each round at no cost.
-- **Heat capacity**: heat it can absorb before it is destroyed.
+- **Damage**: what it deals each round.
+- **Shields**: damage it turns away each round at no cost.
+- **Hull** (Structure on defences): damage it can take before it is destroyed.
 
 ### Resolution
 
 A battle lasts at most 6 rounds. Units of the same type on one side form a stack. In each round, both sides fire at the same time, using the counts from the start of the round:
 
 1. Each side draws one spread factor between 90% and 110% from the `combat` random stream.
-2. A side's fire is divided among enemy stacks in proportion to each stack's total heat capacity (count times capacity).
-3. Heat from an attacking stack onto a target stack is `count x heat output x spread x target share x class bonus`.
-4. The target stack sheds `count x cooling`. The remainder is added to the stack's accumulated heat.
-5. Units lost so far are `floor(accumulated heat / heat capacity)`.
+2. A side's fire is divided among enemy stacks in proportion to each stack's total hull (count times hull).
+3. Damage from an attacking stack onto a target stack is `count x damage x spread x target share x class bonus`.
+4. The target stack's shields turn away `count x shields`. The remainder is added to the stack's accumulated damage.
+5. Units lost so far are `floor(accumulated damage / hull)`.
 6. The battle ends early when one side has no armed units left.
 
-Research adds 10% per level to heat output (Weapons Engineering), cooling (Shield Systems), and heat capacity (Hull Capacity).
+Research adds 10% per level to damage (Weapons Engineering), shields (Shield Systems), and hull (Structural Engineering).
 
 ### Outcome
 
@@ -405,7 +405,8 @@ Research adds 10% per level to heat output (Weapons Engineering), cooling (Shiel
 - **Defender wins** if the attacker has no armed units left.
 - **Draw** otherwise. The attacker withdraws with no loot.
 - Loot is a share of each resource above the protected amount, limited by the attacker's free cargo space. The player's raids take 50%. Raids on the player take the share set by difficulty (50% at Standard).
-- 30% of the metal and crystal cost of destroyed ships becomes a debris field at the planet (Standard). Defences leave no debris.
+- 30% of the metal and crystal cost of destroyed ships becomes a wreck field at the planet (Standard). Defences leave no wreck.
+- **Breakers strip wrecks (2026-12-15, `breakerSalvage.ts`).** Every breaker yard keeps Salvagers: 1 at tiers 1 and 2, 2 at tiers 3 and 4, 3 from tier 5 (`pirates.json`, `salvagers`). They show in probe reports with the yard's ships and can be destroyed when the founder raids the yard; the yard has its full count again a day later. After a breaker raid on one of the founder's planets, won or lost, that leaves a wreck field, the nearest live yard of the raid's region with Salvagers at home sends them, at a Salvager's speed (usually 2 to 4 hours). Like the founder's own Salvagers they are not stopped by defences or ships in orbit: they load what their holds carry (20,000 each) and fly home. A Sensor Array (level 1) on the planet sees them leave and reports their arrival. The founder's Salvagers that reach the field first take it first; the breakers then report finding the wrecks already worked. One run per field at a time. House attacks leave their wrecks alone.
 - Destroyed defences are partly rebuilt (section 8).
 
 ### Battle forecast
@@ -414,7 +415,7 @@ Before sending a fleet, the player can run the same resolution with the spread f
 
 ### Classes and bonuses
 
-Every unit has a class: Light, Medium, Heavy, Capital, or Structure. A bonus multiplies heat dealt to that class.
+Every unit has a class: Light, Medium, Heavy, Capital, or Structure. A bonus multiplies damage dealt to that class.
 
 ### Equal-value matchups
 
@@ -442,7 +443,7 @@ What this gives:
 
 Ships attacking a single defence type of equal value:
 
-| Attacker | Flak Battery | Lance Turret | Heavy Lance | Thermal Sink | Rail Battery | Plasma Battery |
+| Attacker | Scatter Battery | Lance Turret | Heavy Lance | Armoured Bunker | Arc Battery | Plasma Battery |
 |---|---|---|---|---|---|---|
 | Interceptor | Lose | Lose | Lose | Behind | Lose | Lose |
 | Striker | Lose | Lose | Lose | Even | Lose | Lose |
@@ -460,11 +461,11 @@ Ships attacking a single defence type of equal value:
 |---|---|---|
 | Transport | Any cargo ship | Delivers resources to one of your planets and returns. |
 | Station | Any ship | Moves ships, and any cargo, to one of your planets. The cargo is unloaded; the ships stay and count toward its defence. |
-| Probe | Probe | Reveals a system, or reports on a target. Detail depends on Sensors against the target's Sensors. |
-| Colonise | Colony Ship | Founds a colony on a free planet if the colony limit allows. The ship is broken down on landing: 25% of its cost (2,000 / 3,000 / 750) becomes the colony's first stock, together with the cargo. |
+| Probe | Survey Probe | Reveals a system, or reports on a target. Detail depends on Sensors against the target's Sensors. |
+| Colonise | Outpost Ship | Founds a colony on a free planet if the colony limit allows. The ship is broken down on landing: 25% of its cost (2,000 / 3,000 / 750) becomes the colony's first stock, together with the cargo. |
 | Raid | Armed ships | Battle at the target. On a win, loot is carried home. |
 | Occupy | Armed ships and a Garrison Ship | Battle, then the planet is taken or retaken. The Garrison Ship is consumed. |
-| Salvage | Salvager | Collects a debris field, also the one over the planet it starts from (same-system distance). |
+| Salvage | Salvager | Collects a wreck field, also the one over the planet it starts from (same-system distance). |
 | Deliver | Any cargo ship | Fulfils a trader contract. |
 
 ### Trade routes
@@ -487,7 +488,7 @@ Probe report detail: `own Sensors - target Sensors`, plus 1 for every 2 probes s
 - Probe missions take probes only.
 - Salvage counts only the Salvagers' cargo. When it is short, metal and crystal are taken in proportion.
 - Unarmed ships that survive a lost raid come home.
-- Colonise pays fuel one way. A fleet that cannot found its colony turns back at no extra cost and keeps its Colony Ship.
+- Colonise pays fuel one way. A fleet that cannot found its colony turns back at no extra cost and keeps its Outpost Ship.
 - A new colony starts with Operations Centre 1 and the stock its fleet carried. Colonies are numbered in founding order.
 
 ## 11. Opponents
@@ -832,7 +833,7 @@ Difficulty is chosen when a game is created and cannot be changed afterwards. Th
 | Conquest warning | hours | 72 | 48 | 36 | 24 | Never below 24. |
 | Tribute to call off a conquest | days of planet production | 0.5 | 1 | 1.5 | 2 | Doubles after the fleet has launched. |
 | Defences rebuilt after a battle |  | 70% | 50% | 40% | 30% | Before Salvage Yard and Fortification bonuses. |
-| Destroyed ship value left as debris |  | 40% | 30% | 30% | 20% | Metal and crystal only. |
+| Destroyed ship value left as wrecks |  | 40% | 30% | 30% | 20% | Metal and crystal only. |
 | Trader fee |  | 10% | 15% | 20% | 25% | Before Trade Port reduction. Floor 5. |
 | Hazard event frequency |  | x0.5 | x1 | x1.5 | x2 |  |
 | Enemy combat research | levels vs player | -2 | -1 | 0 | 1 | Relative to the player's average of the three combat fields. |

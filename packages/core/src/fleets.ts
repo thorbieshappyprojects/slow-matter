@@ -602,6 +602,7 @@ function raidBase(draft: GameState, fleet: Fleet, base: PirateBase, content: Con
   );
   subtractCounts(fleet.ships, outcome.attackerLost);
   subtractCounts(base.ships, outcome.defenderShipsLost);
+  if ((outcome.defenderShipsLost.salvager ?? 0) > 0) base.salvagersLostAt = draft.time;
   subtractCounts(base.defences, outcome.defenderDefencesLost);
   addDebris(draft, fleet.target, outcome.debris);
 

@@ -1,5 +1,6 @@
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { addDebris, fight, takeLoot } from './battle';
+import { sendBreakerSalvage } from './breakerSalvage';
 import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
 import { dayValue, difficultyOf, planetEconomy, recompute, settle, unprotectedAt } from './economy';
@@ -512,6 +513,8 @@ export function hostileArrives(draft: GameState, hostile: HostileFleet, content:
     recompute(draft, planet, content);
   }
   planetBattleReport(draft, planet, battle, attacker, loot, content);
+  // Wrecks left in orbit draw the region's Salvagers, won or lost.
+  sendBreakerSalvage(draft, hostile.region, planet, content);
   // A raid carried under a Chair's bond: the Chair thanks the founder afterwards (STORY_PLAN.md 10.1).
   if (hostile.house)
     sendLetter(draft, content, hostile.house, 'raidAnswered', { planetId: planet.id });

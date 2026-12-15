@@ -26,6 +26,8 @@ const CATEGORY: Partial<Record<Report['kind'], Filter>> = {
   battle: 'combat',
   raidWarning: 'combat',
   raidCalledOff: 'combat',
+  salvageSighted: 'combat',
+  wreckStripped: 'combat',
   conquestScouts: 'combat',
   conquestUltimatum: 'combat',
   conquestLaunched: 'combat',

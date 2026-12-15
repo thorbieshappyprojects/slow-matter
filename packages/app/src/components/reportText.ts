@@ -127,6 +127,19 @@ export function reportText(report: Report, state: GameState | null = null): stri
       });
     case 'raidCalledOff':
       return t('report.raidCalledOff', { planet: planetName(state, report.planetId) });
+    case 'salvageSighted':
+      return t('report.salvageSighted', {
+        planet: planetName(state, report.planetId),
+        count: report.salvagers,
+        when: formatMoment(report.arriveAt),
+      });
+    case 'wreckStripped':
+      return report.taken.metal + report.taken.crystal > 0
+        ? t('report.wreckStripped', {
+            planet: planetName(state, report.planetId),
+            debris: formatAmounts(report.taken),
+          })
+        : t('report.wreckStripped.empty', { planet: planetName(state, report.planetId) });
     case 'collectionManifest': {
       const loaded = { metal: 0, crystal: 0 };
       const short = { metal: 0, crystal: 0 };

@@ -51,7 +51,11 @@ export function travelSeconds(
   );
 }
 
-/** One way: per ship type, ceil(fuel use x count x (1 + distance / 400) x throttle squared), less Cryogenics. */
+/**
+ * One way: per ship type, ceil(fuel use x count x (1 + distance / 400) x its own throttle squared),
+ * less Cryogenics. A ship held back by a slower one runs at the share of its own speed the fleet
+ * flies at, never below the lowest throttle (2026-12-15): an escort is cheaper to take along.
+ */
 export function fuelCost(
   state: GameState,
   content: Content,
@@ -61,15 +65,18 @@ export function fuelCost(
 ): number {
   const reduction = fuelReductionPercent(state, content);
   const divisor = content.travel.fuelDistanceDivisor;
+  const fleet = fleetSpeed(state, content, ships);
   let total = 0;
   for (const id of Object.keys(ships).sort()) {
     const n = ships[id] ?? 0;
     const ship = content.shipsById[id];
     if (!ship || n === 0) continue;
+    const own = shipSpeed(state, content, id);
+    const run = Math.max(content.travel.minThrottlePercent, Math.floor((throttle * fleet) / own));
     const num =
       BigInt(ship.fuelUse * n) *
       BigInt(divisor + dist) *
-      BigInt(throttle * throttle) *
+      BigInt(run * run) *
       BigInt(100 - reduction);
     const den = BigInt(divisor) * 10_000n * 100n;
     total += Number((num + den - 1n) / den);

@@ -225,6 +225,16 @@ describe('travel', () => {
     const cold = withBuildings({}, 0, { research: { trim: 5 } });
     expect(fuelCost(cold, content, { interceptor: 10 }, 400, 100)).toBe(34);
   });
+
+  it('a ship held back by a slower one burns less, never below a quarter', () => {
+    const s = withBuildings({});
+    // Alone: Dreadnought 100 x 2 = 200, Interceptors 2 x 10 x 2 = 40.
+    expect(fuelCost(s, content, { dreadnought: 1 }, 400, 100)).toBe(200);
+    // Together at the Dreadnought's 180: the Interceptors run at 180 / 420, held at half: a quarter.
+    expect(fuelCost(s, content, { dreadnought: 1, interceptor: 10 }, 400, 100)).toBe(210);
+    // A Battleship (280) with a Dreadnought (180) runs at 64%: 45 x 2 x 0.4096 = 37.
+    expect(fuelCost(s, content, { dreadnought: 1, battleship: 1 }, 400, 100)).toBe(237);
+  });
 });
 
 describe('fleets', () => {

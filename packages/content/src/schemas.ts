@@ -385,6 +385,8 @@ export const piratesSchema = z.strictObject({
         sensors: count,
         shipComposition: count.min(1),
         defences: composition,
+        /** Salvagers kept at the yard, sent to strip the wrecks a raid leaves (2026-12-15). */
+        salvagers: count,
       }),
     )
     .min(1),

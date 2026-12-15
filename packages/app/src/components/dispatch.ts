@@ -16,6 +16,7 @@ const URGENT: ReadonlySet<Report['kind']> = new Set([
   'solarFlare',
   'raidWarning',
   'raidCalledOff',
+  'salvageSighted',
   'conquestScouts',
   'conquestUltimatum',
   'conquestLaunched',
@@ -157,6 +158,19 @@ export function dispatchFor(report: Report, state: GameState | null): Dispatch |
     }
     case 'raidCalledOff':
       return tell('raidCalledOff', { planet: planetName(state, report.planetId) });
+    case 'salvageSighted':
+      return tell('salvageSighted', {
+        planet: planetName(state, report.planetId),
+        count: report.salvagers,
+        when: formatMoment(report.arriveAt),
+      });
+    case 'wreckStripped':
+      return report.taken.metal + report.taken.crystal > 0
+        ? tell('wreckStripped', {
+            planet: planetName(state, report.planetId),
+            debris: formatAmounts(report.taken),
+          })
+        : tell('wreckStripped.empty', { planet: planetName(state, report.planetId) });
     case 'conquestScouts':
       return tell('conquestScouts', {
         planet: planetName(state, report.planetId),

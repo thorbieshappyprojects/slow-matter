@@ -1,4 +1,5 @@
 import { crewAnswer, crewRoyalty } from './founding';
+import { breakerSalvageArrives, breakerSalvageHome } from './breakerSalvage';
 import { pactCourier, pactDeadline } from './pacts';
 import { licenceArrives } from './account';
 import type { Content } from '@slow-matter/content';
@@ -122,6 +123,12 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
     }
     case 'baseRespawn':
       respawnBase(draft, event, content);
+      return;
+    case 'breakerSalvageArrive':
+      breakerSalvageArrives(draft, event.runId, content);
+      return;
+    case 'breakerSalvageHome':
+      breakerSalvageHome(draft, event.runId, content);
       return;
     case 'convoyArrive':
       convoyArrives(draft, event, content);

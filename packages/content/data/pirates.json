@@ -63,7 +63,8 @@
         "flakBattery": "0.5",
         "lanceTurret": "0.5"
       },
-      "shipComposition": 1
+      "shipComposition": 1,
+      "salvagers": 1
     },
     {
       "tier": 2,
@@ -75,7 +76,8 @@
         "lanceTurret": "0.4",
         "heavyLance": "0.3"
       },
-      "shipComposition": 2
+      "shipComposition": 2,
+      "salvagers": 1
     },
     {
       "tier": 3,
@@ -87,7 +89,8 @@
         "heavyLance": "0.4",
         "thermalSink": "0.3"
       },
-      "shipComposition": 3
+      "shipComposition": 3,
+      "salvagers": 2
     },
     {
       "tier": 4,
@@ -99,7 +102,8 @@
         "thermalSink": "0.2",
         "railBattery": "0.4"
       },
-      "shipComposition": 4
+      "shipComposition": 4,
+      "salvagers": 2
     },
     {
       "tier": 5,
@@ -111,7 +115,8 @@
         "thermalSink": "0.2",
         "railBattery": "0.5"
       },
-      "shipComposition": 5
+      "shipComposition": 5,
+      "salvagers": 3
     },
     {
       "tier": 6,
@@ -123,7 +128,8 @@
         "plasmaBattery": "0.3",
         "thermalSink": "0.2"
       },
-      "shipComposition": 5
+      "shipComposition": 5,
+      "salvagers": 3
     },
     {
       "tier": 7,
@@ -135,7 +141,8 @@
         "plasmaBattery": "0.4",
         "heavyLance": "0.2"
       },
-      "shipComposition": 5
+      "shipComposition": 5,
+      "salvagers": 3
     },
     {
       "tier": 8,
@@ -147,7 +154,8 @@
         "plasmaBattery": "0.5",
         "thermalSink": "0.2"
       },
-      "shipComposition": 5
+      "shipComposition": 5,
+      "salvagers": 3
     }
   ],
   "baseDefenceShare": "2/3",

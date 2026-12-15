@@ -114,6 +114,8 @@ export function equipBase(base: PirateBase, content: Content): void {
   const composition = pirates.raidTiers[t.shipComposition - 1]?.composition ?? {};
   base.defences = compose(t.defences, defenceValue, content);
   base.ships = compose(composition, t.value - defenceValue, content);
+  // The yard's Salvagers strip the wrecks its raids leave (breakerSalvage.ts).
+  if (t.salvagers > 0) base.ships.salvager = t.salvagers;
   base.stock = splitStockValue(t.stock, content);
   base.destroyedAt = null;
 }
