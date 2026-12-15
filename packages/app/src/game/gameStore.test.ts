@@ -76,7 +76,7 @@ describe('game store', () => {
     reopened.clock.now = clock.now;
     reopened.store.start();
     expect(stateOf(reopened.store).time).toBe(7200);
-    expect(metal(reopened.store)).toBe(2500 + 120);
+    expect(metal(reopened.store)).toBe(7500 + 120);
   });
 
   it('freezes while paused, closed or not, and unpausing does not count the paused time', () => {

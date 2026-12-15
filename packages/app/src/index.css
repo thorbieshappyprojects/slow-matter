@@ -279,38 +279,40 @@ button.link {
 }
 /* Energy: a bar across the top under the tiles, a few pixels high; a tap shows the figures. */
 .energy-strip {
-  position: relative;
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   width: 100%;
-  height: 14px;
   min-height: 0;
-  margin: 2px 0 0;
-  padding: 5px 0;
+  margin: 4px 0 0;
+  padding: 2px 0;
   border: 0;
   border-radius: 0;
   background: none;
+  color: var(--text-muted);
   cursor: pointer;
 }
-.energy-strip::before {
-  content: '';
-  position: absolute;
-  inset: 5px 0 auto;
+.energy-strip .icon {
+  width: 14px;
+  height: 14px;
+}
+.energy-strip .track {
+  position: relative;
+  flex: 1;
   height: 4px;
   border-radius: 2px;
   background: var(--line);
 }
 .energy-strip .load {
   position: absolute;
-  top: 5px;
-  left: 0;
-  height: 4px;
+  inset: 0 auto 0 0;
   border-radius: 2px;
   background: var(--cyan);
   opacity: 0.85;
 }
 .energy-strip .store {
   position: absolute;
-  top: 10px;
+  top: 6px;
   left: 0;
   height: 1px;
   background: var(--starlight);
@@ -323,6 +325,9 @@ button.link {
 .energy-strip.short .load {
   background: var(--sunlight);
   opacity: 1;
+}
+.energy-strip.short .icon {
+  color: var(--sunlight);
 }
 .gauge-detail.warning {
   color: var(--sunlight);
@@ -3569,4 +3574,14 @@ p.licence .icon {
 .pact-expired strong,
 .pact-declined strong {
   color: var(--text-faint);
+}
+
+/* iOS zooms in on a text field set under 16px, and the app cannot zoom back out: on a touch screen
+   every field is 16px. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }

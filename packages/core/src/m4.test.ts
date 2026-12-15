@@ -274,7 +274,7 @@ describe('fleets', () => {
 
   it('a site shows what its distance from the star does to output', () => {
     expect(siteEffects(content, 1, null)).toEqual({ solar: 40, refinery: -40, trait: {} });
-    expect(siteEffects(content, 9, 'oreRich')?.trait).toEqual({ metal: 15 });
+    expect(siteEffects(content, 9, 'oreRich')?.trait).toEqual({ metal: 35 });
     expect(siteEffects(content, 5, null, true)).toEqual({ solar: 0, refinery: 0, trait: {} });
   });
 

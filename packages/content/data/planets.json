@@ -6,7 +6,7 @@
   "exitSystem": 1,
   "homeworld": {
     "slot": 5,
-    "fields": 230,
+    "fields": 155,
     "sunFactor": "1.00",
     "coldFactor": "1.00"
   },
@@ -15,71 +15,71 @@
       "slot": 1,
       "sunFactor": "1.40",
       "coldFactor": "0.60",
-      "fieldsMin": 130,
-      "fieldsMax": 170
+      "fieldsMin": 85,
+      "fieldsMax": 115
     },
     {
       "slot": 2,
       "sunFactor": "1.30",
       "coldFactor": "0.70",
-      "fieldsMin": 150,
-      "fieldsMax": 190
+      "fieldsMin": 100,
+      "fieldsMax": 125
     },
     {
       "slot": 3,
       "sunFactor": "1.20",
       "coldFactor": "0.80",
-      "fieldsMin": 170,
-      "fieldsMax": 220
+      "fieldsMin": 115,
+      "fieldsMax": 145
     },
     {
       "slot": 4,
       "sunFactor": "1.10",
       "coldFactor": "0.90",
-      "fieldsMin": 200,
-      "fieldsMax": 250
+      "fieldsMin": 135,
+      "fieldsMax": 165
     },
     {
       "slot": 5,
       "sunFactor": "1.00",
       "coldFactor": "1.00",
-      "fieldsMin": 210,
-      "fieldsMax": 260
+      "fieldsMin": 140,
+      "fieldsMax": 175
     },
     {
       "slot": 6,
       "sunFactor": "0.90",
       "coldFactor": "1.10",
-      "fieldsMin": 200,
-      "fieldsMax": 250
+      "fieldsMin": 135,
+      "fieldsMax": 165
     },
     {
       "slot": 7,
       "sunFactor": "0.80",
       "coldFactor": "1.20",
-      "fieldsMin": 170,
-      "fieldsMax": 220
+      "fieldsMin": 115,
+      "fieldsMax": 145
     },
     {
       "slot": 8,
       "sunFactor": "0.70",
       "coldFactor": "1.30",
-      "fieldsMin": 150,
-      "fieldsMax": 190
+      "fieldsMin": 100,
+      "fieldsMax": 125
     },
     {
       "slot": 9,
       "sunFactor": "0.60",
       "coldFactor": "1.40",
-      "fieldsMin": 130,
-      "fieldsMax": 170
+      "fieldsMin": 85,
+      "fieldsMax": 115
     }
   ],
   "traits": [
     {
       "id": "oreRich",
       "production": {
-        "metal": "1.15"
+        "metal": "1.35"
       },
       "fields": 0,
       "weight": 7
@@ -87,7 +87,7 @@
     {
       "id": "crystalline",
       "production": {
-        "crystal": "1.15"
+        "crystal": "1.35"
       },
       "fields": 0,
       "weight": 7
@@ -95,7 +95,7 @@
     {
       "id": "cryogenic",
       "production": {
-        "fuel": "1.15"
+        "fuel": "1.35"
       },
       "fields": 0,
       "weight": 7
@@ -103,15 +103,15 @@
     {
       "id": "dense",
       "production": {},
-      "fields": 30,
+      "fields": 20,
       "weight": 7
     },
     {
       "id": "barren",
       "production": {
-        "metal": "1.20"
+        "metal": "1.40"
       },
-      "fields": -30,
+      "fields": -20,
       "weight": 7
     },
     {

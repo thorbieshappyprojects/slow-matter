@@ -121,10 +121,13 @@ export function ResourceBar() {
           setOpen(open === 'energy' ? null : 'energy');
         }}
       >
-        <span className="load" style={{ width: `${String(load * 100)}%` }} />
-        {econ.energyStorage > 0 && (
-          <span className="store" style={{ width: `${String(stored * 100)}%` }} />
-        )}
+        <Icon name="resource/energy" />
+        <span className="track">
+          <span className="load" style={{ width: `${String(load * 100)}%` }} />
+          {econ.energyStorage > 0 && (
+            <span className="store" style={{ width: `${String(stored * 100)}%` }} />
+          )}
+        </span>
       </button>
       {(open === 'energy' || (shortage && !econ.storeCovering)) && (
         <p className={`gauge-detail${shortage ? ' warning' : ''}`} role="status">

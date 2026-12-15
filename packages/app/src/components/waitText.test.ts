@@ -81,8 +81,8 @@ describe('why a queue is not worked on', () => {
     expect(reason()).toContain('3 items');
     expect(reason()).toContain('Solar Array 1');
     // With the first mine under way, the two behind it are still paid before the research.
-    // Empty stock: 75 metal at 60 an hour takes 4,500 s; the mine then builds for 72 s.
-    state = advance(state, state.time + 4530, content);
+    // Empty stock: 225 metal at 60 an hour takes 13,500 s; the mine then builds for 216 s.
+    state = advance(state, state.time + 13_530, content);
     expect(state.planets[HOMEWORLD_ID]?.queue[0]?.startedAt).not.toBeNull();
     expect(reason()).toContain('Crystal Mine 1');
   });

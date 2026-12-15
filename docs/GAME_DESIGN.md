@@ -7,7 +7,7 @@ Every number in this file comes from one balance model, so the tables agree with
 ## 1. Conventions
 
 - `L` is a level. The cost of level `L` is `base x growth^(L-1)`, rounded down, for each resource.
-- Mines, the refinery and power plants follow the output curve `c x L x (7 + L) / 7`: close to straight at low levels, then about quadratic. Late mine levels pay back slowly; a new outpost or a captured planet pays back fast. Before 2026-12-12 it was `c x L x 1.1^L`.
+- Mines, the refinery and power plants follow the output curve `c x L x (7 + L) / 7`: close to straight at low levels, then about quadratic. Late mine levels pay back slowly; a new outpost or a captured planet pays back fast. Before 2026-12-12 it was `c x L x 1.1^L`. Since 2026-12-15 the mines, the refinery and the Solar Array grow in cost by 1.2 a level from a higher base (section 5), so the slowdown comes later and stays within days.
 - All quantities are integers. Where a formula produces a fraction, round down unless stated.
 - Costs are written metal / crystal / fuel.
 - **Value** means metal-equivalent value: 1 metal = 1, 1 crystal = 1.5, 1 fuel = 3. It is used to compare fleets, defences, stock, and production. It is never shown to the player as a currency.
@@ -32,19 +32,19 @@ A simulated player with four sessions a day (07:00, 12:00, 17:30, 22:00), a five
 
 | Day | Planets | Home metal mine | Metal / h | Crystal / h | Fuel / h | Production per day (value) | Spent on military (value) |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 1 | 9 | 1,500 | 531 | 293 | 76k | 0 |
-| 2 | 1 | 16 | 3,715 | 1,689 | 617 | 194k | 0 |
-| 3 | 1 | 19 | 5,000 | 2,395 | 943 | 274k | 0 |
-| 5 | 2 | 23 | 6,551 | 3,238 | 1,312 | 368k | 18k |
-| 7 | 4 | 23 | 12,768 | 6,162 | 2,402 | 701k | 55k |
-| 10 | 5 | 23 | 26,886 | 13,908 | 5,321 | 1.5M | 173k |
-| 14 | 6 | 23 | 39,693 | 20,098 | 8,472 | 2.3M | 984k |
-| 21 | 7 | 23 | 52,157 | 26,514 | 11,222 | 3.0M | 4.2M |
-| 28 | 10 | 23 | 65,241 | 33,131 | 14,317 | 3.8M | 8.0M |
+| 1 | 1 | 8 | 1,260 | 415 | 229 | 62k | 0 |
+| 2 | 1 | 11 | 2,040 | 801 | 365 | 104k | 4k |
+| 3 | 1 | 14 | 3,000 | 1,366 | 372 | 148k | 4k |
+| 5 | 2.3 | 18 | 5,374 | 2,551 | 885 | 285k | 22k |
+| 7 | 3.3 | 21 | 8,581 | 3,949 | 1,689 | 470k | 72k |
+| 10 | 5.3 | 25 | 23,750 | 12,318 | 4,275 | 1.3M | 317k |
+| 14 | 6.3 | 27 | 44,205 | 24,865 | 8,877 | 2.6M | 1.1M |
+| 21 | 7.7 | 27 | 70,786 | 40,443 | 14,649 | 4.2M | 6.3M |
+| 28 | 9.7 | 27 | 87,701 | 49,860 | 18,123 | 5.2M | 11.5M |
 
-Average of three seeds (balance bot, `economy-curves`, 2026-12-12). The home mine stops near level 23, where a level takes more than three days to pay for itself; from then on surplus goes into outposts and captures. Seeds differ widely after day 14 because House wars take planets back (day 42: 18 to 20 planets in every seed). The model player builds its flagship on day 28 to 36.
+Average of three seeds (balance bot, 2026-12-15, after the mine cost change, three times the start stock, the smaller planets and the stronger traits). The home mine stops near level 27, where a level takes more than three days to pay for itself; from then on surplus goes into outposts and captures. Before the change (same bot) it stopped at 23, with 9.7 planets and 3.5M a day on day 28. Seeds differ widely after day 14 because House wars take planets back. Since 2026-12-15 the bot keeps at most two mine levels waiting in a queue, so cheap levels do not crowd out the lab, works and yard, and it picks colony sites by value (mine output at the slot's factors and the trait, a little for sun and a find, fields up to 140) instead of by fields alone.
 
-First colony for the model player: day 4.7.
+First colony for the model player: day 4.2 (4.0 to 4.5 across the seeds).
 
 ## 3. Resources
 
@@ -52,9 +52,9 @@ Fuel powers reactors and every transit: a fleet order includes the fuel it needs
 
 | Resource | Used for | Base income per planet | Start stock | Value weight |
 |---|---|---:|---:|---:|
-| Metal | Structures, hulls | 60 / h | 2,500 | 1 |
-| Crystal | Electronics, research, anchors | 30 / h | 1,500 | 1.5 |
-| Fuel | Drive and braking reserve for fleets, advanced builds | 15 / h | 500 | 3 |
+| Metal | Structures, hulls | 60 / h | 7,500 | 1 |
+| Crystal | Electronics, research, anchors | 30 / h | 4,500 | 1.5 |
+| Fuel | Drive and braking reserve for fleets, advanced builds | 15 / h | 1,500 | 3 |
 | Energy | Runs mines and refineries | 0 | 0 | stored only in an Accumulator |
 
 The start stock and the starting kit are the equipment advanced on the loan (`charter.json`).
@@ -151,29 +151,29 @@ Slot 1 is closest to the star. Hot planets favour solar power, cold planets favo
 
 | Slot | Sun factor (Solar Array) | Cold factor (Fuel Refinery) | Building fields |
 |---:|---:|---:|---|
-| 1 | 1.40 | 0.60 | 130 to 170 |
-| 2 | 1.30 | 0.70 | 150 to 190 |
-| 3 | 1.20 | 0.80 | 170 to 220 |
-| 4 | 1.10 | 0.90 | 200 to 250 |
-| 5 | 1.00 | 1.00 | 210 to 260 |
-| 6 | 0.90 | 1.10 | 200 to 250 |
-| 7 | 0.80 | 1.20 | 170 to 220 |
-| 8 | 0.70 | 1.30 | 150 to 190 |
-| 9 | 0.60 | 1.40 | 130 to 170 |
+| 1 | 1.40 | 0.60 | 85 to 115 |
+| 2 | 1.30 | 0.70 | 100 to 125 |
+| 3 | 1.20 | 0.80 | 115 to 145 |
+| 4 | 1.10 | 0.90 | 135 to 165 |
+| 5 | 1.00 | 1.00 | 140 to 175 |
+| 6 | 0.90 | 1.10 | 135 to 165 |
+| 7 | 0.80 | 1.20 | 115 to 145 |
+| 8 | 0.70 | 1.30 | 100 to 125 |
+| 9 | 0.60 | 1.40 | 85 to 115 |
 
-The homeworld is always slot 5 with 230 fields and both factors at 1.00. Every building level uses one field.
+The homeworld is always slot 5 with 155 fields and both factors at 1.00. Every building level uses one field. Since 2026-12-15 planets have about two thirds of their former fields (the homeworld had 230, slot 5 210 to 260), so a fully built outpost uses most of its planet and the Terraformer and the Dense trait matter.
 
 ### Traits
 
-A colony planet has at most one trait. Half of all planets have none.
+A colony planet has at most one trait. Half of all planets have none. Since 2026-12-15 the production traits are +35% (before +15%), Barren -20 fields and +40% metal (before -30 and +20%), Dense +20 fields (before +30).
 
 | Trait | Effect |
 |---|---|
-| Ore-rich | +15% metal |
-| Crystalline | +15% crystal |
-| Cryogenic | +15% fuel |
-| Dense | +30 fields |
-| Barren | -30 fields, +20% metal |
+| Ore-rich | +35% metal |
+| Crystalline | +35% crystal |
+| Cryogenic | +35% fuel |
+| Dense | +20 fields |
+| Barren | -20 fields, +40% metal |
 | Ruins | A one-time find of resources when colonised: half a day of empire production, split 50% metal, 30% crystal, 20% fuel by value. Reserved for the later relic layer. |
 
 ### Distance and travel time
@@ -220,10 +220,10 @@ Any two points in the Seam are within about six hours of each other, so reinforc
 
 | Building | Base cost | Growth | Max level | Requires | Effect |
 |---|---:|---:|---:|---|---|
-| Metal Mine | 75 / 25 / 0 | 1.3 | - | - | Metal per hour = 70 x L x (7 + L) / 7. Uses energy 14 x L x (7 + L) / 7. |
-| Crystal Mine | 55 / 40 / 0 | 1.33 | - | - | Crystal per hour = 45 x L x (7 + L) / 7. Uses energy 14 x L x (7 + L) / 7. |
-| Fuel Refinery | 200 / 120 / 0 | 1.3 | - | - | Fuel per hour = 25 x L x (7 + L) / 7 x cold factor. Uses energy 28 x L x (7 + L) / 7. |
-| Solar Array | 100 / 35 / 0 | 1.3 | - | - | Energy = 33 x L x (7 + L) / 7 x sun factor x (1 + 1% x Energy Systems). |
+| Metal Mine | 225 / 75 / 0 | 1.2 | - | - | Metal per hour = 70 x L x (7 + L) / 7. Uses energy 14 x L x (7 + L) / 7. |
+| Crystal Mine | 165 / 120 / 0 | 1.22 | - | - | Crystal per hour = 45 x L x (7 + L) / 7. Uses energy 14 x L x (7 + L) / 7. |
+| Fuel Refinery | 600 / 360 / 0 | 1.2 | - | - | Fuel per hour = 25 x L x (7 + L) / 7 x cold factor. Uses energy 28 x L x (7 + L) / 7. |
+| Solar Array | 300 / 105 / 0 | 1.2 | - | - | Energy = 33 x L x (7 + L) / 7 x sun factor x (1 + 1% x Energy Systems). |
 | Fusion Plant | 1,200 / 600 / 150 | 1.45 | - | Fuel Refinery 5, Energy Systems 3 | Energy = 52 x L x (7 + L) / 7 x (1 + 3% x Energy Systems). Burns fuel 6 x L x (7 + L) / 7 per hour. |
 | Accumulator | 600 / 900 / 0 | 1.5 | - | Solar Array 4, Energy Systems 2 | Stores 1,000 x 1.3^L energy-hours of surplus and covers a shortfall in full until empty (since 2026-12-14). |
 | Metal Depot | 900 / 150 / 0 | 1.7 | - | - | Metal capacity = 10,000 x 1.8^L. |
@@ -254,15 +254,15 @@ Any two points in the Seam are within about six hours of each other, so reinforc
 
 | Level | Metal Mine cost (M / C) | Metal / h | Crystal Mine cost | Crystal / h | Refinery cost | Fuel / h | Solar output | Typical Assembly Works | Metal Mine build time |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 75 / 25 | 80 | 55 / 40 | 51 | 200 / 120 | 28 | 37 | 0 | 1 min |
-| 5 | 214 / 71 | 600 | 172 / 125 | 385 | 571 / 342 | 214 | 282 | 0 | 3 min |
-| 10 | 795 / 265 | 1,700 | 716 / 520 | 1,092 | 2,120 / 1,272 | 607 | 801 | 3 | 3 min |
-| 15 | 2,953 / 984 | 3,300 | 2,980 / 2,167 | 2,121 | 7,874 / 4,724 | 1,178 | 1,555 | 5 | 8 min |
-| 20 | 11k / 3,654 | 5,400 | 12k / 9,020 | 3,471 | 29k / 18k | 1,928 | 2,545 | 8 | 19 min |
-| 25 | 41k / 14k | 8,000 | 52k / 38k | 5,142 | 109k / 65k | 2,857 | 3,771 | 10 | 59 min |
-| 30 | 151k / 50k | 11,100 | 215k / 156k | 7,135 | 403k / 242k | 3,964 | 5,232 | 10 | 3.7 h |
+| 1 | 225 / 75 | 80 | 165 / 120 | 51 | 600 / 360 | 28 | 37 | 0 | 4 min |
+| 5 | 466 / 155 | 600 | 365 / 265 | 385 | 1,244 / 746 | 214 | 282 | 0 | 7 min |
+| 10 | 1,160 / 386 | 1,700 | 987 / 718 | 1,092 | 3,095 / 1,857 | 607 | 801 | 3 | 5 min |
+| 15 | 2,888 / 962 | 3,300 | 2,670 / 1,941 | 2,121 | 7,703 / 4,622 | 1,178 | 1,555 | 5 | 8 min |
+| 20 | 7,188 / 2,396 | 5,400 | 7,216 / 5,248 | 3,471 | 19k / 12k | 1,928 | 2,545 | 8 | 13 min |
+| 25 | 18k / 5,962 | 8,000 | 20k / 14k | 5,142 | 48k / 29k | 2,857 | 3,771 | 10 | 26 min |
+| 30 | 45k / 15k | 11,100 | 53k / 38k | 7,135 | 119k / 71k | 3,964 | 5,232 | 10 | 1.1 h |
 
-Production figures are before planet factors, traits, Extraction research, and difficulty.
+Production figures are before planet factors, traits, Extraction research, and difficulty. Since 2026-12-15 the mines, the refinery and the Solar Array cost three times as much at level 1 and grow by 1.2 a level (Crystal Mine 1.22), so a level 25 Metal Mine pays for itself in about 32 hours and level 30 in about 67. Before, the base was a third and the growth 1.3 (1.33): level 25 took 73 hours and level 30 nine and a half days.
 
 ## 6. Research
 
@@ -751,7 +751,7 @@ Every event is a decision: the inbox and Home say what happened, the choices and
 | War closes a route | Convoys are coming | Own ships: convoys stay away for a day. Local buyer: the same, and a fifth of one world's metal sold for fuel at 70% |
 | Pumping mine | Once: a survey shows an abandoned mine | Divert: its find on settling is halved. Keep powered: its find is doubled |
 | Dead courier | Once: the first salvage that finds anything | Via the Assay: a fee of 0.03 days. Follow the survivor: 0.1 days |
-| Exposed vein | Once: a survey shows ruins | Sell the survey: 0.2 days now. Reopen: 30 more fields when settled |
+| Exposed vein | Once: a survey shows ruins | Sell the survey: 0.2 days now. Reopen: 20 more fields when settled |
 | Derelict ship | Any world | A wreck field of 0.1 days in its orbit; nothing to decide |
 | Discounted cargo | Any world | Decline. Take it: up to 20,000 metal for crystal at the plain value weights, no fee |
 | Coolant leak | A world with a Fuel Refinery | Divert: its fuel output at half for 8 hours. Repair: metal worth 0.1 days |

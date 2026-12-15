@@ -13,7 +13,7 @@
   "convoysStopHours": 24,
   "pumpFindFactor": 2,
   "floodFindShare": "0.5",
-  "veinFields": 30,
+  "veinFields": 20,
   "surveyDays": "0.2",
   "discountMax": 20000,
   "leakHours": 8,

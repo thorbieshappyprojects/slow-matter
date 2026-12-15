@@ -30,6 +30,7 @@ import {
   unitOptions,
   unitValue,
   valueOf,
+  type ColonySite,
   type Command,
   type Coordinates,
   type GameState,
@@ -422,6 +423,10 @@ export class Bot {
     // A player stops raising a mine once a level takes longer than three days to pay for itself
     // and spends on outposts instead (output curve, GAME_DESIGN.md section 5).
     mines = mines.filter((id) => this.paybackHours(id, level(id), options.get(id)?.cost) <= 72);
+    // At most two mine levels waiting in the queue: cheap levels would otherwise fill every slot
+    // and the lab, works and yard never get a turn.
+    const MINES = ['metalMine', 'crystalMine', 'fuelRefinery'];
+    if (metal >= 8 && p.queue.filter((q) => MINES.includes(q.building)).length >= 2) mines = [];
     const out: string[] = [];
     const drawn = mines[0] ? (options.get(mines[0])?.energyDrawn ?? 0) : 0;
     if (net < drawn && can('solarArray')) out.push('solarArray');
@@ -781,7 +786,8 @@ export class Bot {
     if ((home().ships.colonyShip ?? 0) > 0) {
       const site = colonySites(this.state, home(), c)
         .filter((s) => s.yards.length === 0 && s.seconds < 2 * DAY && !this.targeted(s.target))
-        .sort((a, b) => b.fields - a.fields || a.seconds - b.seconds)[0];
+        .map((s) => ({ s, value: siteValue(s) }))
+        .sort((a, b) => b.value - a.value || a.s.seconds - b.s.seconds)[0]?.s;
       if (site) this.send(home(), 'colonise', site.target, { colonyShip: 1 });
     }
 
@@ -1081,6 +1087,27 @@ export class Bot {
         : null,
     };
   }
+}
+
+/**
+ * What a colony site is worth to the model player: its mines' output in value at the slot's cold
+ * factor and the trait's bonus, a little for a sunny slot (fewer arrays for the same energy), a
+ * little for a find on settling, and its fields up to what a built-out outpost uses. A player
+ * weighs these; the nearest of two equal sites wins.
+ */
+function siteValue(site: ColonySite): number {
+  const e = site.effects;
+  // The effects are differences in percent: +35 for a trait, -40 for a cold factor of 0.6.
+  const bonus = (r: ResourceId) => 1 + (e?.trait[r] ?? 0) / 100;
+  // Mine output in value at equal levels: metal 70 x 1, crystal 45 x 1.5, fuel 25 x 3.
+  const output =
+    70 * bonus('metal') +
+    67.5 * bonus('crystal') +
+    75 * bonus('fuel') * (1 + (e?.refinery ?? 0) / 100);
+  const sun = 1 + (0.1 * (e?.solar ?? 0)) / 100;
+  const find = site.trait === 'ruins' || site.trait === 'lapsedWorks' ? 1.05 : 1;
+  const room = Math.min(1, site.fields / 140);
+  return output * sun * find * room;
 }
 
 function defenceCost(c: Content, defence: string): ResourceAmounts {

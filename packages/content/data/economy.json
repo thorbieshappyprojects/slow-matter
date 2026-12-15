@@ -1,8 +1,8 @@
 {
   "startStock": {
-    "metal": 2500,
-    "crystal": 1500,
-    "fuel": 500
+    "metal": 7500,
+    "crystal": 4500,
+    "fuel": 1500
   },
   "baseIncomePerHour": {
     "metal": 60,
