@@ -9,7 +9,7 @@
 
   --text: var(--starlight);
   --text-muted: rgb(255 236 217 / 62%);
-  --text-faint: rgb(255 236 217 / 40%);
+  --text-faint: rgb(255 236 217 / 68%);
   --panel: rgb(15 42 68 / 55%);
   --panel-solid: #0d1a2e;
   --line: rgb(108 183 201 / 16%);
@@ -274,7 +274,7 @@ button.link {
     font-size: 0.9rem;
   }
   .resource-bar .rate {
-    font-size: 0.68rem;
+    font-size: 0.78rem;
   }
 }
 /* Energy: a bar across the top under the tiles, a few pixels high; a tap shows the figures. */
@@ -283,8 +283,8 @@ button.link {
   align-items: center;
   gap: 6px;
   width: 100%;
-  min-height: 0;
-  margin: 4px 0 0;
+  min-height: 44px;
+  margin: 0;
   padding: 2px 0;
   border: 0;
   border-radius: 0;
@@ -1513,6 +1513,7 @@ a.button:hover {
 }
 img.thumb,
 img.building-image {
+  clip-path: inset(1px);
   mix-blend-mode: lighten;
   -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent 100%);
   mask-image: radial-gradient(closest-side, #000 62%, transparent 100%);
@@ -1894,7 +1895,7 @@ img.thumb.small {
   display: block;
   margin-bottom: 4px;
   color: var(--text-faint);
-  font-size: 0.68rem;
+  font-size: 0.78rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -2462,22 +2463,6 @@ button.launch:disabled {
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--panel-solid);
-}
-.feedback-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.feedback-shot {
-  align-self: center;
-  max-width: 50%;
-  max-height: 36vh;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-}
-.feedback-card textarea {
-  width: 100%;
-  font: inherit;
 }
 .away-card h2 {
   margin: 0 0 14px;
@@ -3336,7 +3321,19 @@ button.launch:disabled {
   max-height: 160px;
   object-position: center 70%;
 }
-.leads dd.with-art {
+.lead-detail summary {
+  cursor: pointer;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lead-full {
+  display: block;
+  max-width: 100%;
+  margin: 0.6rem auto;
+  border-radius: 6px;
+}
+.lead-detail summary {
   display: flex;
   gap: 10px;
   align-items: center;

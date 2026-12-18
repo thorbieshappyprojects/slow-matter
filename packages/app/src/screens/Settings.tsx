@@ -1,15 +1,11 @@
 import { useState } from 'react';
-import { Capacitor } from '@capacitor/core';
-import { shareSave } from '../game/phoneExport';
 import { TEST_MODE } from '../testMode';
-import { Icon } from '../components/Icon';
 import { GamesPanel } from '../components/GamesPanel';
 import { ScoresPanel } from '../components/ScoresPanel';
 import { useClockRate, useGame, useSnapshot } from '../game/hooks';
 import { setClockRate, toRealTime } from '../game/timeRate';
 import { formatDuration } from '../format';
 import { content, t } from '../i18n';
-import { exportedAt, markExported } from '../game/exported';
 import {
   alertState,
   disableAlerts,
@@ -23,7 +19,6 @@ export function Settings({ onIntro }: { onIntro: () => void }) {
   const { saveFailed, savedAt } = useSnapshot();
   const clock = (ms: number) =>
     new Date(ms).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
-  const [message, setMessage] = useState<string | null>(null);
   const paused = state.settings.paused;
   const [alerts, setAlerts] = useState<AlertState>(alertState);
   // The clock rate and the admin link are hidden in a release build: a few taps on "Game time" show
@@ -31,33 +26,6 @@ export function Settings({ onIntro }: { onIntro: () => void }) {
   const rate = useClockRate();
   const [taps, setTaps] = useState(0);
   const showRate = rate !== 1 || taps >= content.settings.clockRateRevealTaps;
-
-  const exportSave = () => {
-    const fileName = `slow-matter-day-${String(Math.floor(state.time / 86_400))}.json`;
-    if (Capacitor.isNativePlatform()) {
-      shareSave(store.exportSave(), fileName).then(
-        (sent) => {
-          if (sent) markExported();
-        },
-        (err: unknown) => {
-          setMessage(
-            t('settings.saves.exportFailed', {
-              reason: err instanceof Error ? err.message : String(err),
-            }),
-          );
-        },
-      );
-      return;
-    }
-    const blob = new Blob([store.exportSave()], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    link.click();
-    URL.revokeObjectURL(url);
-    markExported();
-  };
 
   return (
     <div className="screen">
@@ -75,7 +43,6 @@ export function Settings({ onIntro }: { onIntro: () => void }) {
             store.dispatch({ type: paused ? 'unpause' : 'pause' });
           }}
         >
-          <Icon name="ui/vacation" />
           {t(paused ? 'settings.resume.action' : 'settings.pause.action')}
         </button>
       </section>
@@ -113,10 +80,7 @@ export function Settings({ onIntro }: { onIntro: () => void }) {
         <h3>{t('settings.game.title')}</h3>
         <dl className="facts">
           <dt>{t('settings.game.difficulty')}</dt>
-          <dd>
-            <Icon name={`difficulty/${state.settings.difficulty}`} />
-            {t(`difficulty.${state.settings.difficulty}.name`)}
-          </dd>
+          <dd>{t(`difficulty.${state.settings.difficulty}.name`)}</dd>
           <dt>{t('settings.game.speed')}</dt>
           <dd>{state.settings.gameSpeed}</dd>
           <dt
@@ -168,21 +132,24 @@ export function Settings({ onIntro }: { onIntro: () => void }) {
         <h3>{t('settings.saves.title')}</h3>
         <p>{t('settings.saves.body')}</p>
         <p className="hint">
-          {savedAt !== null && t('settings.saves.savedAt', { time: clock(toRealTime(savedAt)) })}{' '}
-          {t('settings.saves.exportedAt', { time: clock(exportedAt()) })}
+          {savedAt !== null &&
+            t('settings.saves.savedAt', { time: clock(toRealTime(savedAt)) })}{' '}
         </p>
         {saveFailed && (
           <p className="notice" role="alert">
             {t('settings.saves.failed')}
           </p>
         )}
-        <div className="actions">
-          <button type="button" onClick={exportSave}>
-            <Icon name="ui/save_export" />
-            {t('settings.saves.export')}
+        {saveFailed && (
+          <button
+            type="button"
+            onClick={() => {
+              store.persist();
+            }}
+          >
+            {t('settings.saves.retry')}
           </button>
-        </div>
-        {message && <p className="hint">{message}</p>}
+        )}
       </section>
 
       <ScoresPanel />

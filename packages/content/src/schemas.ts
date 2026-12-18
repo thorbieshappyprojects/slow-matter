@@ -199,8 +199,6 @@ export const settingsSchema = z.strictObject({
   conquestWarningFloorHours: count,
   /** Real minutes away after which the game opens with a summary of what happened. */
   awaySummaryMinutes: count,
-  /** Home suggests exporting the save after this many hours without one. */
-  exportPromptHours: count.min(1),
   /** Home's attention list: storage full within this many hours, mines below this share. */
   attention: z.strictObject({
     storageFullHours: count,
@@ -226,8 +224,6 @@ export const settingsSchema = z.strictObject({
   clockRateRevealTaps: count.min(1),
   /** Games kept on one device at a time (the Games list in Settings). */
   maxGames: count.min(1),
-  /** Where test builds post screenshot feedback (packages/feedback, docs/WEBSITE.md). */
-  feedbackUrl: z.url(),
   /** Where opted-in founders post records and achievements, and the page that shows them. */
   scoresUrl: z.url(),
   scoresPageUrl: z.url(),

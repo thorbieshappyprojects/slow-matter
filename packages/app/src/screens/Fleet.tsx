@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { RESOURCES } from '@slow-matter/content';
 import {
   MISSIONS,
+  contractView,
+  exportQuote,
+  lotReady,
   battleForecast,
   coordKey,
   lootForecast,
@@ -32,6 +35,7 @@ import { ExportDesk } from '../components/ExportDesk';
 import { IncomingList } from '../components/HostileBanner';
 import {
   formatAmounts,
+  formatExact,
   formatMoment,
   formatCoords,
   formatDuration,
@@ -188,6 +192,7 @@ export function Fleet({ params }: { params: URLSearchParams }) {
   const initialSlot = intParam(params, 'slot', fallback.slot, 1, planets.slotsPerSystem);
   // A draft for this planet comes back unless a link asks for a different mission or target.
   const [draft] = useState(() => {
+    if (params.has('contract')) return null;
     const d = readDraft();
     if (d?.origin !== planet.id) return null;
     if (
@@ -204,14 +209,18 @@ export function Fleet({ params }: { params: URLSearchParams }) {
   const [mission, setMission] = useState<Mission>(draft?.mission ?? initialMission);
   const [system, setSystem] = useState(draft?.system ?? initialSystem);
   const [slot, setSlot] = useState(draft?.slot ?? initialSlot);
+  const initialContract =
+    initialMission === 'deliver' ? contractAt(state, initialSystem, initialSlot) : undefined;
   const [ships, setShips] = useState<UnitCounts>((): UnitCounts =>
     draft
       ? draft.ships
-      : initialMission === 'probe' && planet.ships.probe
-        ? { probe: 1 }
-        : initialMission === 'colonise' && planet.ships.colonyShip
-          ? { colonyShip: 1 }
-          : {},
+      : initialContract && params.get('contract') === initialContract.id
+        ? contractView(state, initialContract, content).ships
+        : initialMission === 'probe' && planet.ships.probe
+          ? { probe: 1 }
+          : initialMission === 'colonise' && planet.ships.colonyShip
+            ? { colonyShip: 1 }
+            : {},
   );
   const [cargo, setCargo] = useState<ResourceAmounts>(() => {
     if (draft) return draft.cargo;
@@ -299,6 +308,7 @@ export function Fleet({ params }: { params: URLSearchParams }) {
   const destination = Object.values(state.planets).find(
     (p) => p.system === system && p.slot === slot,
   );
+  const shippingLot = carryLot && lotReady(state);
   const cmd: SendFleet = {
     type: 'sendFleet',
     origin: planet.id,
@@ -308,7 +318,7 @@ export function Fleet({ params }: { params: URLSearchParams }) {
     cargo: withCargo ? cargo : { metal: 0, crystal: 0, fuel: 0 },
     throttle,
     ...(mission === 'export'
-      ? { buyer, payPassage: passage, ...(carryLot ? { carryLot: true } : {}) }
+      ? { buyer, payPassage: passage, ...(shippingLot ? { carryLot: true } : {}) }
       : {}),
     ...(confirmBreak ? { breakCharter: true } : {}),
   };
@@ -319,11 +329,24 @@ export function Fleet({ params }: { params: URLSearchParams }) {
         Object.values(state.houses.colonies).some(
           (c) => c.house === 'lambda' && c.system === system && c.slot === slot,
         )));
-  const blocker = fleetBlocker(state, content, cmd);
+
   const hasShips = Object.keys(chosen).length > 0;
   const plan = hasShips ? planFleet(state, content, planet, cmd) : null;
   // Cargo space of the chosen ships (CargoFields shows what is loaded and what each Fill adds).
   const capacity = plan?.cargoCapacity ?? 0;
+  const quote =
+    mission === 'export'
+      ? exportQuote(
+          state,
+          planet,
+          cargo,
+          buyer,
+          { passage, lot: shippingLot, capacity, fuel: plan?.fuel ?? 0 },
+          content,
+        )
+      : null;
+  if (quote && !quote.canPay) cmd.payPassage = false;
+  const blocker = fleetBlocker(state, content, cmd);
   const stock = resourcesAt(planet, state.time);
   const targetIntel = state.intel[coordKey(cmd.target)];
   const loot =
@@ -589,8 +612,13 @@ export function Fleet({ params }: { params: URLSearchParams }) {
               </div>
               <p className="hint">{t(`mission.${mission}.description`)}</p>
               {mission === 'colonise' && <p className="hint">{t('sheet.anchorWatch')}</p>}
-              {mission === 'export' && (
+              {mission === 'export' && quote && (
                 <ExportDesk
+                  quote={{
+                    ...quote,
+                    qualifies:
+                      quote.qualifies && (blocker === null || blocker === 'wouldBreakCharter'),
+                  }}
                   buyer={buyer}
                   setBuyer={setBuyer}
                   passage={passage}
@@ -700,15 +728,20 @@ export function Fleet({ params }: { params: URLSearchParams }) {
               )}
               {contract && (
                 <p className="hint">
-                  {t('fleet.contract', {
-                    amount: formatNumber(contract.amount),
-                    resource: t(`resource.${contract.resource}`).toLowerCase(),
-                    reward: formatNumber(contract.reward.amount),
-                    rewardResource: contract.reward.inNotes
-                      ? t('notes.word')
-                      : t(`resource.${contract.reward.resource}`).toLowerCase(),
-                    time: formatDuration(contract.deadline - state.time),
-                  })}
+                  {contract.guarantee
+                    ? t('fleet.guaranteed', {
+                        amount: formatExact(contract.amount),
+                        time: formatDuration(contract.deadline - state.time),
+                      })
+                    : t('fleet.contract', {
+                        amount: formatNumber(contract.amount),
+                        resource: t(`resource.${contract.resource}`).toLowerCase(),
+                        reward: formatNumber(contract.reward.amount),
+                        rewardResource: contract.reward.inNotes
+                          ? t('notes.word')
+                          : t(`resource.${contract.reward.resource}`).toLowerCase(),
+                        time: formatDuration(contract.deadline - state.time),
+                      })}
                 </p>
               )}
             </fieldset>
@@ -761,7 +794,7 @@ export function Fleet({ params }: { params: URLSearchParams }) {
                 <CargoFields
                   cargo={cargo}
                   onCargo={setCargo}
-                  capacity={capacity}
+                  capacity={quote?.room ?? capacity}
                   stock={stock}
                   flightFuel={plan?.fuel ?? 0}
                 />
@@ -832,6 +865,14 @@ export function Fleet({ params }: { params: URLSearchParams }) {
                       theirs: formatNumber(countsValue(forecast.defenderLost, content)),
                     })
                   : t('fleet.forecastNone')}
+                {forecast?.outcome === 'draw' && (
+                  <> {t('fleet.drawLimit', { rounds: content.combat.rounds })}</>
+                )}
+                {mission === 'occupy' &&
+                  forecast?.outcome === 'attacker' &&
+                  (forecast.attackerLost.garrisonShip ?? 0) >= (chosen.garrisonShip ?? 0) && (
+                    <> {t('fleet.noGarrison')}</>
+                  )}
               </p>
             )}
 

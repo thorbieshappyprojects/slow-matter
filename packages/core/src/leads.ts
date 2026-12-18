@@ -41,7 +41,11 @@ export function findLead(
 
 /** Mara's lot eighteen can be carried: Mara has been met, and the lot is not yet delivered. */
 export function lotReady(state: GameState): boolean {
-  return has(state, 'mara', 'meeting') && !has(state, 'mara', 'lot');
+  return (
+    has(state, 'mara', 'meeting') &&
+    !has(state, 'mara', 'lot') &&
+    !Object.values(state.fleets).some((f) => f.phase === 'outbound' && f.export?.lot)
+  );
 }
 
 /** A building finished on the charter world: the scales, then the pipe. Mutates. */

@@ -41,6 +41,7 @@ const CATEGORY: Partial<Record<Report['kind'], Filter>> = {
   decisionMade: 'correspondence',
   saleCancelled: 'combat',
   campaignEnded: 'correspondence',
+  houseFounded: 'correspondence',
   fleetArrived: 'fleet',
   fleetReturned: 'fleet',
   systemSurveyed: 'fleet',
@@ -153,10 +154,11 @@ export function Inbox() {
   });
   const newest = shown[0]?.id;
   useEffect(() => {
-    // Opening "All" clears both counts; a filter clears what it shows.
+    // A cross-category watermark must never hide reports outside the current view.
+    if (planetId !== '') return;
     if (filter === 'all' || filter === 'correspondence') markSeen(state, 'letters');
-    if (filter !== 'correspondence') markSeen(state, 'reports');
-  }, [state, filter, newest]);
+    if (filter === 'all') markSeen(state, 'reports');
+  }, [state, filter, planetId, newest]);
   return (
     <div className="screen">
       <header className="screen-header">

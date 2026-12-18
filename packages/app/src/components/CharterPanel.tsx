@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { charterView, oreCredit, readAccount, type PlanetId } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatAmounts, formatNumber, formatWhen } from '../format';
@@ -12,10 +13,12 @@ import { storyImage } from './storyArt';
 export function CharterPanel() {
   const { state, store, planet } = useGame();
   const v = charterView(state, content);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const escrow = state.charter.manifest?.notes;
   const credit = oreCredit(state, content);
   const fromNotes = state.charter.payFromNotes !== false;
   const makeUp = (planetId: PlanetId) => {
-    store.dispatch({ type: 'makeUpDelivery', planetId });
+    setPaymentError(store.dispatch({ type: 'makeUpDelivery', planetId }));
   };
   return (
     <section className="charter-panel">
@@ -53,7 +56,13 @@ export function CharterPanel() {
             })}
           </span>
         </li>
-        {v.carried > 0 && (
+        {escrow && (
+          <li>
+            <span>{t('charter.escrow')}</span>
+            <span>{formatNumber(escrow.royalty + escrow.loan)}</span>
+          </li>
+        )}
+        {v.standing !== 'broken' && v.carried > 0 && (
           <li>
             <span>{t('charter.carried')}</span>
             <span>{formatNumber(v.carried)}</span>
@@ -82,6 +91,20 @@ export function CharterPanel() {
           {t('charter.payFromNotes', { notes: formatNumber(readAccount(state).notes) })}
         </label>
       )}
+      {v.pads.length > 0 && (
+        <details>
+          <summary>{t('charter.pads')}</summary>
+          {v.pads.map((p) => (
+            <p key={p.planetId}>
+              <strong>{planetName(state, p.planetId)}</strong>{' '}
+              {t('charter.padLine', {
+                loaded: formatAmounts(p.loaded),
+                required: formatAmounts(p.required),
+              })}
+            </p>
+          ))}
+        </details>
+      )}
       {v.short.map((s) => (
         <p key={s.planetId} className="charter-short">
           {t('charter.short', {
@@ -99,7 +122,12 @@ export function CharterPanel() {
           </button>
         </p>
       ))}
-      {v.arrears > 0 && (
+      {paymentError && (
+        <p className="notice" role="alert">
+          {t(`error.${paymentError}`)}
+        </p>
+      )}
+      {v.standing !== 'broken' && v.arrears > 0 && (
         <p className="charter-short">
           {t('charter.arrears', { value: formatNumber(v.arrears) })}{' '}
           <button
@@ -116,7 +144,7 @@ export function CharterPanel() {
               type="button"
               className="quiet"
               onClick={() => {
-                store.dispatch({ type: 'payArrearsNotes' });
+                setPaymentError(store.dispatch({ type: 'payArrearsNotes' }));
               }}
             >
               {t('charter.payArrearsNotes')}

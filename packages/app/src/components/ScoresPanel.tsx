@@ -29,11 +29,13 @@ export function ScoresPanel() {
   const valid = cleanName(name);
 
   const save = (on: boolean) => {
-    const next = { ...prefs, on, name: valid ?? prefs.name };
-    setScorePrefs(next);
-    setPrefs(next);
-    setMessage(null);
-    if (on) void publishScores(state, true);
+    const stored = setScorePrefs({ name: valid ?? prefs.name, playerId: prefs.playerId, on });
+    setPrefs(stored);
+    setMessage(stored.writeFailed ? t('scores.publish.unavailable') : null);
+    if (stored.on && !why)
+      void publishScores(state, true).then((ok) => {
+        if (scorePrefs().on) setMessage(t(ok ? 'scores.publish.sent' : 'scores.publish.notSent'));
+      });
   };
 
   return (
@@ -89,12 +91,7 @@ export function ScoresPanel() {
               type="button"
               disabled={valid === null}
               onClick={() => {
-                const next = { ...prefs, name: valid ?? prefs.name };
-                setScorePrefs(next);
-                setPrefs(next);
-                void publishScores(state, true).then((ok) => {
-                  setMessage(t(ok ? 'scores.publish.sent' : 'scores.publish.notSent'));
-                });
+                save(true);
               }}
             >
               {t('scores.publish.now')}

@@ -100,3 +100,25 @@ describe('phone notifications', () => {
     vi.useRealTimers();
   });
 });
+
+it('clears queued reminders if alerts were disabled during scheduling', async () => {
+  let enabled = true;
+  const state = building();
+  const replaced: Scheduled[][] = [];
+  const scheduler = new NotificationScheduler(
+    {
+      replace(list) {
+        replaced.push([...list]);
+        return Promise.resolve();
+      },
+    },
+    content,
+    () => ({ state, anchor: ANCHOR }),
+    () => enabled,
+    () => ANCHOR,
+  );
+  const pending = scheduler.run();
+  enabled = false;
+  await pending;
+  expect(replaced).toEqual([[]]);
+});

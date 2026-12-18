@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { decodeSave, type GameState } from '@slow-matter/core';
+import { decodeSave, NewerSaveError, type GameState } from '@slow-matter/core';
 import { capacitorFiles, deleteSaveFile } from './capacitorFiles';
 import { FIRST_GAME_FILES, type SaveNames } from './fileSaveStore';
 import { ACTIVE_KEY, activeGame, keyOf } from './gameSlot';
@@ -11,8 +11,7 @@ export { activeGame } from './gameSlot';
  * Several games on one device (Settings, Games). Each game has its own save; the first keeps the
  * names from before the Games list (`slow-matter.save`, `save.json`), so a save from an earlier
  * build is game 1. Which game is open is a device choice kept in the browser; opening another
- * reloads the app into it. Every game runs on while closed: opening one catches it up, as coming
- * back to the app does.
+ * reloads the app into it. Games pause on switching by default. A game left running catches up when opened.
  */
 
 const RETURN_KEY = 'slow-matter.returnGame';
@@ -163,9 +162,10 @@ export function playedAt(id: string): number | null {
 /** Opens a game: the app reloads into it. `returnTo` is where Back on a new game's screen leads. */
 export function openGame(id: string, returnTo?: string): void {
   const s = local();
-  s?.setItem(ACTIVE_KEY, id);
-  if (returnTo) s?.setItem(RETURN_KEY, returnTo);
-  else s?.removeItem(RETURN_KEY);
+  if (!s) throw new Error('Storage unavailable');
+  s.setItem(ACTIVE_KEY, id);
+  if (returnTo) s.setItem(RETURN_KEY, returnTo);
+  else s.removeItem(RETURN_KEY);
   window.location.reload();
 }
 
@@ -176,13 +176,13 @@ export function returnGame(): string | null {
 
 /** The saves of every game, wherever this device keeps them. */
 export interface Shelf {
-  /** A game's save text, or its backup, or null if the game has none. */
-  read(id: string): Promise<string | null>;
-  write(id: string, text: string): Promise<void>;
+  /** A game's main or recovery copy. Only a genuinely missing file is null. */
+  read(id: string, backup?: boolean): Promise<string | null>;
   remove(id: string): Promise<void>;
 }
 
 function forgetKeys(id: string): void {
+  local()?.removeItem('slow-matter.scoresSent.' + id);
   for (const base of PER_GAME_LOCAL) local()?.removeItem(keyOf(base, id));
   for (const base of PER_GAME_SESSION) session()?.removeItem(keyOf(base, id));
   const info = readInfo();
@@ -191,37 +191,31 @@ function forgetKeys(id: string): void {
 }
 
 const browserShelf: Shelf = {
-  read(id) {
+  read(id, backup = false) {
     const s = local();
-    const key = saveKeyOf(id);
-    return Promise.resolve(s?.getItem(key) ?? s?.getItem(`${key}.bak`) ?? null);
-  },
-  write(id, text) {
-    local()?.setItem(saveKeyOf(id), text);
-    return Promise.resolve();
+    if (!s) return Promise.reject(new Error('Storage unavailable'));
+    return Promise.resolve(s.getItem(saveKeyOf(id) + (backup ? '.bak' : '')));
   },
   remove(id) {
     const key = saveKeyOf(id);
-    local()?.removeItem(key);
-    local()?.removeItem(`${key}.bak`);
+    const storage = local();
+    if (!storage) return Promise.reject(new Error('Storage unavailable'));
+    storage.removeItem(key + '.bak');
+    storage.removeItem(key);
     forgetKeys(id);
     return Promise.resolve();
   },
 };
 
 const phoneShelf: Shelf = {
-  async read(id) {
+  async read(id, backup = false) {
     const names = saveFilesOf(id);
-    return (await capacitorFiles.read(names.main)) ?? (await capacitorFiles.read(names.backup));
-  },
-  async write(id, text) {
-    const names = saveFilesOf(id);
-    await capacitorFiles.write(names.temp, text);
-    await capacitorFiles.rename(names.temp, names.main);
+    if (!backup) return capacitorFiles.read(names.main);
+    return (await capacitorFiles.read(names.backup)) ?? capacitorFiles.read(names.temp);
   },
   async remove(id) {
     const names = saveFilesOf(id);
-    for (const name of [names.main, names.backup, names.temp]) await deleteSaveFile(name);
+    for (const name of [names.temp, names.backup, names.main]) await deleteSaveFile(name);
     forgetKeys(id);
   },
 };
@@ -241,14 +235,22 @@ export interface SavedGame {
 export async function savedGames(max: number): Promise<SavedGame[]> {
   const out: SavedGame[] = [];
   for (const id of gameIds(max)) {
-    const text = await shelf().read(id);
-    if (text === null) continue;
-    try {
-      const file = decodeSave(text);
-      out.push({ id, state: file.state, anchor: file.wall?.anchor ?? null });
-    } catch {
-      out.push({ id, state: null, anchor: null });
+    let present = false;
+    let slot: SavedGame | null = null;
+    for (const backup of [false, true]) {
+      const text = await shelf().read(id, backup);
+      if (text === null) continue;
+      present = true;
+      try {
+        const file = decodeSave(text);
+        slot = { id, state: file.state, anchor: file.wall?.anchor ?? null };
+        break;
+      } catch (error) {
+        if (error instanceof NewerSaveError) break;
+        /* Try the recovery copy before declaring a slot unreadable. */
+      }
     }
+    if (present) out.push(slot ?? { id, state: null, anchor: null });
   }
   return out;
 }

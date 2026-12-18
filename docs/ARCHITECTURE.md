@@ -1,6 +1,6 @@
 # Slow Matter: Architecture
 
-Status: draft 2, 2026-11-28. Written for Claude Code. Lore, naming, and tone are in `STORY.md`. Game rules in detail and all starting numbers are in `GAME_DESIGN.md`.
+Status: draft 2, 2026-11-28. Written for Claude Code. Lore, naming, and tone are in [the story](story/STORY.md). Game rules in detail and all starting numbers are in `GAME_DESIGN.md`.
 
 ## 1. What is being built
 
@@ -167,12 +167,12 @@ There is no server, so the phone must be told in advance what will happen.
 - `forecast(state, horizon)` copies the state, advances the copy by `horizon` seconds as if the player did nothing, and returns the notable events it met on the way: raid warnings, hostile arrivals, completed builds, returning fleets, trader visits.
 - Because of the determinism rules, the forecast is exactly what will happen unless the player acts.
 - After every command and whenever the app goes to the background, `app` cancels all pending local notifications and schedules new ones from a fresh forecast. Suggested horizon: 14 days.
-- iOS keeps only a limited number of pending local notifications per app (64). Schedule at most 60, in this priority: hostile warnings, hostile arrivals, then the soonest of everything else.
+- Up to 60 notifications across games prioritize actionable raid, conquest, sale and decision warnings over completed battle reports. The planner uses a 14-day horizon.
 - Notifications use Capacitor's local notifications plugin. Timing does not need to be exact to the second. On Android they are inexact alarms that still fire while the phone idles and may arrive up to about an hour late, so the app needs no exact-alarm permission and never sends the player to the alarm settings.
-- Ask for notification permission when the player first becomes raidable, not at first launch. If permission is refused, the game rules are unchanged: warnings still appear in the inbox, and the UI shows a standing notice that the player will not be alerted while away.
+- Offer alerts from the first dispatch or Settings. Permission is requested only after a player action. Denial leaves the in-game inbox and dispatches available.
 - While paused, schedule nothing.
 - Several games (section 14): the games not open are forecast once at start from their saves, over the same horizon from where each was saved, and their notifications carry the game's name. They share the one limit of 60 with the open game, hostile warnings first.
-- On the web, until the iOS build: urgent reports (battles, raid warnings and call-offs, conquest stages, planets changing hands) appear as a dispatch pop-up to acknowledge, and as a browser notification while the tab is hidden and the player has allowed it. The web cannot schedule notifications without a server, so these arrive only while the page is open. Permission is asked from a click: the first dispatch offers it, and Settings can turn alerts on or off.
+- In the browser, urgent reports (battles, raid warnings and call-offs, conquest stages, planets changing hands) appear as a dispatch pop-up to acknowledge, and as a browser notification while the tab is hidden and the player has allowed it. The web cannot schedule notifications without a server, so these arrive only while the page is open. Permission is asked from a click: the first dispatch offers it, and Settings can turn alerts on or off.
 
 ## 11. Hostile-action invariants
 
@@ -200,7 +200,7 @@ Enforce these in one place in `core` and cover each with property tests.
 - Buildings, ships, defences, research, planet types, events, factions, and text live in JSON under `packages/content`.
 - Every file is validated against a schema at build time and in CI. The loader produces typed objects.
 - Formulas (cost by level, build time, production, speed) are named functions in `core`. Their parameters come from content. Changing a number never requires changing code.
-- Lore terms must match the glossary in `STORY.md`.
+- Lore terms must match the glossary in [the story](story/STORY.md).
 
 ## 14. Persistence
 
@@ -208,17 +208,19 @@ Enforce these in one place in `core` and cover each with property tests.
 - `app` defines a `SaveStore` interface with two implementations: the device filesystem through Capacitor on phones, and browser storage on the web.
 - Save after every command and when the app goes to the background.
 - Write to a temporary file and rename it. Keep the previous save as a backup.
-- Every save carries `schemaVersion`. Loading runs migrations in sequence. An old save must always load. Schema 17 (story wave 1) adds `story.actBegan`, what opened each act; schema 20 (wave 6) adds `mapVersion` (old saves keep version 1, their map unchanged), `correspondence.damages`, the solar flare and the Light Wells' fuel count; schema 18 (wave 2) adds `correspondence.stayFees`; schema 19 (wave 3) moves research to the new tree (`migrateResearchTree`); the story plan (`STORY_PLAN.md` section 11) adds one migration per wave that changes state.
-- The player can export a save to a file and import one.
-- **Games** (`app/src/game/games.ts`, Settings): up to `maxGames` (5) games on one device, each with its own save. Game 1 keeps the names from before the Games list (`slow-matter.save`, `save.json`); game n uses `slow-matter.save.gn` and `save-gn.json`. Which game is open is a device choice in browser storage; opening another, starting a new one or importing a save reloads the app into that game. A new game or an import goes to a free place; there is no replacing. Browser keys that belong to one game (inbox and dispatch marks, export date, fleet orders) carry the same suffix. A closed game runs on: opening it catches it up like coming back to the app.
+- The app validates `schemaVersion`, save structure, event ordering, stock, fleet origins, clock fields and current content settings before catch-up. `restoreGame` reconciles legacy loan claims and restores missing pact and guarantee deadlines. Saves from 1.0 or early incompatible 2.0 tests cannot be continued. A newer primary blocks automatic rollback. Unreadable slots stay occupied.
+- Native files stay in the app sandbox. On iOS, `GameInfo.prepare` moves recognized legacy filenames into `Library/PrivateGames` and marks the directory excluded from backup. Android disables backup and excludes files from cloud and device transfer. The app has no file picker, export or share flow. Losing the device or clearing the app can remove all progress.
+- Writes are serialized. A successful flush confirms the rename. After recovery the next save preserves the good copy. Retry failed saves before switching. An interrupted first rename can also recover from its temporary file. Browser games use separate local storage keys for the main and previous saves.
+- Games in Settings uses `maxGames` slots. Game 1 retains the original filenames. Later slots have a game-number suffix. Switching pauses the old game by default. A player can keep a game running and it catches up on reopening. Manual pauses persist.
 
 ## 15. App shell
 
 - React, mobile-first, dark theme, safe-area aware. Lists, forms, and reports. No canvas or game engine is needed for version 1.
 - One store wraps the current `GameState`. A one-second UI timer re-renders time-dependent views (resource counters, countdowns) through view functions. It does not change state.
-- Screens: Overview, Planet (buildings), Research, Shipyard, Defence, Fleet and missions, Galaxy map, Trade, Inbox (reports and warnings), Settings (pause, save export and import).
+- Screens: Overview, Planet (buildings), Research, Shipyard, Defence, Fleet and missions, Galaxy map, Trade, Inbox (reports and warnings), Settings (pause, private recovery, games, alerts and Records).
 - An incoming hostile fleet is always visible from every screen, with its countdown. The header banner stays small: the soonest as one line, the rest as one count line. Both lead to the Incoming list at the top of Fleet, which shows each in full, with strength, terms and the delay.
-- Feedback from test builds: in a TestFlight or Xcode build on iOS, a screenshot opens a sheet that offers to send the game screen, a note and the open game's save. The native part is `ios/App/App/FeedbackPlugin.swift`, which pictures the web view itself, so no access to Photos is needed. The rest is `game/feedback.ts`. Send posts the report to the inbox on playslowmatter.com (`settings.json` `feedbackUrl`, server in `packages/feedback`, see `docs/WEBSITE.md`); if that fails, the share sheet is the fallback. App Store installs never show it.
+- No screenshot observer, report submission or save sharing exists in either build variant. Native bridges cover private files, optional local reminders and the iOS version and private folder setup.
+- Publishing is optional and disabled by default. Only opting in creates a random score identifier. The score endpoint receives the chosen name, identifier, slot number, game settings for the board, build, record values and achievements. Imported games and games marked assisted stay local, including after resetting the clock or turning off instant builds. See [the release checklist](RELEASE.md) and [the audit](GAME_AUDIT_BACKLOG.md).
 
 ## 16. Testing and the balance bot
 

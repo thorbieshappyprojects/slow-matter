@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p .",
-    "build": "tsx src/build.ts"
+    "build": "node --import tsx src/build.ts"
   },
   "dependencies": {
     "@slow-matter/content": "workspace:*"

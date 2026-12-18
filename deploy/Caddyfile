@@ -17,12 +17,10 @@
 		-Server
 	}
 
-	# The feedback inbox and the public scores, one Node service (packages/feedback):
-	# POST /api/feedback from test builds, POST /api/scores from players who opted in,
-	# GET /api/scores.json. It sets its own Cache-Control.
+	# Opt-in public scores and health check.
 	handle /api/* {
 		request_body {
-			max_size 12MB
+			max_size 16KB
 		}
 		reverse_proxy feedback:8080
 	}

@@ -16,7 +16,7 @@ interface Seen {
 }
 
 const seq = (r: Report) => Number(r.id.slice(1));
-const latest = (reports: readonly Report[]) => Math.max(0, ...reports.map(seq));
+const latest = (reports: readonly Report[]) => reports.reduce((n, r) => Math.max(n, seq(r)), 0);
 
 function raw(): string | null {
   try {
@@ -36,13 +36,18 @@ function write(seen: Seen): void {
 }
 
 function seenFor(state: GameState, text: string | null): Seen {
-  const saved = text ? (JSON.parse(text) as Partial<Seen>) : null;
-  if (saved?.seed === state.seed && typeof saved.reports === 'number')
-    return { seed: state.seed, reports: saved.reports, letters: saved.letters ?? 0 };
-  // A game this browser has not seen: everything so far counts as read.
-  const letters = state.inbox.filter((r) => r.kind === 'letter');
-  const reports = state.inbox.filter((r) => r.kind !== 'letter');
-  return { seed: state.seed, reports: latest(reports), letters: latest(letters) };
+  try {
+    const saved = text ? (JSON.parse(text) as Partial<Seen>) : null;
+    if (saved?.seed === state.seed && typeof saved.reports === 'number')
+      return {
+        seed: state.seed,
+        reports: saved.reports,
+        letters: typeof saved.letters === 'number' ? saved.letters : 0,
+      };
+  } catch {
+    /* Missing read marks must not hide mail or prevent opening the game. */
+  }
+  return { seed: state.seed, reports: 0, letters: 0 };
 }
 
 function subscribe(listener: () => void) {
@@ -54,7 +59,7 @@ function subscribe(listener: () => void) {
 
 /** Unread reports and letters, and the newest seen of each, kept up to date. */
 export function useUnread(state: GameState) {
-  const text = useSyncExternalStore(subscribe, raw);
+  const text = useSyncExternalStore(subscribe, raw, () => null);
   const seen = seenFor(state, text);
   const reports = state.inbox.filter((r) => r.kind !== 'letter' && seq(r) > seen.reports).length;
   const letters = state.inbox.filter((r) => r.kind === 'letter' && seq(r) > seen.letters).length;

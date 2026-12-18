@@ -2,19 +2,9 @@
 
 Features asked for but not yet scheduled in a milestone. Newest last.
 
-## Top: website and feedback server on playslowmatter.com (asked 2026-12-12)
+## Audited release work
 
-**Live since 2026-12-12:** built in `packages/site` and `packages/feedback`, deploy files in `deploy/`; setup and the Cloudflare steps in `docs/WEBSITE.md`. The app still sends feedback through the share sheet until a build with the upload ships.
-
-First on the list. A mostly static site on `playslowmatter.com`:
-
-- the glossary (from `packages/content/data/glossary.json` and `en.json`, generated at build time, so it never drifts from the game);
-- the world and the story as the player meets it (Part 1 material only, nothing sealed);
-- the legal pages: imprint, privacy policy (the app collects nothing; the feedback upload below is the one exception and must be described), terms for testers.
-
-One dynamic part: the screenshot feedback from the app (build 2.0 (15) sends it through the share sheet) goes straight to the server instead. The app posts the picture, the note and the save to an upload endpoint; each report lands in its own folder on the server with the comment beside it, where Claude can read it (for example pulled to the Mac with `rsync`). Needs: a small upload service with size and rate limits and no other access; a privacy note in the app before sending; the endpoint in content, not code.
-
-Hosting: the usual netcup VPS, as its own Compose project beside the existing stacks, in the same pattern as the other projects there (Caddy serving static files, cloudflared tunnel, no published port; see the deploy guide in the family archive repository). No Cloudflare Access login, since the site is public, but traffic still goes through a Cloudflare Tunnel. The owner is guided through the Cloudflare steps (tunnel, public hostname, DNS for `playslowmatter.com`) when the work starts.
+See [the prioritized game and code audit](GAME_AUDIT_BACKLOG.md) for fixes, evidence, remaining device checks and decisions. See [the website](WEBSITE.md) for the public site and score service. The screenshot reporting project was retired on 18 December 2026. Voluntary scores and local notifications remain.
 
 ## System view: next steps
 

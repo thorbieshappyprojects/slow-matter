@@ -1,3 +1,4 @@
+import { charterView } from './collection';
 import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
 import { canAfford, nextLevel, queueBlocker, type CommandErrorCode } from './commands';
 import {
@@ -159,12 +160,10 @@ export function buildingOutcome(
   content: Content,
 ): BuildingOutcome {
   const next = nextLevel(planet, building);
+  const projected = { ...planet.buildings };
+  for (const item of planet.queue) projected[item.building] = item.level;
   const at = (level: number) =>
-    planetEconomy(
-      state,
-      { ...planet, buildings: { ...planet.buildings, [building]: level } },
-      content,
-    );
+    planetEconomy(state, { ...planet, buildings: { ...projected, [building]: level } }, content);
   const before = at(next - 1);
   const after = at(next);
   const cost = levelCost(content, building, next);
@@ -629,7 +628,7 @@ export function planetMark(state: GameState, planet: Planet, content: Content): 
   if (planetThreat(state, planet, content).state === 'exposed') return 'exposed';
   const have = resourcesAt(planet, state.time);
   if (RESOURCES.some((r) => have[r] >= planet.stocks[r].capacity)) return 'full';
-  if (planet.queue.length === 0) return 'idle';
+  if (!planet.holding && planet.queue.length === 0) return 'idle';
   return null;
 }
 
@@ -689,14 +688,8 @@ export function attentionList(state: GameState, content: Content): AttentionRow[
   // A pad short of its manifest line before pickup: load it from stock while there is time.
   const manifest = state.charter.manifest;
   if (manifest)
-    for (const l of manifest.lines) {
-      const pad = state.planets[l.planetId]?.pad ?? { metal: 0, crystal: 0 };
-      if (
-        pad.metal < l.royalty.metal + l.loan.metal ||
-        pad.crystal < l.royalty.crystal + l.loan.crystal
-      )
-        rows.push({ kind: 'collectionShort', planetId: l.planetId, at: manifest.pickupAt });
-    }
+    for (const { planetId } of charterView(state, content).short)
+      rows.push({ kind: 'collectionShort', planetId, at: manifest.pickupAt });
   const planets = planetList(state).filter((p) => !p.occupation);
   for (const p of planets) {
     if (planetThreat(state, p, content).state === 'exposed')
@@ -721,14 +714,17 @@ export function attentionList(state: GameState, content: Content): AttentionRow[
         planetId: p.id,
         percent: Math.floor(econ.energyFactorPermille / 10),
       });
-    if (p.queue.length === 0) rows.push({ kind: 'idle', planetId: p.id });
+    if (!p.holding && p.queue.length === 0) rows.push({ kind: 'idle', planetId: p.id });
   }
   const convoy = state.traders.convoy;
   if (convoy && convoy.leaveAt > state.time)
     rows.push({ kind: 'convoy', planetId: convoy.planetId, at: convoy.leaveAt });
   for (const c of state.traders.contracts)
     rows.push({ kind: 'contract', contractId: c.id, at: c.deadline });
-  if (!state.research.queue.some((q) => q.startedAt !== null) && state.research.queue.length === 0)
+  if (
+    state.research.queue.length === 0 &&
+    planets.some((p) => !p.holding && (p.buildings.researchLab ?? 0) > 0)
+  )
     rows.push({ kind: 'researchIdle' });
   const slotsFree = Object.keys(state.fleets).length < fleetSlots(state, content);
   // Idle freight matters only with a second world to carry to.

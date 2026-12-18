@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { decodeSave, type GameState } from '@slow-matter/core';
+import { useEffect, useState, useRef } from 'react';
+import { type GameState } from '@slow-matter/core';
+import { alertsChanged } from '../game/alerts';
 import { useGame } from '../game/hooks';
 import {
   activeGame,
@@ -7,7 +8,6 @@ import {
   gameLabel,
   gameName,
   markAutoPaused,
-  markImported,
   openGame,
   pausesWhileClosed,
   setPausesWhileClosed,
@@ -19,7 +19,6 @@ import {
 } from '../game/games';
 import { charterDay } from '../format';
 import { content, t } from '../i18n';
-import { Icon } from './Icon';
 
 const when = (ms: number) =>
   new Date(ms).toLocaleString('en-GB', {
@@ -38,8 +37,7 @@ function detail(state: GameState): string {
 }
 
 /**
- * The games on this device (games.ts): up to `maxGames`, each with its own save, all running on
- * while closed. Open one, rename it, delete one that is not open, start another, or import one.
+ * The games on this device (games.ts): up to `maxGames`, each with its own save and pause setting. Open one, rename it, delete one that is not open, or start another.
  */
 export function GamesPanel() {
   const { state, store } = useGame();
@@ -52,10 +50,29 @@ export function GamesPanel() {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [, setNames] = useState(0);
-  const fileInput = useRef<HTMLInputElement>(null);
+  const switching = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const run = (action: () => Promise<void>) => {
+    if (switching.current) return;
+    switching.current = true;
+    setBusy(true);
+    setMessage(null);
+    void action()
+      .catch(() => {
+        setMessage(t('settings.saves.failed'));
+      })
+      .finally(() => {
+        switching.current = false;
+        setBusy(false);
+      });
+  };
 
   const refresh = () => {
-    void savedGames(max).then(setGames);
+    void savedGames(max)
+      .then(setGames)
+      .catch(() => {
+        setMessage(t('settings.saves.failed'));
+      });
   };
   useEffect(refresh, [max]);
 
@@ -70,44 +87,29 @@ export function GamesPanel() {
    * Before switching to another game: this one pauses if it is set to, and its save is on disk
    * before the app reloads (2026-12-14).
    */
-  const leave = async () => {
+  const switchTo = async (id: string, back?: string) => {
     if (pausesWhileClosed(active) && !state.settings.paused) {
       store.dispatch({ type: 'pause' });
       markAutoPaused(active, true);
     }
-    await store.flushed();
+    try {
+      await store.flushed();
+      openGame(id, back);
+    } catch (error) {
+      if (pausesWhileClosed(active) && !state.settings.paused) {
+        markAutoPaused(active, false);
+        store.dispatch({ type: 'unpause' });
+      }
+      throw error;
+    }
   };
 
   const startNew = async () => {
     const free = await freeGame(max);
     if (free === null) setMessage(t('games.full', { max }));
     else {
-      await leave();
-      openGame(free, active);
+      await switchTo(free, active);
     }
-  };
-
-  const importFile = async (file: File) => {
-    const text = await file.text();
-    try {
-      decodeSave(text);
-    } catch (err) {
-      setMessage(
-        t('settings.saves.importFailed', {
-          reason: err instanceof Error ? err.message : String(err),
-        }),
-      );
-      return;
-    }
-    const free = await freeGame(max);
-    if (free === null) {
-      setMessage(t('games.full', { max }));
-      return;
-    }
-    await shelf().write(free, text);
-    markImported(free, true);
-    await leave();
-    openGame(free);
   };
 
   return (
@@ -168,13 +170,14 @@ export function GamesPanel() {
                   <button
                     type="button"
                     className="danger"
+                    disabled={busy}
                     onClick={() => {
-                      void shelf()
-                        .remove(g.id)
-                        .then(() => {
-                          setDeleting(null);
-                          refresh();
-                        });
+                      run(async () => {
+                        await shelf().remove(g.id);
+                        alertsChanged();
+                        setDeleting(null);
+                        setGames(await savedGames(max));
+                      });
                     }}
                   >
                     {t('games.deleteYes')}
@@ -205,10 +208,9 @@ export function GamesPanel() {
                   {!open && g.state && (
                     <button
                       type="button"
+                      disabled={busy}
                       onClick={() => {
-                        void leave().then(() => {
-                          openGame(g.id);
-                        });
+                        run(() => switchTo(g.id));
                       }}
                     >
                       {t('games.openAction')}
@@ -244,28 +246,13 @@ export function GamesPanel() {
       <div className="actions">
         <button
           type="button"
-          disabled={full}
+          disabled={full || busy || games === null}
           onClick={() => {
-            void startNew();
+            run(startNew);
           }}
         >
           {t('games.new')}
         </button>
-        <button type="button" disabled={full} onClick={() => fileInput.current?.click()}>
-          <Icon name="ui/save_import" />
-          {t('settings.saves.import')}
-        </button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept="application/json,.json"
-          hidden
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = '';
-            if (file) void importFile(file);
-          }}
-        />
       </div>
       {full && <p className="hint">{t('games.full', { max })}</p>}
       {message && <p className="hint">{message}</p>}

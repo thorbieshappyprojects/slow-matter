@@ -12,7 +12,7 @@ export function useStore(): GameStore {
 
 export function useSnapshot(): Snapshot {
   const store = useStore();
-  return useSyncExternalStore(store.subscribe, store.getSnapshot);
+  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 }
 
 /**
@@ -37,5 +37,5 @@ export function useGame(): {
 
 /** The hidden clock rate, live (timeRate.ts). */
 export function useClockRate(): number {
-  return useSyncExternalStore(onClockRateChange, clockRate);
+  return useSyncExternalStore(onClockRateChange, clockRate, clockRate);
 }

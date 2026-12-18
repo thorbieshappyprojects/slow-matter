@@ -1,5 +1,6 @@
 import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
-import { advance } from './advance';
+import { cloneState } from './clone';
+import { advance, advanceDraft } from './advance';
 import { resourcesAt } from './economy';
 import type { GameState, GameTime, PlanetId, Report } from './state';
 
@@ -77,7 +78,7 @@ export function alertsAhead(state: GameState, horizon: number, content: Content)
     for (const r of RESOURCES) if (now[r] >= p.stocks[r].capacity) filled.add(`${p.id}:${r}`);
   }
   const stops = [...new Set(items.map((i) => i.time)), end];
-  let cur = state;
+  const cur = cloneState(state);
   let i = 0;
   for (const stop of stops) {
     // Stores that fill before the next report, at the production that holds until then.
@@ -93,7 +94,7 @@ export function alertsAhead(state: GameState, horizon: number, content: Content)
         alerts.push({ kind: 'full', time: at, planetId: p.id, resource: r });
       }
     }
-    if (stop > cur.time) cur = advance(cur, stop, content);
+    if (stop > cur.time) advanceDraft(cur, stop, content);
     // Queues that ended with a report at this stop.
     for (; i < items.length && (items[i]?.time ?? Infinity) <= stop; i++) {
       const report = items[i]?.report;

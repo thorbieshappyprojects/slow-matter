@@ -4,7 +4,7 @@ import { RESOURCES, type Content, type Ratio, type ResourceId } from '@slow-matt
 import { addDebris, fight, takeLoot } from './battle';
 import { cloneState } from './clone';
 import { levelOf, planetEconomy, recompute, resourcesAt, settle } from './economy';
-import { fail, type CommandResult } from './errors';
+import { fail, type CommandResult, type CommandErrorCode } from './errors';
 import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
 import { compose, houseColonyAt, mapSlot, planetAt } from './map';
@@ -35,7 +35,8 @@ import {
   type TraderState,
   type UnitCounts,
 } from './state';
-import { cargoCapacity, distance, fleetSpeed, travelSeconds } from './travel';
+import { cargoCapacity } from './travel';
+import { fleetBlocker, planFleet, type SendFleet } from './fleets';
 import { addCounts, cleanCounts, subtractCounts, unitOf, unitValue, valueOf } from './units';
 
 /** Traders, GAME_DESIGN.md section 11.3. */
@@ -180,8 +181,24 @@ export function exchangeFor(
  * Whether a consignment can be met, in plain terms (USABILITY_PLAN.md 1.7). It is delivered by one
  * fleet from one planet, whole: the planet holding the most of the resource is the one that counts.
  */
+// A late or depleted shipment cannot settle the contract. Keep a replacement possible.
+export function deliveryUnderway(state: GameState, contract: Contract) {
+  return Object.values(state.fleets).find(
+    (v) =>
+      v.phase === 'outbound' &&
+      v.mission === 'deliver' &&
+      v.contractId === contract.id &&
+      v.arriveAt < contract.deadline &&
+      v.cargo[contract.resource] >= contract.amount,
+  );
+}
+
 export interface ContractView {
-  /** The planet holding the most of the resource asked, and what it holds. */
+  /** Suggested dispatch, evaluated by the same checks as Send. */
+  ships: UnitCounts;
+  fuel: number;
+  blocker: CommandErrorCode | null;
+  /** A ready origin first, then the best staging world. */
   bestPlanet: PlanetId | null;
   held: number;
   heldEmpire: number;
@@ -199,30 +216,86 @@ export function contractView(state: GameState, contract: Contract, content: Cont
   const timeLeft = Math.max(0, contract.deadline - state.time);
   const planets = playerPlanets(state);
   const held = (p: Planet) => resourcesAt(p, state.time)[contract.resource];
-  const best = [...planets].sort((a, b) => held(b) - held(a) || a.id.localeCompare(b.id))[0];
-  const heldEmpire = planets.reduce((sum, p) => sum + held(p), 0);
-  if (!best)
+  const heldEmpire = planets.reduce((n, p) => n + held(p), 0);
+  // A guarantee can be inspected before the contract exists. Plan against that exact offer.
+  const planning =
+    contractAt(state, contract.target)?.id === contract.id
+      ? state
+      : {
+          ...state,
+          traders: { ...state.traders, contracts: [contract, ...state.traders.contracts] },
+        };
+  const routes = planets.flatMap((p) => {
+    const candidates = Object.entries(p.ships)
+      .filter(([id, n]) => n > 0 && (content.shipsById[id]?.cargo ?? 0) > 0)
+      .sort(
+        ([x], [y]) =>
+          Number(!!content.shipsById[y]?.freight) - Number(!!content.shipsById[x]?.freight) ||
+          (content.shipsById[y]?.cargo ?? 0) - (content.shipsById[x]?.cargo ?? 0) ||
+          x.localeCompare(y),
+      );
+    // Try a mixed load and each single class so a slow escort cannot hide a viable trip.
+    return [candidates, ...candidates.map((entry) => [entry])].map((group) => {
+      const ships: UnitCounts = {};
+      for (const [id, count] of group) {
+        let lo = 1,
+          hi = count;
+        while (lo < hi) {
+          const mid = Math.floor((lo + hi) / 2);
+          if (cargoCapacity(state, content, { ...ships, [id]: mid }) >= contract.amount) hi = mid;
+          else lo = mid + 1;
+        }
+        ships[id] = lo;
+        if (cargoCapacity(state, content, ships) >= contract.amount) break;
+      }
+      const cmd: SendFleet = {
+        type: 'sendFleet',
+        origin: p.id,
+        mission: 'deliver',
+        ships,
+        target: contract.target,
+        throttle: 100,
+        cargo: { metal: 0, crystal: 0, fuel: 0, [contract.resource]: contract.amount },
+      };
+      const plan = planFleet(planning, content, p, cmd);
+      const blocker = fleetBlocker(planning, content, cmd);
+      const late = plan.seconds >= timeLeft && plan.speed > 0;
+      const ready = !blocker && !late;
+      return {
+        p,
+        ships,
+        plan,
+        blocker,
+        late,
+        ready,
+        staged: Math.min(held(p), contract.amount, plan.cargoCapacity),
+      };
+    });
+  });
+  const route = routes.sort(
+    (a, b) =>
+      Number(b.ready) - Number(a.ready) ||
+      Number(a.late) - Number(b.late) ||
+      b.staged - a.staged ||
+      b.plan.cargoCapacity - a.plan.cargoCapacity ||
+      held(b.p) - held(a.p) ||
+      a.plan.fuel - b.plan.fuel,
+  )[0];
+  if (!route)
     return {
       bestPlanet: null,
+      ships: {},
+      fuel: 0,
+      blocker: 'unknownPlanet',
       held: 0,
       heldEmpire,
       cargoSpace: 0,
       oneWaySeconds: null,
       timeLeft,
-      state: 'tooLate',
+      state: 'needsMore',
       paysPercentOfExchange: null,
     };
-  const carriers = Object.fromEntries(
-    Object.entries(best.ships).filter(
-      ([id, n]) => n > 0 && (content.shipsById[id]?.cargo ?? 0) > 0,
-    ),
-  );
-  const space = cargoCapacity(state, content, carriers);
-  const speed = fleetSpeed(state, content, carriers);
-  const oneWay =
-    speed > 0
-      ? travelSeconds(state, content, distance(best, contract.target, content), speed, 100)
-      : null;
+  const { p: best, ships, plan, blocker } = route;
   const quote = exchangeQuote(
     state,
     best,
@@ -235,17 +308,15 @@ export function contractView(state: GameState, contract: Contract, content: Cont
     bestPlanet: best.id,
     held: held(best),
     heldEmpire,
-    cargoSpace: space,
-    oneWaySeconds: oneWay,
+    ships,
+    fuel: plan.fuel,
+    blocker,
+    cargoSpace: plan.cargoCapacity,
+    oneWaySeconds: plan.speed > 0 ? plan.seconds : null,
     timeLeft,
-    state:
-      oneWay !== null && oneWay > timeLeft
-        ? 'tooLate'
-        : held(best) >= contract.amount && space >= contract.amount && oneWay !== null
-          ? 'ready'
-          : 'needsMore',
+    state: route.ready ? 'ready' : route.late ? 'tooLate' : 'needsMore',
     paysPercentOfExchange:
-      quote > 0 && !contract.reward.inNotes
+      quote > 0 && !contract.guarantee && !contract.reward.inNotes
         ? Math.round((contract.reward.amount * 100) / quote)
         : null,
   };
@@ -599,6 +670,9 @@ export function contractAmount(state: GameState, resource: ResourceId, content: 
 /** Free planets in surveyed systems, where a trader can wait for a delivery. */
 export function contractSites(draft: GameState, content: Content) {
   const taken = new Set(draft.traders.contracts.map((c) => coordKey(c.target)));
+  const offer = draft.campaign.founding;
+  if (offer?.stage === 'guaranteeOffered' && draft.time < offer.deadline)
+    taken.add(coordKey(offer.site));
   const sites = [];
   for (const system of draft.discovered) {
     for (let slot = 1; slot <= content.planets.slotsPerSystem; slot++) {
@@ -633,7 +707,8 @@ export function contractOffer(
   const id = draft.nextId++;
   // Every second contract pays notes (2.1): the goods' value at the Assay quote less its fee,
   // times the same premium, paid to the account when the goods are handed over.
-  const inNotes = id % 2 === 0;
+  draft.traders.contractCount = (draft.traders.contractCount ?? 0) + 1;
+  const inNotes = draft.traders.contractCount % 2 === 0;
   const fee = { num: 100 - difficultyOf(draft, content).traderFeePercent, den: 100 };
   const contract: Contract = {
     id: `k${String(id)}`,
@@ -686,7 +761,12 @@ export function contractAt(state: GameState, target: { system: number; slot: num
  */
 export function deliverArrives(draft: GameState, fleet: Fleet, content: Content): void {
   const contract = contractAt(draft, fleet.target);
-  if (!contract || fleet.cargo[contract.resource] < contract.amount) {
+  if (
+    !contract ||
+    draft.time >= contract.deadline ||
+    (fleet.contractId !== undefined && fleet.contractId !== contract.id) ||
+    fleet.cargo[contract.resource] < contract.amount
+  ) {
     draft.inbox.push({ ...report(draft), kind: 'contractMissed', target: { ...fleet.target } });
     return;
   }

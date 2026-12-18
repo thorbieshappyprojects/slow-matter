@@ -55,7 +55,9 @@ const notifier: Notifier = {
 export async function startPhoneNotifications(store: GameStore, content: Content): Promise<void> {
   // The check can take its time (on the simulator it may not answer at all). The game does not
   // wait for it: until it answers, notifications count as not yet asked.
-  const checked = LocalNotifications.checkPermissions().then((s) => asPermission(s.display));
+  const checked = LocalNotifications.checkPermissions()
+    .then((s) => asPermission(s.display))
+    .catch(() => 'prompt' as const);
   const first = await Promise.race([
     checked,
     new Promise<null>((resolve) =>
@@ -89,7 +91,13 @@ export async function startPhoneNotifications(store: GameStore, content: Content
     undefined,
     () => others,
   );
-  void savedGames(content.settings.maxGames).then((games) => {
+  let revision = 0;
+  const refreshOthers = async () => {
+    const run = ++revision;
+    others = [];
+    if (alertState() !== 'on') return;
+    const games = await savedGames(content.settings.maxGames);
+    if (run !== revision || alertState() !== 'on') return;
     const now = gameClockNow();
     others = games.flatMap((g) =>
       g.id !== activeGame() && g.state && g.anchor !== null
@@ -97,11 +105,13 @@ export async function startPhoneNotifications(store: GameStore, content: Content
         : [],
     );
     if (others.length > 0) void scheduler.run();
-  });
+  };
+  void refreshOthers().catch(() => undefined);
   store.onSaved((_, leaving) => {
     scheduler.saved(leaving);
   });
   onAlertsChange(() => {
+    void refreshOthers().catch(() => undefined);
     void scheduler.run();
   });
   onClockRateChange(() => {

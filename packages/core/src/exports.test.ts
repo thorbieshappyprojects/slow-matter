@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { advance } from './advance';
 import { applyCommand } from './commands';
 import { cloneState } from './clone';
+import { defaultTarget } from './fleets';
 import { exportProceeds } from './exports';
 import type { GameState, Report } from './state';
 import { content, home, must, withBuildings } from './testing';
@@ -152,4 +153,61 @@ describe('exports', () => {
     expect(applyCommand(s, order, content)).toEqual({ ok: false, error: 'wouldBreakCharter' });
     expect(must(s, { ...order, breakCharter: true }).charter.standing).toBe('broken');
   });
+});
+
+it('requires a paying freight load and checks the implicit Lambda buyer', () => {
+  const s = ready();
+  home(s).ships.probe = 1;
+  const cargo = { metal: 1, crystal: 0, fuel: 0 };
+  expect(send(s, { ships: { probe: 1 }, cargo })).toMatchObject({ error: 'missionNeedsFreight' });
+  expect(send(s, { cargo })).toMatchObject({ error: 'unpaidExport' });
+  s.charter.standing = 'broken';
+  expect(send(s, { buyer: undefined })).toMatchObject({ error: 'noLambdaBuyer' });
+});
+it('reserves one lot until recall, then pays a single freight fee', () => {
+  const s = ready();
+  s.campaign.milestones.push('lead:mara:meeting');
+  const extra = { carryLot: true, cargo: { metal: 1000, crystal: 0, fuel: 0 } };
+  const first = send(s, extra);
+  if (!first.ok) throw new Error(first.error);
+  const id = Object.keys(first.state.fleets)[0] ?? '';
+  expect(send(first.state, extra)).toMatchObject({ error: 'noLot' });
+  const recalled = must(first.state, { type: 'recallFleet', fleetId: id });
+  const retry = send(advance(recalled, recalled.time, content), extra);
+  if (!retry.ok) throw new Error(retry.error);
+  const done = advance(retry.state, retry.state.time + DAY, content);
+  expect(done.account?.receipts.filter((r) => r.kind === 'freight')).toHaveLength(1);
+  expect(send(done, extra)).toMatchObject({ error: 'noLot' });
+});
+it('keeps unpassed patrols when waiting at debris and removes them on recall', () => {
+  const result = send(ready(), { buyer: 'independent', breakCharter: true });
+  if (!result.ok) throw new Error(result.error);
+  const s = result.state;
+  const fleetId = Object.keys(s.fleets)[0] ?? '';
+  const stops = s.events.filter((e) => e.kind === 'interception');
+  expect(stops).toHaveLength(2);
+  s.decisions.d1 = {
+    id: 'd1',
+    event: 'debrisCrossing',
+    fleetId,
+    planetId: null,
+    target: exit,
+    amount: 0,
+    offeredAt: s.time,
+    deadline: s.time + 3600,
+    chosen: null,
+  };
+  const waited = must(s, { type: 'decide', decisionId: 'd1', choice: 'wait' });
+  expect(waited.events.filter((e) => e.kind === 'interception')).toEqual(
+    stops.map((e) => ({ ...e, time: e.time + content.events.debrisWaitHours * 3600 })),
+  );
+  const recalled = must(s, { type: 'recallFleet', fleetId });
+  expect(recalled.events.some((e) => e.kind === 'interception')).toBe(false);
+  expect(recalled.decisions.d1).toBeUndefined();
+});
+
+it('finds a local buyer even when the departure pad occupies the first exit slot', () => {
+  const s = ready();
+  const origin = { ...home(s), ...exit };
+  expect(defaultTarget(s, content, origin, 'export')).toEqual({ ...exit, slot: 2 });
 });

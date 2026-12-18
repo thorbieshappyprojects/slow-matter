@@ -1,5 +1,6 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import type { AddressInfo } from 'node:net';
+import { once } from 'node:events';
+import { Duplex } from 'node:stream';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -14,7 +15,7 @@ import {
   readQuery,
   type ScoreSubmission,
 } from './scores.ts';
-import { DEFAULTS, feedbackServer, type Options } from './server.ts';
+import { DEFAULTS, scoresServer, type Options } from './server.ts';
 
 const ID = 'a'.repeat(32);
 
@@ -35,25 +36,53 @@ const parsed = (extra: Record<string, unknown> = {}) => {
 };
 
 let dir: string;
-let url: string;
-let close: () => Promise<void> = () => Promise.resolve();
+let server: ReturnType<typeof scoresServer>;
+function start(options: Partial<Options> = {}) {
+  server = scoresServer({ ...DEFAULTS, dir, ...options });
+}
 
-async function start(options: Partial<Options> = {}) {
-  const server = feedbackServer({ ...DEFAULTS, dir, ...options });
-  await new Promise<void>((resolve) => {
-    server.listen(0, resolve);
+// Exercise Node's HTTP parser and the real handler without binding a network port.
+async function request(
+  path: string,
+  init: { method?: string; headers?: Record<string, string>; body?: string } = {},
+) {
+  const chunks: Buffer[] = [];
+  const socket = new Duplex({
+    read() {},
+    write(chunk: Buffer, _encoding, callback) {
+      chunks.push(Buffer.from(chunk));
+      callback();
+    },
   });
-  url = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
-  close = () =>
-    new Promise((resolve) => {
-      server.close(() => {
-        resolve();
-      });
-    });
+  const done = once(socket, 'finish');
+  server.emit('connection', socket);
+  const body = init.body ?? '';
+  const lines = [
+    (init.method ?? 'GET') + ' ' + path + ' HTTP/1.0',
+    'Host: localhost',
+    'Connection: close',
+    'Content-Length: ' + String(Buffer.byteLength(body)),
+    ...Object.entries(init.headers ?? {}).map(([k, v]) => k + ': ' + v),
+    '',
+    body,
+  ];
+  socket.push(Buffer.from(lines.join('\r\n')));
+  await done;
+  socket.destroy();
+  const raw = Buffer.concat(chunks).toString();
+  const index = raw.indexOf('\r\n\r\n');
+  const [line, ...fields] = raw.slice(0, index).split('\r\n');
+  const status = Number(line?.split(' ')[1]);
+  const headers = new Headers();
+  for (const field of fields) {
+    const i = field.indexOf(':');
+    headers.append(field.slice(0, i), field.slice(i + 1).trim());
+  }
+  return new Response(status === 204 ? null : raw.slice(index + 4), { status, headers });
 }
 
 const post = (body: unknown, headers: Record<string, string> = {}) =>
-  fetch(`${url}/api/scores`, {
+  request('/api/scores', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...headers },
     body: typeof body === 'string' ? body : JSON.stringify(body),
@@ -63,8 +92,6 @@ beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'scores-'));
 });
 afterEach(async () => {
-  await close();
-  close = () => Promise.resolve();
   await rm(dir, { recursive: true, force: true });
 });
 
@@ -246,7 +273,7 @@ describe('score page', () => {
 
 describe('score endpoints', () => {
   it('stores a submission and shows it on the page', async () => {
-    await start();
+    start();
     const res = await post(submission({ player: { id: ID, name: 'Ada <Vey>' } }));
     expect(res.status).toBe(400); // < is not allowed in names
     expect((await post(submission())).status).toBe(200);
@@ -255,7 +282,7 @@ describe('score endpoints', () => {
     };
     expect(Object.keys(stored.players)).toEqual([ID]);
 
-    const page = await fetch(`${url}/scores`);
+    const page = await request('/scores');
     expect(page.status).toBe(200);
     expect(page.headers.get('content-type')).toContain('text/html');
     const html = await page.text();
@@ -267,18 +294,18 @@ describe('score endpoints', () => {
     expect(html).not.toContain(ID); // the player id is secret
     expect(html).not.toMatch(/<script|style=/);
 
-    const other = await (await fetch(`${url}/scores/?difficulty=hard&speed=x4`)).text();
+    const other = await (await request('/scores/?difficulty=hard&speed=x4')).text();
     expect(other).not.toContain('Ada Vey');
     expect(other).toContain('No one on this board yet.');
 
-    const json = (await (await fetch(`${url}/api/scores.json`)).json()) as {
+    const json = (await (await request('/api/scores.json')).json()) as {
       boards: { id: string; top: { name: string }[] }[];
     };
     expect(json.boards.find((b) => b.id === 'metalMine')?.top[0]?.name).toBe('Ada Vey');
   });
 
   it('limits submissions per address per hour', async () => {
-    await start({ scoresPerHour: 2 });
+    start({ scoresPerHour: 2 });
     const from = { 'CF-Connecting-IP': '203.0.113.9' };
     expect((await post(submission(), from)).status).toBe(200);
     expect((await post(submission(), from)).status).toBe(200);
@@ -287,20 +314,28 @@ describe('score endpoints', () => {
   });
 
   it('answers 507 when the boards are full', async () => {
-    await start({ maxPlayers: 1 });
+    start({ maxPlayers: 1 });
     expect((await post(submission())).status).toBe(200);
     const other = submission({ player: { id: 'c'.repeat(32), name: 'Other' } });
     expect((await post(other)).status).toBe(507);
   });
 
   it('answers the app web view across origins', async () => {
-    await start();
-    const preflight = await fetch(`${url}/api/scores`, {
+    start();
+    const preflight = await request('/api/scores', {
       method: 'OPTIONS',
       headers: { Origin: 'capacitor://localhost' },
     });
     expect(preflight.status).toBe(204);
     expect(preflight.headers.get('access-control-allow-origin')).toBe('capacitor://localhost');
-    expect((await fetch(`${url}/api/scores`)).status).toBe(405);
+    expect((await request('/api/scores')).status).toBe(405);
   });
+});
+
+it('serves scores only and rejects posts from unrelated browser origins', async () => {
+  start();
+  expect((await request('/api/health')).status).toBe(200);
+  expect((await request('/api/feedback', { method: 'POST' })).status).toBe(404);
+  expect((await post(submission(), { Origin: 'https://example.org' })).status).toBe(403);
+  expect((await post('x'.repeat(17000))).status).toBe(413);
 });

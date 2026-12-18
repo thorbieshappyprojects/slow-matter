@@ -7,7 +7,8 @@ import { floorToNumber, product } from './fraction';
 import { sendLetter } from './letters';
 import { empireDayValue } from './pirates';
 import type { Contract, Founding, GameState } from './state';
-import { contractSites } from './traders';
+import { cargoCapacity } from './travel';
+import { contractAt, contractSites, contractView, exchangeFor, deliveryUnderway } from './traders';
 import { valueOf } from './units';
 
 /**
@@ -36,8 +37,18 @@ export function foundingCheck(draft: GameState, content: Content): void {
   const f = content.notes.founding;
   const current = draft.campaign.founding;
   const exports = draft.campaign.independentExports;
-  if (current && current.stage !== 'defaulted') return;
-  if (current?.stage === 'defaulted' && exports <= current.exportsAt) return;
+  if (
+    current?.stage === 'guaranteeOffered' &&
+    (draft.time >= current.deadline || contractAt(draft, current.site))
+  ) {
+    current.stage = 'expired';
+    current.exportsAt = exports;
+  }
+  if (
+    current &&
+    ((current.stage !== 'defaulted' && current.stage !== 'expired') || exports <= current.exportsAt)
+  )
+    return;
   if (exports < f.qualifyingExports) return;
   const site = contractSites(draft, content)[0];
   if (!site) return;
@@ -61,6 +72,7 @@ export function foundingCheck(draft: GameState, content: Content): void {
     deadline: draft.time + f.answerDays * DAY,
     exportsAt: exports,
   };
+  schedule(draft, { kind: 'guaranteeDeadline', time: draft.campaign.founding.deadline });
   sendLetter(draft, content, 'crew', 'request', { target: site, figure: amount }, false);
 }
 
@@ -76,6 +88,63 @@ function reserve(draft: GameState, amount: number): void {
   account.reserved = Math.max(0, (account.reserved ?? 0) + amount);
 }
 
+function crewContract(f: Founding, now: number, content: Content, id: string): Contract {
+  return {
+    id,
+    resource: f.resource,
+    amount: f.amount,
+    reward: { resource: f.resource, amount: 0 },
+    target: { ...f.site },
+    offeredAt: now,
+    deadline: now + content.notes.founding.guaranteeHours * HOUR,
+    guarantee: true,
+  };
+}
+
+/** The same fuel shipment before and after signing. The answer clock and the
+ * delivery clock are distinct. An outstanding order is tied to its contract. */
+export function guaranteePlan(state: GameState, content: Content) {
+  const f = foundingOf(state);
+  if (!f || (f.stage !== 'guaranteeOffered' && f.stage !== 'guaranteeActive')) return null;
+  const signed = f.stage === 'guaranteeActive';
+  const contract = signed
+    ? state.traders.contracts.find((k) => k.guarantee)
+    : crewContract(f, state.time, content, 'preview');
+  if (!contract) return null;
+  const flight = deliveryUnderway(state, contract);
+  const route = contractView(state, contract, content);
+  const world = route.bestPlanet ? state.planets[route.bestPlanet] : undefined;
+  const fuelGap = Math.max(0, contract.amount + route.fuel - route.held);
+  const spaceGap = Math.max(0, contract.amount - route.cargoSpace);
+  const hold = cargoCapacity(state, content, { freighter: 1 });
+  const required = signed ? 0 : f.fee + f.covered;
+  const gap = Math.max(0, required - spendableNotes(state));
+  const latest =
+    route.oneWaySeconds === null || spaceGap > 0
+      ? null
+      : contract.deadline - route.oneWaySeconds - 1;
+  const swap =
+    world && spaceGap === 0 && fuelGap > 0
+      ? (['metal', 'crystal'] as const).flatMap((sell) => {
+          const amount = exchangeFor(state, world, sell, 'fuel', fuelGap, content);
+          return amount === null ? [] : [{ sell, amount }];
+        })[0]
+      : undefined;
+  return {
+    contract,
+    signed,
+    flight,
+    route,
+    fuelGap,
+    spaceGap,
+    freighters: hold > 0 ? Math.ceil(spaceGap / hold) : null,
+    required,
+    gap,
+    latest,
+    swap,
+  };
+}
+
 export interface SignGuarantee {
   type: 'signGuarantee';
 }
@@ -83,22 +152,14 @@ export interface SignGuarantee {
 /** The founder signs: the fee is paid, the covered value reserved, the run goes on the board. */
 export function signGuarantee(state: GameState, content: Content): CommandResult {
   const f = foundingOf(state);
-  if (f?.stage !== 'guaranteeOffered' || state.time > f.deadline) return fail('nothingToSign');
+  if (f?.stage !== 'guaranteeOffered' || state.time >= f.deadline || contractAt(state, f.site))
+    return fail('nothingToSign');
   if (spendableNotes(state) < f.fee + f.covered) return fail('insufficientNotes');
   const draft = cloneState(state);
   const mine = draft.campaign.founding as Founding;
   settleNotes(draft, content, { kind: 'guarantee', notes: -mine.fee, party: 'assay' });
   reserve(draft, mine.covered);
-  const contract: Contract = {
-    id: `k${String(draft.nextId++)}`,
-    resource: mine.resource,
-    amount: mine.amount,
-    reward: { resource: mine.resource, amount: 0 },
-    target: { ...mine.site },
-    offeredAt: draft.time,
-    deadline: draft.time + content.notes.founding.guaranteeHours * HOUR,
-    guarantee: true,
-  };
+  const contract = crewContract(mine, draft.time, content, 'k' + String(draft.nextId++));
   draft.traders.contracts.push(contract);
   schedule(draft, { kind: 'contractExpire', time: contract.deadline, contractId: contract.id });
   mine.stage = 'guaranteeActive';
@@ -123,6 +184,7 @@ export function guaranteeDefaulted(draft: GameState, content: Content): void {
   const account = accountOf(draft);
   account.reserved = Math.max(0, (account.reserved ?? 0) - f.covered);
   f.stage = 'defaulted';
+  f.exportsAt = draft.campaign.independentExports;
   sendLetter(draft, content, 'assay', 'guaranteePaid', { figure: f.covered }, false);
 }
 

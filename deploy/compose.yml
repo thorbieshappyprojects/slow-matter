@@ -1,7 +1,7 @@
 # Slow Matter stack on the netcup VPS, in /opt/slow-matter (docs/WEBSITE.md). Separate from every
 # other stack on that server: never touch those.
 # No ports are published: cloudflared dials out to Cloudflare and forwards to web:80. The site is
-# public (no Cloudflare Access); /api/* goes on to the feedback inbox.
+# public (no Cloudflare Access); /api/* goes on to the scores service.
 #   cd /opt/slow-matter && docker compose up -d
 name: slow-matter
 

@@ -1,5 +1,5 @@
 import { floorToNumber, product } from './fraction';
-import { forgeByTreaty, pactsOnDispatch, pactSupport } from './pacts';
+import { pactsOnDispatch, pactSupport } from './pacts';
 import { collectArrives, exitAt, forgeAt, somethingWaits } from './markets';
 import { passageNotes, readAccount } from './account';
 import { RESOURCES, type Content } from '@slow-matter/content';
@@ -22,9 +22,18 @@ import { colonySensors, garrisonAt, occupyArrives, raidHouseColony } from './hou
 import { baseStock, respawnBaseLater } from './pirates';
 import { contractAt, deliverArrives } from './traders';
 import { routeArrives, routeReturns } from './routes';
-import { seatOf } from './state';
-import { breakCharter, exportArrives, paidPassage, scheduleInterceptions } from './exports';
-import { markMilestone } from './campaign';
+
+import {
+  breakCharter,
+  exportArrives,
+  exportProceeds,
+  exportQuote,
+  exportHold,
+  crossesOrrel,
+  paidPassage,
+  scheduleInterceptions,
+} from './exports';
+import { markMilestone, seatsHeldNow } from './campaign';
 import { leadsOnProbe, leadsOnSurvey, lotReady } from './leads';
 import { eventsOnSalvage, eventsOnSurvey } from './seamEvents';
 import {
@@ -192,8 +201,9 @@ function shipBlocker(content: Content, cmd: SendFleet): CommandErrorCode | null 
   switch (cmd.mission) {
     case 'transport':
     case 'deliver':
-    case 'export':
       return has(cargo) ? null : 'missionNeedsCargoShips';
+    case 'export':
+      return has((id) => content.shipsById[id]?.freight === true) ? null : 'missionNeedsFreight';
     case 'probe':
       return ships.every(([id]) => missionAccepts('probe', id)) ? null : 'probesOnly';
     case 'raid':
@@ -288,7 +298,9 @@ export function defaultTarget(
     }
     case 'export':
       // The homeward exit, beside Registry.
-      return { system: content.planets.exitSystem, slot: 1 };
+      return (
+        slots.map((slot) => ({ system: content.planets.exitSystem, slot })).find(valid) ?? null
+      );
     case 'collect': {
       // Imports at the exit first, then Quench ships at Forge.
       const forge = forgeAt(state);
@@ -345,27 +357,24 @@ export function fleetBlocker(
     const contract = contractAt(state, cmd.target);
     if (contract && cmd.cargo[contract.resource] < contract.amount) return 'contractCargoShort';
   }
-  const charterBlocker = exportBlocker(state, cmd, content);
-  if (charterBlocker) return charterBlocker;
 
   for (const r of RESOURCES) {
     if (!Number.isInteger(cmd.cargo[r]) || cmd.cargo[r] < 0) return 'invalidCount';
   }
-  // Lot eighteen rides in the hold too.
-  const carried =
-    cmd.cargo.metal +
-    cmd.cargo.crystal +
-    cmd.cargo.fuel +
-    (cmd.mission === 'export' && cmd.carryLot ? content.leads.lotMetal : 0);
+  const charterBlocker = exportBlocker(state, cmd, content);
+  if (charterBlocker) return charterBlocker;
+  const carried = cmd.cargo.metal + cmd.cargo.crystal + cmd.cargo.fuel;
   if (carried > 0 && !CARRIES_CARGO[cmd.mission]) return 'cargoExceedsCapacity';
   const plan = planFleet(state, content, origin, cmd);
-  if (carried > plan.cargoCapacity) return 'cargoExceedsCapacity';
-  // Orrel's convoy keeps part of the hold for its consignment.
-  if (cmd.mission === 'export' && cmd.buyer === 'independent') {
-    const hold = pactSupport(state, content).holdShare;
-    if (hold > 0 && carried > Math.floor(plan.cargoCapacity * (1 - hold)))
-      return 'cargoExceedsCapacity';
+  if (cmd.mission === 'deliver') {
+    const contract = contractAt(state, cmd.target);
+    if (contract && state.time + plan.seconds >= contract.deadline) return 'contractTooLate';
   }
+  const capacity =
+    cmd.mission === 'export'
+      ? exportHold(state, cmd.buyer ?? 'lambda', plan.cargoCapacity, cmd.carryLot === true, content)
+      : plan.cargoCapacity;
+  if (carried > capacity) return 'cargoExceedsCapacity';
   const have = resourcesAt(origin, state.time);
   if (have.metal < cmd.cargo.metal || have.crystal < cmd.cargo.crystal)
     return 'insufficientResources';
@@ -389,7 +398,16 @@ function exportBlocker(
 ): CommandErrorCode | null {
   if (cmd.mission === 'export') {
     if (cmd.cargo.fuel > 0 || cmd.cargo.metal + cmd.cargo.crystal <= 0) return 'exportOreOnly';
-    if (cmd.buyer === 'lambda' && state.charter.standing === 'broken') return 'noLambdaBuyer';
+    const buyer = cmd.buyer ?? 'lambda';
+    if (exportProceeds(state, cmd.cargo, buyer, content) <= 0) return 'unpaidExport';
+    if (buyer === 'lambda' && state.charter.standing === 'broken') return 'noLambdaBuyer';
+    if (
+      cmd.payPassage &&
+      (buyer !== 'independent' ||
+        !crossesOrrel(state.planets[cmd.origin], content) ||
+        pactSupport(state, content).convoy)
+    )
+      return 'noPassage';
     if (cmd.carryLot && !lotReady(state)) return 'noLot';
     if (
       cmd.payPassage &&
@@ -402,16 +420,7 @@ function exportBlocker(
   return null;
 }
 
-/** The founder holds both seats now: Forge and Registry. */
-export function seatsHeld(state: GameState): boolean {
-  const held = new Set(
-    Object.values(state.planets)
-      .filter((p) => !p.occupation)
-      .map((p) => seatOf(p.nameKey)),
-  );
-  // Quench's treaty serves as the yard while it holds (3.0 pacts).
-  return (held.has('forge') || forgeByTreaty(state)) && held.has('registry');
-}
+export { seatsHeldNow as seatsHeld } from './campaign';
 
 export function sendFleet(state: GameState, cmd: SendFleet, content: Content): CommandResult {
   const blocker = fleetBlocker(state, content, cmd);
@@ -439,13 +448,31 @@ export function sendFleet(state: GameState, cmd: SendFleet, content: Content): C
     returnAt: null,
     phase: 'outbound',
   };
+  if (cmd.mission === 'deliver') {
+    const contract = contractAt(draft, cmd.target);
+    if (contract) fleet.contractId = contract.id;
+  }
   if (cmd.mission === 'export') {
-    if (cmd.payPassage && cmd.buyer === 'independent')
-      paidPassage(draft, passageNotes(cmd.cargo, content, draft), content);
+    const quote = exportQuote(
+      state,
+      origin,
+      cmd.cargo,
+      cmd.buyer ?? 'lambda',
+      {
+        passage: cmd.payPassage === true,
+        lot: cmd.carryLot === true,
+        capacity: plan.cargoCapacity,
+        fuel: plan.fuel,
+      },
+      content,
+    );
+    if (cmd.payPassage) paidPassage(draft, quote.passage, content);
     fleet.export = {
       buyer: cmd.buyer ?? 'lambda',
+      quotedNet: quote.net,
+      passageCost: quote.passage,
       passagePaid: cmd.payPassage === true && cmd.buyer === 'independent',
-      whileHeld: seatsHeld(draft),
+      whileHeld: seatsHeldNow(draft),
       ...(cmd.carryLot ? { lot: true } : {}),
     };
   }
@@ -465,7 +492,10 @@ export function recallFleet(state: GameState, fleetId: string): CommandResult {
   if (fleet.phase !== 'outbound') return fail('notRecallable');
   const draft = cloneState(state);
   const f = draft.fleets[fleetId] as Fleet;
-  unschedule(draft, (e) => e.kind === 'fleetArrive' && e.fleetId === fleetId);
+  unschedule(
+    draft,
+    (e) => (e.kind === 'fleetArrive' || e.kind === 'interception') && e.fleetId === fleetId,
+  );
   // A recalled shuttle brings its cargo back and the route ends.
   if (f.route) f.route.stopping = true;
   f.phase = 'returning';

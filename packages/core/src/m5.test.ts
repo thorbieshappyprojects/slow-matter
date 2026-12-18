@@ -121,7 +121,9 @@ describe('pirate raids on the player', () => {
 
 describe('the attention list', () => {
   it('puts an inbound raid first, then exposure, storage, and idle queues', () => {
-    const quiet = withBuildings({ solarArray: 10 }, 1000);
+    const noLab = withBuildings({ solarArray: 10 }, 1000);
+    expect(attentionList(noLab, content).map((r) => r.kind)).toEqual(['idle']);
+    const quiet = withBuildings({ solarArray: 10, researchLab: 1 }, 1000);
     expect(attentionList(quiet, content).map((r) => r.kind)).toEqual(['idle', 'researchIdle']);
     const s = untilWarning(richTarget());
     const kinds = attentionList(s, content).map((r) => r.kind);

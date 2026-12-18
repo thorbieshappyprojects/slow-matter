@@ -30,7 +30,6 @@ import { Shipyard } from './screens/Shipyard';
 import { Settings } from './screens/Settings';
 import { System } from './screens/System';
 import { Admin } from './screens/Admin';
-import { FeedbackCatch } from './components/FeedbackCatch';
 import { setClockRate } from './game/timeRate';
 import { activeGame, markImported, openGame, returnGame } from './game/games';
 import { publishScores } from './game/scores';
@@ -200,7 +199,7 @@ function Shell({ onIntro }: { onIntro: () => void }) {
           {screen === 'shipyard' && <Shipyard />}
           {screen === 'fleet' && <Fleet key={window.location.hash} params={params} />}
           {screen === 'galaxy' && <Galaxy key={window.location.hash} params={params} />}
-          {screen === 'trade' && <Trade />}
+          {screen === 'trade' && <Trade params={params} />}
           {screen === 'sites' && <Sites />}
           {screen === 'inbox' && <Inbox />}
           {screen === 'settings' && <Settings onIntro={onIntro} />}
@@ -273,7 +272,8 @@ function AimLine() {
     <details className="aim aim-how">
       <summary title={t('aim.label')}>{t(`aim.${aim}`)}</summary>
       <p>{t(`aim.how.${aim}`)}</p>
-      {aim !== 'seats' && (
+      {aim === 'firstCollection' && <a href="#home">{t('charter.title')}</a>}
+      {aim !== 'seats' && aim !== 'firstCollection' && (
         <a href={hashFor('fleet', { mission: 'export', buyer: 'independent' })}>
           {t('aim.openExport')}
         </a>
@@ -292,11 +292,11 @@ function ScorePublisher() {
 }
 
 /** Aims with a line on how to reach them (aim.how.*). */
-const AIM_HOW = new Set<string>(['tender', 'seats', 'shipment']);
+const AIM_HOW = new Set<string>(['firstCollection', 'tender', 'seats', 'shipment']);
 
 export function App() {
   const store = useStore();
-  const { state, loadError, away } = useSnapshot();
+  const { state, loadError, away, saveFailed, recovered } = useSnapshot();
   const [intro, setIntro] = useState(false);
 
   // An empty game (games.ts): a new charter, or back to the game the player came from.
@@ -325,6 +325,24 @@ export function App() {
   }
   return (
     <>
+      {saveFailed && (
+        <div role="alert" className="notice">
+          {t('settings.saves.failed')}{' '}
+          <button
+            type="button"
+            onClick={() => {
+              store.persist();
+            }}
+          >
+            {t('settings.saves.retry')}
+          </button>
+        </div>
+      )}
+      {recovered && (
+        <p role="status" className="notice">
+          {t('settings.saves.recovered')}
+        </p>
+      )}
       <Shell
         onIntro={() => {
           setIntro(true);
@@ -340,7 +358,6 @@ export function App() {
           }}
         />
       )}
-      <FeedbackCatch />
     </>
   );
 }

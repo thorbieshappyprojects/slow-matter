@@ -446,11 +446,13 @@ export function planetBattleReport(
   attacker: { owner: 'pirates' | 'house'; ships: UnitCounts; research: number },
   loot: ResourceAmounts,
   content: Content,
+  bondedBy?: string,
 ): void {
   const { outcome } = battle;
   draft.inbox.push({
     ...report(draft),
     kind: 'battle',
+    ...(bondedBy ? { bondedBy } : {}),
     location: { system: planet.system, slot: planet.slot },
     planetId: planet.id,
     attacker: {
@@ -512,7 +514,7 @@ export function hostileArrives(draft: GameState, hostile: HostileFleet, content:
     for (const r of RESOURCES) loot[r] += fromPad[r];
     recompute(draft, planet, content);
   }
-  planetBattleReport(draft, planet, battle, attacker, loot, content);
+  planetBattleReport(draft, planet, battle, attacker, loot, content, hostile.house ?? undefined);
   // Wrecks left in orbit draw the region's Salvagers, won or lost.
   sendBreakerSalvage(draft, hostile.region, planet, content);
   // A raid carried under a Chair's bond: the Chair thanks the founder afterwards (STORY_PLAN.md 10.1).

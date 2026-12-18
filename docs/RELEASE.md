@@ -1,6 +1,13 @@
 # Release
 
-How a store build is made, and the texts the stores ask for. Store texts follow `STORY.md` Part 1 and its tone test: if a line would suit an advertisement, rewrite it.
+How a store build is made, and the texts the stores ask for. Store texts follow [the story](story/STORY.md) Part 1 and its tone test: if a line would suit an advertisement, rewrite it.
+
+## Checks before signing
+
+1. Run `pnpm run check` with release defaults. It includes the static bundle and platform checks. Confirm the scores service tests pass with a mock transport.
+2. Run `pnpm --filter @slow-matter/app android:release` and `pnpm --filter @slow-matter/app ios:release`. Run `pnpm --filter @slow-matter/tools release:check --native` to compare each packaged web asset with the build and check the plugin lists. Set `ANDROID_MERGED_MANIFEST` to the absolute path of the actual Gradle release merged XML for the same check. Inspect the signed manifest and iOS archive separately.
+3. On both platforms test a clean installation and an upgrade from a previous test build with multiple games. Play offline, decline reminders, close during a save, reopen, switch games and restore the previous copy after damaging a disposable primary. Check the original game remains intact after a disk error. Check platform backup and transfer behavior and iOS legacy file migration. An uninstall can lose all games.
+4. Test alerts allowed, denied and disabled across an app restart and reboot. Take a screenshot in a test build. There must be no app capture, report prompt or upload. Inspect traffic with publishing off, on and then off mid-request. Only voluntary score submissions should reach the scores endpoint. Check persistence of opted-out settings and exclusion of assisted saves.
 
 ## iOS
 
@@ -23,6 +30,8 @@ App Store Connect app id 6841676481, bundle id `com.playslowmatter.slowmatter`, 
 The app declares no encryption beyond the system's (`ITSAppUsesNonExemptEncryption` false) and ships a privacy manifest (`App/PrivacyInfo.xcprivacy`): no tracking, the opt-in published scores (User ID and Gameplay Content, see App Privacy below), UserDefaults and file timestamps for its own settings and saves.
 
 Builds so far: 1.0 (1), 2026-12-02, playtest build with test speeds and the old icon, not for review. 1.0 (2), 2026-12-02, first release build. 1.0 (3), 2026-12-02, phone header fix. 1.0 (4), 2026-12-02, hidden clock rate. 1.0 (5), 2026-12-02, real-time display, trade and research reorder, salvage at home, battle verdicts, Occupy refusal, ×20 and ×50 clock. 1.0 (6), 2026-12-04, story waves 1 to 6, per-world research, payment line. 1.0 (7), 2026-12-04, Pay first. 1.0 (8), 2026-12-04, "build queue empty" label. Version 1 is tagged `v1.0`. 2.0 (9), 2026-12-04, the 2.0 story, waves 1 to 10: sector chart, collections, House demands, exports, endings, investigation, events, new briefing. 2.0 (10), 2026-12-05, story art in the briefing, dispatches and Leads; redrawn Damage, Hull and Shields icons. 2.0 (11), 2026-12-05, the 2.0 art: new structures, scene headers, sender marks, ending cards. 2.0 (12), 2026-12-05, test clock rates x200 and x300. 2.0 (13), 2026-12-11, Games list (up to 5 games), House retakes, cheaper Outpost Logistics, folded raid banner, clock reset on a new game. 2.0 (14), 2026-12-11, holdings: House planets taken by Occupy need no outpost place. 2.0 (15), 2026-12-11, slim raid banner with an Incoming list on Fleet, screenshot feedback in test builds. 2.0 (16), 2026-12-12, House wars after captures, stores on captured planets, charter world loss to a rival, Fleet lists every ship, route fuel and launch bar layout fixes. 2.0 (17), 2026-12-12, screenshot feedback uploads to playslowmatter.com (share sheet as fallback). 2.0 (18), 2026-12-12, own economy curves: mines level off, outposts and captures carry growth; cheaper Outpost Logistics, late drive grades and Shipyard; no cost shown at the last level. 2.0 (19), 2026-12-13, captured planets power their own mines, ships at a glance on Home and the system map, Fleet split into Missions and Trade routes, how-to lines on the last aims. 2.1 (20), 2026-12-14, Assay notes economy (exports in notes, collections in notes or ore, licences, imports, Quench ships, Collect mission, Fortune), records and achievements with the Scores page, House pacts, the Assay guarantee and the first charter, records at Lambda's places, letters that follow the run, the Accumulator, swiping, pause while another game is open, new art and icons, faster export returns. 2.1 (21), 2026-12-14, the briefing card right under the Seam, four resource tiles with energy as a bar beneath them, the admin page with instant building behind the hidden taps in release builds. 2.1 (22), 2026-12-15, flatter mine curve with a larger start stock, smaller planets and stronger traits, breaker Salvagers that strip wrecks after a raid, cheaper fuel for escorts held back by slower ships, an energy icon, no zoom on text fields.
+
+**2.1 (23) · TestFlight candidate, 2026-12-18.** Private save recovery, optional reminders and score publishing, removal of screenshot reports, settlement and campaign fixes, updated story and navigation. Test upgrades from build 22, including saved games, reminder settings and publishing consent.
 
 ## Android
 
@@ -57,9 +66,9 @@ Package `com.playslowmatter.slowmatter`, version name 2.0. Google Play takes an 
    The bundle is `app/build/outputs/bundle/release/app-release.aab`. Without `keystore.properties` it comes out unsigned, and Play refuses it.
 4. Upload it in Play Console to a testing track (internal testing first).
 
-Play Console, once: a developer account (one-time fee, identity check), the app (free, game, category Strategy), Play App Signing on, store listing as below, the content rating questionnaire (answers as for iOS), Data safety (optional, opt-in: user IDs and in-app gameplay data, shared publicly on the Scores page by the player's choice, not linked to identity, not required to use the app; the screenshot feedback exists only in iOS test builds), privacy policy `https://playslowmatter.com/privacy`, target audience 13 and over. A personal developer account created after November 2023 must run a closed test with at least 12 testers for 14 days before it can apply for production.
+Play Console, once: a developer account (one-time fee, identity check), the app (free, game, category Strategy), Play App Signing on, store listing as below, the content rating questionnaire (answers as for iOS), Data safety (optional, opt-in: user IDs and in-app gameplay data, shared publicly on the Scores page by the player's choice, not linked to identity, not required to use the app), privacy policy `https://playslowmatter.com/privacy`, target audience 13 and over. A personal developer account created after November 2023 must run a closed test with at least 12 testers for 14 days before it can apply for production.
 
-Differences from iOS: notifications are inexact alarms and may arrive up to about an hour late (ARCHITECTURE.md); there is no screenshot feedback; the save export uses the Android share sheet.
+Android notifications use inexact alarms and may arrive late. Both platforms use private on-device recovery.
 
 Android builds so far: none uploaded. 2026-12-12: an unsigned release bundle builds locally. 2026-12-13: Play Console developer
 account created; the real-device check (sign in to the Play Console app on an Android phone) is
@@ -91,7 +100,7 @@ The game runs in real time, also while it is closed. Buildings take hours, and s
 - A story told in acts, through logs, statements and recovered records
 - Four difficulties and several game speeds
 - Colonies, convoys, contracts and an exchange
-- No accounts, no ads, no purchases. The game and its saves stay on your device. Export a save to keep a copy or move it to another device.
+- No accounts, no ads, no purchases. The game and its saves stay on your device. Recovery copies stay on this device. Removing the app can erase your games.
 
 **Keywords** (100 characters at most, comma separated):
 strategy,space,colony,fleet,4x,sci-fi,empire,offline,real time,mining,planets,noir,slow,idle
@@ -110,4 +119,4 @@ strategy,space,colony,fleet,4x,sci-fi,empire,offline,real time,mining,planets,no
 
 ## Privacy policy
 
-The policy is published at https://playslowmatter.com/privacy (source: `packages/site/src/legal.ts`; updated 13 December 2026). In short: nothing is collected by default. A player who turns on Publish scores in Settings sends a chosen name, a random player number made on the device, the app build, the game's difficulty and speed, and its records and achievements to the Scores page; nothing is linked to an identity, the IP address is used in memory only for rate limits, and the legal basis is consent. Screenshot feedback from test builds is described separately on the same page.
+The policy is published at https://playslowmatter.com/privacy (source: `packages/site/src/legal.ts`; source revised 18 December 2026). In short: nothing is collected by default. A player who turns on Publish scores in Settings sends a chosen name, a random player number made on the device, the app build, the game's slot number, difficulty and speed, and its records and achievements to the Scores page; nothing is linked to an identity, the IP address is used in memory only for rate limits, and the legal basis is consent. The updated policy covers reports submitted by older test builds. Verify that revision is live when deploying the scores service.

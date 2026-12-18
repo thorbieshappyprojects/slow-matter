@@ -1,19 +1,20 @@
-import { pactsOnBreak, pactsOnDelivery, splitAllied } from './pacts';
+import { pactDeductions, pactSupport, pactsOnBreak, pactsOnDelivery, splitAllied } from './pacts';
 import { freightFee, passageNotes, readAccount, recordEvidence, settleNotes } from './account';
 import type { Content } from '@slow-matter/content';
-import { fight } from './battle';
+import { cargoCapacity } from './travel';
+import { fight, takeLoot } from './battle';
 import { cloneState } from './clone';
-import { difficultyOf } from './economy';
+import { difficultyOf, settle, recompute } from './economy';
 import { fail, type CommandResult } from './errors';
 import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
 import { houseStrength } from './houses';
 import { sendLetter } from './letters';
-import { independenceCheck, markMilestone } from './campaign';
-import { leadsOnLot } from './leads';
+import { independenceCheck, seatsHeldNow, markMilestone } from './campaign';
+import { leadsOnLot, leadsOnPickup } from './leads';
 import { recordsOf } from './records';
 import { compose } from './map';
-import { playerCombatResearch, uniformCombatResearch } from './modifiers';
+import { averageCombatLevel, playerCombatResearch, uniformCombatResearch } from './modifiers';
 import { pirateCombatLevel } from './pirates';
 import type { EventOf, ExportOrder, Fleet, GameState, Planet, ResourceAmounts } from './state';
 import { addCounts, cleanCounts, countsValue, subtractCounts, valueOf } from './units';
@@ -49,6 +50,57 @@ export function exportProceeds(
   return floorToNumber(product(cargoValue(cargo, content), fee, premium));
 }
 
+export function exportHold(
+  state: GameState,
+  buyer: Buyer,
+  capacity: number,
+  lot: boolean,
+  content: Content,
+) {
+  const share = buyer === 'independent' ? pactSupport(state, content).holdShare : 0;
+  return Math.floor(capacity * (1 - share)) - (lot ? content.leads.lotMetal : 0);
+}
+
+export function exportQuote(
+  state: GameState,
+  origin: Planet,
+  cargo: ResourceAmounts,
+  buyer: Buyer,
+  options: { passage: boolean; lot: boolean; capacity: number; fuel: number },
+  content: Content,
+) {
+  const independent = buyer === 'independent';
+  const support = pactSupport(state, content);
+  const gross = independent
+    ? floorToNumber(product(cargoValue(cargo, content), content.exports.independentPremium))
+    : cargoValue(cargo, content);
+  const proceeds = exportProceeds(state, cargo, buyer, content);
+  const { quench, vale } = independent
+    ? pactDeductions(state, proceeds, content)
+    : { quench: 0, vale: 0 };
+  const canPay = independent && crossesOrrel(origin, content) && !support.convoy;
+  const passage = canPay && options.passage ? passageNotes(cargo, content, state) : 0;
+  const lot = options.lot ? freightFee(content) : 0;
+  const capacity = exportHold(state, buyer, options.capacity, options.lot, content);
+  const reserved = options.capacity - capacity;
+  return {
+    gross,
+    fee: gross - proceeds,
+    quench,
+    vale,
+    passage,
+    lot,
+    canPay,
+    net: proceeds + lot - passage - quench - vale,
+    reserved,
+    room: Math.max(0, options.capacity - reserved),
+    fuel: independent && support.fuelBack ? 0 : options.fuel,
+    orrel: canPay && !options.passage,
+    lambda: independent && origin.system > content.planets.exitSystem,
+    qualifies: independent && !state.campaign.ending && seatsHeldNow(state) && proceeds > 0,
+  };
+}
+
 /** Breaks the charter with Lambda, once: collections stop, pads are unpacked, the clerk closes the account. */
 export function breakCharter(draft: GameState, content: Content): void {
   const ch = draft.charter;
@@ -60,11 +112,14 @@ export function breakCharter(draft: GameState, content: Content): void {
   ch.manifest = null;
   for (const p of Object.values(draft.planets)) {
     if (!p.pad) continue;
+    settle(p, draft.time);
     p.stocks.metal.amount += p.pad.metal;
     p.stocks.crystal.amount += p.pad.crystal;
     p.pad = { metal: 0, crystal: 0 };
+    recompute(draft, p, content);
   }
   unschedule(draft, (e) => e.kind === 'collectionManifest' || e.kind === 'collectionPickup');
+  if (ch.period === 0) leadsOnPickup(draft);
   draft.campaign.brokeAt = draft.time;
   sendLetter(draft, content, 'clerk', 'closingStatement', { figure: ch.principal });
   // The other Houses put their offers on the next courier (3.0 pacts).
@@ -72,6 +127,19 @@ export function breakCharter(draft: GameState, content: Content): void {
   // Mara signed the works over; she writes once more, if the founder has met her (sealed review).
   if (draft.campaign.milestones.includes('lead:mara:meeting'))
     sendLetter(draft, content, 'mara', 'atBreak', {}, false);
+}
+
+export function crossesOrrel(origin: Planet | undefined, content: Content): boolean {
+  return (
+    !!origin &&
+    content.houses.territory.some(
+      (run) =>
+        !run.recognized &&
+        run.house === 'orrel' &&
+        run.from < origin.system &&
+        run.to >= content.planets.exitSystem,
+    )
+  );
 }
 
 /** Where along its flight a fleet from `from` to the exit enters `system`, as a share of the trip. */
@@ -135,6 +203,12 @@ export function payPassage(state: GameState, cmd: PayPassage, content: Content):
   if (fleet?.export?.buyer !== 'independent' || fleet.phase !== 'outbound')
     return fail('unknownFleet');
   if (fleet.export.passagePaid) return fail('alreadyPaid');
+  if (
+    !state.events.some(
+      (e) => e.kind === 'interception' && e.house === 'orrel' && e.fleetId === fleet.id,
+    )
+  )
+    return fail('noPassage');
   const price = passageNotes(fleet.cargo, content, state);
   if (readAccount(state).notes < price) return fail('insufficientNotes');
   const draft = cloneState(state);
@@ -142,6 +216,7 @@ export function payPassage(state: GameState, cmd: PayPassage, content: Content):
   const order = f.export as ExportOrder;
   paidPassage(draft, price, content);
   order.passagePaid = true;
+  order.passageCost = price;
   unschedule(draft, (e) => e.kind === 'interception' && e.fleetId === f.id && e.house === 'orrel');
   return { ok: true, state: draft };
 }
@@ -215,7 +290,12 @@ export function interception(
     location: { system: claimLine(event.house, content), slot: 1 },
     planetId: null,
     attacker: { owner: 'house', start: ships, lost: outcome.attackerLost, research: level },
-    defender: { owner: 'player', start, lost: outcome.defenderShipsLost, research: level },
+    defender: {
+      owner: 'player',
+      start,
+      lost: outcome.defenderShipsLost,
+      research: averageCombatLevel(draft, content),
+    },
     outcome: outcome.outcome,
     rounds: outcome.rounds,
     loot: taken,
@@ -226,7 +306,10 @@ export function interception(
   // The captain writes after meeting the founder's cargo, whichever way it went.
   if (event.house === 'lambda')
     sendLetter(draft, content, 'lambda', lost ? 'interceptTaken' : 'interceptHeld', {}, false);
-  if (!lost) return;
+  if (!lost) {
+    trimExport(draft, fleet, content);
+    return;
+  }
   fleet.cargo = { metal: 0, crystal: 0, fuel: 0 };
   unschedule(draft, (x) => x.kind === 'interception' && x.fleetId === fleet.id);
   unschedule(draft, (x) => x.kind === 'fleetArrive' && x.fleetId === fleet.id);
@@ -237,6 +320,21 @@ export function interception(
   fleet.phase = 'returning';
   fleet.returnAt = draft.time + (draft.time - fleet.departAt);
   schedule(draft, { kind: 'fleetReturn', time: fleet.returnAt, fleetId: fleet.id });
+}
+
+// Lost hulls cannot carry ore. Drop an indivisible consignment before reducing the founder's load.
+export function trimExport(draft: GameState, fleet: Fleet, content: Content): void {
+  const order = fleet.export;
+  if (!order) return;
+  const capacity = cargoCapacity(draft, content, fleet.ships);
+  const hold = content.houses.pacts.orrelHoldShare;
+  const space = order.convoy ? Math.floor(capacity * (1 - hold.num / hold.den)) : capacity;
+  if (order.lot && space < content.leads.lotMetal) Reflect.deleteProperty(order, 'lot');
+  fleet.cargo = takeLoot(
+    fleet.cargo,
+    { num: 1, den: 1 },
+    space - (order.lot ? content.leads.lotMetal : 0),
+  );
 }
 
 /** The system where a House meets cargo: the edge of its run nearest the charter world. */
@@ -256,6 +354,11 @@ export function exportArrives(draft: GameState, fleet: Fleet, content: Content):
   const order = fleet.export;
   if (!order) return;
   const proceeds = exportProceeds(draft, fleet.cargo, order.buyer, content);
+  if (
+    proceeds <= 0 ||
+    !Object.entries(fleet.ships).some(([id, n]) => n > 0 && content.shipsById[id]?.freight)
+  )
+    return;
   const sold = { ...fleet.cargo };
   fleet.cargo = { metal: 0, crystal: 0, fuel: 0 };
   settleNotes(
@@ -269,20 +372,24 @@ export function exportArrives(draft: GameState, fleet: Fleet, content: Content):
     },
     true,
   );
-  const fee = order.lot ? freightFee(content) : 0;
+  const lot = !!order.lot && !draft.campaign.milestones.includes('lead:mara:lot');
+  const fee = lot ? freightFee(content) : 0;
   if (fee > 0) settleNotes(draft, content, { kind: 'freight', notes: fee, party: 'mara' }, true);
   draft.campaign.exports += 1;
   const records = recordsOf(draft);
   records.largestExport = Math.max(records.largestExport, sold.metal + sold.crystal);
   if (order.buyer === 'independent' && order.passagePaid) records.passageDelivered = true;
+  let charges = { quench: 0, vale: 0 };
   if (order.buyer === 'independent') {
-    pactsOnDelivery(draft, proceeds, content);
     draft.campaign.independentExports += 1;
+    // The last promised load still sails under the treaty.
     independenceCheck(draft, order.whileHeld);
+    charges = pactsOnDelivery(draft, proceeds, content, order.terms ?? {});
   }
-  if (order.lot) leadsOnLot(draft);
+  if (lot) leadsOnLot(draft);
   // The founder's own freighter completes its first paying run: a note home (audit result).
   if ((fleet.ships.freighter ?? 0) > 0 && !draft.campaign.milestones.includes('note:firstRun')) {
+    markMilestone(draft, 'ownFreighter');
     markMilestone(draft, 'note:firstRun');
     sendLetter(draft, content, 'founder', 'firstRun');
   }
@@ -293,7 +400,18 @@ export function exportArrives(draft: GameState, fleet: Fleet, content: Content):
     buyer: order.buyer,
     sold,
     proceeds,
-    lot: order.lot ?? false,
+    lot,
     ...(fee > 0 ? { freightFee: fee } : {}),
+    // Older in-flight orders may lack a paid fare. Never invent their net amount.
+    ...(!order.passagePaid || order.passageCost !== undefined
+      ? {
+          settlement: {
+            ...charges,
+            passage: order.passageCost ?? 0,
+            net: proceeds + fee - charges.quench - charges.vale - (order.passageCost ?? 0),
+            quoted: order.quotedNet,
+          },
+        }
+      : {}),
   });
 }

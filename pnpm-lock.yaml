@@ -217,12 +217,6 @@ importers:
       '@capacitor/local-notifications':
         specifier: ^8.3.1
         version: 8.3.1(@capacitor/core@8.6.3)
-      '@capacitor/preferences':
-        specifier: ^8.0.1
-        version: 8.0.1(@capacitor/core@8.6.3)
-      '@capacitor/share':
-        specifier: ^8.0.3
-        version: 8.0.3(@capacitor/core@8.6.3)
       '@fontsource-variable/jost':
         specifier: ^5.3.0
         version: 5.3.0
@@ -392,16 +386,6 @@ packages:
 
   '@capacitor/local-notifications@8.3.1':
     resolution: {integrity: sha512-F7zu/+p/mIR958YP4axOkeI5hBKRaXDyYjbNPrAil2wWfd7OxScPSTvP9t85NpQ0eULVRu0/sntoxOg6ck477A==}
-    peerDependencies:
-      '@capacitor/core': '>=8.0.0'
-
-  '@capacitor/preferences@8.0.1':
-    resolution: {integrity: sha512-T6no3ebi79XJCk91U3Jp/liJUwgBdvHR+s6vhvPkPxSuch7z3zx5Rv1bdWM6sWruNx+pViuEGqZvbfCdyBvcHQ==}
-    peerDependencies:
-      '@capacitor/core': '>=8.0.0'
-
-  '@capacitor/share@8.0.3':
-    resolution: {integrity: sha512-gnvZBV1NPu2B8vd1UKncR56G15ueHd0aZLqgDov++t3SmTBG9Q0VrAZ1VnHn5stxlmglVaTb4RwopMgbpLzroA==}
     peerDependencies:
       '@capacitor/core': '>=8.0.0'
 
@@ -1976,14 +1960,6 @@ snapshots:
       '@capacitor/core': 8.6.3
 
   '@capacitor/local-notifications@8.3.1(@capacitor/core@8.6.3)':
-    dependencies:
-      '@capacitor/core': 8.6.3
-
-  '@capacitor/preferences@8.0.1(@capacitor/core@8.6.3)':
-    dependencies:
-      '@capacitor/core': 8.6.3
-
-  '@capacitor/share@8.0.3(@capacitor/core@8.6.3)':
     dependencies:
       '@capacitor/core': 8.6.3
 

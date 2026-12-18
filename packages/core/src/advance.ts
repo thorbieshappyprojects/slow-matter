@@ -104,6 +104,9 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
     case 'licenceArrives':
       licenceArrives(draft, event.research, content);
       return;
+    case 'guaranteeDeadline':
+      // campaignCheck expires unanswered offers at this instant.
+      return;
     case 'crewAnswer':
       crewAnswer(draft, content);
       return;
@@ -169,6 +172,12 @@ export function advance(state: GameState, t: GameTime, content: Content): GameSt
   if (state.settings.paused) return state;
 
   const draft = cloneState(state);
+  advanceDraft(draft, t, content);
+  return draft;
+}
+
+/** Forecasting advances the same private copy at successive stops. */
+export function advanceDraft(draft: GameState, t: GameTime, content: Content): void {
   for (
     let event = draft.events[0];
     event !== undefined && event.time <= t;
@@ -180,5 +189,4 @@ export function advance(state: GameState, t: GameTime, content: Content): GameSt
     campaignCheck(draft, content);
   }
   draft.time = t;
-  return draft;
 }

@@ -1,4 +1,5 @@
 import {
+  type exportQuote,
   exportProceeds,
   forgeByTreaty,
   freightFee,
@@ -18,6 +19,7 @@ import { storyImage } from './storyArt';
  * founder gives up by selling outside Lambda's list (docs/story wave 6).
  */
 export function ExportDesk(props: {
+  quote: ReturnType<typeof exportQuote>;
   buyer: 'lambda' | 'independent';
   setBuyer: (b: 'lambda' | 'independent') => void;
   passage: boolean;
@@ -27,6 +29,7 @@ export function ExportDesk(props: {
   cargo: ResourceAmounts;
 }) {
   const { state } = useGame();
+  const q = props.quote;
   const broken = state.charter.standing === 'broken';
   const proceeds = (b: 'lambda' | 'independent') =>
     formatNumber(exportProceeds(state, props.cargo, b, content));
@@ -60,23 +63,42 @@ export function ExportDesk(props: {
           proceeds: proceeds(props.buyer),
         })}
       </p>
+      <p className="hint">
+        {t('export.quote', {
+          gross: formatNumber(q.gross),
+          fee: formatNumber(q.fee),
+          passage: formatNumber(q.passage),
+          quench: formatNumber(q.quench),
+          vale: formatNumber(q.vale),
+          lot: formatNumber(q.lot),
+        })}
+      </p>
+      <p>
+        <strong>{t('export.net', { net: formatNumber(q.net) })}</strong>{' '}
+        {t('export.room', { reserved: formatNumber(q.reserved), fuel: formatNumber(q.fuel) })}
+      </p>
       {props.buyer === 'independent' && (
         <>
-          <p className="hint">{t(broken ? 'export.risk.broken' : 'export.risk')}</p>
-          <label>
-            <input
-              type="checkbox"
-              checked={props.passage}
-              disabled={!props.passage && notes < passage}
-              onChange={(e) => {
-                props.setPassage(e.target.checked);
-              }}
-            />{' '}
-            {t('export.passage', {
-              notes: formatNumber(passage),
-              have: formatNumber(notes),
-            })}
-          </label>
+          <p className="hint">
+            {q.orrel && t('export.risk')} {q.lambda ? t('export.lambdaStop') : t('export.local')}
+          </p>
+          {q.qualifies && <p className="hint">{t('export.qualifies')}</p>}
+          {q.canPay && (
+            <label>
+              <input
+                type="checkbox"
+                checked={props.passage}
+                disabled={!props.passage && notes < passage}
+                onChange={(e) => {
+                  props.setPassage(e.target.checked);
+                }}
+              />{' '}
+              {t('export.passage', {
+                notes: formatNumber(passage),
+                have: formatNumber(notes),
+              })}
+            </label>
+          )}
         </>
       )}
       {props.buyer === 'independent' && <PactLines />}

@@ -1,8 +1,8 @@
+import { gameInfo, type Info } from './gameInfo';
 import { Capacitor } from '@capacitor/core';
 import { ACHIEVEMENTS, boardValues, readRecords, type GameState } from '@slow-matter/core';
 import { content } from '../i18n';
 import { TEST_MODE } from '../testMode';
-import { iosBuild } from './feedback';
 import { activeGame, isImported } from './games';
 import { clockRate } from './timeRate';
 
@@ -44,31 +44,59 @@ function newPlayerId(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+let optedOut = false;
+let pending: AbortController | null = null;
+
 export function scorePrefs(): ScorePrefs {
   try {
     const raw = local()?.getItem(KEY);
     const p = raw ? (JSON.parse(raw) as Partial<ScorePrefs>) : {};
     const prefs: ScorePrefs = {
-      on: p.on === true,
+      on: !optedOut && p.on === true,
       name: typeof p.name === 'string' ? p.name : '',
       playerId:
-        typeof p.playerId === 'string' && /^[0-9a-f]{32}$/.test(p.playerId)
-          ? p.playerId
-          : newPlayerId(),
+        typeof p.playerId === 'string' && /^[0-9a-f]{32}$/.test(p.playerId) ? p.playerId : '',
     };
-    if (prefs.playerId !== p.playerId) local()?.setItem(KEY, JSON.stringify(prefs));
+    if (prefs.on && !prefs.playerId) {
+      prefs.playerId = newPlayerId();
+      local()?.setItem(KEY, JSON.stringify(prefs));
+    }
     return prefs;
   } catch {
-    return { on: false, name: '', playerId: newPlayerId() };
+    return { on: false, name: '', playerId: '' };
   }
 }
 
-export function setScorePrefs(prefs: ScorePrefs): void {
-  try {
-    local()?.setItem(KEY, JSON.stringify(prefs));
-  } catch {
-    // Storage off: the choice holds for this visit only.
+export function setScorePrefs(prefs: ScorePrefs): ScorePrefs & { writeFailed?: boolean } {
+  if (!prefs.on) {
+    optedOut = true;
+    pending?.abort();
   }
+  const next = prefs.on && !prefs.playerId ? { ...prefs, playerId: newPlayerId() } : prefs;
+  try {
+    const storage = local();
+    if (!storage) throw new Error('Storage unavailable');
+    storage.setItem(KEY, JSON.stringify(next));
+    optedOut = !prefs.on;
+  } catch {
+    // At quota, dropping the old consent can still succeed even if a write failed.
+    optedOut = true;
+    pending?.abort();
+    try {
+      local()?.removeItem(KEY);
+    } catch {
+      /* Publishing stays disabled for this session. */
+    }
+    if (!prefs.on) {
+      try {
+        if (local()?.getItem(KEY) === null) return { ...prefs, playerId: '' };
+      } catch {
+        /* Tell the player if consent could not be removed. */
+      }
+    }
+    return { ...prefs, on: false, writeFailed: true };
+  }
+  return next;
 }
 
 /** A name the Scores page takes: letters, digits, spaces and . ' - _, 3 to 24 characters. */
@@ -82,7 +110,8 @@ const SPEEDS = new Set(['x0.5', 'x1', 'x2', 'x4']);
 
 /** Why this game's scores stay on the device, or null when they may be published. */
 export function notPublishedWhy(state: GameState): 'test' | 'speed' | 'imported' | null {
-  if (TEST_MODE || clockRate() !== 1 || state.settings.testInstant) return 'test';
+  if (TEST_MODE || clockRate() !== 1 || state.settings.testInstant || state.settings.assisted)
+    return 'test';
   if (!SPEEDS.has(state.settings.gameSpeed)) return 'speed';
   if (!content.settings.difficulties.some((d) => d.id === state.settings.difficulty))
     return 'speed';
@@ -90,13 +119,10 @@ export function notPublishedWhy(state: GameState): 'test' | 'speed' | 'imported'
   return null;
 }
 
-interface Info {
-  version: string;
-  build: string;
-}
-
 async function buildInfo(): Promise<Info> {
-  return (await iosBuild()) ?? { version: '2.1', build: Capacitor.getPlatform() };
+  const fallback = { version: '2.1', build: Capacitor.getPlatform() };
+  if (fallback.build !== 'ios') return fallback;
+  return gameInfo.info().catch(() => fallback);
 }
 
 /** The submission as the Scores page takes it (packages/feedback/src/scores.ts). */
@@ -133,23 +159,44 @@ export async function publishScores(state: GameState, force = false): Promise<bo
   const prefs = scorePrefs();
   if (!prefs.on || cleanName(prefs.name) === null || notPublishedWhy(state) !== null) return false;
   if (sending || (!force && Date.now() - lastTry < RETRY_MS)) return false;
-  const body = submission(state, prefs, await buildInfo());
-  const signature = JSON.stringify([body.player, body.records, body.achievements]);
-  if (!force && local()?.getItem(sentKey()) === signature) return false;
   sending = true;
-  lastTry = Date.now();
+  const controller = new AbortController();
+  pending = controller;
+  const timeout = setTimeout(() => {
+    controller.abort();
+  }, 15000);
   try {
+    const slot = activeGame();
+    const body = submission(state, prefs, await buildInfo());
+    const current = scorePrefs();
+    if (
+      !current.on ||
+      current.name !== prefs.name ||
+      current.playerId !== prefs.playerId ||
+      activeGame() !== slot ||
+      notPublishedWhy(state) !== null
+    )
+      return false;
+    const signature = JSON.stringify([body.player, body.game, body.records, body.achievements]);
+    if (!force && local()?.getItem(sentKey()) === signature) return false;
+    lastTry = Date.now();
     const res = await fetch(content.settings.scoresUrl, {
       method: 'POST',
+      credentials: 'omit',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+      signal: controller.signal,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    if (!res.ok) return false;
+    if (!res.ok || activeGame() !== slot || !scorePrefs().on) return false;
     local()?.setItem(sentKey(), signature);
     return true;
   } catch {
     return false;
   } finally {
+    clearTimeout(timeout);
     sending = false;
+    pending = null;
   }
 }

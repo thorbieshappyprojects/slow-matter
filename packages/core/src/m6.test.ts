@@ -601,3 +601,25 @@ describe('colony sites', () => {
     ).toBe(false);
   });
 });
+
+it('checks full voyage fuel, legal origin and strict deadline for a fuel consignment', () => {
+  const s = cloneState(peaceful(withBuildings({}, 10000)));
+  const p = home(s);
+  p.ships = { freighter: 1 };
+  const contract = {
+    id: 'k1',
+    resource: 'fuel' as const,
+    amount: 10000,
+    reward: { resource: 'metal' as const, amount: 1000 },
+    target: { system: p.system - 1, slot: 1 },
+    offeredAt: s.time,
+    deadline: s.time + 86400,
+  };
+  s.traders.contracts = [contract];
+  const plan = contractView(s, contract, content);
+  expect(plan).toMatchObject({ state: 'needsMore', blocker: 'insufficientFuel' });
+  p.stocks.fuel.amount += plan.fuel;
+  expect(contractView(s, contract, content).state).toBe('ready');
+  contract.deadline = s.time + (plan.oneWaySeconds ?? 0);
+  expect(contractView(s, contract, content).state).toBe('tooLate');
+});

@@ -1,8 +1,7 @@
+import { useState } from 'react';
 import { attentionList, type AttentionRow, type PlanetId } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { useUnread } from '../game/unread';
-import { Capacitor } from '@capacitor/core';
-import { exportDue } from '../game/exported';
 import { alertState, isNativeAlerts } from '../game/alerts';
 import { formatAmounts, formatNumber, formatWhen } from '../format';
 import { content, t } from '../i18n';
@@ -49,8 +48,8 @@ export function Attention() {
           key,
           text: t('attention.tribute', { planet: planetName(state, r.planetId), when: when(r.at) }),
           action: t('attention.openConquest'),
-          hash: 'home',
-          anchor: '.hostile.conquest',
+          hash: 'fleet',
+          anchor: '#incoming-' + CSS.escape(r.hostileId),
           planetId: r.planetId,
           hostile: true,
         };
@@ -170,15 +169,6 @@ export function Attention() {
     }
   };
   const lines = attentionList(state, content).map(line);
-  if (exportDue(content.settings.exportPromptHours))
-    lines.push({
-      key: 'export',
-      text: t(Capacitor.isNativePlatform() ? 'attention.export.native' : 'attention.export', {
-        hours: content.settings.exportPromptHours,
-      }),
-      action: t('attention.openSaves'),
-      hash: 'settings',
-    });
   // ARCHITECTURE.md section 10: a refused permission changes no rule, but the player should know.
   if (isNativeAlerts() && alertState() === 'denied')
     lines.push({
@@ -194,7 +184,8 @@ export function Attention() {
       action: t('attention.openLetters'),
       hash: 'inbox',
     });
-  const shown = lines.slice(0, SHOWN);
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded ? lines : lines.slice(0, SHOWN);
   return (
     <section className="attention">
       <h2 className="section-title">{t('attention.title')}</h2>
@@ -228,7 +219,16 @@ export function Attention() {
         </ul>
       )}
       {lines.length > SHOWN && (
-        <p className="hint">{t('attention.more', { count: lines.length - SHOWN })}</p>
+        <button
+          type="button"
+          className="quiet"
+          aria-expanded={expanded}
+          onClick={() => {
+            setExpanded(!expanded);
+          }}
+        >
+          {expanded ? t('attention.less') : t('attention.more', { count: lines.length - SHOWN })}
+        </button>
       )}
     </section>
   );

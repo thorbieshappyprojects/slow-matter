@@ -59,7 +59,7 @@ export function ResourceBar() {
               </dt>
               <dd>
                 <span className="amount">
-                  {formatNumber(have[r])}
+                  {formatCompact(have[r])}
                   <span className="capacity"> / {formatCompact(econ.capacity[r])}</span>
                 </span>
                 <span className="rate">
@@ -106,7 +106,9 @@ export function ResourceBar() {
             <Icon name="resource/notes" label={t('notes.name')} />
           </dt>
           <dd>
-            <span className="amount">{formatNumber(readAccount(state).notes)}</span>
+            <span className="amount" title={formatExact(readAccount(state).notes)}>
+              {formatCompact(readAccount(state).notes)}
+            </span>
             <span className="rate">{t('notes.name')}</span>
           </dd>
         </div>

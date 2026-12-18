@@ -1,6 +1,6 @@
-# playslowmatter.com: website and feedback inbox
+# playslowmatter.com and the public scores service
 
-The public site and the inbox for screenshot feedback from test builds. Started 2026-12-12 (`BACKLOG.md`).
+The public site and voluntary score publishing share the same deployment. The existing `feedback` service and data directory names are retained for upgrades.
 
 ```
 visitor / app ──HTTPS──▶ Cloudflare ──▶ Cloudflare Tunnel ◀── cloudflared ──▶ web (Caddy, :80)
@@ -10,9 +10,9 @@ visitor / app ──HTTPS──▶ Cloudflare ──▶ Cloudflare Tunnel ◀─
 ```
 
 - **Site** (`packages/site`): static pages built by `src/build.ts`: the game, the briefing, the glossary, imprint and privacy. The nav also links the Scores page, which the inbox renders. Game text, the glossary and numbers come from `@slow-matter/content`, pictures and the font from the app, so the site never drifts from the game. The site's own words are in `src/copy.ts`. Nothing sealed is used: only the briefing and terms the player sees at the start, and the world paragraph of `docs/story/STORY.md`.
-- **Inbox** (`packages/feedback`): a Node service with no dependencies. `POST /api/feedback` takes one report from a test build (picture, note, save, build, screen, clock rate, device) and writes it to its own folder: `screenshot.png`, `note.txt`, `save.json`, `report.json`. Limits: 12 MB a report, 20 reports an hour per address, 300 a day in all, 2,000 kept. It answers only the app's web view across origins. Nothing is ever served back. `GET /api/health` answers `{"ok":true}`.
+- **Service** (`packages/feedback`) handles health checks, scores and the public board. The retired upload route returns 404. Deployment leaves prior private reports untouched. Review retention independently.
 - **Scores** (`packages/feedback/src/scores.ts`, `scores-page.ts`): opt in public high scores, in the same Node process. See [Scores](#scores).
-- **App** (`packages/app/src/game/feedback.ts`): Send posts to `settings.json` `feedbackUrl`. If that fails, "Share instead" offers the old share sheet. Only TestFlight and Xcode builds show the sheet.
+- **App** (`packages/app/src/game/scores.ts`) sends a score only after opt-in. Screenshots, notes and saves have no upload path.
 - **Legal details**: the operator's name, address and email are personal data and never go into git. The build reads them from `site.env` in the repository root (gitignored; template `deploy/site.env.example`). Without them the pages show a marker and the deploy script refuses.
 
 It runs on the netcup VPS as its own Compose project in **`/opt/slow-matter`**, beside the other stacks there, which it never touches. It publishes no port.
@@ -25,7 +25,6 @@ It runs on the netcup VPS as its own Compose project in **`/opt/slow-matter`**, 
 | `deploy/site.env.example` | template for the local, gitignored `site.env` (imprint and privacy details) |
 | `scripts/site-deploy.sh` | build, refuse unsafe or incomplete builds, upload site, config and inbox, bring the stack up |
 | `scripts/site-verify.sh` | read-only checks of the live site and inbox |
-| `scripts/feedback-pull.sh` | copy new reports into `./feedback/` (gitignored), where Claude reads them |
 | `scripts/scores-remove.sh` | list or remove a founder's published scores |
 
 ## One-time setup
@@ -49,7 +48,7 @@ This creates the DNS records for both names. No Access application: the site is 
 
 **d. HTTPS and www.** For the domain: **SSL/TLS → Edge Certificates**, turn on **Always Use HTTPS**, and set **Minimum TLS Version** to 1.2. Then **Rules → Redirect Rules → Create rule from template → "Redirect from WWW to root"**, and deploy it.
 
-**e. Optional, a rate limit in front of the inbox.** The inbox limits itself, but Cloudflare can stop a flood before it reaches the server. **Security → WAF → Rate limiting rules → Create rule**: when the URI path equals `/api/feedback`, with the same IP, more than 10 requests in 10 seconds, action **Block** for 10 seconds. The Free plan allows one such rule. Leave **Bot Fight Mode** off, so it never challenges the app's posts.
+**e. Optional rate limiting.** Apply edge rate limits to `/api/scores` if needed. Keep normal submissions and OPTIONS preflight working.
 
 ### 2. The server (owner, or Claude once SSH works from this Mac)
 
@@ -82,7 +81,6 @@ scripts/site-deploy.sh             # upload, then docker compose up -d
 scripts/site-verify.sh             # read-only checks
 ```
 
-**Done when:** `https://playslowmatter.com/` shows the site; `/api/health` answers `{"ok":true}`; the tunnel is **Healthy** under Zero Trust → Networks → Tunnels; `ss -tlnp` on the VPS shows no new port; and a screenshot in a test build, sent from the sheet, arrives with `scripts/feedback-pull.sh`.
 
 ## Updates
 
@@ -92,24 +90,16 @@ scripts/site-deploy.sh
 scripts/site-verify.sh
 ```
 
-The script rebuilds the site, uploads it with `--delete`, uploads `compose.yml`, the `Caddyfile` and the inbox code, runs `docker compose up -d`, and restarts `feedback` and `web` when their code or config changed. Deploy only when the owner asks.
-
-## Reading feedback
-
-```sh
-scripts/feedback-pull.sh
-```
-
-Copies new reports into `./feedback/<time>-b<build>-<id>/`. Tell Claude "check the feedback": it reads the picture and note, and can load `save.json` to replay the moment. Reports are deleted on the server after testing, at the latest after twelve months, as the privacy page says: `ssh deploy@SERVER 'rm -r /opt/slow-matter/feedback/<folder>'`.
+The script rebuilds the site, uploads it with `--delete`, uploads `compose.yml`, the `Caddyfile` and the scores service code, runs `docker compose up -d`, and restarts `feedback` and `web` when their code or config changed. Deploy only when the owner asks.
 
 ## Scores
 
 Players who turn on Publish scores in Settings send their records and achievements; `playslowmatter.com/scores` shows them. The game runs offline, so nothing is verified, and the page says so.
 
-- **`POST /api/scores`**: one JSON `ScoreSubmission` (`format: "slow-matter-scores"`, see `scores.ts`): a player id (32 lowercase hex digits, random per device, never shown), a name (3 to 24 letters, digits, spaces and `. ' - _`; trimmed, spaces collapsed), app version and build, the game's id, difficulty and speed, `records` per board and `achievements`. Unknown boards and achievements are ignored; bad fields answer 400. Same origins and CORS as the feedback post. Limits: 16 KB a body, 30 an hour per address, 2,000 a day in all, 20,000 players (507 beyond, known players still update). Answers `200 {"ok":true}`.
+- **`POST /api/scores`**: one JSON `ScoreSubmission` (`format: "slow-matter-scores"`, see `scores.ts`): a player id (32 lowercase hex digits, random per device, never shown), a name (3 to 24 letters, digits, spaces and `. ' - _`; trimmed, spaces collapsed), app version and build, the game's id, difficulty and speed, `records` per board and `achievements`. Unknown boards and achievements are ignored; bad fields answer 400. CORS permits the iOS and Android local WebView origins and the local Vite development origin. Limits: 16 KB a body, 30 an hour per address, 2,000 a day in all, 20,000 players (507 beyond, known players still update). Answers `200 {"ok":true}`.
 - **`GET /scores`**: the page, rendered by the server in the site's chrome with `/style.css`, no scripts. `?difficulty=calm|standard|hard|brutal&speed=x0.5|x1|x2|x4`, anything else falls back to Steady at ×1. Top 10 per board, then every achievement with how many founders earned it. **`GET /api/scores.json`** gives the same as JSON. Both cached 60 seconds.
 - **Boards and achievements** (ids, direction, titles, descriptions) are one table, `SCORES` in `scores.ts`. The page's nav and footer copy `packages/site/src/copy.ts`; a test fails when they drift.
-- **Storage**: `scores.json` in the inbox folder (`/opt/slow-matter/feedback/scores.json`), loaded at start, kept in memory, rewritten whole through a temporary file and a rename after each accepted post, one write at a time. Per player id: the last name, `updatedAt`, the best value per `board|difficulty|speed` (lower or higher as the board says) with game id and time, and the first time of each achievement. If the file cannot be read at start the server keeps it untouched, shows empty boards and answers posts with 503 until fixed.
+- **Storage**: `scores.json` in the existing data folder (`/opt/slow-matter/feedback/scores.json`), loaded at start, kept in memory, rewritten whole through a temporary file and a rename after each accepted post, one write at a time. Per player id: the last name, `updatedAt`, the best value per `board|difficulty|speed` (lower or higher as the board says) with game id and time, and the first time of each achievement. If the file cannot be read at start the server keeps it untouched, shows empty boards and answers posts with 503 until fixed.
 - **Removing a founder** (a request through the imprint address):
 
   ```sh
@@ -122,7 +112,6 @@ Players who turn on Publish scores in Settings send their records and achievemen
 ## What leaves the machine
 
 - The site: pages, three pictures from the briefing, the icon and the font.
-- Feedback reports, only when a tester taps Send: the game screen, the note, the save, the build, the screen, the clock rate and the device description. The IP address is used in memory for the rate limit and not stored.
 - Published scores, only when the player turns on Publish scores: the chosen name, the random player number, the build, difficulty and speed, records and achievements. The IP address is used in memory for the rate limit and not stored.
 - Cloudflare terminates TLS and sees the traffic; the privacy page says so.
-- App Store builds never show the feedback sheet. Once a build can publish scores, the App Store privacy answers must cover it (opt in, not linked to identity: a user ID, the name, gameplay content).
+- Store disclosures should cover optional score publication, including the player name, random identifier and gameplay data.

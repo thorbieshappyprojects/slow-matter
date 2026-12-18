@@ -3,7 +3,10 @@ import { RESOURCES, type ResourceId } from '@slow-matter/content';
 import {
   convoyRaidForecast,
   countsValue,
+  valueOf,
   contractView,
+  guaranteePlan,
+  deliveryUnderway,
   exchangeFor,
   exchangeQuote,
   exportProceeds,
@@ -20,12 +23,14 @@ import {
   type ConvoyOffer,
   type Contract,
 } from '@slow-matter/core';
+import { DeliveryLink } from '../components/DeliveryLink';
 import { Cost } from '../components/Cost';
 import { Icon } from '../components/Icon';
 import { planetName } from '../components/reportText';
 import { useGame } from '../game/hooks';
 import {
   formatAmounts,
+  formatExact,
   formatCoords,
   formatDuration,
   formatNumber,
@@ -40,20 +45,11 @@ import { ShipNames } from '../components/ShipNames';
 
 const resourceName = (r: ResourceId) => t(`resource.${r}`);
 /** A cost's value at the signing prices: what it costs in notes (2.1). */
-const costValue = (cost: Readonly<Record<ResourceId, number>>) =>
-  RESOURCES.reduce(
-    (n, r) =>
-      n +
-      Math.floor(
-        (cost[r] * content.economy.valueWeights[r].num) / content.economy.valueWeights[r].den,
-      ),
-    0,
-  );
+const costValue = (cost: Readonly<Record<ResourceId, number>>) => valueOf(cost, content);
 
 /** Whether a consignment can be met, in one line and one state (USABILITY_PLAN.md 1.7). */
-function Feasibility({ contract }: { contract: Contract }) {
+function Feasibility({ contract, v }: { contract: Contract; v: ReturnType<typeof contractView> }) {
   const { state } = useGame();
-  const v = contractView(state, contract, content);
   const resource = resourceName(contract.resource).toLowerCase();
   return (
     <span className="feasibility">
@@ -69,6 +65,8 @@ function Feasibility({ contract }: { contract: Contract }) {
         : ''}{' '}
       {v.paysPercentOfExchange !== null &&
         t('trade.pays', { times: (v.paysPercentOfExchange / 100).toFixed(1) })}{' '}
+      {t('trade.travelFuel', { fuel: formatNumber(v.fuel) })} {v.blocker && t(`error.${v.blocker}`)}{' '}
+      {v.held < contract.amount && v.heldEmpire >= contract.amount && t('trade.consolidate')}{' '}
       {t('trade.wholeOnly')}
     </span>
   );
@@ -78,11 +76,18 @@ function Feasibility({ contract }: { contract: Contract }) {
  * A goods trade at the Assay: there is no money, so the player names what they want first, then
  * what they give for it. What has to be given follows from the rates and the fee.
  */
-function Exchange() {
+function Exchange({ stage }: { stage?: string }) {
   const { state, planet, store } = useGame();
-  const [buy, setBuy] = useState<ResourceId>('crystal');
-  const [want, setWant] = useState(1000);
-  const [sell, setSell] = useState<ResourceId>('metal');
+  const [supply] = useState(() => {
+    if (!stage || stage !== planet.id) return null;
+    const plan = guaranteePlan(state, content);
+    return plan?.route.bestPlanet === stage && !plan.flight && plan.swap
+      ? { sell: plan.swap.sell, fuel: plan.fuelGap }
+      : null;
+  });
+  const [buy, setBuy] = useState<ResourceId>(supply ? 'fuel' : 'crystal');
+  const [want, setWant] = useState(supply?.fuel ?? 1000);
+  const [sell, setSell] = useState<ResourceId>(supply?.sell ?? 'metal');
   const [message, setMessage] = useState<string | null>(null);
   const have = resourcesAt(planet, state.time);
   // What the player gives for it: never the resource they want.
@@ -414,36 +419,35 @@ function Contracts() {
   if (contracts.length === 0) return <p className="empty">{t('trade.noContracts')}</p>;
   return (
     <ul className="compact">
-      {contracts.map((c) => (
-        <li key={c.id}>
-          <span>
-            {t('trade.contract', {
-              amount: formatNumber(c.amount),
-              resource: resourceName(c.resource).toLowerCase(),
-              target: formatCoords(c.target),
-              reward: formatNumber(c.reward.amount),
-              rewardResource: c.reward.inNotes
-                ? t('notes.word')
-                : resourceName(c.reward.resource).toLowerCase(),
-            })}
-          </span>
-          <span className="queue-time">
-            <Icon name="ui/timer" />
-            {formatWhen(state, c.deadline - state.time)}
-          </span>
-          <Feasibility contract={c} />
-          <a
-            className="button quiet"
-            href={hashFor('fleet', {
-              mission: 'deliver',
-              system: c.target.system,
-              slot: c.target.slot,
-            })}
-          >
-            {t('galaxy.deliver')}
-          </a>
-        </li>
-      ))}
+      {contracts.map((c) => {
+        const route = contractView(state, c, content);
+        return (
+          <li key={c.id}>
+            <span>
+              {c.guarantee
+                ? t('trade.guaranteed', {
+                    amount: formatExact(c.amount),
+                    target: formatCoords(c.target),
+                  })
+                : t('trade.contract', {
+                    amount: formatNumber(c.amount),
+                    resource: resourceName(c.resource).toLowerCase(),
+                    target: formatCoords(c.target),
+                    reward: formatNumber(c.reward.amount),
+                    rewardResource: c.reward.inNotes
+                      ? t('notes.word')
+                      : resourceName(c.reward.resource).toLowerCase(),
+                  })}
+            </span>
+            <span className="queue-time">
+              <Icon name="ui/timer" />
+              {formatWhen(state, c.deadline - state.time)}
+            </span>
+            {!deliveryUnderway(state, c) && <Feasibility contract={c} v={route} />}
+            <DeliveryLink contract={c} origin={route.bestPlanet} />
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -607,7 +611,7 @@ function QuenchYards() {
   );
 }
 
-export function Trade() {
+export function Trade({ params }: { params?: URLSearchParams }) {
   const { state, planet } = useGame();
   return (
     <div className="screen">
@@ -615,7 +619,7 @@ export function Trade() {
         <h2>{t('trade.title')}</h2>
         <p className="stats">{planetName(state, planet.id)}</p>
       </header>
-      <Exchange />
+      <Exchange key={planet.id} stage={params?.get('stage') ?? ''} />
       <Exports />
       <Imports />
       <QuenchYards />

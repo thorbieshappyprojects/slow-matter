@@ -2,6 +2,8 @@ import {
   SaveError,
   applyCommand,
   decodeSave,
+  NewerSaveError,
+  restoreGame,
   encodeSave,
   newGame,
   type Command,
@@ -28,6 +30,7 @@ export interface Snapshot {
   /** Set when a save exists but neither it nor its backup could be read. */
   loadError: string | null;
   saveFailed: boolean;
+  recovered?: boolean;
   /** Wall time of the last good save on this device. */
   savedAt: number | null;
   /** The planet the screens show and command. A view choice, not game state. */
@@ -78,6 +81,11 @@ export class GameStore {
 
   /** The clock rate changed: from here the game runs at the new one. Saves. */
   clockRateChanged(): void {
+    if (this.clocked && this.real.rate() !== 1)
+      this.clocked.state = {
+        ...this.clocked.state,
+        settings: { ...this.clocked.state.settings, assisted: true },
+      };
     if (!this.clocked) return;
     this.clocked = catchUp(this.clocked, this.wallNow(), this.content);
     this.mark();
@@ -141,20 +149,43 @@ export class GameStore {
   /** Loads the save, or its backup if the save is unreadable, and catches up on the time away. */
   start(): void {
     let error: string | null = null;
-    for (const text of [this.saves.load(), this.saves.loadBackup()]) {
+    const versions = [this.saves.load(), this.saves.loadBackup()];
+    for (const [i, text] of versions.entries()) {
       if (text === null) continue;
       try {
         const file = decodeSave(text);
+        if (
+          !this.content.settings.difficulties.some(
+            (d) => d.id === file.state.settings.difficulty,
+          ) ||
+          !this.content.settings.gameSpeeds.some((s) => s.id === file.state.settings.gameSpeed)
+        )
+          throw new SaveError('unknown game settings');
+        restoreGame(file.state, this.content);
+        if (this.real.rate() !== 1 || file.wall?.marks?.some((m) => m.rate > 1))
+          file.state.settings.assisted = true;
         const anchor = file.wall?.anchor ?? this.wallNow();
         this.loadMarks(file);
         this.clocked = catchUp({ state: file.state, anchor }, this.wallNow(), this.content);
-        this.emit({ loadError: null, away: this.summarise(file.state, anchor) });
+        if (i > 0) this.saves.recovered?.();
+        this.emit({
+          loadError: null,
+          ...(i > 0 ? { recovered: true } : {}),
+          away: this.summarise(file.state, anchor),
+        });
         this.savedListener?.(this.clocked, false);
         return;
       } catch (err) {
+        // Never replace a newer build's primary with an older recovery copy.
+        if (err instanceof NewerSaveError) {
+          error = 'newerVersion';
+          break;
+        }
         error ??= err instanceof Error ? err.message : String(err);
       }
     }
+    if (error) this.saves.recovered?.();
+    this.clocked = null;
     this.emit({ loadError: error });
   }
 
@@ -163,7 +194,7 @@ export class GameStore {
   }
 
   newGame(options: NewGameOptions): void {
-    this.snapshot = { ...this.snapshot, planetId: 'p1', away: null };
+    this.snapshot = { ...this.snapshot, planetId: 'p1', away: null, recovered: false };
     this.clocked = {
       state: newGame(this.randomSeed(), this.content, options),
       anchor: this.wallNow(),
@@ -184,6 +215,7 @@ export class GameStore {
 
   /** The page went to the background: remember where the game stood. */
   leave(): void {
+    if (this.leftAt) return;
     if (this.clocked) this.leftAt = { state: this.clocked.state, wall: this.wallNow() };
     this.persist(true);
   }
@@ -208,7 +240,12 @@ export class GameStore {
    */
   fastForward(extraMs: number): void {
     if (!this.clocked || this.clocked.state.settings.paused || extraMs <= 0) return;
-    this.clocked = { ...this.clocked, anchor: this.clocked.anchor - extraMs };
+    if (!Number.isSafeInteger(extraMs)) return;
+    const state = this.clocked.state;
+    this.clocked = {
+      state: { ...state, settings: { ...state.settings, assisted: true } },
+      anchor: this.clocked.anchor - extraMs,
+    };
     this.tick();
   }
 
@@ -237,6 +274,7 @@ export class GameStore {
     return null;
   }
 
+  private revision = 0;
   persist(leaving = false): void {
     if (!this.clocked) return;
     this.clocked = catchUp(this.clocked, this.wallNow(), this.content);
@@ -246,44 +284,45 @@ export class GameStore {
       drifted(this.marks, this.clocked.state.time, this.real.now())
     )
       this.mark();
-    let saveFailed = false;
+    const saved = this.clocked;
+    const revision = ++this.revision;
+    const savedAt = this.wallNow();
+    const acknowledge = (ok: boolean) => {
+      if (revision !== this.revision) return;
+      if (ok) this.snapshot = { ...this.snapshot, savedAt };
+      if (this.snapshot.saveFailed === ok || this.saves.flushed) this.emit({ saveFailed: !ok });
+      if (ok) this.savedListener?.(saved, leaving);
+    };
     try {
-      this.saves.save(this.exportSave());
-      // Carried by the next emit; a save alone does not need a render.
-      this.snapshot = { ...this.snapshot, savedAt: this.wallNow() };
+      this.saves.save(this.serializedSave());
+      if (this.saves.flushed)
+        void this.saves.flushed().then(
+          () => {
+            acknowledge(true);
+          },
+          () => {
+            acknowledge(false);
+          },
+        );
+      else acknowledge(true);
     } catch {
-      saveFailed = true;
+      acknowledge(false);
     }
-    this.savedListener?.(this.clocked, leaving);
-    if (saveFailed !== this.snapshot.saveFailed) this.emit({ saveFailed });
   }
 
   /** Resolves once the last save is on disk: before the app reloads into another game. */
   async flushed(): Promise<void> {
     await this.saves.flushed?.();
+    if (this.snapshot.saveFailed) throw new SaveError('Save failed');
   }
 
-  exportSave(): string {
+  private serializedSave(): string {
     if (!this.clocked) throw new SaveError('no game to export');
     return encodeSave({
       format: 'slow-matter-save',
       state: this.clocked.state,
       wall: { anchor: this.clocked.anchor, marks: this.marks },
     });
-  }
-
-  /** Replaces the game with an imported save. Throws SaveError if the text is not a save. */
-  importSave(text: string): void {
-    const file = decodeSave(text);
-    this.snapshot = { ...this.snapshot, planetId: 'p1', away: null };
-    this.loadMarks(file);
-    this.clocked = catchUp(
-      { state: file.state, anchor: file.wall?.anchor ?? this.wallNow() },
-      this.wallNow(),
-      this.content,
-    );
-    this.persist();
-    this.emit({ loadError: null });
   }
 
   private emit(patch: Partial<Snapshot> = {}): void {

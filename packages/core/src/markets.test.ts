@@ -5,7 +5,7 @@ import { cloneState } from './clone';
 import { exportProceeds } from './exports';
 import { deliverArrives } from './traders';
 import { exitAt, forgeAt, importPrice, shipPrice, waitingOf } from './markets';
-import { boardValues } from './records';
+import { boardValues, recordsCheck } from './records';
 import type { GameState } from './state';
 import { content, home, must, withBuildings } from './testing';
 
@@ -120,4 +120,13 @@ describe('markets for notes', () => {
     expect(s.account?.earned).toBe(1_200);
     expect(fleet.cargo).toEqual({ metal: 0, crystal: 0, fuel: 0 });
   });
+});
+
+it('keeps the best independent Fortune when an import reduces current net earnings', () => {
+  const s = ready(40_000);
+  s.campaign.ending = { kind: 'independent', at: s.time };
+  recordsCheck(s, content);
+  const bought = must(s, { type: 'buyImport', resource: 'metal', amount: 10_000 });
+  expect(bought.account?.earned).toBe(27_500);
+  expect(boardValues(bought).fortune).toBe(40_000);
 });

@@ -10,7 +10,17 @@ function terms(p: Pact): string {
   if (p.kind === 'ceasefire')
     return t('pacts.terms.ceasefire', { notes: formatNumber(p.price ?? 0) });
   if (p.kind === 'job') return t('pacts.terms.job');
-  return t(`pacts.terms.${p.house}`, { loads: c.loads, hours: c.orrelWindowHours });
+  const share =
+    p.house === 'quench'
+      ? c.quenchLoadShare
+      : p.house === 'vale'
+        ? c.valeLoadShare
+        : c.orrelHoldShare;
+  return t(`pacts.terms.${p.house}`, {
+    loads: c.loads,
+    hours: c.orrelWindowHours,
+    percent: (100 * share.num) / share.den,
+  });
 }
 
 /**

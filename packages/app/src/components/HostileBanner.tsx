@@ -1,4 +1,4 @@
-import { readAccount } from '@slow-matter/core';
+import { readAccount, valueOf } from '@slow-matter/core';
 import { RESOURCES } from '@slow-matter/content';
 import { hostileViews, resourcesAt, type GameState, type HostileView } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
@@ -30,7 +30,7 @@ function Conquest({ h }: { h: HostileView }) {
     planet !== undefined &&
     RESOURCES.every((r) => resourcesAt(planet, state.time)[r] >= tribute[r]);
   return (
-    <div className="hostile conquest">
+    <div className="hostile conquest" id={'incoming-' + h.id}>
       <Icon name="ui/exposure" />
       <span className="hostile-text">
         {headline(state, h)}
@@ -64,7 +64,7 @@ function Conquest({ h }: { h: HostileView }) {
               <Icon name="ui/tribute" />
               {t('hostile.payTribute')}
             </button>{' '}
-            {readAccount(state).notes >= tributeNotes(tribute) && (
+            {readAccount(state).notes >= valueOf(tribute, content) && (
               <button
                 type="button"
                 className="quiet"
@@ -72,22 +72,13 @@ function Conquest({ h }: { h: HostileView }) {
                   store.dispatch({ type: 'payTribute', hostileId: h.id, inNotes: true })
                 }
               >
-                {t('hostile.payTributeNotes', { notes: formatNumber(tributeNotes(tribute)) })}
+                {t('hostile.payTributeNotes', { notes: formatNumber(valueOf(tribute, content)) })}
               </button>
             )}
           </span>
         )}
       </span>
     </div>
-  );
-}
-
-/** A tribute's value at the signing prices: what it costs in notes (2.1). */
-function tributeNotes(tribute: Readonly<Record<'metal' | 'crystal' | 'fuel', number>>): number {
-  const w = content.economy.valueWeights;
-  return (['metal', 'crystal', 'fuel'] as const).reduce(
-    (n, r) => n + Math.floor((tribute[r] * w[r].num) / w[r].den),
-    0,
   );
 }
 
@@ -121,7 +112,7 @@ export function HostileBanner() {
   if (first === undefined) return null;
   const rest = hostiles.slice(1);
   return (
-    <div className="hostiles" role="alert">
+    <div className="hostiles">
       <a
         className={`hostile hostile-line ${first.kind === 'conquest' ? 'conquest' : ''}`}
         href="#fleet"

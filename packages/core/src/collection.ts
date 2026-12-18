@@ -61,7 +61,7 @@ export function oreCredit(state: GameState, content: Content): Ratio {
 }
 
 function arrearsValue(ch: CharterState, content: Content): number {
-  return pairValue(add(ch.arrears.royalty, ch.arrears.loan), content);
+  return pairValue(ch.arrears.royalty, content) + pairValue(ch.arrears.loan, content);
 }
 
 /** Value at the fixed signing prices: the economy's value weights. */
@@ -123,14 +123,7 @@ function dueFor(
     crystal: Math.max(0, share(mined.crystal, c.loanShare) - claimed.loan.crystal),
   };
   // The loan share stops at what is still owed, counted at the signing prices.
-  const value = pairValue(loan, content);
-  if (value > loanRoom.value) {
-    const scale = { num: loanRoom.value, den: Math.max(1, value) };
-    loan = {
-      metal: floorToNumber(product(loan.metal, scale)),
-      crystal: floorToNumber(product(loan.crystal, scale)),
-    };
-  }
+  loan = within(loan, loanRoom.value, content);
   loanRoom.value -= pairValue(loan, content);
   // The mining is counted as claimed whether or not the loan still needed it.
   draft.charter.claimed[planet.id] = {
@@ -165,6 +158,7 @@ export function collectionManifest(
   content: Content,
 ): void {
   if (draft.charter.standing === 'broken') return;
+  reconcileLoan(draft, content);
   const loanRoom = {
     value: Math.max(0, draft.charter.principal - pendingLoanValue(draft, content)),
   };
@@ -178,7 +172,12 @@ export function collectionManifest(
     const extra =
       home && planet.id === home.id ? draft.charter.carried : { royalty: pair(), loan: pair() };
     const royalty = add(due.royalty, extra.royalty);
-    const loan = add(due.loan, extra.loan);
+    // Do not create a credit by combining two separately rounded crystal bills.
+    const loan = within(
+      add(due.loan, extra.loan),
+      pairValue(due.loan, content) + pairValue(extra.loan, content),
+      content,
+    );
     if (isZero(add(royalty, loan))) continue;
     dues.push({ planet, royalty, loan });
   }
@@ -194,13 +193,20 @@ export function collectionManifest(
       settleNotes(draft, content, { kind: 'collection', notes: -(notes.royalty + notes.loan) });
   }
   // What notes leave unpaid goes on the pads in ore, credited at Lambda's ore price.
-  const left = (total: number, paid: number): Ratio =>
-    total <= 0 ? { num: 0, den: 1 } : { num: total - paid, den: total };
+  // Allocate face-value notes once, in stable planet order. Separate rounding on every
+  // planet used to lose the last note of a small principal.
+  const remaining = { ...notes };
+  function unpaid(part: Pair, kind: 'royalty' | 'loan'): Pair {
+    const bill = pairValue(part, content);
+    const rest = within(part, Math.max(0, bill - remaining[kind]), content);
+    remaining[kind] = Math.max(0, remaining[kind] - (bill - pairValue(rest, content)));
+    return rest;
+  }
   const credit = oreCredit(draft, content);
   const lines: CollectionLine[] = [];
   for (const d of dues) {
-    const royalty = scale(d.royalty, left(billRoyalty, notes.royalty));
-    const loan = scale(d.loan, left(billLoan, notes.loan));
+    const royalty = unpaid(d.royalty, 'royalty');
+    const loan = unpaid(d.loan, 'loan');
     const total = add(royalty, loan);
     const loaded =
       d.planet.occupation || isZero(total)
@@ -228,13 +234,73 @@ export function collectionManifest(
   });
 }
 
-/** Loan value already on pads or rolled forward, not yet credited. */
+// Keep the ore mix where possible, then spend the rounding remainder on whole units.
+function within(amount: Pair, room: number, content: Content): Pair {
+  const value = pairValue(amount, content);
+  if (room <= 0) return pair();
+  if (value <= room) return pair(amount);
+  const result = scale(amount, { num: room, den: value });
+  for (const key of ['metal', 'crystal'] as const) {
+    const weight = content.economy.valueWeights[key];
+    const budget = room - pairValue({ ...result, [key]: 0 }, content);
+    result[key] = Math.min(amount[key], Math.floor(((budget + 1) * weight.den - 1) / weight.num));
+  }
+  // An odd credit can fall between two whole crystal quantities. Carry just that
+  // remainder as metal at the one-note signing price so a partial payment is exact.
+  const metal = content.economy.valueWeights.metal;
+  if (metal.num === metal.den) result.metal += room - pairValue(result, content);
+  return result;
+}
+
+function committed(ch: CharterState, content: Content): number {
+  const m = ch.manifest;
+  // Carried debt is already included on the charter world's open line.
+  return m
+    ? m.lines.reduce((n, l) => n + pairValue(l.loan, content), m.notes?.loan ?? 0)
+    : pairValue(ch.carried.loan, content);
+}
 function pendingLoanValue(state: GameState, content: Content): number {
-  const lines = state.charter.manifest?.lines ?? [];
-  return (
-    lines.reduce((n, l) => n + pairValue(l.loan, content), 0) +
-    pairValue(state.charter.carried.loan, content)
-  );
+  return committed(state.charter, content) + pairValue(state.charter.arrears.loan, content);
+}
+
+/** Repair overlapping claims in saves written before loan arrears counted against the cap. */
+export function reconcileLoan(draft: GameState, content: Content): void {
+  const ch = draft.charter;
+  if (ch.standing === 'broken') return;
+  let room = ch.principal;
+  if (ch.manifest) {
+    const notes = ch.manifest.notes;
+    if (notes) {
+      if (notes.loan > room)
+        settleNotes(draft, content, { kind: 'released', notes: notes.loan - room });
+      notes.loan = Math.min(room, notes.loan);
+      room -= notes.loan;
+    }
+    for (const line of ch.manifest.lines) {
+      const adjusted = within(line.loan, room, content);
+      room -= pairValue(adjusted, content);
+      if (pairValue(adjusted, content) === pairValue(line.loan, content)) continue;
+      line.loan = adjusted;
+      const p = draft.planets[line.planetId];
+      if (!p?.pad) continue;
+      const keep = min(p.pad, scaleUp(add(line.royalty, adjusted), oreCredit(draft, content)));
+      const excess = sub(p.pad, keep);
+      settle(p, draft.time);
+      p.stocks.metal.amount += excess.metal;
+      p.stocks.crystal.amount += excess.crystal;
+      p.pad = keep;
+      line.loaded = keep;
+      recompute(draft, p, content);
+    }
+  } else {
+    ch.carried.loan = within(ch.carried.loan, room, content);
+    room -= pairValue(ch.carried.loan, content);
+  }
+  ch.arrears.loan = within(ch.arrears.loan, room, content);
+  if (ch.standing === 'suspended' && !arrearsValue(ch, content)) {
+    ch.standing = 'good';
+    ch.shortStreak = 0;
+  }
 }
 
 /**
@@ -248,6 +314,7 @@ export function collectionPickup(
 ): void {
   const ch = draft.charter;
   if (ch.standing === 'broken') return;
+  reconcileLoan(draft, content);
   const manifest = ch.manifest;
   ch.period += 1;
   scheduleCollection(draft, content);
@@ -301,6 +368,7 @@ export function collectionPickup(
   ch.delivered.royalty += royaltyValue;
   ch.delivered.loan += loanValue;
   ch.principal = Math.max(0, ch.principal - loanValue);
+  reconcileLoan(draft, content);
   leadsOnPickup(draft);
   // The captain's first signed note: the player meets her before any order she may carry.
   if (ch.period === 1) sendLetter(draft, content, 'lambda', 'captainFirstPickup');
@@ -351,7 +419,10 @@ export function makeUpDelivery(
   const padShort = line
     ? sub(scaleUp(add(line.royalty, line.loan), credit), planet.pad ?? pair())
     : pair();
-  const owed = add(ch.arrears.royalty, ch.arrears.loan);
+  const owed = add(
+    ch.arrears.royalty,
+    within(ch.arrears.loan, ch.principal - committed(ch, content), content),
+  );
   const want = add(
     { metal: Math.max(0, padShort.metal), crystal: Math.max(0, padShort.crystal) },
     owed,
@@ -359,6 +430,7 @@ export function makeUpDelivery(
   if (isZero(want)) return fail('nothingToMakeUp');
   const draft = cloneState(state);
   const p = draft.planets[planet.id] as Planet;
+  reconcileLoan(draft, content);
   const d = draft.charter;
   settle(p, draft.time);
   const have = resourcesAt(p, draft.time);
@@ -432,6 +504,7 @@ export interface CharterView {
   carried: number;
   arrears: number;
   delivered: { royalty: number; loan: number };
+  pads: { planetId: PlanetId; required: Pair; loaded: Pair }[];
   /** Worlds whose pad is short of their manifest line now. */
   short: { planetId: PlanetId; missing: Pair }[];
 }
@@ -440,9 +513,13 @@ export function charterView(state: GameState, content: Content): CharterView {
   const c = content.charter;
   const ch = state.charter;
   const nextPickupAt = (ch.period + 1) * c.periodDays * DAY;
-  const short = (ch.manifest?.lines ?? []).flatMap((l) => {
-    const pad = state.planets[l.planetId]?.pad ?? pair();
-    const missing = sub(scaleUp(add(l.royalty, l.loan), oreCredit(state, content)), pad);
+  const pads = (ch.manifest?.lines ?? []).map((l) => ({
+    planetId: l.planetId,
+    required: scaleUp(add(l.royalty, l.loan), oreCredit(state, content)),
+    loaded: pair(state.planets[l.planetId]?.pad),
+  }));
+  const short = pads.flatMap((l) => {
+    const missing = sub(l.required, l.loaded);
     const m = { metal: Math.max(0, missing.metal), crystal: Math.max(0, missing.crystal) };
     return isZero(m) ? [] : [{ planetId: l.planetId, missing: m }];
   });
@@ -456,6 +533,7 @@ export function charterView(state: GameState, content: Content): CharterView {
     carried: pairValue(add(ch.carried.royalty, ch.carried.loan), content),
     arrears: arrearsValue(ch, content),
     delivered: { ...ch.delivered },
+    pads,
     short,
   };
 }
@@ -496,22 +574,23 @@ export function payArrearsNotes(
   const have = readAccount(state).notes;
   if (have <= 0) return fail('insufficientNotes');
   const draft = cloneState(state);
+  reconcileLoan(draft, content);
   const d = draft.charter;
   let budget = have;
-  const payPart = (part: Pair): { paid: Pair; value: number } => {
-    const value = pairValue(part, content);
-    if (value <= 0 || budget <= 0) return { paid: pair(), value: 0 };
-    const share: Ratio = { num: Math.min(budget, value), den: value };
-    const paid = value <= budget ? part : scale(part, share);
-    const v = pairValue(paid, content);
-    budget -= v;
-    return { paid, value: v };
+  const payPart = (part: Pair) => {
+    const bill = pairValue(part, content);
+    // Keep an exact, non-negative *balance*. A broken crystal unit can leave
+    // one credit in metal even when the original bill was all crystal.
+    const rest = within(part, Math.max(0, bill - budget), content);
+    const value = bill - pairValue(rest, content);
+    budget -= value;
+    return { rest, value };
   };
   const r = payPart(d.arrears.royalty);
   const l = payPart(d.arrears.loan);
   const spent = r.value + l.value;
   if (spent <= 0) return fail('insufficientNotes');
-  d.arrears = { royalty: sub(d.arrears.royalty, r.paid), loan: sub(d.arrears.loan, l.paid) };
+  d.arrears = { royalty: r.rest, loan: l.rest };
   d.delivered.royalty += r.value;
   d.delivered.loan += l.value;
   d.principal = Math.max(0, d.principal - l.value);

@@ -43,11 +43,14 @@ export function parseClock(raw: string | null): RateClock {
     if (
       typeof rate === 'number' &&
       rate >= 1 &&
+      rate <= 300 &&
       Number.isFinite(rate) &&
       typeof real === 'number' &&
-      Number.isFinite(real) &&
+      Number.isSafeInteger(real) &&
+      real >= 0 &&
       typeof virtual === 'number' &&
-      Number.isFinite(virtual)
+      Number.isSafeInteger(virtual) &&
+      virtual >= 0
     )
       return { rate, real, virtual };
   } catch {

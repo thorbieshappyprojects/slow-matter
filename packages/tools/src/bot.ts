@@ -1,7 +1,7 @@
 /**
  * Balance bot (ARCHITECTURE.md section 16): runs the model player and prints metrics.
  *
- *   pnpm bot [--days 30] [--seed 1] [--runs 1] [--difficulty standard] [--policy turtle|raider|model] [--stand]
+ *   pnpm bot [--days 30] [--seed 1] [--runs 1] [--difficulty standard] [--policy turtle|raider|model|freight|exportsOnly|licencesOnly|treaty|conquest] [--stand]
  *            [--json | --csv]
  *
  * The table shows the first run; --runs N adds a summary line per key metric across seeds.

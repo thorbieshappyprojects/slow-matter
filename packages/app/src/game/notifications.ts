@@ -60,7 +60,17 @@ function told(alert: Alert, state: GameState): Planned | null {
   if (isUrgent(report)) {
     const d = dispatchFor(report, state);
     if (!d) return null;
-    return { time: alert.time, hostile: true, title: d.title, body: d.body };
+    // Reserve scarce slots for warnings the player can still act on.
+    const hostile = [
+      'raidWarning',
+      'conquestScouts',
+      'conquestUltimatum',
+      'conquestLaunched',
+      'saleWarning',
+      'decisionOffered',
+      'fleetSighting',
+    ].includes(report.kind);
+    return { time: alert.time, hostile, title: d.title, body: d.body };
   }
   // Convoys keep their offers for hours: worth a word. Consignments come too often.
   if (report.kind === 'convoyArrived') {
@@ -164,19 +174,18 @@ export class NotificationScheduler {
 
   /** Replaces the schedule now. Resolves when the phone has it. */
   run(): Promise<void> {
-    const current = this.source();
-    const list =
-      current && this.enabled()
-        ? planNotifications(
-            current.state,
-            current.anchor,
-            this.content,
-            this.wallNow(),
-            this.others(),
-          )
-        : [];
+    const current = this.enabled() ? this.source() : null;
+    const list = current
+      ? planNotifications(
+          current.state,
+          current.anchor,
+          this.content,
+          this.wallNow(),
+          this.others(),
+        )
+      : [];
     this.chain = this.chain
-      .then(() => this.notifier.replace(list))
+      .then(() => this.notifier.replace(this.enabled() ? list : []))
       .catch((error: unknown) => {
         console.error('Scheduling notifications failed', error);
       });

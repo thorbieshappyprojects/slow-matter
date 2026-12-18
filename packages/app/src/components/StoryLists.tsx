@@ -31,8 +31,17 @@ export function Leads() {
             const art = leadArt(l.lead, step);
             return (
               <dd key={step} className={art ? 'with-art' : undefined}>
-                {art && <img className="lead-art" src={art} alt="" />}
-                {t(`lead.${l.lead}.${step}`)}
+                {art ? (
+                  <details className="lead-detail">
+                    <summary>
+                      <img className="lead-art" src={art} alt="" />
+                      {t(`lead.${l.lead}.${step}`)}
+                    </summary>
+                    <img className="lead-full" src={art} alt="" />
+                  </details>
+                ) : (
+                  t(`lead.${l.lead}.${step}`)
+                )}
               </dd>
             );
           })}

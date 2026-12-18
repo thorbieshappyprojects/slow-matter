@@ -5,6 +5,7 @@ const config: CapacitorConfig = {
   appId: 'com.playslowmatter.slowmatter',
   appName: 'Slow Matter',
   webDir: 'dist',
+  includePlugins: ['@capacitor/filesystem', '@capacitor/local-notifications'],
   ios: {
     contentInset: 'never',
     backgroundColor: '#05080d',

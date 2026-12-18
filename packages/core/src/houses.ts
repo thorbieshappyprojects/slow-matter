@@ -1,4 +1,4 @@
-import { leadKnown, leadsAtLambdaPlace } from './leads';
+import { leadKnown, leadsAtLambdaPlace, leadsOnProbe } from './leads';
 import { readAccount, recordEvidence, settleNotes } from './account';
 import { activityStopped, demandSettled } from './demands';
 import { RESOURCES, type Content } from '@slow-matter/content';
@@ -690,6 +690,7 @@ export function occupyArrives(draft: GameState, fleet: Fleet, content: Content):
   subtractCounts(fleet.ships, { garrisonShip: 1 });
   addCounts(planet.ships, fleet.ships);
   draft.planets[planet.id] = planet;
+  leadsOnProbe(draft, { system: colony.system, slot: colony.slot });
   Reflect.deleteProperty(draft.houses.colonies, colony.id);
   unschedule(draft, (e) => e.kind === 'colonyRefit' && e.colonyId === colony.id);
   Reflect.deleteProperty(draft.intel, coordKey(fleet.target));

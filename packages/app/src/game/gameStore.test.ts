@@ -185,20 +185,16 @@ describe('game store', () => {
     expect(again.store.getSnapshot()).toMatchObject({ state: null, loadError: 'not valid JSON' });
   });
 
-  it('imports an exported save, and accepts a CLI save without wall bookkeeping', () => {
+  it('reopens private saves with or without a wall anchor', () => {
     const a = setup();
     a.store.newGame({ difficulty: 'hard' });
-    const exported = a.store.exportSave();
-    const b = setup();
-    b.store.importSave(exported);
+    const b = setup(a.storage);
+    b.store.start();
     expect(stateOf(b.store)).toStrictEqual(stateOf(a.store));
-
     const cli = JSON.stringify({ format: 'slow-matter-save', state: newGame(3, content) });
-    b.store.importSave(cli);
+    b.storage.setItem('slow-matter.save', cli);
+    b.store.start();
     expect(stateOf(b.store).seed).toBe(3);
-    expect(() => {
-      b.store.importSave('nope');
-    }).toThrow('not valid JSON');
   });
 
   it('reports a failed save without losing the game', () => {
@@ -220,17 +216,18 @@ describe('game store', () => {
   });
 
   it('selects only planets that exist, and a new game goes back to the homeworld', () => {
-    const { store } = setup();
+    const { store, storage } = setup();
     store.newGame({});
     store.selectPlanet('p7');
     expect(store.getSnapshot().planetId).toBe('p1');
-    const imported = JSON.parse(store.exportSave()) as {
+    const imported = JSON.parse(storage.getItem('slow-matter.save') ?? '') as {
       state: { planets: Record<string, { id: string; homeworld: boolean }> };
     };
     const home = imported.state.planets.p1;
     if (!home) throw new Error('no homeworld');
     imported.state.planets.p2 = { ...home, id: 'p2', homeworld: false };
-    store.importSave(JSON.stringify(imported));
+    storage.setItem('slow-matter.save', JSON.stringify(imported));
+    store.start();
     store.selectPlanet('p2');
     expect(store.getSnapshot().planetId).toBe('p2');
     store.newGame({});
@@ -296,4 +293,53 @@ describe('game time to real time', () => {
     expect(store.realTimeOf(0)).toBe(1_000_000);
     expect(store.realTimeOf(3600)).toBe(1_000_000 + HOUR);
   });
+});
+
+it('preserves the backup through a corrupt primary and a failed recovery write', async () => {
+  const storage = new MemoryStorage();
+  const first = setup(storage);
+  first.store.newGame({});
+  const key = 'slow-matter.save';
+  const valid = storage.getItem(key) ?? '';
+  storage.setItem(key + '.bak', valid);
+  storage.setItem(key, '{}');
+  const reopened = setup(storage);
+  reopened.store.start();
+  expect(reopened.store.getSnapshot().recovered).toBe(true);
+  const write = storage.setItem.bind(storage);
+  storage.setItem = () => {
+    throw new Error('full');
+  };
+  reopened.store.persist();
+  await expect(reopened.store.flushed()).rejects.toThrow();
+  storage.setItem = write;
+  reopened.store.persist();
+  await reopened.store.flushed();
+  expect(storage.getItem(key + '.bak')).toBe(valid);
+  expect(reopened.store.getSnapshot().saveFailed).toBe(false);
+});
+
+it('never rolls a newer build back to an older recovery point', () => {
+  const { store, storage } = setup();
+  store.newGame({});
+  const key = 'slow-matter.save';
+  const save = storage.getItem(key) ?? '';
+  storage.setItem(key + '.bak', save);
+  const primary = JSON.stringify({ format: 'slow-matter-save', state: { schemaVersion: 99999 } });
+  storage.setItem(key, primary);
+  const reopened = setup(storage);
+  reopened.store.start();
+  reopened.store.persist();
+  expect(reopened.store.getSnapshot()).toMatchObject({ state: null, loadError: 'newerVersion' });
+  expect(storage.getItem(key)).toBe(primary);
+});
+
+it('keeps assistance after skipping time and reopening the game', () => {
+  const { storage, store } = setup();
+  store.newGame({});
+  store.fastForward(60_000);
+  store.persist();
+  const next = setup(storage);
+  next.store.start();
+  expect(stateOf(next.store).settings.assisted).toBe(true);
 });

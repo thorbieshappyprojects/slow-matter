@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { advance } from './advance';
 import { applyCommand } from './commands';
 import { cloneState } from './clone';
+import { decodeSave, encodeSave } from './save';
 import { breakCharter } from './exports';
 import { seatsHeld } from './fleets';
 import { forgeByTreaty, pactsOf } from './pacts';
@@ -117,4 +118,54 @@ describe('House pacts after the sponsor break', () => {
     t = must(t, { type: 'answerPact', house: 'vale', accept: true });
     expect(t.houses.houses.vale?.war?.ended).toBe(true);
   });
+});
+
+it('honours the last treaty load on a paid Registry run and never sells redundant passage', () => {
+  const s = must(broken(['quench']), { type: 'answerPact', house: 'quench', accept: true });
+  const pact = pactsOf(s).quench;
+  if (!pact) throw new Error('missing treaty');
+  pact.loadsLeft = 1;
+  home(s).system = exit.system;
+  home(s).slot = 6;
+  home(s).nameKey = 'houseColony.registry';
+  expect(applyCommand(s, { ...exportCmd, payPassage: true }, content)).toMatchObject({
+    error: 'noPassage',
+  });
+  const sent = decodeSave(
+    encodeSave({ format: 'slow-matter-save', state: must(s, exportCmd) }),
+  ).state;
+  const arrived = advance(sent, Object.values(sent.fleets)[0]?.arriveAt ?? 0, content);
+  const sold = arrived.inbox.find((r) => r.kind === 'exportSold');
+  const earned = (arrived.account?.notes ?? 0) - (s.account?.notes ?? 0);
+  expect(sold?.settlement).toMatchObject({ quoted: earned, net: earned, passage: 0, vale: 0 });
+  expect(sold?.settlement?.quench).toBeGreaterThan(0);
+  expect(arrived.campaign.ending?.kind).toBe('independent');
+  expect(pactsOf(arrived).quench?.status).toBe('fulfilled');
+  expect(
+    arrived.account?.receipts.filter((r) => r.party === 'quench' && r.kind === 'service'),
+  ).toHaveLength(1);
+});
+it('never charges earlier departures or overbooks the last promised load', () => {
+  let s = broken(['quench']);
+  home(s).system = exit.system;
+  home(s).slot = 6;
+  s = must(s, exportCmd);
+  s = must(s, { type: 'answerPact', house: 'quench', accept: true });
+  s = advance(s, s.time + DAY, content);
+  const pact = pactsOf(s).quench;
+  if (!pact) throw new Error('missing treaty');
+  expect(pact.loadsLeft).toBe(content.houses.pacts.loads);
+  pact.loadsLeft = 1;
+  s = must(must(s, exportCmd), exportCmd);
+  expect(Object.values(s.fleets).filter((f) => f.export?.terms?.quench !== undefined)).toHaveLength(
+    1,
+  );
+});
+it('does not double charge passage or leave an expired convoy active', () => {
+  const s = must(broken(['orrel']), { type: 'answerPact', house: 'orrel', accept: true });
+  expect(applyCommand(s, { ...exportCmd, payPassage: true }, content)).toMatchObject({
+    error: 'noPassage',
+  });
+  const end = advance(s, s.time + content.houses.pacts.orrelWindowHours * HOUR, content);
+  expect(pactsOf(end).orrel?.status).toBe('expired');
 });

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds playslowmatter.com and uploads it, the feedback inbox and the stack config to the netcup
+# Builds playslowmatter.com and uploads it, the scores service and the stack config to the netcup
 # VPS (docs/WEBSITE.md). Run from the repository root. Deploy only when the owner asks.
 #   scripts/site-deploy.sh --dry-run   build and show what would change
 #   scripts/site-deploy.sh             build, upload, and bring the stack up to date
@@ -39,7 +39,7 @@ echo "== site"
 rsync "${rsync_opts[@]}" --exclude .legal "$dist/" "$DEPLOY_HOST:$DEPLOY_DIR/site/"
 echo "== stack config"
 rsync "${rsync_opts[@]}" deploy/compose.yml deploy/Caddyfile "$DEPLOY_HOST:$DEPLOY_DIR/"
-echo "== feedback inbox"
+echo "== scores service"
 changed=$(rsync "${rsync_opts[@]}" --itemize-changes \
   packages/feedback/src/server.ts packages/feedback/src/main.ts \
   packages/feedback/src/scores.ts packages/feedback/src/scores-page.ts \

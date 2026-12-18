@@ -49,7 +49,7 @@ function reached(state: GameState, aim: Aim): boolean {
   }
 }
 
-function seatsHeldNow(state: GameState): boolean {
+export function seatsHeldNow(state: GameState): boolean {
   const names = new Set(
     Object.values(state.planets)
       .filter((p) => !p.occupation)
@@ -240,6 +240,16 @@ function saleConditions(state: GameState): { holds: boolean; house: string | nul
 export function campaignCheck(draft: GameState, content: Content): void {
   const c = draft.campaign;
   if (campaignOver(draft)) return;
+  for (const d of Object.values(draft.decisions)) {
+    if (
+      d.event === 'debrisCrossing' &&
+      d.fleetId &&
+      draft.fleets[d.fleetId]?.phase !== 'outbound'
+    ) {
+      Reflect.deleteProperty(draft.decisions, d.id);
+      unschedule(draft, (e) => e.kind === 'decisionDue' && e.decisionId === d.id);
+    }
+  }
   recordsCheck(draft, content);
   pactBreaches(draft, content);
   aimLetters(draft, content);

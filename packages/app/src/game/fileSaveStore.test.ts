@@ -47,16 +47,60 @@ describe('device file saves', () => {
     expect(files.get('save.json')).toBe('first game');
   });
 
-  it('keeps the game in memory when a write fails', async () => {
+  it('rejects a failed flush and permits retry of identical text', async () => {
     const { api } = memoryFiles();
     const errors: unknown[] = [];
     const store = await FileSaveStore.open(
-      { ...api, write: () => Promise.reject(new Error('disk full')) },
+      {
+        ...api,
+        write: (name, text) =>
+          errors.length ? api.write(name, text) : Promise.reject(new Error('disk full')),
+      },
       (e) => errors.push(e),
     );
+    store.save('one');
+    await expect(store.flushed()).rejects.toThrow('disk full');
+    expect(store.load()).toBeNull();
     store.save('one');
     await store.flushed();
     expect(store.load()).toBe('one');
     expect(errors).toHaveLength(1);
   });
+});
+it('does not rotate a bad primary over the last recovery copy', async () => {
+  const { files, api } = memoryFiles({ 'save.json': 'bad', 'save.bak.json': 'good' });
+  const store = await FileSaveStore.open(api);
+  store.recovered();
+  store.save('repaired');
+  await store.flushed();
+  expect(files.get('save.bak.json')).toBe('good');
+  expect(files.get('save.json')).toBe('repaired');
+});
+
+it('protects the only complete temporary save left by an interrupted first rename', async () => {
+  const { files, api } = memoryFiles({ 'save.tmp.json': 'first' });
+  const store = await FileSaveStore.open(api);
+  expect(store.loadBackup()).toBe('first');
+  store.recovered();
+  store.save('next');
+  await store.flushed();
+  expect(files.get('save.bak.json')).toBe('first');
+  expect(files.get('save.json')).toBe('next');
+});
+
+it('never rewrites an existing backup when restoring a missing primary', async () => {
+  const { files, api } = memoryFiles({ 'save.bak.json': 'only' });
+  const writes: string[] = [];
+  const store = await FileSaveStore.open({
+    ...api,
+    write(name, text) {
+      writes.push(name);
+      return api.write(name, text);
+    },
+  });
+  store.recovered();
+  store.save('next');
+  await store.flushed();
+  expect(writes).toEqual(['save.tmp.json']);
+  expect(files.get('save.bak.json')).toBe('only');
 });

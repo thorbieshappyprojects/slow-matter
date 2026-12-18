@@ -75,8 +75,7 @@ export function pactCourier(draft: GameState, content: Content): void {
   const pacts = draftPacts(draft);
   const deadline = draft.time + content.houses.pacts.answerDays * DAY;
   for (const house of PACT_HOUSES) {
-    if (pacts[house] && pacts[house].status !== 'declined' && pacts[house].status !== 'expired')
-      continue;
+    if (pacts[house]) continue;
     const { kind, evidence } = offerKind(draft, house);
     const price =
       kind === 'ceasefire'
@@ -106,7 +105,9 @@ export function pactCourier(draft: GameState, content: Content): void {
 /** An offer not answered in time lapses. Mutates. */
 export function pactDeadline(draft: GameState, house: string): void {
   const p = draftPacts(draft)[house];
-  if (p?.status === 'offered') p.status = 'expired';
+  if (p?.status === 'offered' && draft.time >= p.deadline) p.status = 'expired';
+  if (p?.status === 'active' && p.windowEnds !== undefined && draft.time >= p.windowEnds)
+    p.status = 'expired';
 }
 
 export interface AnswerPact {
@@ -118,7 +119,9 @@ export interface AnswerPact {
 /** The founder accepts or declines an offer. Ceasefire terms are paid in notes at once. */
 export function answerPact(state: GameState, cmd: AnswerPact, content: Content): CommandResult {
   const p = pactsOf(state)[cmd.house];
-  if (p?.status !== 'offered' || state.time > p.deadline) return fail('unknownPact');
+  if (p?.status !== 'offered' || state.time >= p.deadline) return fail('unknownPact');
+  if (cmd.accept && (offerKind(state, cmd.house).kind === 'ceasefire') !== (p.kind === 'ceasefire'))
+    return fail('unknownPact');
   if (cmd.accept && p.kind === 'ceasefire' && readAccount(state).notes < (p.price ?? 0))
     return fail('insufficientNotes');
   const draft = cloneState(state);
@@ -149,8 +152,10 @@ export function answerPact(state: GameState, cmd: AnswerPact, content: Content):
     mine.status = 'active';
     if (mine.kind === 'pact' && (cmd.house === 'quench' || cmd.house === 'vale'))
       mine.loadsLeft = c.loads;
-    if (mine.kind === 'pact' && cmd.house === 'orrel')
+    if (mine.kind === 'pact' && cmd.house === 'orrel') {
       mine.windowEnds = draft.time + c.orrelWindowHours * HOUR;
+      schedule(draft, { kind: 'pactDeadline', house: cmd.house, time: mine.windowEnds });
+    }
   }
   sendLetter(draft, content, cmd.house, `pact.accepted.${mine.kind}`, {}, false);
   return { ok: true, state: draft };
@@ -185,7 +190,7 @@ export function pactSupport(state: GameState, content: Content): PactSupport {
   if (quench?.kind === 'pact' && !quench.spent) addCounts(escort, escortFor(state, content));
   const orrel = active(state, 'orrel');
   const convoy =
-    orrel?.kind === 'pact' && orrel.windowEnds !== undefined && state.time <= orrel.windowEnds;
+    orrel?.kind === 'pact' && orrel.windowEnds !== undefined && state.time < orrel.windowEnds;
   if (convoy) addCounts(escort, escortFor(state, content));
   const vale = active(state, 'vale');
   const share = content.houses.pacts.orrelHoldShare;
@@ -197,6 +202,37 @@ export function pactSupport(state: GameState, content: Content): PactSupport {
   };
 }
 
+// A load only owes the offers it sailed under. Returning or lost ships free their reservation.
+function availableTerms(state: GameState): Record<string, number> {
+  const terms: Record<string, number> = {};
+  for (const house of PACT_HOUSES) {
+    const p = active(state, house);
+    if (!p) continue;
+    const reserved = Object.values(state.fleets).filter(
+      (f) => f.phase === 'outbound' && f.export?.terms?.[house] === p.arrivesAt,
+    ).length;
+    if (reserved < (p.kind === 'job' ? 1 : (p.loadsLeft ?? 0))) terms[house] = p.arrivesAt;
+  }
+  return terms;
+}
+
+export function pactDeductions(
+  state: GameState,
+  proceeds: number,
+  content: Content,
+  terms = availableTerms(state),
+) {
+  const c = content.houses.pacts;
+  const charge = (house: 'quench' | 'vale') => {
+    const p = active(state, house);
+    if (!p || p.kind !== 'pact' || !p.loadsLeft || terms[house] !== p.arrivesAt) return 0;
+    return floorToNumber(
+      product(proceeds, house === 'quench' ? c.quenchLoadShare : c.valeLoadShare),
+    );
+  };
+  return { quench: charge('quench'), vale: charge('vale') };
+}
+
 /** An independent export leaves under the pacts in force: escort, convoy, tanker. Mutates. */
 export function pactsOnDispatch(
   draft: GameState,
@@ -205,6 +241,7 @@ export function pactsOnDispatch(
   content: Content,
 ): void {
   if (fleet.export?.buyer !== 'independent') return;
+  fleet.export.terms = availableTerms(draft);
   const support = pactSupport(draft, content);
   if (Object.keys(support.escort).length > 0) fleet.export.escort = support.escort;
   if (support.convoy) {
@@ -227,13 +264,18 @@ export function pactsOnDispatch(
 }
 
 /** An independent export delivered: Quench and Vale take their share of the notes. Mutates. */
-export function pactsOnDelivery(draft: GameState, proceeds: number, content: Content): void {
-  const c = content.houses.pacts;
+export function pactsOnDelivery(
+  draft: GameState,
+  proceeds: number,
+  content: Content,
+  terms: Record<string, number>,
+) {
+  const charges = pactDeductions(draft, proceeds, content, terms);
   for (const house of ['quench', 'vale'] as const) {
     const p = draftPacts(draft)[house];
     if (p?.status !== 'active' || p.kind !== 'pact' || !p.loadsLeft) continue;
-    const share = house === 'quench' ? c.quenchLoadShare : c.valeLoadShare;
-    const due = floorToNumber(product(proceeds, share));
+    if (terms[house] !== p.arrivesAt) continue;
+    const due = charges[house];
     if (due > 0) settleNotes(draft, content, { kind: 'service', notes: -due, party: house });
     p.loadsLeft -= 1;
     if (p.loadsLeft <= 0) {
@@ -244,13 +286,17 @@ export function pactsOnDelivery(draft: GameState, proceeds: number, content: Con
   // A job done: the House that set it sends its pact on the next courier.
   for (const house of PACT_HOUSES) {
     const p = draftPacts(draft)[house];
-    if (p?.status !== 'active' || p.kind !== 'job') continue;
+    if (p?.status !== 'active' || p.kind !== 'job' || terms[house] !== p.arrivesAt) continue;
     p.status = 'fulfilled';
     recordEvidence(draft, { house, action: 'exportDelivered' });
     Reflect.deleteProperty(draftPacts(draft), house);
-    draft.campaign.milestones = draft.campaign.milestones.filter((m) => m !== 'pacts:courier');
-    pactsOnBreak(draft, content);
+    if (!draft.events.some((e) => e.kind === 'pactCourier'))
+      schedule(draft, {
+        kind: 'pactCourier',
+        time: draft.time + content.houses.pacts.courierHours * HOUR,
+      });
   }
+  return charges;
 }
 
 /**
@@ -258,6 +304,23 @@ export function pactsOnDelivery(draft: GameState, proceeds: number, content: Con
  * Forge's system; Vale's contract ends if the founder sells fuel at a disputed port. Mutates.
  */
 export function pactBreaches(draft: GameState, content: Content): void {
+  for (const house of PACT_HOUSES) {
+    const p = pactsOf(draft)[house];
+    if (
+      p?.status === 'offered' &&
+      (offerKind(draft, house).kind === 'ceasefire') !== (p.kind === 'ceasefire')
+    ) {
+      unschedule(draft, (e) => e.kind === 'pactDeadline' && e.house === house);
+      Reflect.deleteProperty(draftPacts(draft), house);
+      if (!draft.events.some((e) => e.kind === 'pactCourier'))
+        schedule(draft, {
+          kind: 'pactCourier',
+          time: draft.time + content.houses.pacts.courierHours * HOUR,
+        });
+    }
+    if (p?.status === 'active' && p.windowEnds !== undefined && p.windowEnds <= draft.time)
+      p.status = 'expired';
+  }
   const quench = active(draft, 'quench');
   if (quench?.kind === 'pact') {
     const forge = Object.values(draft.houses.colonies).find(

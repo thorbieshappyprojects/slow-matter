@@ -191,12 +191,30 @@ export function reportText(report: Report, state: GameState | null = null): stri
       return t('dispatch.saleCancelled.body');
     case 'campaignEnded':
       return t(`dispatch.ending.${report.ending}.title`);
-    case 'exportSold':
-      return t(report.lot ? 'report.exportSold.lot' : `report.exportSold.${report.buyer}`, {
+    case 'exportSold': {
+      const sale = t(report.lot ? 'report.exportSold.lot' : `report.exportSold.${report.buyer}`, {
         sold: formatAmounts(report.sold),
         proceeds: formatNumber(report.proceeds),
         fee: formatNumber(report.freightFee ?? 0),
       });
+      const s = report.settlement;
+      if (!s) return sale;
+      const change =
+        s.quoted !== undefined && s.net !== s.quoted
+          ? ' ' + t('export.revised', { quoted: formatNumber(s.quoted) })
+          : '';
+      return (
+        sale +
+        ' ' +
+        t('export.settled', {
+          net: formatNumber(s.net),
+          passage: formatNumber(s.passage),
+          quench: formatNumber(s.quench),
+          vale: formatNumber(s.vale),
+        }) +
+        change
+      );
+    }
     case 'collected':
       return t('report.collected', {
         place: formatCoords(report.target),
@@ -268,6 +286,8 @@ export function reportText(report: Report, state: GameState | null = null): stri
           : t(`resource.${report.contract.reward.resource}`).toLowerCase(),
       });
     case 'contractFulfilled': {
+      if (report.contract.guarantee)
+        return t('report.guaranteeDelivered', { target: formatCoords(report.contract.target) });
       return t('report.contractFulfilled', {
         target: formatCoords(report.contract.target),
         reward: formatNumber(report.contract.reward.amount),

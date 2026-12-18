@@ -5,7 +5,7 @@ import { useGame } from '../game/hooks';
 import { dispatchArt, endingArt, houseFoundedArt } from './storyArt';
 import { formatMoment } from '../format';
 import { t } from '../i18n';
-import { dispatchFor, isAlertOnly, isUrgent } from './dispatch';
+import { dispatchFor, isAlertOnly, needsDispatch } from './dispatch';
 import { reportText } from './reportText';
 import { quoteShipNames } from './shipNameText';
 import { gameKey } from '../game/gameSlot';
@@ -25,7 +25,7 @@ function readSeen(state: GameState): number {
   } catch {
     // Unreadable: start from now.
   }
-  const latest = Math.max(0, ...state.inbox.map(seq));
+  const latest = state.inbox.reduce((n, r) => Math.max(n, seq(r)), 0);
   writeSeen(state, latest);
   return latest;
 }
@@ -56,7 +56,7 @@ export function Dispatches({
   const alerted = useRef(seen);
   const button = useRef<HTMLButtonElement>(null);
 
-  const waiting = state.inbox.filter((r) => seq(r) > seen && isUrgent(r));
+  const waiting = state.inbox.filter((r) => seq(r) > seen && needsDispatch(r, state));
 
   useEffect(() => {
     for (const r of state.inbox) {
@@ -66,14 +66,17 @@ export function Dispatches({
         alert(t(`alert.${r.kind}`), quoteShipNames(reportText(r, state)), r.id);
         continue;
       }
-      if (!isUrgent(r)) continue;
+      if (!needsDispatch(r, state)) continue;
       alerted.current = seq(r);
       const d = dispatchFor(r, state);
       if (d) alert(d.title, d.body, r.id);
     }
   }, [state]);
 
-  const shown = waiting.slice(-SHOWN);
+  const recent = new Set(waiting.slice(-SHOWN));
+  const shown = waiting.filter(
+    (r) => recent.has(r) || r.kind === 'campaignEnded' || r.kind === 'houseFounded',
+  );
   const earlier = waiting.length - shown.length;
   const current = shown[0];
   const dispatch = current ? dispatchFor(current, state) : null;
@@ -86,9 +89,15 @@ export function Dispatches({
         ? houseFoundedArt()
         : null;
 
+  const currentId = dispatch ? current?.id : undefined;
   useEffect(() => {
-    if (!blocked && dispatch) button.current?.focus();
-  }, [blocked, dispatch]);
+    if (blocked || !currentId) return;
+    const previous = document.activeElement;
+    button.current?.focus();
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+    };
+  }, [blocked, currentId]);
 
   const showing = !blocked && dispatch !== null && current !== undefined;
   useEffect(() => {
@@ -108,6 +117,21 @@ export function Dispatches({
     <div
       className={ending ? 'away dispatch ending' : 'away dispatch'}
       role="alertdialog"
+      onKeyDown={(e) => {
+        if (e.key !== 'Tab') return;
+        const controls = e.currentTarget.querySelectorAll<HTMLElement>(
+          'button:not(:disabled),a[href]',
+        );
+        const first = controls[0],
+          last = controls[controls.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }}
       aria-modal="true"
       aria-labelledby="dispatch-title"
     >

@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { advance } from './advance';
 import { applyCommand } from './commands';
 import { cloneState } from './clone';
+import { restoreGame } from './restoreGame';
 import { campaignCheck } from './campaign';
-import { charterCost, foundingOf } from './founding';
+import { charterCost, foundingOf, guaranteePlan } from './founding';
 import { readRecords } from './records';
 import type { GameState } from './state';
 import { content, home, must, withBuildings } from './testing';
@@ -68,6 +69,29 @@ describe('the Assay guarantee and the first charter', () => {
     expect(s.account?.notes).toBe(notes + content.notes.founding.royaltyPerWeek);
   });
 
+  it('waits for sufficient hold space before quoting travel fuel or a latest departure', () => {
+    const s = independent();
+    home(s).ships = {};
+    home(s).stocks.fuel.amount = 0;
+    const plan = guaranteePlan(s, content);
+    expect(plan?.spaceGap).toBeGreaterThan(0);
+    expect(plan?.latest).toBeNull();
+    expect(plan?.swap).toBeUndefined();
+  });
+
+  it('allows a replacement when a crew shipment is delayed or short', () => {
+    const s = deliver(must(independent(), { type: 'signGuarantee' }));
+    const plan = guaranteePlan(s, content);
+    if (!plan?.flight) throw new Error('expected a loaded crew shipment');
+    const { flight } = plan;
+    const arrival = flight.arriveAt;
+    flight.arriveAt = plan.contract.deadline;
+    expect(guaranteePlan(s, content)?.flight).toBeUndefined();
+    flight.arriveAt = arrival;
+    flight.cargo.fuel--;
+    expect(guaranteePlan(s, content)?.flight).toBeUndefined();
+  });
+
   it('a missed run pays the crew from the reserve', () => {
     let s = must(independent(), { type: 'signGuarantee' });
     s = advance(s, s.time + (content.notes.founding.guaranteeHours + 1) * HOUR, content);
@@ -78,4 +102,33 @@ describe('the Assay guarantee and the first charter', () => {
       error: 'nothingToSign',
     });
   });
+});
+
+it('expires an unsigned offer and requires a fresh delivery after expiry or default', () => {
+  let s = independent();
+  s.campaign.independentExports++;
+  s = advance(s, foundingOf(s)?.deadline ?? 0, content);
+  expect(foundingOf(s)?.stage).toBe('expired');
+  expect(applyCommand(s, { type: 'signGuarantee' }, content)).toMatchObject({
+    error: 'nothingToSign',
+  });
+  s.campaign.independentExports++;
+  campaignCheck(s, content);
+  expect(foundingOf(s)?.stage).toBe('guaranteeOffered');
+  s = must(s, { type: 'signGuarantee' });
+  s.campaign.independentExports++;
+  s = advance(s, foundingOf(s)?.deadline ?? 0, content);
+  expect(foundingOf(s)?.stage).toBe('defaulted');
+});
+
+it('restores a missing deadline once and expires an old unanswered request', () => {
+  const s = independent();
+  s.events = [];
+  restoreGame(s, content);
+  restoreGame(s, content);
+  expect(s.events.filter((e) => e.kind === 'guaranteeDeadline')).toHaveLength(1);
+  s.events = [];
+  s.time = foundingOf(s)?.deadline ?? 0;
+  restoreGame(s, content);
+  expect(foundingOf(s)?.stage).toBe('expired');
 });

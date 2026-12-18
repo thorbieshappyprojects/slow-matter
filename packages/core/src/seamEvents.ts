@@ -1,3 +1,4 @@
+import { trimExport } from './exports';
 import { recordEvidence } from './account';
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { cloneState } from './clone';
@@ -296,6 +297,7 @@ function resolve(draft: GameState, d: Decision, choice: string, content: Content
         // Grit through the radiators: a share of every stack is lost.
         for (const [id, n] of Object.entries(fleet.ships))
           fleet.ships[id] = n - floorToNumber(product(n, e.debrisLossShare));
+        trimExport(draft, fleet, content);
         break;
       }
       const delay =
@@ -303,7 +305,10 @@ function resolve(draft: GameState, d: Decision, choice: string, content: Content
           ? e.debrisWaitHours * HOUR
           : floorToNumber(product(fleet.arriveAt - fleet.departAt, e.debrisDelayShare));
       unschedule(draft, (x) => x.kind === 'fleetArrive' && x.fleetId === fleet.id);
-      unschedule(draft, (x) => x.kind === 'interception' && x.fleetId === fleet.id);
+      // Shift only outstanding stops. Already passed or paid stops stay cleared.
+      for (const stop of draft.events)
+        if (stop.kind === 'interception' && stop.fleetId === fleet.id) stop.time += delay;
+      draft.events.sort((a, b) => a.time - b.time || a.seq - b.seq);
       fleet.arriveAt += delay;
       schedule(draft, { kind: 'fleetArrive', time: fleet.arriveAt, fleetId: fleet.id });
       break;

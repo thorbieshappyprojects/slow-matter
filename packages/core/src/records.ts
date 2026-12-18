@@ -135,6 +135,8 @@ function reached(state: GameState, r: RecordsState, id: Achievement, content: Co
 export function recordsCheck(draft: GameState, content: Content): void {
   const r = recordsOf(draft);
   const worlds = held(draft);
+  if (draft.campaign.ending?.kind === 'independent')
+    r.bestFortune = Math.max(r.bestFortune ?? 0, draft.account?.earned ?? 0);
   r.maxWorlds = Math.max(r.maxWorlds, worlds.length);
   let perHour = 0;
   for (const p of worlds)
@@ -167,7 +169,7 @@ export function boardValues(state: GameState): Partial<Record<BoardId, number>> 
   if (ending?.kind === 'independent') {
     out.independentCharterDays = days(ending.at);
     // The Fortune opens with independence: lifetime earnings in notes, imports netted (2.1).
-    out.fortune = state.account?.earned ?? 0;
+    out.fortune = Math.max(r.bestFortune ?? 0, state.account?.earned ?? 0);
   }
   return out;
 }

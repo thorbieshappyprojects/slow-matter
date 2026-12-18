@@ -7,9 +7,9 @@ import { clockRate, gameClockNow } from './game/timeRate';
 import { setTimeline } from './format';
 import { GameStore } from './game/gameStore';
 import { Capacitor } from '@capacitor/core';
-import { MemoryStorage, StorageSaveStore, type SaveStore } from './game/saveStore';
+import { StorageSaveStore, type SaveStore } from './game/saveStore';
 import { FileSaveStore } from './game/fileSaveStore';
-import { capacitorFiles } from './game/capacitorFiles';
+import { capacitorFiles, preparePrivateFiles } from './game/capacitorFiles';
 import { startPhoneNotifications } from './game/phoneNotifications';
 import {
   activeGame,
@@ -19,19 +19,14 @@ import {
   saveKeyOf,
   wasAutoPaused,
 } from './game/games';
-import { content } from './i18n';
+import { content, t } from './i18n';
 import './index.css';
 
 function browserStorage(): Pick<Storage, 'getItem' | 'setItem'> {
-  try {
-    const probe = '__slow-matter-probe__';
-    window.localStorage.setItem(probe, probe);
-    window.localStorage.removeItem(probe);
-    return window.localStorage;
-  } catch {
-    // Private browsing or storage disabled: play on, but nothing survives a reload.
-    return new MemoryStorage();
-  }
+  const probe = '__slow-matter-probe__';
+  window.localStorage.setItem(probe, probe);
+  window.localStorage.removeItem(probe);
+  return window.localStorage;
 }
 
 declare global {
@@ -53,13 +48,23 @@ if (window.slowMatterStarted) {
   } catch {
     // Storage off: no retry flag to clear.
   }
-  void start();
+  void start().catch(() => {
+    const root = document.getElementById('root');
+    if (!root) return;
+    const retry = document.createElement('button');
+    retry.textContent = t('settings.saves.retry');
+    retry.onclick = () => {
+      window.location.reload();
+    };
+    root.replaceChildren(t('settings.saves.unavailable'), retry);
+  });
 }
 
 /** The open game's save (games.ts): on a phone in the app's files, on the web in browser storage. */
 async function saveStore(): Promise<SaveStore> {
   const id = activeGame();
   if (!Capacitor.isNativePlatform()) return new StorageSaveStore(browserStorage(), saveKeyOf(id));
+  await preparePrivateFiles();
   return FileSaveStore.open(
     capacitorFiles,
     (error) => {

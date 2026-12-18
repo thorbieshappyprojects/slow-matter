@@ -4,6 +4,7 @@
  */
 export * from './state';
 export { newGame, HOMEWORLD_ID, type NewGameOptions } from './newGame';
+export { restoreGame } from './restoreGame';
 export { advance } from './advance';
 export { applyCommand, queueToPlan, type Command, type QueueToPlan } from './commands';
 export { COMMAND_ERROR_CODES, type CommandErrorCode, type CommandResult } from './errors';
@@ -103,6 +104,7 @@ export { readBattle, type BattleReading, type BattleVerdict } from './verdict';
 export { randomUint32 } from './rng';
 export {
   contractView,
+  deliveryUnderway,
   exchangeFor,
   exchangeQuote,
   feePercent,
@@ -113,19 +115,34 @@ export {
 } from './traders';
 export { defendingShips } from './units';
 export { PLANET_NAME_MAX } from './commands';
-export { decodeSave, encodeSave, SaveError, type SaveFile, type WallMark } from './save';
+export {
+  decodeSave,
+  encodeSave,
+  SaveError,
+  NewerSaveError,
+  type SaveFile,
+  type WallMark,
+} from './save';
 export type { Content } from '@slow-matter/content';
 export { awaySummary, type AwaySummary, type PlanetAway } from './away';
 export { claimOf, rivalOf, type Claim } from './territory';
 export {
   charterView,
+  reconcileLoan,
   oreCredit,
   pairValue,
   type CharterView,
   type MakeUpDelivery,
 } from './collection';
 export { gatheredValue, sightingLine } from './demands';
-export { cargoValue, exportProceeds, type Buyer, type PayPassage } from './exports';
+export {
+  exportQuote,
+  crossesOrrel,
+  cargoValue,
+  exportProceeds,
+  type Buyer,
+  type PayPassage,
+} from './exports';
 export { seatsHeld } from './fleets';
 export { lotReady } from './leads';
 export { AIMS, campaignOver, currentAim, type Aim } from './campaign';
@@ -155,6 +172,7 @@ export {
   PACT_HOUSES,
   forgeByTreaty,
   pactSupport,
+  pactDeductions,
   pactsOf,
   type AnswerPact,
   type PactSupport,
@@ -164,6 +182,7 @@ export {
   HOUSE_NAME_MAX,
   charterCost,
   foundingOf,
+  guaranteePlan,
   spendableNotes,
   type OfferCharter,
   type SignGuarantee,

@@ -38,6 +38,30 @@ export function isUrgent(report: Report): boolean {
   return URGENT.has(report.kind);
 }
 
+/** Resolved threats stay in the log. Only the current stage interrupts the player. */
+export function needsDispatch(r: Report, state: GameState): boolean {
+  switch (r.kind) {
+    case 'solarFlare':
+      return r.until > state.time;
+    case 'salvageSighted':
+      return r.arriveAt > state.time;
+    case 'raidWarning':
+      return Boolean(state.hostiles[r.hostileId]);
+    case 'conquestScouts':
+      return state.hostiles[r.hostileId]?.stage === 'scouts';
+    case 'conquestUltimatum':
+      return state.hostiles[r.hostileId]?.stage === 'ultimatum';
+    case 'conquestLaunched':
+      return state.hostiles[r.hostileId]?.stage === 'launched';
+    case 'decisionOffered':
+      return state.decisions[r.decisionId]?.chosen === null && r.deadline > state.time;
+    case 'saleWarning':
+      return state.campaign.saleDueAt === r.at && r.at > state.time;
+    default:
+      return isUrgent(r);
+  }
+}
+
 /** Offers with a deadline: no pop-up, but an alert while the tab is hidden. */
 export function isAlertOnly(report: Report): boolean {
   return report.kind === 'convoyArrived' || report.kind === 'contractOffered';
@@ -91,6 +115,18 @@ function battleDispatch(report: Extract<Report, { kind: 'battle' }>, state: Game
     hasAny(report.debris) ? t('dispatch.debris', params) : '',
   ].filter(Boolean);
 
+  if (report.attacker.owner === 'house' && report.planetId === null) {
+    const taken = hasAny(report.loot) || survivors <= 0 || report.outcome === 'attacker';
+    return {
+      from: t('dispatch.from.fleet', { target }),
+      title: t(taken ? 'dispatch.intercept.taken.title' : 'dispatch.intercept.clear.title', params),
+      body: [
+        t(taken ? 'dispatch.intercept.taken.body' : 'dispatch.intercept.clear.body', params),
+        losses,
+        ...extra,
+      ].join(' '),
+    };
+  }
   // Nobody came back: the instruments tell what they saw, and a probe has to find out the rest.
   if (attacking && !won && survivors === 0) {
     return {

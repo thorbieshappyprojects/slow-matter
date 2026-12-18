@@ -28,6 +28,13 @@ export const FIRST_GAME_FILES: SaveNames = {
  */
 export class FileSaveStore implements SaveStore {
   private chain: Promise<void> = Promise.resolve();
+  private pending: string | null = null;
+  private revision = 0;
+  private skipRotation = false;
+
+  recovered(): void {
+    this.skipRotation = true;
+  }
 
   private constructor(
     private readonly files: SaveFiles,
@@ -35,6 +42,7 @@ export class FileSaveStore implements SaveStore {
     private backup: string | null,
     private readonly onError: (error: unknown) => void,
     private readonly names: SaveNames,
+    private recoveryIsTemp: boolean,
   ) {}
 
   static async open(
@@ -43,11 +51,20 @@ export class FileSaveStore implements SaveStore {
     names: SaveNames = FIRST_GAME_FILES,
   ): Promise<FileSaveStore> {
     const [current, backup] = await Promise.all([files.read(names.main), files.read(names.backup)]);
-    return new FileSaveStore(files, current, backup, onError, names);
+    // A first-ever save may have reached disk just before the app was killed.
+    const recovery = backup ?? (current === null ? await files.read(names.temp) : null);
+    return new FileSaveStore(
+      files,
+      current,
+      recovery,
+      onError,
+      names,
+      backup === null && recovery !== null,
+    );
   }
 
   load(): string | null {
-    return this.current;
+    return this.pending ?? this.current;
   }
 
   loadBackup(): string | null {
@@ -55,18 +72,35 @@ export class FileSaveStore implements SaveStore {
   }
 
   save(text: string): void {
-    if (text === this.current) return;
-    const previous = this.current;
-    this.current = text;
-    if (previous !== null) this.backup = previous;
+    if (text === this.pending && !this.skipRotation) return;
+    const revision = ++this.revision;
+    this.pending = text;
+    // Rotate only the last durable revision. A failed operation never becomes a backup.
     this.chain = this.chain
+      .catch(() => undefined)
       .then(async () => {
         const { main, backup, temp } = this.names;
-        if (previous !== null) await this.files.write(backup, previous);
-        await this.files.write(temp, text);
-        await this.files.rename(temp, main);
+        const previous = this.current;
+        if (text !== previous || this.skipRotation) {
+          if (this.recoveryIsTemp) {
+            // Move the sole complete first save out of the way before reusing temp.
+            await this.files.rename(temp, backup);
+            this.recoveryIsTemp = false;
+          }
+          await this.files.write(temp, text);
+          if (!this.skipRotation && previous !== null) {
+            await this.files.write(backup, previous);
+            this.backup = previous;
+          }
+          await this.files.rename(temp, main);
+          this.current = text;
+          this.skipRotation = false;
+        }
       })
-      .catch(this.onError);
+      .finally(() => {
+        if (this.revision === revision) this.pending = null;
+      });
+    void this.chain.catch(this.onError);
   }
 
   /** Resolves once every save so far is on disk. */

@@ -240,6 +240,7 @@ export const MISSIONS = [
 export type Mission = (typeof MISSIONS)[number];
 
 export interface Fleet {
+  contractId?: string;
   id: string;
   mission: Mission;
   origin: PlanetId;
@@ -259,11 +260,15 @@ export interface Fleet {
 }
 
 export interface ExportOrder {
+  /** Offer dates identify the terms in force at departure. */
+  terms?: Record<string, number>;
   buyer: 'lambda' | 'independent';
   /** Before 2.1 the buyer paid in this resource, carried home; since then notes, paid at the exit. */
   payIn?: ResourceId;
   /** Orrel's passage paid (in notes since 2.1): Orrel lets it through. */
   passagePaid: boolean;
+  passageCost?: number;
+  quotedNet?: number;
   /** Dispatched while the founder held Forge and Registry: the shipment that can win (wave 7). */
   whileHeld: boolean;
   /** Carries Mara's lot eighteen as well (wave 8). */
@@ -337,7 +342,13 @@ export interface Pact {
 /** From the crew's first request to the founder's House (founding.ts). */
 export interface Founding {
   stage:
-    'guaranteeOffered' | 'guaranteeActive' | 'honoured' | 'defaulted' | 'charterSent' | 'founded';
+    | 'expired'
+    | 'guaranteeOffered'
+    | 'guaranteeActive'
+    | 'honoured'
+    | 'defaulted'
+    | 'charterSent'
+    | 'founded';
   /** The crew's site, the goods and how much, for the guaranteed run. */
   site: Coordinates;
   resource: ResourceId;
@@ -359,6 +370,8 @@ export interface RecordsState {
   maxWorlds: number;
   /** The highest output of metal, crystal and fuel together, per day. */
   maxOutputPerDay: number;
+  /** Highest net earnings since independence. */
+  bestFortune?: number;
   /** The largest export delivered: metal and crystal sold. */
   largestExport: number;
   /** Breaker raids beaten off. */
@@ -490,6 +503,7 @@ export interface Contract {
 }
 
 export interface TraderState {
+  contractCount?: number;
   shifts: Record<ResourceId, RateShift>;
   convoy: Convoy | null;
   contracts: Contract[];
@@ -568,6 +582,7 @@ export type ScheduledEvent = EventBase &
     | { kind: 'collectionPickup' }
     | { kind: 'licenceArrives'; research: string }
     | { kind: 'pactCourier' }
+    | { kind: 'guaranteeDeadline' }
     | { kind: 'crewAnswer' }
     | { kind: 'crewRoyalty' }
     | { kind: 'pactDeadline'; house: string }
@@ -619,6 +634,8 @@ export type Report = ReportBase &
     | { kind: 'probeReport'; intel: ProbeIntel }
     | {
         kind: 'battle';
+        /** A stock raid commissioned by a House. */
+        bondedBy?: string;
         location: Coordinates;
         planetId: PlanetId | null;
         attacker: BattleSide;
@@ -689,6 +706,13 @@ export type Report = ReportBase &
         lot: boolean;
         /** The founder's freight fee for Mara's lot, in notes (2.1). */
         freightFee?: number;
+        settlement?: {
+          quench: number;
+          vale: number;
+          passage: number;
+          net: number;
+          quoted: number | undefined;
+        };
       }
     | {
         kind: 'collectionReceipt';
@@ -800,6 +824,8 @@ export interface GameSettings {
    * take the minimum time. Such a game is never published to the Scores page.
    */
   testInstant?: boolean;
+  /** Test assistance remains part of this game even after switching it off. */
+  assisted?: boolean;
 }
 
 export interface ResearchState {

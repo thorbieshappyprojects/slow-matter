@@ -364,8 +364,10 @@ const FREE = { metal: 0, crystal: 0, fuel: 0 };
 /** Test builds: turns instant, free building on or off for this game. */
 function setTestInstant(state: GameState, on: boolean): CommandResult {
   const draft = cloneState(state);
-  if (on) draft.settings.testInstant = true;
-  else Reflect.deleteProperty(draft.settings, 'testInstant');
+  if (on) {
+    draft.settings.testInstant = true;
+    draft.settings.assisted = true;
+  } else Reflect.deleteProperty(draft.settings, 'testInstant');
   return { ok: true, state: draft };
 }
 
@@ -387,6 +389,10 @@ export function applyCommand(state: GameState, command: Command, content: Conten
     return fail('holdingNoBuild');
   const result = dispatch(state, command, content);
   if (!result.ok) return result;
+  if (state.charter.standing !== 'broken' && result.state.charter.standing === 'broken') {
+    for (const planet of Object.values(result.state.planets))
+      if (!planet.occupation && !planet.holding) payWaiting(result.state, planet, content);
+  }
   campaignCheck(result.state, content);
   return result;
 }
@@ -468,6 +474,7 @@ function dispatch(state: GameState, command: Command, content: Content): Command
       const draft = cloneState(state);
       // Bring every stock to now at the old rates, then switch.
       for (const p of Object.values(draft.planets)) settle(p, draft.time);
+      if (command.gameSpeed !== state.settings.gameSpeed) draft.settings.assisted = true;
       draft.settings.gameSpeed = command.gameSpeed;
       recomputeAll(draft, content);
       return { ok: true, state: draft };

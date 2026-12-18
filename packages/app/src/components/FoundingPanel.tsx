@@ -1,7 +1,17 @@
 import { useState } from 'react';
-import { HOUSE_NAME_MAX, charterCost, foundingOf, type CommandErrorCode } from '@slow-matter/core';
+import { planetName } from './reportText';
+import {
+  guaranteePlan,
+  readAccount,
+  HOUSE_NAME_MAX,
+  charterCost,
+  foundingOf,
+  type CommandErrorCode,
+} from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { formatCoords, formatMoment, formatNumber } from '../format';
+import { DeliveryLink } from './DeliveryLink';
+import { hashFor } from '../screens/screens';
+import { formatExact, formatCoords, formatMoment, formatNumber } from '../format';
 import { content, t } from '../i18n';
 import { storyImage } from './storyArt';
 
@@ -17,6 +27,48 @@ export function FoundingPanel() {
   const f = foundingOf(state);
   const c = content.notes.founding;
   const cost = charterCost(content);
+  const available = readAccount(state).notes;
+  const plan = guaranteePlan(state, content);
+  const world = plan?.route.bestPlanet;
+  const staging = plan && world && !plan.flight && (
+    <div className="hint">
+      <p>
+        {t(plan.spaceGap > 0 ? 'founding.stageShips' : 'founding.stage', {
+          world: planetName(state, world),
+          fuel: formatExact(plan.fuelGap),
+          space: formatExact(plan.spaceGap),
+        })}{' '}
+        {plan.spaceGap > 0 &&
+          plan.freighters !== null &&
+          t('founding.needsShips', { count: plan.freighters })}{' '}
+        {plan.latest !== null &&
+          plan.latest >= state.time &&
+          t(plan.signed ? 'founding.launch' : 'founding.latest', {
+            when: formatMoment(plan.latest),
+          })}{' '}
+        {plan.route.blocker && t(`error.${plan.route.blocker}`)}
+      </p>
+      {plan.spaceGap === 0 && plan.fuelGap > 0 && (
+        <p>
+          {t('founding.consolidate')}{' '}
+          {plan.swap && (
+            <a
+              href={hashFor('trade', { stage: world })}
+              onClick={() => {
+                store.selectPlanet(world);
+              }}
+            >
+              {t('founding.swap', {
+                amount: formatExact(plan.swap.amount),
+                resource: t(`resource.${plan.swap.sell}`).toLowerCase(),
+                fuel: formatExact(plan.fuelGap),
+              })}
+            </a>
+          )}
+        </p>
+      )}
+    </div>
+  );
   const house = state.campaign.houseName;
   const art = house
     ? 'houseFoundedWide'
@@ -36,14 +88,24 @@ export function FoundingPanel() {
           <p>
             {t('founding.guarantee', {
               coords: formatCoords(f.site),
-              amount: formatNumber(f.amount),
+              amount: formatExact(f.amount),
               hours: c.guaranteeHours,
               fee: formatNumber(f.fee),
               covered: formatNumber(f.covered),
             })}
           </p>
+          <p>
+            {t('founding.budget', {
+              deadline: formatMoment(f.deadline),
+              need: formatExact(plan?.required ?? 0),
+              have: formatExact(available),
+              gap: formatExact(plan?.gap ?? 0),
+            })}
+          </p>
+          {staging}
           <button
             type="button"
+            disabled={!plan || plan.gap > 0}
             onClick={() => {
               setError(store.dispatch({ type: 'signGuarantee' }));
             }}
@@ -52,13 +114,19 @@ export function FoundingPanel() {
           </button>
         </>
       ) : f.stage === 'guaranteeActive' ? (
-        <p>
-          {t('founding.active', {
-            amount: formatNumber(f.amount),
-            coords: formatCoords(f.site),
-            when: formatMoment(f.deadline),
-          })}
-        </p>
+        <>
+          <p>
+            {t('founding.active', {
+              amount: formatExact(f.amount),
+              coords: formatCoords(f.site),
+              when: formatMoment(f.deadline),
+            })}
+          </p>
+          {staging}
+          {plan && <DeliveryLink contract={plan.contract} origin={plan.route.bestPlanet} />}
+        </>
+      ) : f.stage === 'expired' ? (
+        <p className="hint">{t('founding.expired')}</p>
       ) : f.stage === 'defaulted' ? (
         <p className="hint">{t('founding.defaulted')}</p>
       ) : f.stage === 'honoured' ? (
@@ -75,6 +143,12 @@ export function FoundingPanel() {
               fee: formatNumber(cost.fee),
             })}
           </p>
+          <p>
+            {t('founding.total', {
+              need: formatExact(cost.advance + cost.reserve + cost.fee),
+              have: formatExact(available),
+            })}
+          </p>
           <label className="field">
             <span>{t('founding.houseName')}</span>
             <input
@@ -86,7 +160,10 @@ export function FoundingPanel() {
               }}
             />
           </label>
-          <button type="submit" disabled={name.trim() === ''}>
+          <button
+            type="submit"
+            disabled={name.trim() === '' || available < cost.advance + cost.reserve + cost.fee}
+          >
             {t('founding.send')}
           </button>
         </form>

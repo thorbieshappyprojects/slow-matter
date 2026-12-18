@@ -57,3 +57,25 @@ describe('version 1 saves', () => {
     expect(() => decodeSave(text)).toThrow('save is from Slow Matter 1');
   });
 });
+
+it('rejects parseable saves with invalid structure, clock, references or event order', () => {
+  const state = newGame(1, content);
+  const file = { format: 'slow-matter-save', state };
+  for (const value of [
+    { ...file, state: { schemaVersion: SCHEMA_VERSION } },
+    { ...file, wall: { anchor: -1 } },
+    { ...file, state: { ...state, events: [...state.events].reverse() } },
+    { ...file, state: { ...state, fleets: { f1: { id: 'f1', origin: 'p999' } } } },
+    { ...file, state: { ...state, planets: {} } },
+    { ...file, state: { ...state, inbox: [null] } },
+    {
+      ...file,
+      state: {
+        ...state,
+        charter: { ...state.charter, arrears: { loan: { metal: -1, crystal: 0 } } },
+      },
+    },
+    { ...file, state: { ...state, account: { notes: 200, earned: -200, receipts: [] } } },
+  ])
+    expect(() => decodeSave(JSON.stringify(value))).toThrow(SaveError);
+});
