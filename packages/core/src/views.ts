@@ -1,5 +1,7 @@
 import { fleetReading } from './raidSignals';
 import { charterView } from './collection';
+import { researchWithLicence } from './account';
+import { workSeconds } from './work';
 import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
 import { canAfford, nextLevel, queueBlocker, type CommandErrorCode } from './commands';
 import {
@@ -38,7 +40,6 @@ import {
 } from './pirates';
 import { conquestThreshold, garrisonAt, houseStrength } from './houses';
 import {
-  labLevels,
   nextResearchLevel,
   planetResearch,
   researchBlocker,
@@ -305,7 +306,7 @@ export function researchOptions(
   planet: Planet,
   content: Content,
 ): ResearchOption[] {
-  const labs = labLevels(state, planet, content);
+  const econ = planetEconomy(state, planet, content);
   return content.research.map((r) => {
     const next = nextResearchLevel(state, r.id);
     const cost = researchCost(content, r.id, next);
@@ -314,7 +315,16 @@ export function researchOptions(
       level: researchLevel(state, r.id),
       nextLevel: next,
       cost,
-      seconds: researchSeconds(state, labs, cost, content),
+      seconds: workSeconds(
+        researchWithLicence(
+          state,
+          r.id,
+          next,
+          researchSeconds(state, econ.labLevel, cost, content),
+          content,
+        ),
+        econ.workRatePermille,
+      ),
       blocker: researchBlocker(state, planet, r.id, content),
       affordable: researchPaysNow(state, planet, r.id, content),
       behindUnpaid:
@@ -331,6 +341,8 @@ export interface UnitOption {
   onOrder: number;
   cost: ResourceAmounts;
   seconds: number;
+  baseSeconds: number;
+  workRatePermille: number;
   /** Most that the stock covers now, within the limits. */
   max: number;
   /** Most that the limits allow, or null for no limit. Orders beyond the stock wait unpaid. */
@@ -348,20 +360,26 @@ export function unitOptions(
   kind: 'ship' | 'defence',
 ): UnitOption[] {
   const list = kind === 'ship' ? content.ships : content.defences;
-  return list.map((u) => ({
-    unit: u.id,
-    kind,
-    have: (kind === 'ship' ? planet.ships : planet.defences)[u.id] ?? 0,
-    onOrder: planet.shipyard
-      .filter((o) => o.unit === u.id)
-      .reduce((n, o) => n + o.total - o.built, 0),
-    cost: orderUnitCost(content, u.id),
-    seconds: unitSeconds(state, planet, u.cost, content),
-    max: maxAffordable(state, planet, u.id, content),
-    allowed: unitsAllowed(state, planet, u.id, content),
-    behindUnpaid: planet.shipyard.some(isUnpaid) || hasReadyWaiting(state, planet),
-    blocker: orderBlocker(state, planet, u.id, 1, content),
-  }));
+  const econ = planetEconomy(state, planet, content);
+  return list.map((u) => {
+    const baseSeconds = unitSeconds(state, econ, u.cost, content);
+    return {
+      unit: u.id,
+      kind,
+      have: (kind === 'ship' ? planet.ships : planet.defences)[u.id] ?? 0,
+      onOrder: planet.shipyard
+        .filter((o) => o.unit === u.id)
+        .reduce((n, o) => n + o.total - o.built, 0),
+      cost: orderUnitCost(content, u.id),
+      baseSeconds,
+      workRatePermille: econ.workRatePermille,
+      seconds: workSeconds(baseSeconds, econ.workRatePermille),
+      max: maxAffordable(state, planet, u.id, content),
+      allowed: unitsAllowed(state, planet, u.id, content),
+      behindUnpaid: planet.shipyard.some(isUnpaid) || hasReadyWaiting(state, planet),
+      blocker: orderBlocker(state, planet, u.id, 1, content),
+    };
+  });
 }
 
 export interface SlotView {

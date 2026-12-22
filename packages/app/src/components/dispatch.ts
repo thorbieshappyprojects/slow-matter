@@ -1,7 +1,13 @@
-import { readBattle, type GameState, type Report } from '@slow-matter/core';
+import {
+  currentAim,
+  planetEconomy,
+  readBattle,
+  type GameState,
+  type Report,
+} from '@slow-matter/core';
 import { formatAmounts, formatCoords, formatDuration, formatMoment, formatUnits } from '../format';
 import { content, t } from '../i18n';
-import { damageText, fleetReadout, houseName, planetName } from './reportText';
+import { damageText, fleetReadout, houseName, letterParts, planetName } from './reportText';
 import { decisionParams } from './decisionParams';
 
 /** A report told at length, by whoever was there: a fleet commander, a station, or the instruments. */
@@ -41,6 +47,18 @@ export function isUrgent(report: Report): boolean {
 /** Resolved threats stay in the log. Only the current stage interrupts the player. */
 export function needsDispatch(r: Report, state: GameState): boolean {
   switch (r.kind) {
+    case 'letter': {
+      if (r.sender !== 'kit') return false;
+      if (r.letter === 'firstCollection')
+        return currentAim(state) === 'firstCollection' && !state.charter.manifest;
+      const planet = r.planetId && state.planets[r.planetId];
+      return (
+        r.letter === 'emergencyPower' &&
+        !!planet &&
+        !planet.occupation &&
+        planetEconomy(state, planet, content).workRatePermille < 1000
+      );
+    }
     case 'solarFlare':
       return r.until > state.time;
     case 'salvageSighted':
@@ -163,6 +181,12 @@ export function dispatchFor(report: Report, state: GameState | null): Dispatch |
     body: t(`dispatch.${key}.body`, params),
   });
   switch (report.kind) {
+    case 'letter': {
+      if (report.sender !== 'kit' || !['firstCollection', 'emergencyPower'].includes(report.letter))
+        return null;
+      const { from, body } = letterParts(report, state);
+      return { from, body, title: t(`dispatch.kit.${report.letter}`) };
+    }
     case 'battle':
       return battleDispatch(report, state);
     case 'raidWarning': {

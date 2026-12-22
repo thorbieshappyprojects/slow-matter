@@ -194,6 +194,14 @@ export function isUnpaid(item: { paid?: boolean }): boolean {
   return item.paid === false;
 }
 
+/** A segment of work. One second at full speed completes 1000 units of work. */
+export interface WorkClock {
+  baseSeconds: number;
+  remaining: number;
+  since: GameTime;
+  rate: number;
+}
+
 export interface ShipyardOrder {
   id: string;
   unit: string;
@@ -203,8 +211,9 @@ export interface ShipyardOrder {
   unitCost: ResourceAmounts;
   /** False while it waits for the stock to cover the whole order. Paid when it is reached. */
   paid: boolean;
-  /** Fixed when the order starts. */
+  /** Duration of one whole unit at the current power level. */
   unitSeconds: number | null;
+  work?: WorkClock;
   /** Payment place after a move in the queue; absent means the id's number. */
   seq?: number;
   nextAt: GameTime | null;
@@ -221,6 +230,7 @@ export interface ResearchItem {
   paid: boolean;
   startedAt: GameTime | null;
   endsAt: GameTime | null;
+  work?: WorkClock;
   /** Payment place after a move in the queue; absent means the id's number. */
   seq?: number;
 }

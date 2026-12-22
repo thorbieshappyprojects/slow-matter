@@ -150,7 +150,9 @@ describe('shipyard', () => {
   });
 
   it('builds units one at a time and refunds the rest on cancel', () => {
-    let s = peaceful(withBuildings({ shipyard: 1 }, 100_000, { research: { keelCutting: 1 } }));
+    let s = peaceful(
+      withBuildings({ shipyard: 1, solarArray: 1 }, 100_000, { research: { keelCutting: 1 } }),
+    );
     s = must(s, { type: 'orderUnits', planetId: 'p1', unit: 'interceptor', count: 3 });
     // 3600 x 3200 / (20000 x 2) = 288 s per unit.
     expect(home(s).shipyard[0]).toMatchObject({ unitSeconds: 288, nextAt: 288 });

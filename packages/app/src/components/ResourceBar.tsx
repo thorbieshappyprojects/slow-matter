@@ -20,6 +20,7 @@ export function ResourceBar() {
   const econ = planetEconomy(state, planet, content);
   const have = resourcesAt(planet, state.time);
   const shortage = econ.energyDemand > econ.energySupply;
+  const slowWork = econ.workRatePermille < 1000 && (econ.shipyardLevel > 0 || econ.labLevel > 0);
   const load =
     econ.energySupply > 0 ? Math.min(1, econ.energyDemand / econ.energySupply) : shortage ? 1 : 0;
   const stored = econ.energyStorage > 0 ? Math.min(1, econ.energyStored / econ.energyStorage) : 0;
@@ -131,8 +132,8 @@ export function ResourceBar() {
           )}
         </span>
       </button>
-      {(open === 'energy' || (shortage && !econ.storeCovering)) && (
-        <p className={`gauge-detail${shortage ? ' warning' : ''}`} role="status">
+      {(open === 'energy' || (shortage && !econ.storeCovering) || slowWork) && (
+        <p className={`gauge-detail${shortage || slowWork ? ' warning' : ''}`} role="status">
           <Icon name="resource/energy" label={t('resource.energy')} />
           {shortage
             ? econ.storeCovering
@@ -142,6 +143,7 @@ export function ResourceBar() {
                 supply: formatNumber(econ.energySupply),
                 demand: formatNumber(econ.energyDemand),
               })}
+          {slowWork && ` · ${t('energy.workRate', { percent: econ.workRatePermille / 10 })}`}
           {econ.energyStorage > 0 &&
             ` ${t('energy.barStored', {
               stored: formatCompact(econ.energyStored),

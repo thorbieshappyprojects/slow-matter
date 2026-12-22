@@ -4,6 +4,7 @@ import {
   orderPaysNow,
   resourcesAt,
   unitOptions,
+  workSeconds,
   type CommandErrorCode,
   type UnitOption,
   unitMatchups,
@@ -170,7 +171,9 @@ function UnitCard({
             <Icon name="ui/timer" />
             {count > 1
               ? t('shipyard.total', {
-                  total: formatDuration(option.seconds * count),
+                  total: formatDuration(
+                    workSeconds(option.baseSeconds * count, option.workRatePermille),
+                  ),
                   each: formatDuration(option.seconds),
                 })
               : t('shipyard.perUnit', { time: formatDuration(option.seconds) })}

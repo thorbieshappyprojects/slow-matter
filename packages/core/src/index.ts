@@ -3,6 +3,7 @@
  * No I/O, no DOM, no clock, no Math.random. Time and randomness are passed in.
  */
 export * from './state';
+export { workSeconds, workView } from './work';
 export { newGame, HOMEWORLD_ID, type NewGameOptions } from './newGame';
 export { restoreGame } from './restoreGame';
 export { advance } from './advance';

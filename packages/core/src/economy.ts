@@ -12,6 +12,7 @@ import { valueOf } from './units';
 import { amountAt } from './stock';
 export { amountAt } from './stock';
 import { nextToPay } from './payments';
+import { syncWork, workRate } from './work';
 import { type GameState, type GameTime, type Planet, type ResourceAmounts } from './state';
 
 export function zeroAmounts(): ResourceAmounts {
@@ -64,6 +65,8 @@ export interface PlanetEconomy {
   potentialPerHour: ResourceAmounts;
   /** Share of mine and refinery output the energy supply allows, in per mille (1000 = full). */
   energyFactorPermille: number;
+  /** Speed of local research and shipyard work, including emergency power. */
+  workRatePermille: number;
   /** Energy-hours the planet's Accumulator holds at most; 0 without one. */
   energyStorage: number;
   /** The Accumulator's charge now, and whether it covers a shortfall now. */
@@ -273,6 +276,10 @@ export function planetEconomy(
     ratePerHour,
     potentialPerHour,
     energyFactorPermille,
+    workRatePermille: workRate(
+      energySupply === 0 && energyStored === 0 ? 0 : energyFactorPermille,
+      content,
+    ),
     energyStorage,
     energyStored,
     storeCovering,
@@ -335,11 +342,10 @@ export function buildSeconds(
 /** Per unit, for ships and defences. */
 export function unitSeconds(
   state: GameState,
-  planet: Planet,
+  econ: PlanetEconomy,
   unitCost: ResourceAmounts,
   content: Content,
 ): number {
-  const econ = planetEconomy(state, planet, content);
   const factor = BigInt(1 + econ.shipyardLevel) * 2n ** BigInt(econ.nanoforgeLevel);
   return scaledSeconds(
     state,
@@ -438,6 +444,7 @@ export function recompute(draft: GameState, planet: Planet, content: Content): v
   }
   unschedule(draft, (e) => e.kind === 'fuelDepleted' && e.planetId === planet.id);
   storeAfter(draft, planet, econ);
+  syncWork(draft, planet, econ.workRatePermille, content);
   const fuel = planet.stocks.fuel;
   if (fuel.ratePerHour < 0 && fuel.amount > 0) {
     const at = fuel.since + Math.ceil((fuel.amount * 3600) / -fuel.ratePerHour);

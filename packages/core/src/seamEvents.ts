@@ -10,7 +10,7 @@ import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
 import { houseColonyAt, mapSlot, planetAt } from './map';
 import { empireDayValue } from './pirates';
-import { drawInt, randomUint32 } from './rng';
+import { drawInt, randomUint32, worldEventCounter } from './rng';
 import type {
   Coordinates,
   Decision,
@@ -55,7 +55,7 @@ function sorted(state: GameState): Planet[] {
 
 function pick<T>(draft: GameState, items: readonly T[], k: number): T | undefined {
   if (items.length === 0) return undefined;
-  return items[randomUint32(draft.seed, 'events', draft.nextId * 7 + k) % items.length];
+  return items[randomUint32(draft.seed, 'events', worldEventCounter(draft) * 7 + k) % items.length];
 }
 
 /** A value in days of empire production, as resources split like a ruins find. */

@@ -1,7 +1,7 @@
 import type { Content } from '@slow-matter/content';
 import { recompute, settle, levelOf } from './economy';
 import { schedule } from './events';
-import { randomUint32 } from './rng';
+import { randomUint32, worldEventCounter } from './rng';
 import type { EventOf, GameState } from './state';
 import { offerFlare } from './seamEvents';
 
@@ -16,7 +16,7 @@ const DAY = 86_400;
 /** Schedules the next flare after `from`, a set number of days apart. Mutates. */
 export function scheduleFlare(draft: GameState, content: Content, from: number): void {
   const f = content.settings.solarFlare;
-  const n = draft.events.filter((e) => e.kind === 'solarFlare').length + draft.nextId;
+  const n = draft.events.filter((e) => e.kind === 'solarFlare').length + worldEventCounter(draft);
   const spread = Math.max(0, f.everyDaysMax - f.everyDaysMin) * DAY;
   const gap =
     f.everyDaysMin * DAY + (spread > 0 ? randomUint32(draft.seed, 'flare', n) % spread : 0);
@@ -34,7 +34,7 @@ export function solarFlare(
     .filter((p) => !p.occupation && levelOf(p, 'solarArray') > 0)
     .sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
   if (lit.length === 0) return;
-  const planet = lit[randomUint32(draft.seed, 'flare', draft.nextId) % lit.length];
+  const planet = lit[randomUint32(draft.seed, 'flare', worldEventCounter(draft)) % lit.length];
   if (!planet) return;
   // The light arrives first: the founder decides before the particles do (wave 9).
   offerFlare(draft, planet, content);

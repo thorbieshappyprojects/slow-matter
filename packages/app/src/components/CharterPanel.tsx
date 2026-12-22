@@ -21,8 +21,10 @@ export function CharterPanel() {
     setPaymentError(store.dispatch({ type: 'makeUpDelivery', planetId }));
   };
   return (
-    <section className="charter-panel">
-      <h2 className="section-title">{t('charter.title')}</h2>
+    <section className="charter-panel" id="charter" tabIndex={-1} aria-labelledby="charter-title">
+      <h2 className="section-title" id="charter-title">
+        {t('charter.title')}
+      </h2>
       {v.standing !== 'broken' && (
         <img className="story-art panel-art" src={storyImage('collectionShip') ?? ''} alt="" />
       )}

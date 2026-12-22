@@ -1,5 +1,6 @@
 import { scheduleDetection } from './raidSignals';
 import { licensedSeconds } from './account';
+import { startWork, syncWork, workSeconds } from './work';
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { leadsOnResearch } from './leads';
 import { cloneState } from './clone';
@@ -74,11 +75,6 @@ export function nextResearchLevel(state: GameState, id: string): number {
   return (
     researchLevel(state, id) + state.research.queue.filter((q) => q.research === id).length + 1
   );
-}
-
-/** The lab levels that set research speed on this planet: its own lab. */
-export function labLevels(state: GameState, planet: Planet, content: Content): number {
-  return planetEconomy(state, planet, content).labLevel;
 }
 
 export function researchBlocker(
@@ -180,18 +176,21 @@ function pay(draft: GameState, item: ResearchItem, content: Content): void {
 function start(draft: GameState, item: ResearchItem, content: Content): void {
   const planet = draft.planets[item.planetId];
   toPlanetFront(draft.research.queue, item);
-  const labs = planet ? labLevels(draft, planet, content) : 0;
+  if (!planet) throw new Error(`Missing research planet ${item.planetId}`);
+  const econ = planetEconomy(draft, planet, content);
   item.startedAt = draft.time;
   const seconds = licensedSeconds(
     draft,
     item.research,
     item.level,
-    researchSeconds(draft, labs, item.cost, content),
+    researchSeconds(draft, econ.labLevel, item.cost, content),
     content,
   );
   // Proof: what is left of the released lab work is taken off research as it starts.
-  item.endsAt = draft.time + seconds;
+  item.work = startWork(seconds, econ.workRatePermille, draft.time);
+  item.endsAt = draft.time + workSeconds(seconds, econ.workRatePermille);
   schedule(draft, { kind: 'researchComplete', time: item.endsAt, itemId: item.id });
+  syncWork(draft, planet, econ.workRatePermille, content);
 }
 
 export function completeResearch(

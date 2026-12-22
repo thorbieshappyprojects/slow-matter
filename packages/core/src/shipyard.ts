@@ -5,6 +5,7 @@ import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
 import {
   levelOf,
+  planetEconomy,
   recompute,
   resourcesAt,
   scheduleAffordable,
@@ -16,6 +17,7 @@ import { isUnpaid, type EventOf, type GameState, type Planet } from './state';
 import { hasReadyWaiting, isNextToPay, orderCost, orderIndex, toFront } from './payments';
 import { payWaiting } from './commands';
 import { orderUnitCost, totalCost, unitOf } from './units';
+import { nextUnit, startWork, syncWork, workSeconds } from './work';
 
 /** Ships and defences: one shipyard queue per planet, worked in sequence, one unit at a time. */
 
@@ -124,9 +126,13 @@ export function startNextOrder(draft: GameState, planet: Planet, content: Conten
     head.paid = true;
     recompute(draft, planet, content);
   }
-  head.unitSeconds = unitSeconds(draft, planet, head.unitCost, content);
+  const econ = planetEconomy(draft, planet, content);
+  const base = unitSeconds(draft, econ, head.unitCost, content);
+  head.work = startWork(base, econ.workRatePermille, draft.time);
+  head.unitSeconds = workSeconds(base, econ.workRatePermille);
   head.nextAt = draft.time + head.unitSeconds;
   schedule(draft, { kind: 'unitBuilt', time: head.nextAt, planetId: planet.id, orderId: head.id });
+  syncWork(draft, planet, econ.workRatePermille, content);
 }
 
 export function completeUnit(
@@ -143,7 +149,7 @@ export function completeUnit(
   const into = head.kind === 'ship' ? planet.ships : planet.defences;
   into[head.unit] = (into[head.unit] ?? 0) + 1;
   if (head.built < head.total) {
-    head.nextAt = draft.time + head.unitSeconds;
+    head.nextAt = head.work ? nextUnit(head.work, draft.time) : draft.time + head.unitSeconds;
     schedule(draft, {
       kind: 'unitBuilt',
       time: head.nextAt,

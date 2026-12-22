@@ -47,6 +47,13 @@ export interface Route {
   params: URLSearchParams;
 }
 
+/** Called after Home mounts, or directly when the same link is followed again. */
+export function focusCharter() {
+  const panel = document.getElementById('charter');
+  panel?.focus({ preventScroll: true });
+  panel?.scrollIntoView({ block: 'start' });
+}
+
 /** "#fleet?mission=raid&system=12&slot=4" */
 export function routeFromHash(hash: string): Route {
   const [path = '', query = ''] = hash.replace(/^#/, '').split('?');

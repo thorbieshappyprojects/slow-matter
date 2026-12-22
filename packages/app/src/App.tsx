@@ -21,6 +21,7 @@ import {
   DESTINATIONS,
   SUB_TABS,
   destinationOf,
+  focusCharter,
   hashFor,
   routeFromHash,
   type Route,
@@ -41,6 +42,7 @@ import { currentAim, planetList, planetMark } from '@slow-matter/core';
 import { content } from './i18n';
 import { useUnread } from './game/unread';
 import { ConvoyBadge } from './components/ConvoyBadge';
+import { CollectionAim } from './components/CollectionAim';
 
 /** The tabs inside Planet and Map. Switching keeps the active planet and the map selection. */
 function SubTabs({ screen }: { screen: ScreenId }) {
@@ -67,6 +69,9 @@ function SubTabs({ screen }: { screen: ScreenId }) {
 
 function useRoute(): [Route, (screen: ScreenId) => void] {
   const [route, setRoute] = useState(() => routeFromHash(window.location.hash));
+  useEffect(() => {
+    if (route.screen === 'home' && route.params.get('section') === 'charter') focusCharter();
+  }, [route]);
   useEffect(() => {
     const onHash = () => {
       setRoute(routeFromHash(window.location.hash));
@@ -261,6 +266,7 @@ function AimLine() {
     );
   const aim = currentAim(state);
   if (!aim) return null;
+  if (aim === 'firstCollection') return <CollectionAim />;
   if (!AIM_HOW.has(aim))
     return (
       <p className="aim" title={t('aim.label')}>
@@ -272,8 +278,7 @@ function AimLine() {
     <details className="aim aim-how">
       <summary title={t('aim.label')}>{t(`aim.${aim}`)}</summary>
       <p>{t(`aim.how.${aim}`)}</p>
-      {aim === 'firstCollection' && <a href="#home">{t('charter.title')}</a>}
-      {aim !== 'seats' && aim !== 'firstCollection' && (
+      {aim !== 'seats' && (
         <a href={hashFor('fleet', { mission: 'export', buyer: 'independent' })}>
           {t('aim.openExport')}
         </a>
@@ -292,7 +297,7 @@ function ScorePublisher() {
 }
 
 /** Aims with a line on how to reach them (aim.how.*). */
-const AIM_HOW = new Set<string>(['firstCollection', 'tender', 'seats', 'shipment']);
+const AIM_HOW = new Set<string>(['tender', 'seats', 'shipment']);
 
 export function App() {
   const store = useStore();

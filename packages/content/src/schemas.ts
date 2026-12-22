@@ -115,6 +115,7 @@ export const economySchema = z.strictObject({
   researchQueueSlots: count,
   shipBuildRatePerHour: count,
   minUnitSeconds: count,
+  maxPowerPenaltyPercent: count.max(99),
   historyIntervalHours: count.min(1),
   historySamples: count.min(1),
 });

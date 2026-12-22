@@ -1,4 +1,4 @@
-import { isUnpaid } from '@slow-matter/core';
+import { isUnpaid, workView } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatWhen } from '../format';
 import { t } from '../i18n';
@@ -18,9 +18,10 @@ export function ShipyardQueue() {
         const per = o.unitSeconds ?? 0;
         // The unit in progress, then the ones after it: the whole order, not one unit at a time.
         const unitLeft = active ? (o.nextAt ?? 0) - state.time : 0;
-        const left = active ? unitLeft + (o.total - o.built - 1) * per : 0;
-        const progress =
-          active && per > 0 ? Math.min(1, (o.built + (per - unitLeft) / per) / o.total) : 0;
+        const work = o.work && workView(o.work, state.time, o.total - o.built);
+        const left = work?.seconds ?? unitLeft + (o.total - o.built - 1) * per;
+        const current = work?.progress ?? (per > 0 ? (per - unitLeft) / per : 0);
+        const progress = Math.min(1, (o.built + current) / o.total);
         return (
           <li key={o.id} className={active ? 'active' : undefined}>
             <UnitImage id={o.unit} className="thumb" />

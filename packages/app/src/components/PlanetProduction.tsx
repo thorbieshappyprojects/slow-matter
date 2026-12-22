@@ -49,21 +49,28 @@ export function PlanetProduction() {
       )}
       <p className={`energy ${shortage ? 'warning' : ''}`}>
         <Icon name="resource/energy" />
-        {shortage
-          ? t('overview.energyShortageLoss', {
-              percent: Math.floor(econ.energyFactorPermille / 10),
-              lost: RESOURCES.filter((r) => econ.potentialPerHour[r] > econ.ratePerHour[r])
-                .map(
-                  (r) =>
-                    `${formatNumber(econ.potentialPerHour[r] - econ.ratePerHour[r])} ${t(`resource.${r}`).toLowerCase()}`,
-                )
-                .join(', '),
-            })
-          : t('overview.energy', {
-              supply: formatNumber(econ.energySupply),
-              demand: formatNumber(econ.energyDemand),
-            })}
+        {econ.storeCovering
+          ? t('energy.barCovered', { stored: formatNumber(econ.energyStored) })
+          : shortage
+            ? t('overview.energyShortageLoss', {
+                percent: Math.floor(econ.energyFactorPermille / 10),
+                lost: RESOURCES.filter((r) => econ.potentialPerHour[r] > econ.ratePerHour[r])
+                  .map(
+                    (r) =>
+                      `${formatNumber(econ.potentialPerHour[r] - econ.ratePerHour[r])} ${t(`resource.${r}`).toLowerCase()}`,
+                  )
+                  .join(', '),
+              })
+            : t('overview.energy', {
+                supply: formatNumber(econ.energySupply),
+                demand: formatNumber(econ.energyDemand),
+              })}
       </p>
+      {econ.workRatePermille < 1000 && (econ.shipyardLevel > 0 || econ.labLevel > 0) && (
+        <p className="hint warning">
+          {t('energy.workShortage', { percent: econ.workRatePermille / 10 })}
+        </p>
+      )}
       {routeFuel > 0 && (
         <p className="energy">
           <Icon name="resource/fuel" />

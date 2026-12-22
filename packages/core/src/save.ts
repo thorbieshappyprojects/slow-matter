@@ -1,4 +1,4 @@
-import { MISSIONS, SCHEMA_VERSION, type GameState } from './state';
+import { MISSIONS, SCHEMA_VERSION, type GameState, type WorkClock } from './state';
 
 /**
  * One save is one JSON document: the game state plus the client's wall-clock bookkeeping
@@ -169,6 +169,21 @@ function validateState(s: GameState): void {
       !natural(s.campaign.independentExports)
     )
       invalid();
+    const checkWork = (work: WorkClock | undefined) => {
+      if (work === undefined) return; // Queued or saved before emergency power.
+      if (
+        !natural(work.baseSeconds) ||
+        !natural(work.remaining) ||
+        work.remaining > work.baseSeconds * 1000 ||
+        !natural(work.since) ||
+        work.since > s.time ||
+        !natural(work.rate) ||
+        work.rate === 0 ||
+        work.rate > 1000
+      )
+        invalid();
+    };
+    for (const item of s.research.queue) checkWork(item.work);
     const checkPair = (v: { metal: number; crystal: number }) => {
       if (!natural(v.metal) || !natural(v.crystal)) invalid();
     };
@@ -265,6 +280,7 @@ function validateState(s: GameState): void {
         )
       )
         invalid();
+      for (const order of p.shipyard) checkWork(order.work);
       for (const stock of [p.stocks.metal, p.stocks.crystal, p.stocks.fuel]) {
         if (
           !natural(stock.amount) ||

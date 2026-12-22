@@ -9,6 +9,7 @@ import { dispatchFor, isAlertOnly, needsDispatch } from './dispatch';
 import { reportText } from './reportText';
 import { quoteShipNames } from './shipNameText';
 import { gameKey } from '../game/gameSlot';
+import { CollectionLink } from './CollectionAim';
 
 const SEEN_KEY = gameKey('slow-matter.dispatchSeen');
 /** At most this many dispatches are shown after a long absence; the rest wait in the inbox. */
@@ -66,7 +67,8 @@ export function Dispatches({
         alert(t(`alert.${r.kind}`), quoteShipNames(reportText(r, state)), r.id);
         continue;
       }
-      if (!needsDispatch(r, state)) continue;
+      // Kit's advice belongs in the game, without an urgent device alert.
+      if (r.kind === 'letter' || !needsDispatch(r, state)) continue;
       alerted.current = seq(r);
       const d = dispatchFor(r, state);
       if (d) alert(d.title, d.body, r.id);
@@ -151,7 +153,7 @@ export function Dispatches({
         <h2 id="dispatch-title">{dispatch.title}</h2>
         <p className="dispatch-body">{dispatch.body}</p>
         {earlier > 0 && <p className="hint">{t('dispatch.earlier', { count: earlier })}</p>}
-        {alerts === 'unasked' && (
+        {alerts === 'unasked' && current.kind !== 'letter' && (
           <button
             type="button"
             className="quiet"
@@ -163,9 +165,13 @@ export function Dispatches({
           </button>
         )}
         <div className="intro-actions">
-          <a className="button quiet" href="#inbox" onClick={acknowledge}>
-            {t('dispatch.inbox')}
-          </a>
+          {current.kind === 'letter' && current.letter === 'firstCollection' ? (
+            <CollectionLink onFollow={acknowledge} />
+          ) : (
+            <a className="button quiet" href="#inbox" onClick={acknowledge}>
+              {t('dispatch.inbox')}
+            </a>
+          )}
           <button ref={button} type="button" className="primary" onClick={acknowledge}>
             {more > 0 ? t('dispatch.next', { count: more }) : t('dispatch.acknowledge')}
           </button>

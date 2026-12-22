@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { isUnpaid, planetList } from '@slow-matter/core';
+import { isUnpaid, planetList, workView } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatWhen } from '../format';
 import { t } from '../i18n';
@@ -23,7 +23,11 @@ export function ResearchQueue() {
         const active = item.startedAt !== null && item.endsAt !== null;
         const total = active ? (item.endsAt ?? 0) - (item.startedAt ?? 0) : 0;
         const left = active ? (item.endsAt ?? 0) - state.time : 0;
-        const progress = total > 0 ? Math.min(1, (total - left) / total) : 0;
+        const progress = item.work
+          ? workView(item.work, state.time).progress
+          : total > 0
+            ? Math.min(1, (total - left) / total)
+            : 0;
         const cancellable = !queue.slice(index + 1).some((q) => q.research === item.research);
         const percent = isUnpaid(item) ? 0 : active ? refundPercent() : ONE_HUNDRED_PERCENT;
         return (

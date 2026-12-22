@@ -114,6 +114,10 @@ Rates, prices, reserves, standing thresholds and rewards are balance-pass data. 
 
 Energy is a capacity, not a stockpile. If a planet's mines and refinery need more energy than its plants supply, all three produce at `supply / demand` of their normal rate. Base income is never reduced.
 
+**Emergency power (2026-12-22).** Shipyards and Research Labs add no demand. Their local speed is `1 − 0.20 × (1 − coverage)`, rounded to the nearest thousandth. The cap comes from `economy.json` (`maxPowerPenaltyPercent`). Full coverage includes a charged Accumulator covering the shortage. With no generation or stored energy, even a world without mines runs its yard and lab at 80%. Half coverage gives 90% speed. Building construction always keeps its normal speed.
+
+The rule covers ships, fixed defences and research on the affected planet. A change in power adjusts the remaining work immediately. The game keeps fractional progress across power changes and across units in an order. One hour of work at full power takes 75 minutes in a blackout. Kit explains the first slowdown when a job is affected.
+
 **Accumulator (2026-12-14).** A planet with an Accumulator stores its surplus energy, in energy-hours, up to the building's capacity. While supply falls short (a solar flare, a new mine before its arrays), the charge makes up the whole shortfall and production stays at full rate; the moment it runs empty, the shortfall applies as above. It charges at the surplus rate whenever supply exceeds demand. Capacity = 1,000 x 1.3^L energy-hours (level 1: 1,300; level 5: 3,712; level 10: 13,785; level 20: 190,049). First guesses, to playtest.
 
 ### Storage and protection
@@ -645,6 +649,8 @@ The charter world starts with a Courier besides its Operations Centre. The loan 
 - A shortfall rolls forward once, due at the charter world with the next manifest. What is still short then becomes arrears. Arrears are paid only by a delivery from a world's stock.
 - Two short pickups in a row bring the clerk's demand for a repayment plan, and Lambda stops guarding the pads: until the arrears are paid, a breaker raid that wins takes a share of a pad too. Arrears never end the game.
 - A short pad can be topped up from its world's stock at any time before pickup.
+
+Kit explains the first collection once, before the manifest arrives. The objective shows the time to the bill and pickup, then the first short pad and the amounts missing, or that the load is ready. **View collection** opens Charter on Home. **Load from stock** tops up a short pad. Surveying a system and building power plants are independent of collection.
 
 ### 11.2c Exports and the break with Lambda (2.0, wave 6)
 

@@ -16,6 +16,8 @@
     "closingStatement": "business",
     "buyers": "business",
     "homeMarket": "business",
+    "firstCollection": "business",
+    "emergencyPower": "business",
     "tender": "business",
     "seats": "business",
     "shipment": "business",

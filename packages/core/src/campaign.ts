@@ -2,7 +2,7 @@ import { foundingCheck } from './founding';
 import { forgeByTreaty, pactBreaches } from './pacts';
 import type { Content } from '@slow-matter/content';
 import { schedule, unschedule } from './events';
-import { sendLetter } from './letters';
+import { sendLetter, sendOnce } from './letters';
 import { recordsCheck } from './records';
 import type { GameState } from './state';
 
@@ -87,6 +87,9 @@ function aimLetters(draft: GameState, content: Content): void {
   if (draft.campaign.ending) return;
   const aim = currentAim(draft);
   if (!aim) return;
+  // An existing game may have marked this aim before Kit's briefing was added.
+  if (aim === 'firstCollection' && !draft.charter.manifest)
+    sendOnce(draft, content, 'guidance:firstCollection', 'kit', 'firstCollection');
   const marked = (a: Aim) => draft.campaign.milestones.includes(`aim:${a}`);
   const now = AIMS.indexOf(aim);
   const firstMarked = AIMS.findIndex(marked);

@@ -30,6 +30,7 @@
   "researchQueueSlots": 3,
   "shipBuildRatePerHour": 20000,
   "minUnitSeconds": 1,
+  "maxPowerPenaltyPercent": 20,
   "historyIntervalHours": 1,
   "historySamples": 168
 }

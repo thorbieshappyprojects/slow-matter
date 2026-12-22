@@ -1,7 +1,8 @@
 import type { Content } from '@slow-matter/content';
 import { cloneState } from './clone';
 import { fail, type CommandResult } from './errors';
-import { schedule, unschedule } from './events';
+import { schedule } from './events';
+import { startWork, updateResearchEnd, workView } from './work';
 import { floorToNumber, product } from './fraction';
 import { nextResearchLevel, researchCost } from './research';
 import type { AccountState, Evidence, GameState, Receipt } from './state';
@@ -209,13 +210,30 @@ export function licenceArrives(draft: GameState, research: string, content: Cont
     (q) => q.research === research && q.level === licence.level && q.startedAt !== null,
   );
   if (running && running.startedAt !== null && running.endsAt !== null) {
-    const full = running.endsAt - running.startedAt;
-    const saved = full - floorToNumber(product(full, content.notes.licence.timeFactor));
-    running.endsAt = Math.max(draft.time, running.endsAt - saved);
-    unschedule(draft, (e) => e.kind === 'researchComplete' && e.itemId === running.id);
-    schedule(draft, { kind: 'researchComplete', time: running.endsAt, itemId: running.id });
+    const work = (running.work ??= startWork(
+      running.endsAt - running.startedAt,
+      1000,
+      running.startedAt,
+    ));
+    const reduced = floorToNumber(product(work.baseSeconds, content.notes.licence.timeFactor));
+    work.remaining -= (work.baseSeconds - reduced) * 1000;
+    work.baseSeconds = reduced;
+    updateResearchEnd(draft, running, draft.time + workView(work, draft.time).seconds);
     Reflect.deleteProperty(accountOf(draft).licences, research);
   }
+}
+
+/** Previewing a level must not consume its licence. */
+export function researchWithLicence(
+  state: GameState,
+  research: string,
+  level: number,
+  seconds: number,
+  content: Content,
+): number {
+  const licence = state.account?.licences[research];
+  if (!licence || licence.level !== level || licence.arrivesAt !== null) return seconds;
+  return floorToNumber(product(seconds, content.notes.licence.timeFactor));
 }
 
 /** Research time for a level as it starts: halved by a delivered licence, which is used up. Mutates. */
@@ -226,8 +244,7 @@ export function licensedSeconds(
   seconds: number,
   content: Content,
 ): number {
-  const licence = draft.account?.licences[research];
-  if (!licence || licence.level !== level || licence.arrivesAt !== null) return seconds;
-  Reflect.deleteProperty(accountOf(draft).licences, research);
-  return floorToNumber(product(seconds, content.notes.licence.timeFactor));
+  const adjusted = researchWithLicence(draft, research, level, seconds, content);
+  if (adjusted !== seconds) Reflect.deleteProperty(accountOf(draft).licences, research);
+  return adjusted;
 }

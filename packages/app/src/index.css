@@ -3312,6 +3312,11 @@ button.launch:disabled {
 }
 .aim-how a {
   color: var(--cyan);
+  display: inline-block;
+  padding: 6px 0;
+}
+.charter-panel {
+  scroll-margin-top: calc(var(--top-height, 120px) + 12px);
 }
 
 .charter-lines {

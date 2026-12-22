@@ -1,7 +1,8 @@
 import type { Content } from '@slow-matter/content';
 import { reconcileLoan } from './collection';
 import { schedule } from './events';
-import { scheduleAffordable } from './economy';
+import { planetEconomy, scheduleAffordable } from './economy';
+import { syncWork } from './work';
 import { foundingCheck } from './founding';
 import { pactBreaches, pactDeadline, pactsOf } from './pacts';
 import { recordsCheck } from './records';
@@ -17,6 +18,8 @@ export function restoreGame(draft: GameState, content: Content): void {
   }
   // A delivery above depot capacity could leave a payable queue without a wake-up event.
   for (const planet of Object.values(draft.planets)) {
+    if (!planet.occupation)
+      syncWork(draft, planet, planetEconomy(draft, planet, content).workRatePermille, content);
     if (!draft.events.some((e) => e.kind === 'queueAffordable' && e.planetId === planet.id))
       scheduleAffordable(draft, planet);
   }

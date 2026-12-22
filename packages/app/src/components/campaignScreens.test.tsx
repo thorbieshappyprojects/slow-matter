@@ -24,12 +24,13 @@ import { System } from '../screens/System';
 import { Trade } from '../screens/Trade';
 import { FoundingPanel } from './FoundingPanel';
 import { CharterPanel } from './CharterPanel';
+import { CollectionAim } from './CollectionAim';
 import { ScoresPanel } from './ScoresPanel';
 import { Attention } from './Attention';
 import { Decisions } from './Decisions';
 import { DefenceStatus } from './DefenceStatus';
 import { EmpireTable } from './EmpireTable';
-import { dispatchFor } from './dispatch';
+import { dispatchFor, needsDispatch } from './dispatch';
 import { ReportList } from './ReportList';
 import { reportText } from './reportText';
 
@@ -78,6 +79,57 @@ function UnreadCounts() {
 }
 
 describe('campaign screens after loading from private storage', () => {
+  it('explains the first bill, points to Charter, and reflects changes on the pad', () => {
+    let s = newGame(22, content);
+    const home = s.planets.p1;
+    if (!home) throw new Error('Missing start world');
+    home.buildings.metalMine = 2;
+    s.events = s.events.filter(
+      (e) => e.kind === 'collectionManifest' || e.kind === 'collectionPickup',
+    );
+    s = run(s, { type: 'setCollectionPayment', fromNotes: true });
+    s = run(s, { type: 'setCollectionPayment', fromNotes: false });
+    const letters = s.inbox.filter((r) => r.kind === 'letter' && r.letter === 'firstCollection');
+    expect(letters).toHaveLength(1);
+    const kit = letters[0];
+    if (!kit) throw new Error('Missing Kit briefing');
+    expect(needsDispatch(kit, s)).toBe(true);
+    const briefing = dispatchFor(kit, s);
+    expect(briefing?.from).toBe('Kit');
+    expect(briefing?.body).toContain('landing pad');
+    const before = show(s, <CollectionAim />);
+    expect(before).toContain('href="#home?section=charter"');
+    expect(before).toContain('View collection');
+    expect(before).toContain('manifest');
+    expect(show(s, <CharterPanel />)).toContain('id="charter"');
+    const packed = advance(s, 6 * 86400, content);
+    expect(needsDispatch(kit, packed)).toBe(false);
+    expect(show(packed, <CollectionAim />)).toContain('All set for pickup');
+    const pad = packed.planets.p1?.pad;
+    if (!pad || pad.metal < 12) throw new Error('Missing packed metal');
+    pad.metal -= 12;
+    expect(show(packed, <CollectionAim />)).toContain('Load 12 metal');
+    expect(show(packed, <CharterPanel />)).toContain('Load from stock');
+    const full = run(packed, { type: 'makeUpDelivery', planetId: 'p1' });
+    expect(show(full, <CollectionAim />)).toContain('All set for pickup');
+  });
+
+  it('shows Kit’s emergency advice only while the local power shortage lasts', () => {
+    const s = newGame(22, content);
+    const home = s.planets.p1;
+    if (!home) throw new Error('Missing start world');
+    home.buildings.researchLab = 1;
+    const active = run(s, { type: 'queueResearch', planetId: 'p1', research: 'energySystems' });
+    const kit = active.inbox.find((r) => r.kind === 'letter' && r.letter === 'emergencyPower');
+    if (!kit || !active.planets.p1) throw new Error('Missing emergency briefing');
+    expect(needsDispatch(kit, active)).toBe(true);
+    const briefing = dispatchFor(kit, active);
+    expect(briefing?.from).toBe('Kit');
+    expect(briefing?.body).toContain('emergency power');
+    active.planets.p1.buildings.solarArray = 1;
+    expect(needsDispatch(kit, active)).toBe(false);
+  });
+
   it('flies a survey straight to the star and back, then tracks the revealed yard on a reading', () => {
     const state = newGame(5, content);
     const home = state.planets.p1;
