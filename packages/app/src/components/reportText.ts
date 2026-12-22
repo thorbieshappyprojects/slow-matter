@@ -1,4 +1,10 @@
-import { oreCredit, pairValue, type GameState, type Report } from '@slow-matter/core';
+import {
+  oreCredit,
+  pairValue,
+  type GameState,
+  type HostileView,
+  type Report,
+} from '@slow-matter/core';
 import {
   formatMoment,
   formatAmounts,
@@ -9,6 +15,27 @@ import {
 } from '../format';
 import { buildingName, content, t, unitName } from '../i18n';
 import { decisionParams } from './decisionParams';
+
+export function fleetReadout(
+  info: Extract<Report, { kind: 'raidWarning' }> | HostileView,
+): string | null {
+  if (info.ships) return formatUnits(info.ships);
+  if (info.size != null)
+    return [
+      t('hostile.size', { count: formatNumber(info.size) }),
+      ...(info.types ?? []).map((id) => t(`unit.${id}.name`)),
+    ].join(' · ');
+  return info.band ? t(`hostile.band.${info.band}`) : null;
+}
+
+export function damageText(battle: Extract<Report, { kind: 'battle' }>): string {
+  const d = battle.collateral;
+  if (!d) return '';
+  return t(d.level ? 'report.damaged' : 'report.destroyed', {
+    building: buildingName(d.building),
+    level: d.level,
+  });
+}
 
 const planetName = (state: GameState | null, id: string | null) => {
   const p = id ? state?.planets[id] : undefined;
@@ -67,6 +94,11 @@ export function reportText(report: Report, state: GameState | null = null): stri
       });
     case 'systemSurveyed':
       return t('report.systemSurveyed', { system: report.system });
+    case 'warWreck':
+      return t('report.warWreck', {
+        target: formatCoords(report.target),
+        debris: formatAmounts(report.debris),
+      });
     case 'probeReport':
       return `${t('report.probeReport', { target: placeLabel(state, report.intel.target) })}${
         report.intel.stock ? '' : ` ${t('report.probeReport.weak')}`
@@ -96,11 +128,11 @@ export function reportText(report: Report, state: GameState | null = null): stri
         theirs: formatNumber(total(theirs.lost)),
         debris: formatAmounts(report.debris),
       });
-      return `${head} ${summary}`;
+      return [head, summary, damageText(report)].filter(Boolean).join(' ');
     }
-    case 'raidWarning':
+    case 'raidWarning': {
       // A raid under a Chair's bond says whose (STORY_PLAN.md 10.1).
-      return t(
+      const warning = t(
         report.sighting
           ? 'report.raidWarning.sighting'
           : report.house
@@ -112,6 +144,8 @@ export function reportText(report: Report, state: GameState | null = null): stri
           house: report.house ? houseName(report.house) : '',
         },
       );
+      return [warning, fleetReadout(report)].filter(Boolean).join(' ');
+    }
     case 'fleetSighting':
       return t('report.fleetSighting', {
         house: houseName(report.house),
@@ -269,7 +303,7 @@ export function reportText(report: Report, state: GameState | null = null): stri
         target: placeLabel(state, report.target),
       });
     case 'convoyArrived':
-      return t('report.convoyArrived', {
+      return t(report.wreckChart ? 'report.convoyChart' : 'report.convoyArrived', {
         convoy: t(report.convoy),
         planet: planetName(state, report.planetId),
         offers: report.offers,

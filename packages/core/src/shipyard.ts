@@ -105,7 +105,7 @@ export function maxAffordable(
 }
 
 export function startNextOrder(draft: GameState, planet: Planet, content: Content): void {
-  const index = orderIndex(planet);
+  const index = orderIndex(planet, draft.time);
   if (index < 0) return;
   toFront(planet.shipyard, index);
   const head = planet.shipyard[0];

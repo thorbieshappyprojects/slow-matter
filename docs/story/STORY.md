@@ -80,6 +80,6 @@ Outpost names, drawn in an order set by the seed:
 - **General pool:** Red Ridge, West Cut, High Plain, Copper Hill, Split Rock, Dry Creek, New Field, Long Reach, Three Forks, Dust Bay, Round Hill, Crosswind, Second Light, Long Dawn, Far Lamp, Morning Watch, Quiet Harbour, Landfall, Patience, Lantern, Low Sun, Stillwater, Waymark, Good Landing.
 - **Icy worlds only:** Rime, Hoarfrost, Firn, Verglas, Sastrugi, Polynya, Graupel, Serac, Nunatak, Cirque, Tarn, Moraine. When these run out, Icy worlds take general names.
 
-## Terms
+## Glossary
 
-The Terms list in the Inbox shows every entry of `packages/content/data/glossary.json`, in that order. The text of each entry is `term.<id>.name` and `term.<id>.text` in `en.json`.
+The Glossary in Settings previews the first three names. Expanding it shows every entry of `packages/content/data/glossary.json`, in that order. The text of each entry is `term.<id>.name` and `term.<id>.text` in `en.json`.

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   hostileViews,
+  claimOf,
   randomUint32,
   regionOf,
   systemView,
@@ -165,10 +166,11 @@ interface Flight {
   elsewhere: number | null;
 }
 
-/** A transfer arc that bows away from the star, so no path runs through it. */
+/** Transfers bow away from the star. A survey flies straight towards it. */
 function arc(from: Point, to: Point): Point {
   const mx = (from.x + to.x) / 2;
   const my = (from.y + to.y) / 2;
+  if (to.x === CX && to.y === CY) return { x: mx, y: my };
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const len = Math.hypot(dx, dy) || 1;
@@ -210,7 +212,11 @@ function flights(state: GameState, system: number, time: number): Flight[] {
       y: CY - 150,
     });
     const from = here ? slotPoint(state, system, origin.slot, time) : edge(origin.system);
-    const to = there ? slotPoint(state, system, f.target.slot, time) : edge(f.target.system);
+    const to = !there
+      ? edge(f.target.system)
+      : f.survey
+        ? { x: CX, y: CY }
+        : slotPoint(state, system, f.target.slot, time);
     out.push({
       fleet: f,
       from,
@@ -422,6 +428,14 @@ export function System({ params }: { params: URLSearchParams }) {
   const behind = list.filter((b) => b.y < CY).sort((a, b) => a.y - b.y);
   const front = list.filter((b) => b.y >= CY).sort((a, b) => a.y - b.y);
   const chosen = list.find((b) => b.slot.slot === selected);
+  const trait = chosen?.slot.content.kind === 'planet' ? chosen.slot.content.trait : null;
+  const claim = claimOf(system, content);
+  const subject =
+    trait === 'ruins' || trait === 'lapsedWorks'
+      ? trait
+      : chosen?.kind === 'yard'
+        ? 'breakers'
+        : 'drive';
 
   const drawBody = (b: Body) => {
     const s = b.slot;
@@ -687,6 +701,12 @@ export function System({ params }: { params: URLSearchParams }) {
         </section>
       )}
       {!chosen && <p className="hint">{t('system.pickHint')}</p>}
+
+      <details className="kit-notes panel" key={system}>
+        <summary>{t('kit.notes', { house: t(`house.${claim.house}.name`) })}</summary>
+        <p>{t(`kit.site.${subject}`)}</p>
+        <p>{t(`kit.house.${claim.house}`)}</p>
+      </details>
 
       <SystemStrip current={system} onPick={go} />
     </div>

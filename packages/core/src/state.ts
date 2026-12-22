@@ -253,6 +253,8 @@ export interface Fleet {
   returnAt: GameTime | null;
   /** "docked": a trade route's shuttle waiting at its origin for something to carry. */
   phase: 'outbound' | 'returning' | 'docked';
+  /** Launched at an uncharted system. Its survey path stays centred on the star after discovery. */
+  survey?: boolean;
   /** Set on a trade route's shuttle: it flies transport round trips until the route ends. */
   route?: TradeRoute;
   /** Set on an export: the buyer and how it pays (wave 6). */
@@ -403,6 +405,8 @@ export interface TradeRoute {
 
 export type ConquestStage = 'scouts' | 'ultimatum' | 'launched';
 
+export type FleetBand = 'small' | 'medium' | 'large';
+
 export interface HostileFleet {
   id: string;
   kind: 'pirateRaid' | 'conquest';
@@ -416,7 +420,10 @@ export interface HostileFleet {
   ships: UnitCounts;
   value: number;
   combatResearch: number;
-  /** The warning time. Arrival is never sooner than the notice floor after it. */
+  /** Older saves contain only already announced fleets. */
+  launchedAt?: GameTime;
+  undetected?: boolean;
+  /** Launch time until a signal is received, then time of detection. */
   warnedAt: GameTime;
   arriveAt: GameTime;
   launchStockValue: number;
@@ -470,7 +477,13 @@ export interface RateShift {
   since: GameTime;
 }
 
+export interface WarWreck {
+  target: Coordinates;
+  debris: Debris;
+}
+
 export type ConvoyOffer =
+  | { id: string; kind: 'wreckChart'; wreck: WarWreck; notes: number }
   | { id: string; kind: 'swap'; sell: ResourceId; buy: ResourceId; max: number }
   | { id: string; kind: 'batch'; unit: string; count: number; cost: ResourceAmounts }
   | { id: string; kind: 'mercenaries'; ships: UnitCounts; cost: ResourceAmounts };
@@ -503,6 +516,8 @@ export interface Contract {
 }
 
 export interface TraderState {
+  /** One field per unsurveyed system at most. Only known fields belong in GameState.debris. */
+  unchartedWrecks?: WarWreck[];
   contractCount?: number;
   shifts: Record<ResourceId, RateShift>;
   convoy: Convoy | null;
@@ -545,6 +560,7 @@ export type ScheduledEvent = EventBase &
     | { kind: 'fuelDepleted'; planetId: PlanetId }
     | { kind: 'energyStoreEmpty'; planetId: PlanetId }
     | { kind: 'pirateCheck'; region: number }
+    | { kind: 'raidDetection'; hostileId: string }
     | { kind: 'hostileReview'; hostileId: string }
     | { kind: 'hostileArrive'; hostileId: string }
     | { kind: 'baseRespawn'; baseId: string }
@@ -631,6 +647,7 @@ export type Report = ReportBase &
         cargo: ResourceAmounts;
       }
     | { kind: 'systemSurveyed'; system: number }
+    | ({ kind: 'warWreck' } & WarWreck)
     | { kind: 'probeReport'; intel: ProbeIntel }
     | {
         kind: 'battle';
@@ -646,6 +663,7 @@ export type Report = ReportBase &
         debris: Debris;
         rebuilt: UnitCounts;
         baseDestroyed: boolean;
+        collateral?: { building: string; level: number };
       }
     | {
         kind: 'raidWarning';
@@ -653,6 +671,9 @@ export type Report = ReportBase &
         planetId: PlanetId;
         arriveAt: GameTime;
         ships: UnitCounts | null;
+        band?: FleetBand | null;
+        size?: number | null;
+        types?: string[] | null;
         /** A raid carried under a House's bond: its answer to an attack. Absent otherwise. */
         house?: string | null;
         /** A House strike drawn by a Fleet Sighting. */
@@ -739,6 +760,7 @@ export type Report = ReportBase &
         planetId: PlanetId;
         leaveAt: GameTime;
         offers: number;
+        wreckChart?: boolean;
         /** Locale key of the convoy's name. */
         convoy: string;
       }

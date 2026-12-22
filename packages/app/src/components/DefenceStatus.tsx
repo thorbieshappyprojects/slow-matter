@@ -1,4 +1,5 @@
-import { planetThreat } from '@slow-matter/core';
+import { riskText } from './riskText';
+import { raidAssessment } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { content, t } from '../i18n';
 import { ThreatPanel } from './ThreatPanel';
@@ -6,7 +7,21 @@ import { ThreatPanel } from './ThreatPanel';
 /** This planet's standing against Breakers. In the Shipyard, where defences are built. */
 export function DefenceStatus() {
   const { state, planet } = useGame();
-  const threat = planetThreat(state, planet, content);
+  const assessment = raidAssessment(state, planet, content);
+  if (!assessment) return <p className="hint">{t('threat.locked')}</p>;
+  const threat = assessment.exact;
+  if (!threat)
+    return (
+      <section className="threat-panel">
+        <h2 className="section-title">{t('overview.threat')}</h2>
+        <p className={assessment.warning ? 'threat-state warning' : 'threat-state'}>
+          {riskText(assessment)}
+        </p>
+        <p className="hint">
+          {t(assessment.defence === null ? 'threat.stockNote' : 'threat.estimateNote')}
+        </p>
+      </section>
+    );
   return (
     <ThreatPanel
       title={t('overview.threat')}

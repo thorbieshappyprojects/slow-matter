@@ -1,26 +1,19 @@
 import { useEffect, useState } from 'react';
-import { planetList, type Report } from '@slow-matter/core';
+import type { Report } from '@slow-matter/core';
 import { ReportList } from '../components/ReportList';
-import { Leads, Terms } from '../components/StoryLists';
+import { ReportPlanetFilter } from '../components/ReportPlanetFilter';
+import { Leads } from '../components/StoryLists';
 import { planetName, placeLabel } from '../components/reportText';
 import { useGame } from '../game/hooks';
+import { reportGroup } from '../game/reportGroup';
 import { markSeen, reportSeq, useUnread } from '../game/unread';
 import { formatAmounts, formatNumber, formatWhen } from '../format';
 import { t } from '../i18n';
 import { hashFor } from './screens';
 import { ShipNames } from '../components/ShipNames';
 
-type Filter = 'all' | 'combat' | 'fleet' | 'build' | 'trade' | 'correspondence' | 'leads' | 'terms';
-const FILTERS: readonly Filter[] = [
-  'all',
-  'combat',
-  'fleet',
-  'build',
-  'trade',
-  'correspondence',
-  'leads',
-  'terms',
-];
+const FILTERS = ['all', 'combat', 'fleet', 'trade', 'correspondence', 'leads'] as const;
+type Filter = (typeof FILTERS)[number];
 
 const CATEGORY: Partial<Record<Report['kind'], Filter>> = {
   battle: 'combat',
@@ -45,6 +38,7 @@ const CATEGORY: Partial<Record<Report['kind'], Filter>> = {
   fleetArrived: 'fleet',
   fleetReturned: 'fleet',
   systemSurveyed: 'fleet',
+  warWreck: 'fleet',
   probeReport: 'fleet',
   salvaged: 'fleet',
   collectionManifest: 'trade',
@@ -54,9 +48,6 @@ const CATEGORY: Partial<Record<Report['kind'], Filter>> = {
   colonyFounded: 'fleet',
   coloniseFailed: 'fleet',
   routeEnded: 'fleet',
-  buildComplete: 'build',
-  researchComplete: 'build',
-  unitsBuilt: 'build',
   convoyArrived: 'trade',
   contractOffered: 'trade',
   contractFulfilled: 'trade',
@@ -75,6 +66,7 @@ function Pinned() {
   const { state } = useGame();
   const rows: { key: string; text: string; href: string; action: string }[] = [];
   for (const h of Object.values(state.hostiles)) {
+    if (h.undetected) continue;
     const when = formatWhen(state, h.arriveAt - state.time);
     rows.push({
       key: h.id,
@@ -145,13 +137,15 @@ export function Inbox() {
   const unread = useUnread(state);
   // What was new when the inbox opened stays marked until the player leaves; the counts clear now.
   const [since] = useState(() => unread.seen);
-  const all = [...state.inbox].reverse();
   // "All" holds letters too (STORY_PLAN.md 1.1); Correspondence stays a filter of its own.
-  const shown = all.filter((r) => {
-    const category = CATEGORY[r.kind] ?? 'fleet';
-    if (filter !== 'all' && category !== filter) return false;
-    return planetId === '' || planetOf(r) === planetId;
-  });
+  const shown = state.inbox
+    .filter((r) => {
+      if (reportGroup(r) === 'history') return false;
+      const category = CATEGORY[r.kind] ?? 'fleet';
+      if (filter !== 'all' && category !== filter) return false;
+      return planetId === '' || planetOf(r) === planetId;
+    })
+    .reverse();
   const newest = shown[0]?.id;
   useEffect(() => {
     // A cross-category watermark must never hide reports outside the current view.
@@ -185,27 +179,10 @@ export function Inbox() {
             </button>
           ))}
         </div>
-        <label className="inbox-planet">
-          <span className="visually-hidden">{t('inbox.planetFilter')}</span>
-          <select
-            value={planetId}
-            onChange={(e) => {
-              setPlanetId(e.target.value);
-            }}
-          >
-            <option value="">{t('inbox.allPlanets')}</option>
-            {planetList(state).map((p) => (
-              <option key={p.id} value={p.id}>
-                {planetName(state, p.id)}
-              </option>
-            ))}
-          </select>
-        </label>
+        {filter !== 'leads' && <ReportPlanetFilter value={planetId} onChange={setPlanetId} />}
       </div>
       {filter === 'leads' ? (
         <Leads />
-      ) : filter === 'terms' ? (
-        <Terms />
       ) : shown.length === 0 ? (
         <p className="empty">
           {t(filter === 'correspondence' ? 'inbox.noLetters' : 'inbox.emptyFilter')}

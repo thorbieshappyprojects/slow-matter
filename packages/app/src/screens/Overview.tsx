@@ -8,6 +8,7 @@ import { Decisions } from '../components/Decisions';
 import { planetName } from '../components/reportText';
 import { ShipNames } from '../components/ShipNames';
 import { useGame } from '../game/hooks';
+import { reportGroup } from '../game/reportGroup';
 import { formatCoords, formatDuration } from '../format';
 import { t } from '../i18n';
 import type { ScreenId } from './screens';
@@ -20,7 +21,8 @@ import type { ScreenId } from './screens';
 export function Overview({ go }: { go: (screen: ScreenId) => void }) {
   const { state } = useGame();
   const convoy = state.traders.convoy;
-  const latest = state.inbox
+  const mail = state.inbox.filter((r) => reportGroup(r) !== 'history');
+  const latest = mail
     .filter((r) => r.kind !== 'letter')
     .slice(-3)
     .reverse();
@@ -83,7 +85,7 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
         ) : (
           <ReportList reports={latest} />
         )}
-        {state.inbox.length > latest.length && (
+        {mail.length > latest.length && (
           <button
             type="button"
             className="link"

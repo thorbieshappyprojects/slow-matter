@@ -3,17 +3,31 @@ import { useGame } from '../game/hooks';
 import { leadArt } from './storyArt';
 import { content, t } from '../i18n';
 
-/** The glossary: each term with its one-clause explanation, in the order of the content list. */
-export function Terms() {
+/** Preview the first few names from the same ordered glossary the player can expand. */
+export function Glossary() {
+  const { terms } = content.glossary;
   return (
-    <dl className="terms">
-      {content.glossary.terms.map((term) => (
-        <div key={term}>
-          <dt>{t(`term.${term}.name`)}</dt>
-          <dd>{t(`term.${term}.text`)}</dd>
-        </div>
-      ))}
-    </dl>
+    <details>
+      <summary>
+        <h3>
+          {t('settings.glossary.title')}
+          <span>
+            {terms
+              .slice(0, 3)
+              .map((term) => t(`term.${term}.name`))
+              .join(' · ')}
+          </span>
+        </h3>
+      </summary>
+      <dl className="terms">
+        {terms.map((term) => (
+          <div key={term}>
+            <dt>{t(`term.${term}.name`)}</dt>
+            <dd>{t(`term.${term}.text`)}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
   );
 }
 

@@ -1,5 +1,5 @@
 import { RESOURCES, type Content } from '@slow-matter/content';
-import { recompute } from './economy';
+import { recompute, dayValue, planetEconomy } from './economy';
 import { floorToNumber, product } from './fraction';
 import { houseColonyAt, mapSlot, planetAt } from './map';
 import { coloniesAllowed } from './modifiers';
@@ -112,15 +112,62 @@ export function ruinsFind(
   state: GameState,
   content: Content,
   days = content.traders.ruinsFindDays,
+  daily = empireDayValue(state, content),
 ): ResourceAmounts {
   const tr = content.traders;
-  const value = floorToNumber(product(empireDayValue(state, content), days));
+  const value = floorToNumber(product(daily, days));
   const w = content.economy.valueWeights;
   const out = { metal: 0, crystal: 0, fuel: 0 };
   for (const r of RESOURCES) {
     out[r] = floorToNumber(product(value, tr.ruinsFindSplit[r], { num: w[r].den, den: w[r].num }));
   }
   return out;
+}
+
+/** At survey time use today's output as an estimate. At landing use the actual day's output. */
+export function settlementBenefits(
+  draft: GameState,
+  target: Coordinates,
+  trait: string | null,
+  content: Content,
+  daily = empireDayValue(draft, content),
+) {
+  const base =
+    trait === 'ruins'
+      ? ruinsFind(draft, content, content.traders.ruinsFindDays, daily)
+      : trait === 'lapsedWorks'
+        ? ruinsFind(draft, content, content.traders.lapsedFindDays, daily)
+        : { metal: 0, crystal: 0, fuel: 0 };
+  // What the founder chose at this site when a survey found it (wave 9).
+  const chose = (choice: string) =>
+    draft.campaign.milestones.includes(
+      `site:${String(target.system)}:${String(target.slot)}:${choice}`,
+    );
+  const e = content.events;
+  const scale = chose('keepPowered')
+    ? { num: e.pumpFindFactor, den: 1 }
+    : chose('divert')
+      ? e.floodFindShare
+      : { num: 1, den: 1 };
+  const find = {
+    metal: floorToNumber(product(base.metal, scale)),
+    crystal: floorToNumber(product(base.crystal, scale)),
+    fuel: floorToNumber(product(base.fuel, scale)),
+  };
+  const veinFields = chose('reopen') ? e.veinFields : 0;
+  return { find, veinFields };
+}
+
+/** Daily output of a possible outpost under a proposed building plan, at full power. */
+export function outpostDailyValue(
+  state: GameState,
+  site: PlanetSite,
+  levels: Record<string, number>,
+  content: Content,
+): number {
+  const planet = makePlanet('preview', site, false, state.time, content);
+  Object.assign(planet.buildings, levels);
+  return dayValue(planetEconomy(state, planet, content).potentialPerHour, content);
 }
 
 /**
@@ -159,29 +206,7 @@ export function coloniseArrives(
     });
     return false;
   }
-  const base =
-    site.trait === 'ruins'
-      ? ruinsFind(draft, content)
-      : site.trait === 'lapsedWorks'
-        ? ruinsFind(draft, content, content.traders.lapsedFindDays)
-        : { metal: 0, crystal: 0, fuel: 0 };
-  // What the founder chose at this site when a survey found it (wave 9).
-  const chose = (choice: string) =>
-    draft.campaign.milestones.includes(
-      `site:${String(fleet.target.system)}:${String(fleet.target.slot)}:${choice}`,
-    );
-  const e = content.events;
-  const scale = chose('keepPowered')
-    ? { num: e.pumpFindFactor, den: 1 }
-    : chose('divert')
-      ? e.floodFindShare
-      : { num: 1, den: 1 };
-  const find = {
-    metal: floorToNumber(product(base.metal, scale)),
-    crystal: floorToNumber(product(base.crystal, scale)),
-    fuel: floorToNumber(product(base.fuel, scale)),
-  };
-  const veinFields = chose('reopen') ? e.veinFields : 0;
+  const { find, veinFields } = settlementBenefits(draft, fleet.target, site.trait, content);
   // The Colony Ship is broken down on landing: part of what it cost becomes the colony's first stock.
   const shipCost = content.shipsById.colonyShip?.cost ?? { metal: 0, crystal: 0, fuel: 0 };
   const landed = { metal: 0, crystal: 0, fuel: 0 };

@@ -270,6 +270,7 @@ export function Fleet({ params }: { params: URLSearchParams }) {
     ),
   );
   const target = { system, slot };
+  const field = mission === 'salvage' ? state.debris[coordKey(target)] : undefined;
   const wrongTarget = targetBlocker(state, content, planet, mission, target);
   const repairTarget = wrongTarget ? defaultTarget(state, content, planet, mission) : null;
   // A mission with nowhere to go from here is shown, but not offered.
@@ -673,6 +674,9 @@ export function Fleet({ params }: { params: URLSearchParams }) {
                   />
                 </label>
               </div>
+              {field && (
+                <p className="hint">{t('galaxy.debris', { debris: formatAmounts(field) })}</p>
+              )}
               {ownTargets.length > 0 && (
                 <div className="chips">
                   {ownTargets.map((p) => (

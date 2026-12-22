@@ -76,10 +76,13 @@ export function Attention() {
           anchor: '.charter-panel',
           planetId: r.planetId,
         };
+      case 'stockRisk':
       case 'exposed':
         return {
           key,
-          text: t('attention.exposed.breakers', { planet: planetName(state, r.planetId) }),
+          text: t(r.kind === 'stockRisk' ? 'attention.stockRisk' : 'attention.exposed.breakers', {
+            planet: planetName(state, r.planetId),
+          }),
           action: t('attention.openThreat'),
           hash: 'shipyard',
           anchor: '.threat-panel',

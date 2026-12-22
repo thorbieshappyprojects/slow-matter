@@ -359,9 +359,9 @@ function checkInvariants(before: GameState, state: GameState): void {
     const next = state.events[i + 1];
     if (next) expect(next.time > e.time || (next.time === e.time && next.seq > e.seq)).toBe(true);
   }
-  // Every hostile arrival was warned at least the floor in advance, with its arrival event scheduled.
+  // Every flight lasts at least the flight floor. Breakers can travel undetected.
   for (const h of Object.values(state.hostiles)) {
-    expect(h.arriveAt - h.warnedAt).toBeGreaterThanOrEqual(
+    expect(h.arriveAt - (h.launchedAt ?? h.warnedAt)).toBeGreaterThanOrEqual(
       h.kind === 'conquest' ? CONQUEST_FLOOR : WARNING_FLOOR,
     );
     if (h.kind === 'conquest') expect(state.planets[h.target]?.homeworld).toBe(false);
@@ -372,7 +372,16 @@ function checkInvariants(before: GameState, state: GameState): void {
     ).toBe(true);
   }
   for (const r of state.inbox.slice(before.inbox.length)) {
-    if (r.kind === 'raidWarning') expect(r.arriveAt - r.time).toBeGreaterThanOrEqual(WARNING_FLOOR);
+    if (r.kind === 'raidWarning') {
+      expect(r.time).toBeLessThan(r.arriveAt);
+      if (r.sighting) expect(r.arriveAt - r.time).toBeGreaterThanOrEqual(WARNING_FLOOR);
+      else {
+        const d = content.settings.difficulties.find((x) => x.id === state.settings.difficulty);
+        expect(r.arriveAt - r.time).toBeLessThanOrEqual(
+          (state.research.levels.sensors ?? 0) * (d?.sensorMinutesPerLevel ?? 0) * 60,
+        );
+      }
+    }
     if (r.kind === 'conquestScouts')
       expect(r.arriveAt - r.time).toBeGreaterThanOrEqual(CONQUEST_FLOOR);
     if (r.kind === 'battle')
@@ -396,9 +405,25 @@ function checkInvariants(before: GameState, state: GameState): void {
     for (const n of [...Object.values(planet.ships), ...Object.values(planet.defences)]) {
       expect(Number.isInteger(n) && n > 0).toBe(true);
     }
+    // Every level gained or lost on a continuing planet must have a matching report.
     const old = before.planets[planet.id];
-    for (const [b, level] of Object.entries(old?.buildings ?? {}))
-      expect(planet.buildings[b]).toBeGreaterThanOrEqual(level);
+    if (old) {
+      const expected = { ...old.buildings };
+      for (const r of state.inbox.slice(before.inbox.length)) {
+        if (!('planetId' in r) || r.planetId !== planet.id) continue;
+        if (r.kind === 'buildComplete') expected[r.building] = r.level;
+        if (r.kind === 'battle' && r.collateral) {
+          expect(r.outcome).toBe('attacker');
+          expect(r.defender.owner).toBe('player');
+          expect(difficultyOf(state, content).collateralMaxPercent).toBeGreaterThan(0);
+          const { building, level } = r.collateral;
+          expect(content.buildingsById[building]?.category).toBe('economy');
+          expect(expected[building]).toBe(level + 1);
+          expected[building] = level;
+        }
+      }
+      expect(planet.buildings).toEqual(expected);
+    }
     const econ = planetEconomy(state, planet, content);
     // A queued field-adding building may go past full: it gives back more than it uses.
     const adders = planet.queue.filter((q) =>
@@ -422,9 +447,8 @@ function checkInvariants(before: GameState, state: GameState): void {
       expect(planet.ships).toEqual({});
       expect(planet.defences).toEqual({});
       expect(planet.queue).toEqual([]);
-      const old = before.planets[planet.id];
-      for (const [b, level] of Object.entries(old?.buildings ?? {}))
-        expect(planet.buildings[b]).toBe(level);
+      if (before.planets[planet.id]?.occupation)
+        expect(planet.buildings).toEqual(before.planets[planet.id]?.buildings);
     }
   }
   for (const f of Object.values(state.fleets)) {

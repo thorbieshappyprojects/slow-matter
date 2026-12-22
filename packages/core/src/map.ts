@@ -1,4 +1,5 @@
 import { RESOURCES, type Content } from '@slow-matter/content';
+import { addDebris } from './battle';
 import { floorToNumber, product } from './fraction';
 import { drawInt, randomUint32 } from './rng';
 import type {
@@ -198,5 +199,23 @@ export function planetAt(state: GameState, c: Coordinates) {
 export function discover(draft: GameState, system: number): boolean {
   if (draft.discovered.includes(system)) return false;
   draft.discovered = [...draft.discovered, system].sort((a, b) => a - b);
+  // Probes, purchased charts and Tally's register all reveal the same field exactly once.
+  const pending = draft.traders.unchartedWrecks ?? [];
+  const wreck = pending.find((w) => w.target.system === system);
+  if (wreck) {
+    draft.traders.unchartedWrecks = pending.filter((w) => w !== wreck);
+    const convoy = draft.traders.convoy;
+    if (convoy)
+      convoy.offers = convoy.offers.filter(
+        (o) => o.kind !== 'wreckChart' || o.wreck.target.system !== system,
+      );
+    addDebris(draft, wreck.target, wreck.debris);
+    draft.inbox.push({
+      id: `r${String(draft.nextId++)}`,
+      time: draft.time,
+      kind: 'warWreck',
+      ...wreck,
+    });
+  }
   return true;
 }

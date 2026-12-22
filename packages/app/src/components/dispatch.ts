@@ -1,7 +1,7 @@
 import { readBattle, type GameState, type Report } from '@slow-matter/core';
 import { formatAmounts, formatCoords, formatDuration, formatMoment, formatUnits } from '../format';
 import { content, t } from '../i18n';
-import { houseName, planetName } from './reportText';
+import { damageText, fleetReadout, houseName, planetName } from './reportText';
 import { decisionParams } from './decisionParams';
 
 /** A report told at length, by whoever was there: a fleet commander, a station, or the instruments. */
@@ -105,6 +105,7 @@ function battleDispatch(report: Extract<Report, { kind: 'battle' }>, state: Game
       : t('dispatch.losses', { ours: formatUnits(ours.lost), theirs: formatUnits(theirs.lost) });
   const reading = readBattle(report, content);
   const extra = [
+    damageText(report),
     reading
       ? `${t(`verdict.${reading.verdict}`)} ${t('verdict.shares', {
           ours: reading.oursLostPercent,
@@ -165,12 +166,13 @@ export function dispatchFor(report: Report, state: GameState | null): Dispatch |
     case 'battle':
       return battleDispatch(report, state);
     case 'raidWarning': {
+      const reading = fleetReadout(report);
       const params = {
         planet: planetName(state, report.planetId),
         time: formatDuration(report.arriveAt - report.time),
         house: report.house ? houseName(report.house) : '',
-        reading: report.ships
-          ? t('dispatch.raidWarning.ships', { ships: formatUnits(report.ships) })
+        reading: reading
+          ? t('dispatch.raidWarning.ships', { ships: reading })
           : t('dispatch.raidWarning.far'),
       };
       const told = tell('raidWarning', params);
@@ -256,7 +258,10 @@ export function dispatchFor(report: Report, state: GameState | null): Dispatch |
       return tell('houseWarEnded', { house: houseName(report.house), taken: report.taken });
     case 'decisionOffered':
       return {
-        from: instruments,
+        from:
+          report.event === 'pumpingMine' || report.event === 'exposedVein'
+            ? t('letter.from.kit')
+            : instruments,
         title: t(`event.${report.event}.title`, decisionParams(report, state)),
         body: `${t(`event.${report.event}.body`, decisionParams(report, state))} ${t('decisions.answerOnHome')}`,
       };

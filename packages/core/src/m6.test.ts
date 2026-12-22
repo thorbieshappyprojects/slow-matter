@@ -188,6 +188,34 @@ describe('colonisation', () => {
     expect(home(back).ships.colonyShip).toBe(2);
   });
 
+  it('spends excess stock from a ruins landing and from a later freight delivery', () => {
+    for (const ruins of [true, false]) {
+      const s = colonyReady();
+      Object.assign(home(s).buildings, { metalMine: 26, solarArray: 27 });
+      const target = firstFree(s, (c) => traitAt(s, c) === (ruins ? 'ruins' : null));
+      const sent = colonise(s, target);
+      if (!sent.ok) throw new Error(sent.error);
+      let founded = arrive(sent.state);
+      founded = must(founded, { type: 'queueBuilding', planetId: 'p2', building: 'anchorStation' });
+      if (!ruins) {
+        expect(founded.planets.p2?.queue[0]?.paid).toBe(false);
+        founded = arrive(
+          must(founded, {
+            type: 'sendFleet',
+            origin: 'p1',
+            mission: 'transport',
+            target,
+            ships: { freighter: 2 },
+            cargo: { metal: 10000, crystal: 20000, fuel: 5000 },
+            throttle: 100,
+          }),
+        );
+      }
+      expect(founded.planets.p2?.stocks.crystal.capacity).toBe(10000);
+      expect(founded.planets.p2?.queue[0]).toMatchObject({ paid: true, startedAt: founded.time });
+    }
+  });
+
   it('pays a one-time find on a Ruins planet', () => {
     // Search seeds for a ruins planet in a surveyed system.
     let s0: GameState | null = null;

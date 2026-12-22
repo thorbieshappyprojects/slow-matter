@@ -8,6 +8,7 @@ import { content, t, unitName } from '../i18n';
 import { planetName, reportText } from './reportText';
 import { ShipNames } from './ShipNames';
 import { Icon } from './Icon';
+import { SalvageLink } from './SalvageLink';
 import { dispatchArt, senderMark } from './storyArt';
 
 /** The fight, unit by unit for both sides, with how it went and what it left behind. */
@@ -177,6 +178,9 @@ export function ReportList({
                   <ShipNames text={reportText(r, state)} />
                 </span>
               )}
+              {(r.kind === 'warWreck' ||
+                (r.kind === 'decisionOffered' && r.event === 'warClosesRoute')) &&
+                r.target && <SalvageLink target={r.target} />}
               {open === r.id && art && <img className="story-art report-art" src={art} alt="" />}
               {open === r.id && told && (
                 <div className="report-detail">

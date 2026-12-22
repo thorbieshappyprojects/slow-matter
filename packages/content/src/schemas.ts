@@ -184,6 +184,8 @@ export const settingsSchema = z.strictObject({
       raidPauseHours: count,
       lootShare: decimal,
       pirateWarningHours: count,
+      sensorMinutesPerLevel: count.min(1),
+      collateralMaxPercent: count.max(100),
       defencesRebuilt: decimal,
       debrisShare: decimal,
       enemyCombatResearch: z.number().int(),
@@ -359,6 +361,10 @@ export type Combat = z.infer<typeof combatSchema>;
 const composition = z.record(id, decimal);
 
 export const piratesSchema = z.strictObject({
+  mediumFleet: count.min(1),
+  largeFleet: count.min(2),
+  collateralScaleShips: count.min(1),
+  assessmentSamples: z.array(count.min(1)).min(1),
   checkHours: count.min(1),
   minUnprotectedValue: count,
   deterrenceFactor: decimal,
@@ -410,6 +416,7 @@ export const tradersSchema = z.strictObject({
   swapDays: decimal,
   batchDays: decimal,
   batchPrice: decimal,
+  wreckChartPrice: decimal,
   mercenaryDays: decimal,
   mercenaryPrice: decimal,
   mercenaryHours: count.min(1),
@@ -664,6 +671,8 @@ export const eventsSchema = z.strictObject({
   localBuyerShare: decimal,
   localBuyerPrice: decimal,
   convoysStopHours: count,
+  routeWreckDays: decimal,
+  remoteWreckDays: decimal,
   pumpFindFactor: count,
   floodFindShare: decimal,
   veinFields: count,

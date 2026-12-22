@@ -1,6 +1,7 @@
 import type { Content } from '@slow-matter/content';
 import { reconcileLoan } from './collection';
 import { schedule } from './events';
+import { scheduleAffordable } from './economy';
 import { foundingCheck } from './founding';
 import { pactBreaches, pactDeadline, pactsOf } from './pacts';
 import { recordsCheck } from './records';
@@ -8,6 +9,17 @@ import type { GameState } from './state';
 
 /** Repair same-schema saves once, on a freshly decoded draft, before time advances. */
 export function restoreGame(draft: GameState, content: Content): void {
+  // Older saves did not distinguish an in-flight survey from a probe sent to a known slot.
+  for (const fleet of Object.values(draft.fleets)) {
+    if (fleet.mission === 'probe' && !draft.discovered.includes(fleet.target.system)) {
+      fleet.survey = true;
+    }
+  }
+  // A delivery above depot capacity could leave a payable queue without a wake-up event.
+  for (const planet of Object.values(draft.planets)) {
+    if (!draft.events.some((e) => e.kind === 'queueAffordable' && e.planetId === planet.id))
+      scheduleAffordable(draft, planet);
+  }
   reconcileLoan(draft, content);
   pactBreaches(draft, content);
   for (const [house, p] of Object.entries(pactsOf(draft))) {

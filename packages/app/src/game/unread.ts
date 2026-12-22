@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { GameState, Report } from '@slow-matter/core';
 import { gameKey } from './gameSlot';
+import { reportGroup } from './reportGroup';
 
 /**
  * What the player has seen in the inbox, per game: the newest report and the newest letter they
@@ -61,15 +62,18 @@ function subscribe(listener: () => void) {
 export function useUnread(state: GameState) {
   const text = useSyncExternalStore(subscribe, raw, () => null);
   const seen = seenFor(state, text);
-  const reports = state.inbox.filter((r) => r.kind !== 'letter' && seq(r) > seen.reports).length;
-  const letters = state.inbox.filter((r) => r.kind === 'letter' && seq(r) > seen.letters).length;
-  return { reports, letters, seen };
+  const counts = { reports: 0, letters: 0 };
+  for (const r of state.inbox) {
+    const group = reportGroup(r);
+    if (group !== 'history' && seq(r) > seen[group]) counts[group]++;
+  }
+  return { ...counts, seen };
 }
 
 /** Marks everything of one kind up to now as seen. */
 export function markSeen(state: GameState, kind: 'reports' | 'letters'): void {
   const seen = seenFor(state, raw());
-  const items = state.inbox.filter((r) => (kind === 'letters') === (r.kind === 'letter'));
+  const items = state.inbox.filter((r) => reportGroup(r) === kind);
   const newest = latest(items);
   if (newest <= seen[kind]) return;
   write({ ...seen, [kind]: newest });

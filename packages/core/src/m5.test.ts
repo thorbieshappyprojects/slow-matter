@@ -18,6 +18,7 @@ function richTarget(): GameState {
   return withBuildings(
     { solarArray: 26, metalMine: 20, crystalMine: 18, fuelRefinery: 14 },
     400_000,
+    { research: { sensors: 10 } },
   );
 }
 
@@ -26,7 +27,7 @@ const reports = (s: GameState, kind: Report['kind']) => s.inbox.filter((r) => r.
 /** Advances in six-hour steps until the first raid warning. */
 function untilWarning(start: GameState): GameState {
   let s = start;
-  while (Object.keys(s.hostiles).length === 0) {
+  while (!reports(s, 'raidWarning').length) {
     if (s.time > 30 * DAY) throw new Error('no raid within 30 days');
     s = advance(s, s.time + 6 * HOUR, content);
   }
@@ -39,19 +40,19 @@ describe('pirate raids on the player', () => {
     // so the stock stays where it is set.
     const buildings = { solarArray: 10, metalDepot: 8, crystalDepot: 8, fuelTank: 8 };
     for (const gameSpeed of ['x1', 'x20']) {
-      const lean = withBuildings(buildings, 200_000, { gameSpeed });
+      const lean = withBuildings(buildings, 200_000, { gameSpeed, research: { sensors: 10 } });
       expect(reports(advance(lean, 8 * DAY, content), 'raidWarning')).toEqual([]);
-      const full = withBuildings(buildings, 1_000_000, { gameSpeed });
+      const full = withBuildings(buildings, 1_000_000, { gameSpeed, research: { sensors: 10 } });
       expect(reports(untilWarning(full), 'raidWarning')).toHaveLength(1);
     }
   });
 
-  it('warn at least ten hours ahead, take only unprotected stock, and never touch buildings', () => {
+  it('give ten hours at Sensors 10 on Steady and take only unprotected stock', () => {
     let s = untilWarning(richTarget());
     const warning = reports(s, 'raidWarning')[0];
     if (warning?.kind !== 'raidWarning') throw new Error('expected a raid warning');
-    // Standard: 12 hours.
-    expect(warning.arriveAt - warning.time).toBe(12 * HOUR);
+    // Standard: one hour per Sensors level.
+    expect(warning.arriveAt - warning.time).toBe(10 * HOUR);
     expect(warning.time).toBeGreaterThan(3 * DAY);
     const buildings = { ...home(s).buildings };
 
@@ -108,14 +109,15 @@ describe('pirate raids on the player', () => {
 
   it('reveal more of an incoming fleet with a higher Sensor Array', () => {
     const blind = untilWarning(richTarget());
-    expect(hostileViews(blind)[0]).toMatchObject({ size: null, types: null, ships: null });
+    expect(hostileViews(blind, content)[0]).toMatchObject({ size: null, types: null, ships: null });
     const s = cloneState(richTarget());
-    home(s).buildings.sensorArray = 5;
+    home(s).buildings.sensorArray = 4;
     const seen = untilWarning(s);
-    const view = hostileViews(seen)[0];
+    const view = hostileViews(seen, content)[0];
     expect(view?.ships).not.toBeNull();
-    // Five more hours of warning.
-    expect((view?.arriveAt ?? 0) - (view?.warnedAt ?? 0)).toBe(17 * HOUR);
+    // Local detail never changes the flight time or the detection window.
+    expect(view?.arriveAt).toBe(hostileViews(blind, content)[0]?.arriveAt);
+    expect((view?.arriveAt ?? 0) - (view?.warnedAt ?? 0)).toBe(10 * HOUR);
   });
 });
 

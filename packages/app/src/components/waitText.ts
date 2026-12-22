@@ -65,7 +65,7 @@ export function unpaidReason(
   if (!last) return null;
   const total = { metal: 0, crystal: 0, fuel: 0 };
   for (const x of ahead) for (const r of RESOURCES) total[r] += x.cost[r];
-  const seconds = ahead.every((x) => fitsStorage(planet, x.cost))
+  const seconds = ahead.every((x) => fitsStorage(planet, x.cost, state.time))
     ? secondsToCover(planet, total, state.time)
     : null;
   const at = seconds === null ? null : state.time + seconds;
@@ -103,7 +103,7 @@ export function waitText(
   if (behindUnpaid) return t('planet.waitsInLine');
   const at = affordableAt(planet, cost, now);
   if (at !== null) return t('planet.affordableIn', { time: formatDuration(at - now) });
-  const exceeds = RESOURCES.some((r) => cost[r] > planet.stocks[r].capacity);
+  const exceeds = !fitsStorage(planet, cost, now);
   return t(exceeds ? 'planet.exceedsStorage' : 'planet.notProduced');
 }
 
@@ -123,7 +123,7 @@ export function unpaidText(state: GameState, planet: Planet | undefined, itemId:
   const next = view?.next ?? null;
   if (next?.id !== itemId) {
     const w = view?.waiting.find((x) => x.item.id === itemId);
-    if (planet && w && !fitsStorage(planet, w.cost)) return t('queue.passedOver');
+    if (planet && w && !fitsStorage(planet, w.cost, state.time)) return t('queue.passedOver');
     const place = placeInLine(state, planet, itemId);
     return place === null ? t('queue.unpaid') : t('queue.inLine', { place });
   }

@@ -5,17 +5,12 @@ import { useGame } from '../game/hooks';
 import { formatAmounts, formatNumber, formatWhen } from '../format';
 import { content, t } from '../i18n';
 import { Icon } from './Icon';
-import { planetName } from './reportText';
+import { fleetReadout, planetName } from './reportText';
 
 function strength(h: HostileView): string {
   if (h.kind === 'conquest' && h.stage !== 'launched')
     return t(`hostile.notLaunched.${h.stage ?? 'scouts'}`);
-  return h.size === null
-    ? t('hostile.unknown')
-    : [
-        t('hostile.size', { count: formatNumber(h.size) }),
-        ...(h.types ?? []).map((u) => t(`unit.${u}.name`)),
-      ].join(' · ');
+  return fleetReadout(h) ?? t('hostile.unknown');
 }
 
 function Conquest({ h }: { h: HostileView }) {
@@ -101,7 +96,7 @@ function sorted(state: GameState): HostileView[] {
 }
 
 /**
- * Every incoming hostile is visible from every screen (ARCHITECTURE.md section 15), but the banner
+ * Every detected hostile is visible from every screen (ARCHITECTURE.md section 15), but the banner
  * stays small: the soonest as one line, the rest as one count. Both open the Incoming list on Fleet,
  * which has the strength, the terms and the delay.
  */

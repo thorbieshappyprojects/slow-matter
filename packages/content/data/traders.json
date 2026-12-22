@@ -13,6 +13,7 @@
   "swapDays": "0.25",
   "batchDays": "0.25",
   "batchPrice": "0.8",
+  "wreckChartPrice": "0.1",
   "mercenaryDays": "0.15",
   "mercenaryPrice": "0.3",
   "mercenaryHours": 48,

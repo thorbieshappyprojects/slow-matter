@@ -60,6 +60,9 @@ export {
   planetEconomy,
   planetList,
   planetThreat,
+  raidAssessment,
+  type RaidAssessment,
+  type RiskRating,
   researchOptions,
   resourcesAt,
   systemView,
@@ -90,8 +93,10 @@ export {
   type QueueKind,
 } from './reorder';
 export { fitsStorage, orderCost, queuedSeq, type Waiting } from './payments';
+export { outpostDailyValue, ruinsFind } from './colonies';
 export { levelCost } from './economy';
 export { regionOf, mapSlot, type SlotContent } from './map';
+export { raidWarningSeconds } from './raidSignals';
 export { fleetSlots, sensorsLevel } from './modifiers';
 export { resolveBattle, type BattleResult } from './combat';
 export { countsValue, unitValue, valueOf } from './units';

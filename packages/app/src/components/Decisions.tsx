@@ -1,5 +1,6 @@
 import { CHOICES, openDecisions } from '@slow-matter/core';
 import { decisionParams } from './decisionParams';
+import { SalvageLink } from './SalvageLink';
 import { eventArt } from './storyArt';
 import { useGame } from '../game/hooks';
 import { formatWhen } from '../format';
@@ -21,6 +22,7 @@ export function Decisions() {
             {art && <img className="story-art decision-art" src={art} alt="" />}
             <h3>{t(`event.${d.event}.title`, params)}</h3>
             <p>{t(`event.${d.event}.body`, params)}</p>
+            {d.event === 'warClosesRoute' && d.target && <SalvageLink target={d.target} />}
             <p className="hint">
               {t('decisions.deadline', {
                 when: formatWhen(state, d.deadline - state.time),

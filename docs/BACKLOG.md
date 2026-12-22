@@ -87,3 +87,24 @@ The export playtest identified a missing reward: mining every resource made an e
 ## Records at Lambda's empty places (built 2026-12-14, with the review's smaller ideas)
 
 `docs/story/SEALED_REVIEW.md` section 5, items 2 and 3: one human document at each of Tally, Proof, Seal and Standard, found by probe or raid, each with a play effect (Tally's register of claim 20 and what Lambda earned reselling it; Proof's own assay; Seal's standing orders; Standard's buyer list with Lambda's margin). The review's other ideas (Mara's second letter at the break, the captain's letter after an interception, Kit wrong once about lot eighteen, leads that pay, both prices on collection receipts) were built with it where `GAME_DESIGN.md` section 11 lists them; any not listed there are not planned (owner, 2026-12-15). Nothing here is open.
+
+## Breaker raids, ruins and Kit’s briefings (2026-12-21)
+
+- [x] Increase Breaker activity. Regions check every four hours. The pause after a raid is 36, 20, 12 or 8 hours from Calm through Brutal.
+- [x] Explain the mining camps, their former crews and the supplies a new outpost can recover. Kit’s field notes change with the selected site.
+- [x] Add Kit’s accounts of travel through the Seam, Breaker yards and the interests of the four Houses to the system chart.
+
+## Raid warnings, defence and outposts (2026-12-22)
+
+- [x] **Apply Fortification to deterrence.** Fixed defences gain 5% per level in the forecast, target selection and final review. Stationed ships retain face value. Ten Scatter Batteries now count for 15,000 at level 0 and 18,750 at level 5.
+- [x] **Unlock assessments with Fortification.** Hide both at level 0. Rate exposed stock at 1 and deterrence at 2. Levels 3–5 estimate how often each condition holds over 24 hours, with increasing precision. Level 6 gives exact figures and thresholds. Checked against independent raid decisions on both sides of each threshold.
+- [x] **Separate detection from flight.** Level 0 Sensors gives no advance warning of Breaker raids, including bonded ones. Each level adds 80, 60, 50 or 40 minutes from Calm through Brutal. Research can reveal an inbound raid without delaying it. Keep undetected raids and recalls out of the interface and alerts.
+- [x] **Read incoming fleets at the target.** The Sensor Array reveals size band, total ships, types and counts by type at levels 1–4. A message records what was known at detection.
+- [x] **Review caps.** Sensors tops out at 11 for full single-probe readings against the toughest yard, the Sensor Array at 4 and the Trade Port at 9 on Calm or 10 elsewhere. Research Lab speed and Fortification durability continue to improve. Keep the existing caps for Operations Centre (5), Recovery Dock (10), Drive Manufacturing (9), Outpost Logistics (14) and Research Network (8).
+- [x] **Spend over-capacity stock.** A ruins find or shipment can cover a queued upgrade, including the level 22 Metal Mine at exactly 10,351 metal and 3,450 crystal. A genuine shortfall still lets a depot go first. Repair missing payment events when loading old saves.
+- [x] **Allow civilian damage on Hard and Brutal.** Larger victorious House or Breaker fleets are more likely to cost one civilian building level. The battle report names the loss. Protect queued upgrades. See GAME_DESIGN.md sections 11.1 and 12 for tuning.
+
+## Outpost choices and Kit’s guidance (2026-12-22)
+
+- [x] **Compare finds and production in the balance bot.** Use the actual settlement formula and a 14-day production comparison. Keep pumps running, weigh reopening against a survey sale and include the result in site rankings. Check survey decisions at probe arrival, even overnight.
+- [x] **Tell the story through Kit’s pop-ups.** The dry shift book and the surveyor’s chart explain what is at stake. Reserve each first encounter for a free site.

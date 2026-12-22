@@ -41,7 +41,7 @@ describe('story wave 6: the Chairs answer an attack', () => {
     const raid = Object.values(s.hostiles).find((h) => h.house === 'quench');
     expect(raid?.kind).toBe('pirateRaid');
     expect(raid?.target).toBe('p2');
-    // The warning gives at least the breakers' floor.
+    // A bonded fleet observes the same minimum flight time as any Breaker raid.
     expect((raid?.arriveAt ?? 0) - s.time).toBeGreaterThanOrEqual(
       content.settings.pirateWarningFloorHours * HOUR,
     );

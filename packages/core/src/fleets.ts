@@ -448,6 +448,9 @@ export function sendFleet(state: GameState, cmd: SendFleet, content: Content): C
     returnAt: null,
     phase: 'outbound',
   };
+  if (cmd.mission === 'probe' && !state.discovered.includes(cmd.target.system)) {
+    fleet.survey = true;
+  }
   if (cmd.mission === 'deliver') {
     const contract = contractAt(draft, cmd.target);
     if (contract) fleet.contractId = contract.id;
@@ -506,6 +509,14 @@ export function recallFleet(state: GameState, fleetId: string): CommandResult {
 
 function report(draft: GameState) {
   return { id: `r${String(draft.nextId++)}`, time: draft.time };
+}
+
+/** A probe or a trader's chart brings back a system survey. Only a probe reads a specific site. */
+export function surveySystem(draft: GameState, system: number, content: Content): void {
+  if (!discover(draft, system)) return;
+  draft.inbox.push({ ...report(draft), kind: 'systemSurveyed', system });
+  leadsOnSurvey(draft, system, content);
+  eventsOnSurvey(draft, system, content);
 }
 
 function sendHome(draft: GameState, fleet: Fleet, content: Content): void {
@@ -716,11 +727,7 @@ export function fleetArrives(
       break;
     }
     case 'probe': {
-      if (discover(draft, fleet.target.system)) {
-        draft.inbox.push({ ...report(draft), kind: 'systemSurveyed', system: fleet.target.system });
-        leadsOnSurvey(draft, fleet.target.system, content);
-        eventsOnSurvey(draft, fleet.target.system, content);
-      }
+      surveySystem(draft, fleet.target.system, content);
       const seen = probeTargetAt(draft, fleet.target, content);
       if (seen) {
         const intel = probeIntel(draft, fleet, seen, content);

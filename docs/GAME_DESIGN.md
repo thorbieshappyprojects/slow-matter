@@ -176,7 +176,10 @@ A colony planet has at most one trait. Half of all planets have none. Since 2026
 | Cryogenic | +35% fuel |
 | Dense | +20 fields |
 | Barren | -20 fields, +40% metal |
-| Ruins | A one-time find of resources when colonised: half a day of empire production, split 50% metal, 30% crystal, 20% fuel by value. Reserved for the later relic layer. |
+| Ruins | The old mining camp holds half a day of empire production, split 50% metal, 30% crystal and 20% fuel by value. Reopening the vein adds 20 fields. |
+| Abandoned Mine | The previous crew left machinery worth 0.15 days of empire production. Keeping the pump powered doubles this find. Diverting power halves it. |
+
+Kit comments on the first survey of each kind of free site. The system chart also carries field notes about the site, travel and the local House. The balance bot answers surveys at probe arrival. It compares each estimated find with 14 days of production from a common mine plan, allowing for available fields and sunlight. The final find uses empire production on arrival. The bot keeps a working pump powered and reopens a vein when the extra room is worth more than a survey sale on an eligible site.
 
 ### Distance and travel time
 
@@ -196,7 +199,7 @@ A colony planet has at most one trait. Half of all planets have none. Since 2026
 | Dreadnought | 180 | 43 min | 1.5 h | 2.8 h | 4.9 h |
 | Flagship | 120 | 50 min | 1.8 h | 3.3 h | 6.0 h |
 
-Any two points in the Seam are within about six hours of each other, so reinforcement inside a 10-hour warning is always possible.
+A trip across the Seam can take about six hours. Crews with limited Sensors may have to rely on ships already in orbit.
 
 ## 5. Buildings
 
@@ -205,7 +208,7 @@ Any two points in the Seam are within about six hours of each other, so reinforc
 - `build seconds = 3600 x (metal + crystal) / (5,000 x (1 + Assembly Works level) x 2^Automated Works level)`, minimum 5 seconds, times the difficulty factor.
 - Each planet builds one thing at a time and has a queue of `9 + Operations Centre level` slots, so 10 at the start. The x10 and x20 test speeds use a base of 19, so 20 at the start.
 - Resources are taken when an item is queued, if the stock covers them. Otherwise the item is queued unpaid: it is paid and started as soon as it reaches the head of the queue and the stock covers it. The queue works in order, so an unpaid head holds the items behind it. Cancelling refunds 100% if work has not started and 50% if it has. An unpaid item refunds nothing, since nothing was paid.
-- An unpaid item whose cost is larger than the planet can store never gets paid, so it does not hold its queue: the next item that fits (a depot, typically) goes first, and the large one follows once storage has grown. Levels of the same building or research keep their order. The same applies to research and shipyard orders.
+- A find or shipment above capacity can pay a build, research or ship order in full. Skip an unpaid item only if some required resource exceeds both available stock and storage capacity. A depot can then go first. Levels of the same building or research keep their order.
 - Only the highest queued level of a building can be cancelled on its own; a lower level is cancelled together with the levels queued after it.
 - **One payment order per planet.** The build queue, the research a planet pays for, and its shipyard run side by side, but a planet pays its unpaid items in the order they were queued, across all three. An item can only be paid at the head of its own queue; among the items that are, the one queued first is paid first, and the others wait for it even if the stock would cover them. A new item is paid at once only if the stock covers it and nothing on the planet is waiting.
 - **Moving items.** A waiting item can move up, down, or to the top of its queue, behind the item under way. Levels of one building or research keep their order. A paid item keeps its payment. The queue's unpaid items keep the places in the payment order that the queue held, and take them in their new order: an unpaid item moved to the top pays where the top item would have.
@@ -247,8 +250,8 @@ Any two points in the Seam are within about six hours of each other, so reinforc
 | Building | Base cost | Growth | Max level | Requires | Effect |
 |---|---:|---:|---:|---|---|
 | Operations Centre | 4,000 / 8,000 / 2,000 | 2.5 | 5 | - | Level 1 comes with every planet. Build queue slots = 9 + L. |
-| Sensor Array | 15,000 / 30,000 / 5,000 | 2.0 | 6 | Sensors 3 | +1 hour of raid warning per level. Reveals incoming fleets: size (1), ship types (3), exact numbers (5). |
-| Trade Port | 10,000 / 5,000 / 0 | 1.8 | 10 | - | Trader fee -1 point per level. Extra convoy offer at levels 3, 6, 9. |
+| Sensor Array | 15,000 / 30,000 / 5,000 | 2.0 | 4 | Sensors 3 | Reads incoming fleets at the target. Each level also adds an hour of warning for House takeovers. See 11.1. |
+| Trade Port | 10,000 / 5,000 / 0 | 1.8 | 9 on Calm, 10 otherwise | - | Trader fee falls one point per level down to 5%. Extra convoy offers at levels 3, 6 and 9. |
 | Salvage Yard | 20,000 / 10,000 / 5,000 | 1.9 | 10 | Shipyard 4 | Defence rebuild +3 points per level. Recovers 3% per level of own ships lost in orbit. |
 | Terraformer | 40,000 / 40,000 / 40,000 | 1.8 | - | Energy Systems 6 | +6 building fields per level (uses 1). Can be queued when every field is taken. |
 
@@ -299,14 +302,14 @@ Seam Studies writes one finding to the log per completed level, levels 1 to 8.
 | Weapons Engineering | 800 / 200 / 0 | 2.0 | Lab 4 | +10% damage per level, ships and defences. |
 | Shield Systems | 200 / 600 / 0 | 2.0 | Lab 6, Energy Systems 3 | +10% shields per level, ships and defences. |
 | Structural Engineering (`hullCapacity`) | 1,000 / 0 / 0 | 2.0 | Lab 2 | +10% hull and structure per level, ships and defences. |
-| Sensors | 400 / 2,000 / 200 | 2.0 | Lab 1 | Better probe reports. Compared against the target's Sensors level. Opens the Survey Probe (1). |
+| Sensors | 400 / 2,000 / 200 | 2.0 | Lab 1 | Earlier Breaker detection and deeper probe readings. Opens the Survey Probe at 1. Level 11 gives a single probe full detail against the strongest yard and caps the warning window. |
 | Standing Orders (`logistics`) | 0 / 400 / 300 | 2.0 | Lab 1 | Fleet slots = 3 + L. |
 | Ship Efficiency | 3,000 / 4,500 / 1,500 | 2.0 | Lab 3, Energy Systems 2 | +5% cargo capacity and -3% fleet fuel use per level, to a floor of -45%. |
 | Outpost Logistics | 800 / 1,600 / 300 | 1.3 | Lab 3, Sensors 2, Drive Manufacturing 4 | Colonies allowed = L. Maximum level 14. Growth 2.5 until 2026-12-11, then 1.75 with maximum 8; since 2026-12-12 cheap, so outposts are the way to grow once mines slow down. |
 | Salvage Engineering (`salvageTechniques`) | 3,000 / 1,500 / 500 | 2.0 | Lab 4, Drive Manufacturing 3 | +5% wreckage left by battles in your favour per level. Unlocks the Salvager. |
 | Seam Studies (`extraction`) | 3,000 / 6,000 / 1,500 | 2.0 | Lab 5, Energy Systems 4 | +2% metal, crystal and fuel production per level. |
 | Research Network | 10,000 / 20,000 / 5,000 | 2.5 | Lab 4, Outpost Logistics 3 | One more research at the same time per level. Maximum level 8. Reached with the third or fourth colony. |
-| Fortification | 1,500 / 1,000 / 0 | 2.0 | Lab 4, Structural Engineering 2 | +5% structure for defences and +2 points defence rebuild per level. |
+| Fortification | 1,500 / 1,000 / 0 | 2.0 | Lab 4, Structural Engineering 2 | Each level adds 5% to fixed defence durability and deterrence, plus 2 points to rebuilding up to its ceiling. Risk information reaches full detail at level 6. |
 
 ## 7. Ships
 
@@ -501,14 +504,20 @@ All opponents use the ships and defences from sections 7 and 8 and the combat ru
 
 **Strength.** `pirate strength = strength factor x empire production per day x ramp`. The ramp rises from 0 at the end of the raid-free days to 1 at the full-strength day. At Standard the factor is 0.35, so a full-strength raid fleet is worth about a third of a day of the whole empire's production. Each pirate base the player has destroyed in a region in the last 5 days lowers strength in that region by 25%, to a floor of 25%.
 
-**When they raid.** Every 6 hours, per region, if no raid is under way there and the pause since the last one has passed (24 hours at Standard):
+**When they raid.** Check each region every 4 hours. Wait until the previous raid has ended and the regional pause has passed (20 hours on Steady).
 
 1. A planet is a candidate if its unprotected stock is worth at least the greed threshold (25% of what the planet's depots and tanks can hold, as value, at Standard) and at least 20,000. Storage, not production, so the rule reads the same at every game speed.
-2. Its defence value is the value of its defences plus armed ships stationed there.
-3. Pirates only come if their strength is at least 1.5 times the defence value. A planet with defence above `pirate strength / 1.5` is never raided. This is the deterrence line and it is shown to the player.
+2. Count the cost of fixed defences with their Fortification durability bonus, rounded down, plus the value of stationed armed ships at face value. Use the same total at launch, at review and in the forecast.
+3. Pirates only come if their strength is at least 1.5 times the defence value. The first integer above `pirate strength / 1.5` is the minimum that deters them.
 4. They pick the candidate with the most unprotected stock.
 5. The raid fleet is worth `min(pirate strength, max(2 x defence value, 10,000))`, plus enough Freighters to carry the loot. Freighters do not count toward the fleet's value.
-6. The warning is issued at launch. Arrival follows after the warning period (12 hours at Standard, never less than 10).
+6. Set arrival at launch. Any detection, including one caused by finishing research during the flight, leaves arrival unchanged.
+
+**Detection and readings.** Sensors research gives the warning times in section 12 for Breakers, including those operating under a House bond. Before detection the player sees no marker, timer, dispatch, alert or recall. House fleet sightings and takeover stages retain their own announcements. The local Sensor Array reads the incoming fleet once assembled. At level 0 its composition is unknown. Level 1 distinguishes small (1–5 hulls), medium (6–20) and large (21+). Level 2 counts hulls including transports, level 3 identifies types and level 4 counts each type. The original report preserves the reading at detection. The live view uses the current array.
+
+**Fortification and risk.** Level 0 hides both assessments. Level 1 rates stock exposure and level 2 adds deterrence. Below one third is low, above two thirds high, otherwise medium. Levels 3, 4 and 5 give percentages using 4, 10 and 20 evenly spaced observations over the next 24 hours. Hold current production and defences steady. Stock exposure is the share of observations at or above the greed threshold. Deterrence is the share of observations with positive Breaker strength at which the guns deter them. Neither predicts a specific attack, which also depends on regional pauses and other targets. From level 6 the Shipyard gives exact current values, thresholds and status. Further levels continue to strengthen fixed defences. The Research Lab likewise keeps reducing research time.
+
+**Civilian damage.** On Hard and Brutal only, a House or Breaker victory at a planet can cost one level of one randomly chosen economy building. A level 1 building is destroyed. Exclude buildings with queued work. For N attacking armed ships the percentage is the floor of `ceiling × N / (N + 20)`, using the difficulty table. Recompute the planet immediately and name the damage in the battle report.
 
 **Calling it off.** One hour before arrival the pirates look again. They turn back if the unprotected stock has fallen below a quarter of what it was at launch, or if the defence value now exceeds their fleet's value. Spending the stock, moving it, or reinforcing in time all work.
 
@@ -735,6 +744,7 @@ The former charters' records come in any order, each once, as an inbox entry fro
 Rules:
 
 - A convoy arrives every 15 to 21 hours and picks one of the player's planets. Each offer is drawn at random from the three kinds, so duplicates are possible.
+- After a route closure, a convoy can bring one extra offer for the oldest uncharted war wreck (section 11.4). The captain quotes the metal and crystal and charges 10% of their value in Assay notes, rounded down to at least one note (`traders.json`, `wreckChartPrice`). The chart surveys the system and marks the field. A probe can find it for free. Either way the offer is withdrawn and the founder must send Salvagers to recover the goods. An unsold chart can come back with the next convoy.
 - A convoy swap is worth up to a quarter of a day of empire production, at base rates, and does not move exchange rates.
 - A convoy's escort is worth 0.2 days of empire production, composed like the pirate fleet of the same game day. It carries goods worth half a day of empire production. A won raid takes 50% of them straight into the planet's stock.
 - Only armed ships stationed at the convoy's planet can raid it. The battle is immediate, not a fleet mission.
@@ -751,7 +761,7 @@ Every event is a decision: the inbox and Home say what happened, the choices and
 | Stellar flare | Its own schedule, every 3 to 6 days; 2 hours' warning | Shelter the crews: arrays offline for 6 hours. Work through: arrays at half, and one Solar Array level is lost |
 | Debris crossing | A fleet in flight; answer before it arrives | Longer approach: a quarter longer. Wait: 6 hours. Go through: a tenth of every stack lost |
 | Distress call | A known Breaker yard | Pass on: a fee of 0.03 days of production. Investigate: a wreck field of 0.2 days at the yard, to salvage under its guns |
-| War closes a route | Convoys are coming | Own ships: convoys stay away for a day. Local buyer: the same, and a fifth of one world's metal sold for fuel at 70% |
+| War closes a route | Convoys are coming | The harbour marks wrecks immediately. Both choices stop convoys for a day. Move freight in your own ships or sell a fifth of one world's metal locally for fuel at 70%. |
 | Pumping mine | Once: a survey shows an abandoned mine | Divert: its find on settling is halved. Keep powered: its find is doubled |
 | Dead courier | Once: the first salvage that finds anything | Via the Assay: a fee of 0.03 days. Follow the survivor: 0.1 days |
 | Exposed vein | Once: a survey shows ruins | Sell the survey: 0.2 days now. Reopen: 20 more fields when settled |
@@ -762,6 +772,8 @@ Every event is a decision: the inbox and Home say what happened, the choices and
 | Cargo audit | Charter in good standing, after the first collection | Let it stand: 0.05 days of metal added to what is carried to the next collection. Present the receipt: closed |
 
 Rock showers are merged into debris crossings. Version 1's distress-call ambush and house audit are replaced by the rows above.
+
+**War wrecks.** The notice gives the coordinates of a field in the affected world's system. Its metal and crystal come from the normal event find split applied to 0.1 days of empire production. Further along the route, a second field uses 0.25 days (`events.json`, `routeWreckDays` and `remoteWreckDays`). Only place this second field if it fills at least one standard Salvager and there is an unsurveyed system without a field awaiting discovery. Neither field yields fuel. Answering the notice or letting it expire leaves the wrecks where they are. A survey or Tally's register reveals any uncharted field in a system it adds to the map.
 
 ### 11.5 Scaling check
 
@@ -825,10 +837,12 @@ Difficulty is chosen when a game is created and cannot be changed afterwards. Th
 | Pirate strength | days of empire production | 0.2 | 0.35 | 0.5 | 0.75 | Value of the strongest raid fleet. |
 | Pirates at full strength from | day | 21 | 14 | 10 | 7 | Strength rises linearly from the end of the raid-free days. |
 | Stock that attracts pirates | share of planet storage, as value | 50% | 25% | 17.5% | 12.5% | Unprotected stock above this makes a planet a target. |
-| Pause between raids per region | hours | 48 | 24 | 16 | 10 |  |
+| Pause between raids per region | hours | 36 | 20 | 12 | 8 | Measured from the end or recall of a raid. |
 | Loot share of unprotected stock |  | 30% | 50% | 60% | 75% | For raids on the player. The player's own raids always take 50%. |
 | Depot share that is always protected |  | 20% | 10% | 10% | 5% | Added to Cold Vault protection. |
-| Pirate raid warning | hours | 16 | 12 | 10 | 10 | Never below 10. |
+| Breaker flight | hours | 16 | 12 | 10 | 10 | Set when the fleet leaves. |
+| Breaker warning per Sensors level | minutes | 80 | 60 | 50 | 40 | No advance notice at level 0. |
+| Civilian damage chance ceiling | | 0% | 0% | 25% | 40% | Scales with armed hulls in a victorious enemy fleet. |
 | Conquest raids start | day | 21 | 14 | 10 | 7 |  |
 | Defence a colony needs to stay safe | days of planet production | 0.25 | 0.5 | 0.75 | 1 | A takeover stands down at the terms if the outpost's defence reaches it. |
 | House strength | days of empire production | 0.4 | 0.6 | 0.9 | 1.3 | Cap on a conquest fleet's value. |
@@ -843,9 +857,9 @@ Difficulty is chosen when a game is created and cannot be changed afterwards. Th
 
 Fixed for every preset and every custom game:
 
-- Pirate warning is never below 10 hours. Conquest warning is never below 24 hours.
+- Breaker flights last at least 10 hours. House conquests give at least 24 hours of notice.
 - Combat spread is 90% to 110%.
-- Raids never destroy buildings.
+- An attacker can damage at most one civilian building level in a victory. See section 11.1.
 
 ### Game speed
 

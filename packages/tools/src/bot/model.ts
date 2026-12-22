@@ -21,8 +21,11 @@ import {
   buildOptions,
   colonyLimit,
   colonySites,
+  ruinsFind,
+  outpostDailyValue,
   countsValue,
   fleetSlots,
+  fitsStorage,
   licenceOffer,
   newGame,
   planetEconomy,
@@ -295,7 +298,49 @@ export class Bot {
 
   // ---- one session ------------------------------------------------------------------------
 
+  // Check only survey choices on probe arrival, even in the overnight gap between sessions.
+  advanceTo(time: number): void {
+    const stops = new Set(
+      Object.values(this.state.fleets)
+        .filter((f) => f.mission === 'probe' && f.phase === 'outbound' && f.arriveAt <= time)
+        .map((f) => f.arriveAt),
+    );
+    stops.add(time);
+    for (const stop of [...stops].sort((a, b) => a - b)) {
+      this.state = advance(this.state, stop, this.content);
+      this.answerSurveys();
+    }
+  }
+
+  private answerSurveys(): void {
+    const c = this.content;
+    for (const d of Object.values(this.state.decisions)) {
+      if (!d.target || d.chosen !== null) continue;
+      if (d.event === 'pumpingMine') {
+        // Keeping the pump powered preserves the machinery at no cost.
+        this.apply({ type: 'decide', decisionId: d.id, choice: 'keepPowered' });
+      } else if (d.event === 'exposedVein') {
+        const target = d.target;
+        const site = colonySites(this.state, this.home(), c).find(
+          (s) => s.target.system === target.system && s.target.slot === target.slot,
+        );
+        const sale = valueOf(ruinsFind(this.state, c, c.events.surveyDays), c);
+        const gain =
+          site && !site.yards.length && site.seconds < 2 * DAY
+            ? siteValue(this.state, c, { ...site, fields: site.fields + c.events.veinFields }) -
+              siteValue(this.state, c, site)
+            : 0;
+        this.apply({
+          type: 'decide',
+          decisionId: d.id,
+          choice: gain > sale ? 'reopen' : 'sellSurvey',
+        });
+      }
+    }
+  }
+
   session(): void {
+    this.answerSurveys();
     this.scanInbox();
     this.answerHostiles();
     if (this.policy === 'treaty' || this.policy === 'conquest') this.campaign(this.policy);
@@ -543,9 +588,7 @@ export class Bot {
       const econ = planetEconomy(this.state, p, this.content);
       if (p.queue.length >= econ.queueSlots) return lacking;
       // An item the storage cannot hold waits forever and holds back the queue: drop it.
-      const stuck = p.queue.find(
-        (q) => !q.paid && RESOURCES.some((r) => q.cost[r] > econ.capacity[r]),
-      );
+      const stuck = p.queue.find((q) => !q.paid && !fitsStorage(p, q.cost, this.state.time));
       if (stuck) {
         if (!this.apply({ type: 'cancelBuilding', planetId: p.id, itemId: stuck.id }))
           return lacking;
@@ -689,9 +732,8 @@ export class Bot {
   }
 
   private researchAt(p: Planet): void {
-    const capacity = planetEconomy(this.state, p, this.content).capacity;
     const own = () => planetResearch(this.state, p.id);
-    const stuck = own().find((q) => !q.paid && RESOURCES.some((r) => q.cost[r] > capacity[r]));
+    const stuck = own().find((q) => !q.paid && !fitsStorage(p, q.cost, this.state.time));
     if (stuck) this.apply({ type: 'cancelResearch', itemId: stuck.id });
     for (let guard = 0; guard < 3; guard++) {
       const options = researchOptions(this.state, p, this.content);
@@ -974,7 +1016,7 @@ export class Bot {
     if ((home().ships.colonyShip ?? 0) > 0) {
       const site = colonySites(this.state, home(), c)
         .filter((s) => s.yards.length === 0 && s.seconds < 2 * DAY && !this.targeted(s.target))
-        .map((s) => ({ s, value: siteValue(s) }))
+        .map((s) => ({ s, value: siteValue(this.state, c, s) }))
         .sort((a, b) => b.value - a.value || a.s.seconds - b.s.seconds)[0]?.s;
       if (site) this.send(home(), 'colonise', site.target, { colonyShip: 1 });
     }
@@ -1115,6 +1157,7 @@ export class Bot {
     const c = this.content;
     const threatened = new Set<string>();
     for (const h of Object.values(this.state.hostiles)) {
+      if (h.undetected) continue;
       const p = this.state.planets[h.target];
       if (!p || p.homeworld || p.occupation) continue;
       threatened.add(p.id);
@@ -1139,6 +1182,7 @@ export class Bot {
   /** Pays a house's tribute when the target can; breakers are met by the defences. */
   private answerHostiles(): void {
     for (const h of Object.values(this.state.hostiles)) {
+      if (h.undetected) continue;
       if (h.kind === 'conquest' && h.tribute) this.apply({ type: 'payTribute', hostileId: h.id });
     }
   }
@@ -1299,24 +1343,19 @@ export class Bot {
 }
 
 /**
- * What a colony site is worth to the model player: its mines' output in value at the slot's cold
- * factor and the trait's bonus, a little for a sunny slot (fewer arrays for the same energy), a
- * little for a find on settling, and its fields up to what a built-out outpost uses. A player
- * weighs these; the nearest of two equal sites wins.
+ * Compare the find with two weeks of production at a common developed outpost.
+ * Allow for building room up to 140 fields and a small saving on sunny worlds.
  */
-function siteValue(site: ColonySite): number {
-  const e = site.effects;
-  // The effects are differences in percent: +35 for a trait, -40 for a cold factor of 0.6.
-  const bonus = (r: ResourceId) => 1 + (e?.trait[r] ?? 0) / 100;
-  // Mine output in value at equal levels: metal 70 x 1, crystal 45 x 1.5, fuel 25 x 3.
-  const output =
-    70 * bonus('metal') +
-    67.5 * bonus('crystal') +
-    75 * bonus('fuel') * (1 + (e?.refinery ?? 0) / 100);
-  const sun = 1 + (0.1 * (e?.solar ?? 0)) / 100;
-  const find = site.trait === 'ruins' || site.trait === 'lapsedWorks' ? 1.05 : 1;
+export function siteValue(state: GameState, c: Content, site: ColonySite): number {
+  const daily = outpostDailyValue(
+    state,
+    { ...site.target, fields: site.fields, trait: site.trait },
+    { metalMine: 16, crystalMine: 14, fuelRefinery: 13 },
+    c,
+  );
+  const sun = 1 + (site.effects?.solar ?? 0) / 1000;
   const room = Math.min(1, site.fields / 140);
-  return output * sun * find * room;
+  return valueOf(site.find, c) + 14 * daily * sun * room;
 }
 
 function defenceCost(c: Content, defence: string): ResourceAmounts {
@@ -1340,11 +1379,11 @@ export function runBot(
   for (let day = 0; day < options.days; day++) {
     for (const offset of SESSIONS) {
       const t = day * DAY + offset;
-      bot.state = advance(bot.state, t, content);
+      bot.advanceTo(t);
       bot.session();
       readMilestones(bot.state, content, milestones);
     }
-    bot.state = advance(bot.state, (day + 1) * DAY, content);
+    bot.advanceTo((day + 1) * DAY);
     bot.scanInbox();
     const records = readRecords(bot.state);
     if (records.flagshipAt !== null) milestones.flagship = records.flagshipAt / DAY;

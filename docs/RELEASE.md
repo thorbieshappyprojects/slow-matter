@@ -33,6 +33,8 @@ Builds so far: 1.0 (1), 2026-12-02, playtest build with test speeds and the old 
 
 **2.1 (23) · TestFlight candidate, 2026-12-18.** Private save recovery, optional reminders and score publishing, removal of screenshot reports, settlement and campaign fixes, updated story and navigation. Test upgrades from build 22, including saved games, reminder settings and publishing consent.
 
+**2.1 (24) · TestFlight candidate, 2026-12-22.** Sensors determine when Breakers are detected. The local Sensor Array identifies approaching fleets. Fortification improves deterrence and unlocks risk estimates. Hard and Brutal raids can damage civilian buildings. Test a saved game from build 23, a survey and Kit’s site decisions, a shipment above depot capacity, and a raid with and without Sensors. Check the Inbox, Build history, the Settings glossary, probe routes and salvage orders.
+
 ## Android
 
 Package `com.playslowmatter.slowmatter`, version name 2.0. Google Play takes an app bundle (`.aab`) signed with an upload key; Play App Signing holds the real app key.

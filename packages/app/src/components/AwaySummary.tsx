@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { RESOURCES } from '@slow-matter/content';
 import type { PlanetAway, Report } from '@slow-matter/core';
 import { useGame, useSnapshot } from '../game/hooks';
+import { reportGroup } from '../game/reportGroup';
 import { formatDuration, formatNumber, formatWhen } from '../format';
 import { buildingName, t, unitName } from '../i18n';
 import { Icon } from './Icon';
@@ -9,9 +10,6 @@ import { firstSentence, letterParts, planetName, reportText } from './reportText
 
 /** Most lines shown per planet before "and N more": the full list is in the Inbox. */
 const SHOWN = 5;
-
-const isBuilt = (r: Report) =>
-  r.kind === 'buildComplete' || r.kind === 'unitsBuilt' || r.kind === 'researchComplete';
 
 /**
  * What was finished while away, in one line: the highest level reached per building or research,
@@ -37,7 +35,7 @@ function Built({ reports }: { reports: Report[] }) {
 
 function Lines({ reports: all }: { reports: Report[] }) {
   const { state } = useGame();
-  const reports = all.filter((r) => !isBuilt(r));
+  const reports = all.filter((r) => reportGroup(r) !== 'history');
   if (reports.length === 0)
     return all.length === 0 ? <p className="hint">{t('away.quiet')}</p> : null;
   const shown = reports.slice(-SHOWN);

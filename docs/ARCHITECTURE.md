@@ -18,10 +18,10 @@ Do not reopen these without asking.
 |---|---|
 | Players | Single player only. All opponents are simulated. |
 | Time | Real time. The game progresses while the app is closed. |
-| Offline attacks | Attacks happen while the app is closed, never with less than 10 hours' notice. |
+| Offline attacks | Attacks progress while closed. Sensors determine when the player detects Breakers. |
 | Raid types | Pirate raids (loot) and conquest raids (take the planet, longer staged warning). |
 | Conquest trigger | A planet whose economy has outgrown its defence for a sustained period. The exposure rating is visible to the player. |
-| Raid losses | Raids take only resources above protected storage and destroy ships and defences. Buildings are never destroyed. |
+| Raid losses | Stock above protection, ships and defences are at risk. On Hard and Brutal a victorious enemy fleet may destroy one civilian building level. |
 | Conquest result | The planet is occupied, not deleted. Buildings stay mostly intact. The player can retake it. |
 | Homeworld | Can be raided, cannot be conquered. |
 | Player raiding | The player can probe and raid pirate bases, rival colonies, and trader convoys under the same combat rules. |
@@ -178,15 +178,15 @@ There is no server, so the phone must be told in advance what will happen.
 
 Enforce these in one place in `core` and cover each with property tests.
 
-1. Every hostile arrival has a warning event already in the state, at least 36,000 seconds (10 hours) earlier. Conquest raids warn at least 24 hours ahead, in stages: scouts sighted, ultimatum, fleet launched.
-2. All hostile arrivals are created through a single function that takes the warning time and the notice period. No other code may schedule one.
+1. Breaker flights last at least 36,000 seconds. Sensors determine the detection event, including for bonded fleets. Level 0 produces no advance notice. House conquests give at least 24 hours of staged notice.
+2. Create all hostile arrivals through `createHostileArrival`. Keep launch and arrival fixed when research changes. Store a warning only when the fleet becomes visible. Existing saves without an undetected flag keep their announced fleets visible.
 3. The homeworld is never a conquest target.
-4. A raid never removes resources at or below protected storage and never lowers a building level.
-5. A conquered planet keeps its record and buildings, is marked occupied, and is hidden from the player's management screens until retaken.
-6. Threat is evaluated on recurring events: every 6 hours per region for pirates, every 12 hours per house for conquest. Pirate raids key on stock above protected storage and on the deterrence line. Conquest raids key on a colony staying exposed for a sustained period. The exact rules are in section 11 of `GAME_DESIGN.md`.
-7. Difficulty settings can lengthen warnings but never shorten them below the floors in point 1.
+4. Raids only loot unprotected stock. On Hard and Brutal a winning fleet can cost one economy building level, reported in the battle record. A dedicated collateral stream keeps other random draws stable.
+5. A conquered planet keeps its record and surviving buildings. Occupation hides it from management until retaken.
+6. Threat is evaluated on recurring events: every 4 hours per region for pirates, every 12 hours per house for conquest. Pirate raids key on stock above protected storage and on the deterrence line. Conquest raids key on a colony staying exposed for a sustained period. The exact rules are in section 11 of `GAME_DESIGN.md`.
+7. The harder the difficulty, the shorter each Sensors level’s advance warning. Finishing Sensors can reveal a raid in flight. Undetected fleets leave no call-off report.
 8. The third opponent's strikes (`CAMPAIGN.md` section 7) obey points 1 and 2 with a 10-hour floor, never change a planet's owner, never take stock, and leave no debris. Strikes are evaluated every 12 hours and key on the value of ships gathered at one planet.
-9. The Chairs' answers to an attack on their holdings (`STORY_PLAN.md` 10.1). The Quench Chair's answer is a stock raid by the breaker rules for size, warning, deterrence and calling off, created through the function in point 2, warned at least 10 hours ahead, and never aimed at the charter world. The Lambda Chair's answer changes no arrival: it records damages and, while it is hostile, reviews an exposed holding without the grace period. Both are suspended during the Commitment; Lambda's ends at Registry.
+9. The Chairs' answers to an attack on their holdings (`STORY_PLAN.md` 10.1). The Quench Chair's answer is a stock raid by the breaker rules for size, warning, deterrence and calling off, created through the function in point 2, detected by Sensors, and never aimed at the charter world. The Lambda Chair's answer changes no arrival: it records damages and, while it is hostile, reviews an exposed holding without the grace period. Both are suspended during the Commitment; Lambda's ends at Registry.
 
 ## 12. Rivals in version 1
 
@@ -218,6 +218,7 @@ Enforce these in one place in `core` and cover each with property tests.
 - React, mobile-first, dark theme, safe-area aware. Lists, forms, and reports. No canvas or game engine is needed for version 1.
 - One store wraps the current `GameState`. A one-second UI timer re-renders time-dependent views (resource counters, countdowns) through view functions. It does not change state.
 - Screens: Overview, Planet (buildings), Research, Shipyard, Defence, Fleet and missions, Galaxy map, Trade, Inbox (reports and warnings), Settings (pause, private recovery, games, alerts and Records).
+- Settings includes an expandable Glossary and Build history. Building, research and unit completions remain in the shared save log for history, forecasts and the away summary. They do not appear in the Inbox, its unread counts or Home's latest reports.
 - An incoming hostile fleet is always visible from every screen, with its countdown. The header banner stays small: the soonest as one line, the rest as one count line. Both lead to the Incoming list at the top of Fleet, which shows each in full, with strength, terms and the delay.
 - No screenshot observer, report submission or save sharing exists in either build variant. Native bridges cover private files, optional local reminders and the iOS version and private folder setup.
 - Publishing is optional and disabled by default. Only opting in creates a random score identifier. The score endpoint receives the chosen name, identifier, slot number, game settings for the board, build, record values and achievements. Imported games and games marked assisted stay local, including after resetting the clock or turning off instant builds. See [the release checklist](RELEASE.md) and [the audit](GAME_AUDIT_BACKLOG.md).

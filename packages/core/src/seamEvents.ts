@@ -1,5 +1,6 @@
 import { trimExport } from './exports';
 import { recordEvidence } from './account';
+import { addDebris } from './battle';
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { cloneState } from './clone';
 import { markMilestone } from './campaign';
@@ -7,10 +8,18 @@ import { levelOf, recompute, resourcesAt, settle } from './economy';
 import { fail, type CommandResult } from './errors';
 import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
-import { mapSlot } from './map';
+import { houseColonyAt, mapSlot, planetAt } from './map';
 import { empireDayValue } from './pirates';
-import { randomUint32 } from './rng';
-import type { Coordinates, Decision, EventOf, GameState, Planet, ResourceAmounts } from './state';
+import { drawInt, randomUint32 } from './rng';
+import type {
+  Coordinates,
+  Decision,
+  EventOf,
+  GameState,
+  Planet,
+  ResourceAmounts,
+  WarWreck,
+} from './state';
 
 /**
  * Events in the Seam (GAME_DESIGN.md section 11.4, docs/story wave 9). One framework: an event is
@@ -63,6 +72,39 @@ function daysOfValue(
       product(value, content.traders.ruinsFindSplit[r], { num: w[r].den, den: w[r].num }),
     );
   return out;
+}
+
+/** The harbour can place the near wrecks immediately. */
+function routeWreck(draft: GameState, planet: Planet, content: Content): WarWreck {
+  const target = {
+    system: planet.system,
+    slot: drawInt(draft, 'warWrecks', 1, content.planets.slotsPerSystem),
+  };
+  const { metal, crystal } = daysOfValue(draft, content.events.routeWreckDays, content);
+  const debris = { metal, crystal };
+  addDebris(draft, target, debris);
+  remoteWreck(draft, content);
+  return { target, debris };
+}
+
+/** Only a field that fills a Salvager is worth charting further along the route. */
+function remoteWreck(draft: GameState, content: Content): void {
+  const { systems, slotsPerSystem } = content.planets;
+  const { metal, crystal } = daysOfValue(draft, content.events.remoteWreckDays, content);
+  const salvager = content.shipsById.salvager;
+  if (!salvager || metal + crystal < salvager.cargo) return;
+  const pending = draft.traders.unchartedWrecks ?? [];
+  const unknown = Array.from({ length: systems }, (_, i) => i + 1).filter(
+    (n) => !draft.discovered.includes(n) && !pending.some((w) => w.target.system === n),
+  );
+  if (unknown.length === 0) return;
+  const system = unknown[drawInt(draft, 'warWrecks', 0, unknown.length - 1)];
+  if (system === undefined) return;
+  pending.push({
+    target: { system, slot: drawInt(draft, 'warWrecks', 1, slotsPerSystem) },
+    debris: { metal, crystal },
+  });
+  draft.traders.unchartedWrecks = pending;
 }
 
 function addStock(
@@ -181,19 +223,20 @@ export function seamEvent(draft: GameState, _event: EventOf<'seamEvent'>, conten
     }
     case 'warClosesRoute': {
       const planet = pick(draft, planets, 4);
-      if (planet) offer(draft, content, 'warClosesRoute', { planetId: planet.id });
+      if (!planet) return;
+      const { target, debris } = routeWreck(draft, planet, content);
+      offer(draft, content, 'warClosesRoute', {
+        planetId: planet.id,
+        target,
+        amount: debris.metal + debris.crystal,
+      });
       return;
     }
     case 'derelictShip': {
       const planet = pick(draft, planets, 5);
       if (!planet) return;
       const found = daysOfValue(draft, e.findDays, content);
-      const key = `${String(planet.system)}:${String(planet.slot)}`;
-      const field = draft.debris[key] ?? { metal: 0, crystal: 0 };
-      draft.debris[key] = {
-        metal: field.metal + found.metal,
-        crystal: field.crystal + found.crystal,
-      };
+      addDebris(draft, planet, found);
       offer(draft, content, 'derelictShip', {
         planetId: planet.id,
         target: { system: planet.system, slot: planet.slot },
@@ -244,7 +287,7 @@ export function eventsOnSurvey(draft: GameState, system: number, content: Conten
     const c = { system, slot };
     const site = mapSlot(draft, content, c);
     if (site.kind !== 'planet') continue;
-    if (Object.values(draft.planets).some((p) => p.system === system && p.slot === slot)) continue;
+    if (planetAt(draft, c) || houseColonyAt(draft, c)) continue;
     const m = draft.campaign.milestones;
     if (site.trait === 'lapsedWorks' && !m.includes('event:pumpingMine')) {
       markMilestone(draft, 'event:pumpingMine');
@@ -318,16 +361,21 @@ function resolve(draft: GameState, d: Decision, choice: string, content: Content
       if (choice === 'investigate') {
         // The wreck is real, and so is what keeps station beyond it: a field to salvage, guarded.
         const found = daysOfValue(draft, e.findDays, content);
-        const key = `${String(d.target.system)}:${String(d.target.slot)}`;
-        const field = draft.debris[key] ?? { metal: 0, crystal: 0 };
-        draft.debris[key] = {
-          metal: field.metal + found.metal * 2,
-          crystal: field.crystal + found.crystal * 2,
-        };
+        addDebris(draft, d.target, { metal: found.metal * 2, crystal: found.crystal * 2 });
       } else if (home) addStock(draft, home, daysOfValue(draft, e.feeDays, content), content);
       break;
     }
     case 'warClosesRoute': {
+      // Older saves can have an unanswered notice without a site.
+      if (!d.target && planet) {
+        const wreck = routeWreck(draft, planet, content);
+        draft.inbox.push({
+          id: `r${String(draft.nextId++)}`,
+          time: draft.time,
+          kind: 'warWreck',
+          ...wreck,
+        });
+      }
       draft.traders.convoysStoppedUntil = Math.max(
         draft.traders.convoysStoppedUntil,
         draft.time + e.convoysStopHours * HOUR,

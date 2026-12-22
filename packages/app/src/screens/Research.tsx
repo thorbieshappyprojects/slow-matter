@@ -6,6 +6,7 @@ import {
   researchRequires,
   researchStreams,
   researchOutcome,
+  raidWarningSeconds,
   planetEconomy,
   planetList,
   researchOptions,
@@ -202,6 +203,10 @@ export function Research() {
                     {researchOutcome(state, o.research, content).map((line) => (
                       <li key={`${line.type}-${line.detail ?? ''}`}>
                         {t(`research.effect.${line.type}`, {
+                          notice:
+                            line.type === 'sensors'
+                              ? formatDuration(raidWarningSeconds(state, content, line.next))
+                              : '',
                           now: formatNumber(line.now),
                           next: formatNumber(line.next),
                           now2: formatNumber(line.now2 ?? 0),

@@ -1,5 +1,9 @@
 {
-  "checkHours": 6,
+  "checkHours": 4,
+  "mediumFleet": 6,
+  "largeFleet": 21,
+  "collateralScaleShips": 20,
+  "assessmentSamples": [4, 10, 20],
   "minUnprotectedValue": 20000,
   "deterrenceFactor": "1.5",
   "fleetDefenceMultiplier": 2,

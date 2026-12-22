@@ -10,6 +10,7 @@ import { recompute, settle } from './economy';
 import { fleetArrives, fleetReturns } from './fleets';
 import { sample } from './history';
 import { colonyRefit, conquestArrives, conquestStage, houseRetake } from './houses';
+import { detectRaid } from './raidSignals';
 import { hostileArrives, hostileReview, pirateCheck, quenchAnswer, respawnBase } from './pirates';
 import { completeResearch } from './research';
 import { completeUnit } from './shipyard';
@@ -55,6 +56,9 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
     }
     case 'pirateCheck':
       pirateCheck(draft, event, content);
+      return;
+    case 'raidDetection':
+      detectRaid(draft, event.hostileId, content);
       return;
     case 'hostileReview':
       hostileReview(draft, event, content);

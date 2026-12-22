@@ -315,7 +315,7 @@
       "fuel": 5000
     },
     "growth": "2.0",
-    "maxLevel": 6,
+    "maxLevel": 4,
     "requires": {
       "research": {
         "sensors": 3

@@ -9,14 +9,10 @@ import { schedule, unschedule } from './events';
 import { ONE, floorToNumber, invert, power, product, type Fraction } from './fraction';
 import { fusionBonusPercent, productionBonusPercent, solarBonusPercent } from './modifiers';
 import { valueOf } from './units';
+import { amountAt } from './stock';
+export { amountAt } from './stock';
 import { nextToPay } from './payments';
-import {
-  type GameState,
-  type GameTime,
-  type Planet,
-  type ResourceAmounts,
-  type Stock,
-} from './state';
+import { type GameState, type GameTime, type Planet, type ResourceAmounts } from './state';
 
 export function zeroAmounts(): ResourceAmounts {
   return { metal: 0, crystal: 0, fuel: 0 };
@@ -372,15 +368,6 @@ export function researchSeconds(
   );
 }
 
-export function amountAt(stock: Stock, t: GameTime): number {
-  const elapsed = Math.max(0, t - stock.since);
-  if (stock.ratePerHour <= 0) {
-    return Math.max(0, stock.amount + Math.floor((stock.ratePerHour * elapsed) / 3600));
-  }
-  if (stock.amount >= stock.capacity) return stock.amount;
-  return Math.min(stock.capacity, stock.amount + Math.floor((stock.ratePerHour * elapsed) / 3600));
-}
-
 export function resourcesAt(planet: Planet, t: GameTime): ResourceAmounts {
   return {
     metal: amountAt(planet.stocks.metal, t),
@@ -523,9 +510,9 @@ export function unprotectedAt(
   planet: Planet,
   content: Content,
   t: GameTime,
+  safe = planetEconomy(state, planet, content).protected,
 ): ResourceAmounts {
   const have = resourcesAt(planet, t);
-  const safe = planetEconomy(state, planet, content).protected;
   return {
     metal: Math.max(0, have.metal - safe.metal),
     crystal: Math.max(0, have.crystal - safe.crystal),

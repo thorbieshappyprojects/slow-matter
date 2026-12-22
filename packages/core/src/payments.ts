@@ -1,3 +1,4 @@
+import { amountAt } from './stock';
 import { RESOURCES } from '@slow-matter/content';
 import {
   isUnpaid,
@@ -39,9 +40,11 @@ export function orderCost(order: ShipyardOrder): ResourceAmounts {
   };
 }
 
-/** Whether the planet's storage could ever hold the cost: if not, waiting will never pay it. */
-export function fitsStorage(planet: Planet, cost: ResourceAmounts): boolean {
-  return RESOURCES.every((r) => cost[r] <= planet.stocks[r].capacity);
+/** Deliveries and finds can exceed the production cap. Count what is still on hand. */
+export function fitsStorage(planet: Planet, cost: ResourceAmounts, now: number): boolean {
+  return RESOURCES.every(
+    (r) => cost[r] <= planet.stocks[r].capacity || cost[r] <= amountAt(planet.stocks[r], now),
+  );
 }
 
 /**
@@ -64,11 +67,11 @@ function workIndex<T>(
   });
 }
 
-export function buildIndex(planet: Planet): number {
+export function buildIndex(planet: Planet, now: number): number {
   return workIndex(
     planet.queue,
     (q) => q.startedAt !== null,
-    (q) => !isUnpaid(q) || fitsStorage(planet, q.cost),
+    (q) => !isUnpaid(q) || fitsStorage(planet, q.cost, now),
     (q) => q.building,
   );
 }
@@ -84,17 +87,17 @@ export function researchIndex(state: GameState, planetId: string): number {
     (r) => r.startedAt !== null,
     (r) => {
       const payer = state.planets[r.planetId];
-      return !isUnpaid(r) || (payer !== undefined && fitsStorage(payer, r.cost));
+      return !isUnpaid(r) || (payer !== undefined && fitsStorage(payer, r.cost, state.time));
     },
     (r) => r.research,
   );
 }
 
-export function orderIndex(planet: Planet): number {
+export function orderIndex(planet: Planet, now: number): number {
   return workIndex(
     planet.shipyard,
     (o) => o.unitSeconds !== null,
-    (o) => !isUnpaid(o) || fitsStorage(planet, orderCost(o)),
+    (o) => !isUnpaid(o) || fitsStorage(planet, orderCost(o), now),
     () => null,
   );
 }
@@ -109,9 +112,9 @@ export function toFront(items: unknown[], index: number): void {
 /** Every unpaid item this planet pays for, in the order it was queued. */
 export function waitingOn(state: GameState, planet: Planet): Waiting[] {
   const out: Waiting[] = [];
-  const building = buildIndex(planet);
+  const building = buildIndex(planet, state.time);
   const research = researchIndex(state, planet.id);
-  const order = orderIndex(planet);
+  const order = orderIndex(planet, state.time);
   planet.queue.forEach((item, i) => {
     if (isUnpaid(item))
       out.push({ kind: 'building', item, cost: item.cost, ready: i === building });

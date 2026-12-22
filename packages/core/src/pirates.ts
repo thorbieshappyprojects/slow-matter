@@ -1,4 +1,6 @@
 import { RESOURCES, type Content } from '@slow-matter/content';
+import { drawInt } from './rng';
+import { scheduleDetection } from './raidSignals';
 import { addDebris, fight, takeLoot } from './battle';
 import { sendBreakerSalvage } from './breakerSalvage';
 import { schedule, unschedule } from './events';
@@ -137,13 +139,21 @@ export function defenceValue(planet: Planet, content: Content): number {
   return countsValue(planet.defences, content) + countsValue(defendingShips(planet), content, true);
 }
 
+// Fortification strengthens fixed batteries. A stationed ship receives no such bonus.
+export function raidDefenceValue(state: GameState, planet: Planet, content: Content): number {
+  const fixed = countsValue(planet.defences, content);
+  const bonus = playerCombatResearch(state, content).defenceCapacity;
+  return defenceValue(planet, content) + floorToNumber(product(fixed, { num: bonus, den: 100 }));
+}
+
 export function unprotectedValue(
   state: GameState,
   planet: Planet,
   content: Content,
   t: GameTime,
+  safe?: ResourceAmounts,
 ): number {
-  return valueOf(unprotectedAt(state, planet, content, t), content);
+  return valueOf(unprotectedAt(state, planet, content, t, safe), content);
 }
 
 /**
@@ -155,6 +165,7 @@ export function pirateStrength(
   region: number,
   content: Content,
   t: GameTime,
+  daily?: number,
 ): number {
   const d = difficultyOf(state, content);
   const start = d.raidFreeDays * DAY;
@@ -173,7 +184,9 @@ export function pirateStrength(
   const floor = p.destroyedBaseFloor;
   let factor = { num: cut.den - cut.num * recent, den: cut.den };
   if (factor.num * floor.den < floor.num * factor.den) factor = floor;
-  return floorToNumber(product(d.pirateStrength, empireDayValue(state, content), ramp, factor));
+  return floorToNumber(
+    product(d.pirateStrength, daily ?? empireDayValue(state, content), ramp, factor),
+  );
 }
 
 /** The composition tier for the current game day. */
@@ -191,7 +204,7 @@ export function pirateCombatLevel(state: GameState, content: Content): number {
   );
 }
 
-/** The deterrence line: a planet defended above this value is never raided. */
+/** Minimum integer defence that strictly beats the Breaker check. */
 export function deterrenceLine(
   state: GameState,
   region: number,
@@ -199,9 +212,8 @@ export function deterrenceLine(
   t: GameTime,
 ): number {
   const f = content.pirates.deterrenceFactor;
-  return floorToNumber(
-    product(pirateStrength(state, region, content, t), { num: f.den, den: f.num }),
-  );
+  const strength = pirateStrength(state, region, content, t);
+  return strength <= 0 ? 0 : 1 + floorToNumber(product(strength, { num: f.den, den: f.num }));
 }
 
 export interface HostileArrival {
@@ -220,7 +232,7 @@ export interface HostileArrival {
   sighting?: number;
 }
 
-/** The notice floor for a kind of hostile arrival, in seconds (ARCHITECTURE.md section 11). */
+/** The minimum flight time for a kind of hostile arrival, in seconds (ARCHITECTURE.md section 11). */
 export function noticeFloor(kind: HostileFleet['kind'], content: Content): number {
   const s = content.settings;
   const hours = kind === 'conquest' ? s.conquestWarningFloorHours : s.pirateWarningFloorHours;
@@ -228,8 +240,8 @@ export function noticeFloor(kind: HostileFleet['kind'], content: Content): numbe
 }
 
 /**
- * The only way a hostile fleet is created (ARCHITECTURE.md section 11). The warning is issued now
- * and arrival follows after `notice` seconds, which may never be below the floor for its kind.
+ * The only way a hostile fleet is created (ARCHITECTURE.md section 11). Flight time has a floor.
+ * A Breaker raid may travel undetected for part or all of it.
  * A conquest also schedules its ultimatum and launch stages. Mutates.
  */
 export function createHostileArrival(
@@ -249,6 +261,7 @@ export function createHostileArrival(
     stage: conquest ? 'scouts' : null,
     tribute: null,
     ships: cleanCounts(arrival.ships),
+    launchedAt: draft.time,
     warnedAt: draft.time,
     arriveAt: draft.time + notice,
   };
@@ -278,16 +291,8 @@ export function createHostileArrival(
     const review = hostile.arriveAt - content.pirates.callOffHoursBefore * HOUR;
     if (review > draft.time)
       schedule(draft, { kind: 'hostileReview', time: review, hostileId: hostile.id });
-    draft.inbox.push({
-      ...report(draft),
-      kind: 'raidWarning',
-      hostileId: hostile.id,
-      planetId: hostile.target,
-      arriveAt: hostile.arriveAt,
-      ships: null,
-      ...(arrival.house ? { house: arrival.house } : {}),
-      ...(arrival.sighting !== undefined ? { sighting: true } : {}),
-    });
+    hostile.undetected = true;
+    scheduleDetection(draft, hostile, content);
   }
   schedule(draft, { kind: 'hostileArrive', time: hostile.arriveAt, hostileId: hostile.id });
   return hostile;
@@ -320,7 +325,7 @@ export function pirateCheck(
     if (regionOf(planet.system, content) !== region) continue;
     const value = unprotectedValue(draft, planet, content, draft.time);
     if (value < raidStockLine(draft, planet, content)) continue;
-    const defence = defenceValue(planet, content);
+    const defence = raidDefenceValue(draft, planet, content);
     // Strength must be at least deterrenceFactor x defence.
     if (deters(defence, strength, content)) continue;
     if (!best || value > best.value) best = { planet, value, defence };
@@ -342,7 +347,7 @@ export function pirateCheck(
   const freighter = content.shipsById.freighter;
   if (freighter && expected > 0) ships.freighter = Math.ceil(expected / freighter.cargo);
 
-  const warning = d.pirateWarningHours + planetEconomy(draft, best.planet, content).warningHours;
+  const flightHours = d.pirateWarningHours;
   createHostileArrival(
     draft,
     content,
@@ -356,11 +361,13 @@ export function pirateCheck(
       combatResearch: pirateCombatLevel(draft, content),
       launchStockValue: best.value,
     },
-    warning * HOUR,
+    flightHours * HOUR,
   );
 }
 
 function endRaid(draft: GameState, hostile: HostileFleet): void {
+  if (hostile.undetected)
+    unschedule(draft, (e) => e.kind === 'raidDetection' && e.hostileId === hostile.id);
   Reflect.deleteProperty(draft.hostiles, hostile.id);
   draft.pirates.lastRaid[String(hostile.region)] = draft.time;
 }
@@ -379,7 +386,8 @@ export function hostileReview(
     if (!sightingDispersed(draft, hostile, content)) return;
     unschedule(draft, (e) => e.kind === 'hostileArrive' && e.hostileId === hostile.id);
     endRaid(draft, hostile);
-    draft.inbox.push({ ...report(draft), kind: 'raidCalledOff', planetId: hostile.target });
+    if (!hostile.undetected)
+      draft.inbox.push({ ...report(draft), kind: 'raidCalledOff', planetId: hostile.target });
     return;
   }
   const share = content.pirates.callOffStockShare;
@@ -387,11 +395,13 @@ export function hostileReview(
     !planet ||
     unprotectedValue(draft, planet, content, draft.time) * share.den <
       hostile.launchStockValue * share.num;
-  const outgunned = planet !== undefined && defenceValue(planet, content) > hostile.value;
+  const outgunned =
+    planet !== undefined && raidDefenceValue(draft, planet, content) > hostile.value;
   if (!stockGone && !outgunned) return;
   unschedule(draft, (e) => e.kind === 'hostileArrive' && e.hostileId === hostile.id);
   endRaid(draft, hostile);
-  draft.inbox.push({ ...report(draft), kind: 'raidCalledOff', planetId: hostile.target });
+  if (!hostile.undetected)
+    draft.inbox.push({ ...report(draft), kind: 'raidCalledOff', planetId: hostile.target });
 }
 
 export interface PlanetBattle {
@@ -439,6 +449,35 @@ export function defendPlanet(
   return { outcome, shipsBefore, defencesBefore };
 }
 
+export function collateralChance(state: GameState, ships: UnitCounts, content: Content): number {
+  const max = difficultyOf(state, content).collateralMaxPercent;
+  const armed = Object.entries(ships).reduce(
+    (n, [id, count]) => n + (content.shipsById[id]?.armed ? count : 0),
+    0,
+  );
+  return Math.floor((max * armed) / (armed + content.pirates.collateralScaleShips));
+}
+
+/** Damage one civilian level. Leave queued upgrades and their paid costs intact. */
+function collateralDamage(draft: GameState, planet: Planet, ships: UnitCounts, content: Content) {
+  const chance = collateralChance(draft, ships, content);
+  if (!chance || drawInt(draft, 'collateral', 1, 100) > chance) return;
+  const options = content.buildings.filter(
+    (b) =>
+      b.category === 'economy' &&
+      (planet.buildings[b.id] ?? 0) > 0 &&
+      !planet.queue.some((q) => q.building === b.id),
+  );
+  if (!options.length) return;
+  const building = options[drawInt(draft, 'collateral', 0, options.length - 1)]?.id;
+  if (!building) return;
+  settle(planet, draft.time);
+  const level = (planet.buildings[building] ?? 1) - 1;
+  planet.buildings[building] = level;
+  recompute(draft, planet, content);
+  return { building, level };
+}
+
 export function planetBattleReport(
   draft: GameState,
   planet: Planet,
@@ -449,7 +488,12 @@ export function planetBattleReport(
   bondedBy?: string,
 ): void {
   const { outcome } = battle;
+  const collateral =
+    outcome.outcome === 'attacker'
+      ? collateralDamage(draft, planet, attacker.ships, content)
+      : undefined;
   draft.inbox.push({
+    ...(collateral ? { collateral } : {}),
     ...report(draft),
     kind: 'battle',
     ...(bondedBy ? { bondedBy } : {}),
@@ -476,7 +520,7 @@ export function planetBattleReport(
   });
 }
 
-/** Battle at the planet. Raids take only stock above protection and never touch buildings. */
+/** Battle at the planet. Raids take only stock above protection. */
 export function hostileArrives(draft: GameState, hostile: HostileFleet, content: Content): void {
   const planet = draft.planets[hostile.target];
   endRaid(draft, hostile);
@@ -547,7 +591,7 @@ export function quenchAnswer(
   if (!target) return;
   const region = regionOf(target.system, content);
   const strength = pirateStrength(draft, region, content, draft.time);
-  const defence = defenceValue(target, content);
+  const defence = raidDefenceValue(draft, target, content);
   if (strength <= 0 || deters(defence, strength, content)) return;
   const p = content.pirates;
   const value = Math.min(strength, Math.max(p.fleetDefenceMultiplier * defence, p.minFleetValue));
@@ -562,10 +606,7 @@ export function quenchAnswer(
   const expected = floorToNumber(product(stock.metal + stock.crystal + stock.fuel, d.lootShare));
   const freighter = content.shipsById.freighter;
   if (freighter && expected > 0) ships.freighter = Math.ceil(expected / freighter.cargo);
-  const hours = Math.max(
-    d.pirateWarningHours + planetEconomy(draft, target, content).warningHours,
-    content.settings.pirateWarningFloorHours,
-  );
+  const hours = d.pirateWarningHours;
   createHostileArrival(
     draft,
     content,

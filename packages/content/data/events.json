@@ -11,6 +11,8 @@
   "localBuyerShare": "0.2",
   "localBuyerPrice": "0.7",
   "convoysStopHours": 24,
+  "routeWreckDays": "0.1",
+  "remoteWreckDays": "0.25",
   "pumpFindFactor": 2,
   "floodFindShare": "0.5",
   "veinFields": 20,

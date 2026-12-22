@@ -8,6 +8,7 @@ import { schedule, unschedule } from './events';
 import { ONE, floorToNumber, product } from './fraction';
 import {
   buildSeconds,
+  difficultyOf,
   levelCost,
   levelOf,
   planetEconomy,
@@ -153,6 +154,12 @@ export function queueBlocker(
   if (!b) return 'unknownBuilding';
   const level = nextLevel(planet, building);
   if (b.maxLevel !== undefined && level > b.maxLevel) return 'maxLevel';
+  if (building === 'tradePort') {
+    const tr = content.traders;
+    const feeRoom = difficultyOf(state, content).traderFeePercent - tr.minFeePercent;
+    const lastCut = Math.ceil(feeRoom / tr.tradePortFeeCutPercentPerLevel);
+    if (level > Math.max(lastCut, ...tr.extraOfferTradePortLevels)) return 'maxLevel';
+  }
   for (const [req, min] of Object.entries(b.requires.buildings)) {
     if (levelOf(planet, req) < min) return 'requirementsNotMet';
   }
@@ -181,7 +188,7 @@ export function canAfford(planet: Planet, cost: ResourceAmounts, t: number): boo
  */
 export function startNextIfIdle(draft: GameState, planet: Planet, content: Content): void {
   // An item the storage can never hold is passed over: the next one that fits moves up.
-  const index = buildIndex(planet);
+  const index = buildIndex(planet, draft.time);
   if (index < 0) return;
   toFront(planet.queue, index);
   const head = planet.queue[0];

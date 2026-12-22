@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { TEST_MODE } from '../testMode';
+import { BuildHistory } from '../components/BuildHistory';
 import { GamesPanel } from '../components/GamesPanel';
 import { ScoresPanel } from '../components/ScoresPanel';
+import { Glossary } from '../components/StoryLists';
 import { useClockRate, useGame, useSnapshot } from '../game/hooks';
 import { setClockRate, toRealTime } from '../game/timeRate';
 import { formatDuration } from '../format';
@@ -74,6 +76,11 @@ export function Settings({ onIntro }: { onIntro: () => void }) {
             </button>
           </>
         )}
+      </section>
+
+      <section className="panel settings-reference">
+        <Glossary />
+        <BuildHistory />
       </section>
 
       <section className="panel">

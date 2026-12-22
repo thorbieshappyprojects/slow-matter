@@ -172,6 +172,37 @@ function validateState(s: GameState): void {
     const checkPair = (v: { metal: number; crystal: number }) => {
       if (!natural(v.metal) || !natural(v.crystal)) invalid();
     };
+    const wrecks = s.traders.unchartedWrecks ?? [];
+    if (!Array.isArray(wrecks)) invalid();
+    const charted = new Set(s.discovered);
+    for (const { target, debris } of wrecks) {
+      if (
+        !natural(target.system) ||
+        !target.system ||
+        !natural(target.slot) ||
+        !target.slot ||
+        charted.has(target.system)
+      )
+        invalid();
+      charted.add(target.system);
+      checkPair(debris);
+    }
+    for (const offer of s.traders.convoy?.offers ?? []) {
+      if (offer.kind !== 'wreckChart') continue;
+      const { target, debris } = offer.wreck;
+      if (
+        !natural(offer.notes) ||
+        !offer.notes ||
+        !wrecks.some(
+          (w) =>
+            w.target.system === target.system &&
+            w.target.slot === target.slot &&
+            w.debris.metal === debris.metal &&
+            w.debris.crystal === debris.crystal,
+        )
+      )
+        invalid();
+    }
     for (const bill of [
       s.charter.arrears,
       s.charter.carried,
@@ -250,6 +281,7 @@ function validateState(s: GameState): void {
         f.id !== id ||
         !Object.hasOwn(s.planets, f.origin) ||
         !MISSIONS.includes(f.mission) ||
+        (f.survey !== undefined && (typeof f.survey !== 'boolean' || f.mission !== 'probe')) ||
         !['outbound', 'returning', 'docked'].includes(f.phase) ||
         !natural(f.target.slot) ||
         !natural(f.target.system) ||

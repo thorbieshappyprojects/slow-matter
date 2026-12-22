@@ -23,7 +23,7 @@ export function PaymentLine() {
       <ol>
         {waiting.map((w) => {
           for (const r of RESOURCES) total[r] += w.cost[r];
-          const fits = fitsStorage(planet, w.cost);
+          const fits = fitsStorage(planet, w.cost, state.time);
           const seconds = fits ? secondsToCover(planet, total, state.time) : null;
           return (
             <li key={w.item.id}>

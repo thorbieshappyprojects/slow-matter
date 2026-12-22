@@ -440,7 +440,11 @@ function occupy(
       Reflect.deleteProperty(draft.hostiles, h.id);
       unschedule(
         draft,
-        (e) => (e.kind === 'hostileArrive' || e.kind === 'hostileReview') && e.hostileId === h.id,
+        (e) =>
+          (e.kind === 'hostileArrive' ||
+            e.kind === 'hostileReview' ||
+            e.kind === 'raidDetection') &&
+          e.hostileId === h.id,
       );
     }
   }

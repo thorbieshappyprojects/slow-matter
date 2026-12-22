@@ -116,7 +116,7 @@ describe('conquest', () => {
     expect(h.stage).toBe('scouts');
     expect(reports(s, 'conquestScouts')).toHaveLength(1);
     // Nothing to see before launch.
-    expect(hostileViews(s)[0]?.size).toBeNull();
+    expect(hostileViews(s, content)[0]?.size).toBeNull();
 
     s = advance(s, h.warnedAt + W / 4, content);
     expect(conquest(s)?.stage).toBe('ultimatum');

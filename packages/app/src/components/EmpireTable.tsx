@@ -1,8 +1,9 @@
 import { RESOURCES } from '@slow-matter/content';
-import { planetList, planetThreat, resourcesAt } from '@slow-matter/core';
+import { planetList, raidAssessment, resourcesAt } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatDuration, formatNumber } from '../format';
 import { buildingName, content, t } from '../i18n';
+import { riskText } from './riskText';
 import { FleetBadge } from './FleetBadge';
 import { Icon } from './Icon';
 import { planetName } from './reportText';
@@ -13,6 +14,7 @@ import { planetName } from './reportText';
  */
 export function EmpireTable() {
   const { state, planet, store } = useGame();
+  const showThreat = (state.research.levels.fortification ?? 0) > 0;
   const planets = planetList(state).filter((p) => !p.occupation);
   return (
     <section>
@@ -29,7 +31,7 @@ export function EmpireTable() {
               ))}
               <th scope="col">{t('home.fleet')}</th>
               <th scope="col">{t('home.queue')}</th>
-              <th scope="col">{t('home.threat')}</th>
+              {showThreat && <th scope="col">{t('home.threat')}</th>}
             </tr>
           </thead>
           <tbody>
@@ -37,7 +39,7 @@ export function EmpireTable() {
               const have = resourcesAt(p, state.time);
               const head = p.queue[0];
               const building = head?.startedAt != null && head.endsAt !== null ? head : null;
-              const threat = planetThreat(state, p, content).state;
+              const threat = raidAssessment(state, p, content);
               return (
                 <tr key={p.id} className={p.id === planet.id ? 'current' : undefined}>
                   <th scope="row">
@@ -85,9 +87,9 @@ export function EmpireTable() {
                         ? t('home.waiting', { count: p.queue.length })
                         : t('home.queueEmpty')}
                   </td>
-                  <td className={threat === 'exposed' ? 'warning' : undefined}>
-                    {t(`home.threat.${threat}`)}
-                  </td>
+                  {threat && (
+                    <td className={threat.warning ? 'warning' : undefined}>{riskText(threat)}</td>
+                  )}
                 </tr>
               );
             })}

@@ -36,7 +36,7 @@ import {
   type UnitCounts,
 } from './state';
 import { cargoCapacity } from './travel';
-import { fleetBlocker, planFleet, type SendFleet } from './fleets';
+import { fleetBlocker, planFleet, surveySystem, type SendFleet } from './fleets';
 import { addCounts, cleanCounts, subtractCounts, unitOf, unitValue, valueOf } from './units';
 
 /** Traders, GAME_DESIGN.md section 11.3. */
@@ -460,6 +460,17 @@ export function convoyArrives(
   const offers: ConvoyOffer[] = [];
   for (let i = 0; i < offerCount(planet, draft, content); i++)
     offers.push(drawOffer(draft, planet, dayValue, content));
+  // Keep the usual offers. Returning crews bring one chart until somebody surveys the site.
+  const wreck = draft.traders.unchartedWrecks?.[0];
+  if (wreck && !Object.values(draft.decisions).some((d) => d.event === 'warClosesRoute')) {
+    const value = valueOf({ ...wreck.debris, fuel: 0 }, content);
+    offers.unshift({
+      id: `o${String(draft.nextId++)}`,
+      kind: 'wreckChart',
+      wreck,
+      notes: Math.max(1, part(value, tr.wreckChartPrice)),
+    });
+  }
   const convoy: Convoy = {
     id: `c${String(draft.nextId++)}`,
     nameKey: `convoy.${pick(draft, tr.convoyNames) ?? ''}`,
@@ -480,6 +491,7 @@ export function convoyArrives(
     planetId: planet.id,
     leaveAt: convoy.leaveAt,
     offers: offers.length,
+    ...(offers.some((o) => o.kind === 'wreckChart') ? { wreckChart: true } : {}),
     convoy: convoy.nameKey,
   });
 }
@@ -502,6 +514,19 @@ export function acceptOffer(
   if (!offer) return fail('unknownOffer');
   const planet = state.planets[convoy.planetId];
   if (!planet) return fail('unknownPlanet');
+  if (offer.kind === 'wreckChart') {
+    const { system } = offer.wreck.target;
+    if (
+      state.discovered.includes(system) ||
+      !state.traders.unchartedWrecks?.some((w) => w.target.system === system)
+    )
+      return fail('unknownOffer');
+    if (!inNotes || readAccount(state).notes < offer.notes) return fail('insufficientNotes');
+    const draft = cloneState(state);
+    settleNotes(draft, content, { kind: 'service', notes: -offer.notes, party: 'convoy' });
+    surveySystem(draft, system, content);
+    return { ok: true, state: draft };
+  }
   const have = resourcesAt(planet, state.time);
   const w = content.economy.valueWeights;
 

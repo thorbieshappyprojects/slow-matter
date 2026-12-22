@@ -21,9 +21,11 @@ import {
   resourcesAt,
   shiftAt,
   type ConvoyOffer,
+  type WarWreck,
   type Contract,
 } from '@slow-matter/core';
 import { DeliveryLink } from '../components/DeliveryLink';
+import { SalvageLink } from '../components/SalvageLink';
 import { Cost } from '../components/Cost';
 import { Icon } from '../components/Icon';
 import { planetName } from '../components/reportText';
@@ -249,7 +251,7 @@ function Exchange({ stage }: { stage?: string }) {
   );
 }
 
-function Offer({ offer }: { offer: ConvoyOffer }) {
+function Offer({ offer, onChart }: { offer: ConvoyOffer; onChart: (wreck: WarWreck) => void }) {
   const { state, store } = useGame();
   const convoy = state.traders.convoy;
   const planet = convoy ? state.planets[convoy.planetId] : undefined;
@@ -260,7 +262,30 @@ function Offer({ offer }: { offer: ConvoyOffer }) {
   const accept = (inNotes = false) => {
     const error = store.dispatch({ type: 'acceptOffer', offerId: offer.id, amount, inNotes });
     setMessage(error ? t(`error.${error}`) : null);
+    if (!error && offer.kind === 'wreckChart') onChart(offer.wreck);
   };
+  if (offer.kind === 'wreckChart') {
+    const short = readAccount(state).notes < offer.notes;
+    return (
+      <li className="panel offer">
+        <h4>{t('trade.offer.wreckChart')}</h4>
+        <p className="description">
+          {t('trade.offer.wreckChartText', { debris: formatAmounts(offer.wreck.debris) })}
+        </p>
+        {short && <p className="blocked">{t('error.insufficientNotes')}</p>}
+        {message && <p className="blocked">{message}</p>}
+        <button
+          type="button"
+          disabled={short}
+          onClick={() => {
+            accept(true);
+          }}
+        >
+          {t('trade.offer.buyChart', { notes: formatExact(offer.notes) })}
+        </button>
+      </li>
+    );
+  }
   const notes = offer.kind === 'swap' ? 0 : costValue(offer.cost);
   return (
     <li className="panel offer">
@@ -342,6 +367,7 @@ function Offer({ offer }: { offer: ConvoyOffer }) {
 function ConvoyPanel() {
   const { state, store } = useGame();
   const [message, setMessage] = useState<string | null>(null);
+  const [chart, setChart] = useState<WarWreck | null>(null);
   const convoy = state.traders.convoy;
   if (!convoy) {
     const stopped = state.time < state.traders.convoysStoppedUntil;
@@ -367,12 +393,23 @@ function ConvoyPanel() {
           })}
         />
       </p>
+      {chart && (
+        <div className="panel" role="status">
+          <p>
+            {t('report.warWreck', {
+              target: formatCoords(chart.target),
+              debris: formatAmounts(chart.debris),
+            })}
+          </p>
+          <SalvageLink target={chart.target} />
+        </div>
+      )}
       {convoy.offers.length === 0 ? (
         <p className="empty">{t('trade.noOffers')}</p>
       ) : (
         <ul className="offers">
           {convoy.offers.map((o) => (
-            <Offer key={o.id} offer={o} />
+            <Offer key={o.id} offer={o} onChart={setChart} />
           ))}
         </ul>
       )}
@@ -625,7 +662,7 @@ export function Trade({ params }: { params?: URLSearchParams }) {
       <QuenchYards />
       <section>
         <h2 className="section-title">{t('trade.convoy')}</h2>
-        <ConvoyPanel />
+        <ConvoyPanel key={state.traders.convoy?.id} />
       </section>
       <section>
         <h2 className="section-title">{t('trade.contracts')}</h2>

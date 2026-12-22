@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { advance } from './advance';
-import { applyCommand } from './commands';
+import { applyCommand, queueBlocker } from './commands';
+import { researchBlocker } from './research';
+import { restoreGame } from './restoreGame';
 import { newGame } from './newGame';
 import { cloneState } from './clone';
 import { levelCost, planetEconomy, recompute, resourcesAt } from './economy';
@@ -408,6 +410,32 @@ describe('unaffordable items in the queue', () => {
     ).toEqual([2, 3]);
   });
 
+  it('spends a shipment above capacity on a previously blocked mine exactly once', () => {
+    const s = queue(peaceful(withBuildings({ metalMine: 21 }, 0)), 'metalMine');
+    const p = home(s);
+    expect(p.stocks.metal.capacity).toBe(10000);
+    p.stocks.metal.amount = 10351;
+    p.stocks.crystal.amount = 3450;
+    recompute(s, p, content);
+    const paid = home(advance(s, s.time, content));
+    expect(paid.queue[0]).toMatchObject({ paid: true, startedAt: s.time });
+    expect(resourcesAt(paid, s.time)).toMatchObject({ metal: 0, crystal: 0 });
+  });
+
+  it('resumes a payable build from a save made before the storage fix', () => {
+    const s = queue(peaceful(withBuildings({ metalMine: 21 }, 0)), 'metalMine');
+    home(s).stocks.metal.amount = 10351;
+    home(s).stocks.crystal.amount = 3450;
+    expect(s.events.some((e) => e.kind === 'queueAffordable')).toBe(false);
+    restoreGame(s, content);
+    restoreGame(s, content);
+    expect(s.events.filter((e) => e.kind === 'queueAffordable')).toHaveLength(1);
+    expect(home(advance(s, s.time, content)).queue[0]).toMatchObject({
+      paid: true,
+      startedAt: s.time,
+    });
+  });
+
   it('stay queued with storage too small, until capacity grows', () => {
     // Anchor Station 2 needs 20,000 crystal; the start depot holds 10,000.
     let s = queue(peaceful(withBuildings({}, 0)), 'anchorStation');
@@ -548,4 +576,27 @@ describe('admin: game speed', () => {
       error: 'unknownGameSpeed',
     });
   });
+});
+
+describe('last useful upgrade', () => {
+  it.each(['calm', 'standard', 'hard', 'brutal'])(
+    'allows the last benefit and blocks a redundant upgrade on %s',
+    (difficulty) => {
+      const cap = difficulty === 'calm' ? 9 : 10;
+      const s = withBuildings({ researchLab: 4, sensorArray: 3, tradePort: cap - 1 }, 10000, {
+        difficulty,
+        research: { sensors: 10 },
+      });
+      const p = home(s);
+      expect(queueBlocker(s, p, 'tradePort', content)).toBeNull();
+      expect(queueBlocker(s, p, 'sensorArray', content)).toBeNull();
+      expect(researchBlocker(s, p, 'sensors', content)).toBeNull();
+      p.buildings.tradePort = cap;
+      p.buildings.sensorArray = 4;
+      s.research.levels.sensors = 11;
+      expect(queueBlocker(s, p, 'tradePort', content)).toBe('maxLevel');
+      expect(queueBlocker(s, p, 'sensorArray', content)).toBe('maxLevel');
+      expect(researchBlocker(s, p, 'sensors', content)).toBe('maxLevel');
+    },
+  );
 });

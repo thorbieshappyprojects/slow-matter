@@ -1,3 +1,4 @@
+import { fleetReading } from './raidSignals';
 import { charterView } from './collection';
 import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
 import { canAfford, nextLevel, queueBlocker, type CommandErrorCode } from './commands';
@@ -15,7 +16,7 @@ import {
 } from './economy';
 import { resolveBattle, type BattleResult } from './combat';
 import { takeLoot } from './battle';
-import { coloniesPlanned, colonyCount } from './colonies';
+import { coloniesPlanned, colonyCount, settlementBenefits } from './colonies';
 import { baseAt, houseColonyAt, mapSlot, planetAt, regionOf, type SlotContent } from './map';
 import {
   coloniesAllowed,
@@ -26,7 +27,9 @@ import {
 } from './modifiers';
 import {
   defenceValue,
+  raidDefenceValue,
   deterrenceLine,
+  empireDayValue,
   deters,
   pirateCombatLevel,
   pirateStrength,
@@ -54,6 +57,7 @@ import {
   type Coordinates,
   type Debris,
   type HostileFleet,
+  type FleetBand,
   type GameState,
   type GameTime,
   type PlanetId,
@@ -404,6 +408,8 @@ export function siteEffects(
 
 /** A free planet in a surveyed system, as a colony site (USABILITY_PLAN.md 2.5). */
 export interface ColonySite {
+  /** One-time resources at current production, including the survey decision. */
+  find: ResourceAmounts;
   target: Coordinates;
   fields: number;
   trait: string | null;
@@ -416,6 +422,7 @@ export interface ColonySite {
 
 export function colonySites(state: GameState, origin: Planet, content: Content): ColonySite[] {
   const out: ColonySite[] = [];
+  const daily = empireDayValue(state, content);
   for (const system of [...state.discovered].sort((a, b) => a - b)) {
     for (let slot = 1; slot <= content.planets.slotsPerSystem; slot++) {
       const c = { system, slot };
@@ -428,9 +435,11 @@ export function colonySites(state: GameState, origin: Planet, content: Content):
         cargo: { metal: 0, crystal: 0, fuel: 0 },
         throttle: 100,
       });
+      const { find, veinFields } = settlementBenefits(state, c, at.trait, content, daily);
       out.push({
         target: c,
-        fields: at.fields,
+        find,
+        fields: at.fields + veinFields,
         trait: at.trait,
         effects: siteEffects(content, slot, at.trait),
         seconds: plan.seconds,
@@ -483,7 +492,8 @@ export interface HostileView {
   target: string;
   warnedAt: GameTime;
   arriveAt: GameTime;
-  /** What the target's Sensor Array reveals: total ship count at level 1, types at 3, exact numbers at 5. */
+  /** Array levels reveal a size band, total, types, then full counts. */
+  band: FleetBand | null;
   size: number | null;
   types: string[] | null;
   ships: UnitCounts | null;
@@ -495,17 +505,13 @@ export interface HostileView {
   sighting: boolean;
 }
 
-export function hostileViews(state: GameState, content?: Content): HostileView[] {
+export function hostileViews(state: GameState, content: Content): HostileView[] {
   return Object.values(state.hostiles)
+    .filter((h) => !h.undetected)
     .sort((a, b) => a.arriveAt - b.arriveAt || a.id.localeCompare(b.id))
     .map((h) => {
       const planet = state.planets[h.target];
       const level = planet ? levelOf(planet, 'sensorArray') : 0;
-      const armed = Object.fromEntries(
-        Object.entries(h.ships).filter(([id]) => id !== 'freighter'),
-      );
-      // A conquest fleet is assembled at launch: before that there is nothing to count.
-      const assembled = h.kind === 'pirateRaid' || h.stage === 'launched';
       return {
         id: h.id,
         kind: h.kind,
@@ -515,15 +521,11 @@ export function hostileViews(state: GameState, content?: Content): HostileView[]
         target: h.target,
         warnedAt: h.warnedAt,
         arriveAt: h.arriveAt,
-        size: assembled && level >= 1 ? Object.values(h.ships).reduce((a, b) => a + b, 0) : null,
-        types: assembled && level >= 3 ? Object.keys(armed).sort() : null,
-        ships: assembled && level >= 5 ? { ...h.ships } : null,
+        ...fleetReading(h, level, content),
         demand: h.demand ?? null,
         requiredDefence:
-          h.kind === 'conquest' && planet && content
-            ? conquestThreshold(state, planet, content)
-            : null,
-        defence: h.kind === 'conquest' && planet && content ? defenceValue(planet, content) : null,
+          h.kind === 'conquest' && planet ? conquestThreshold(state, planet, content) : null,
+        defence: h.kind === 'conquest' && planet ? defenceValue(planet, content) : null,
         sighting: h.sighting !== undefined,
       };
     });
@@ -576,7 +578,7 @@ export type ThreatState = 'early' | 'quiet' | 'deterred' | 'exposed';
 export interface PlanetThreat {
   state: ThreatState;
   defenceValue: number;
-  /** Pirates never raid a planet defended above this. */
+  /** Minimum defence required to deter a raid. */
   deterrenceLine: number;
   unprotectedValue: number;
   /** Unprotected stock worth at least this draws breakers. */
@@ -591,7 +593,7 @@ const shareOf = (n: number, of: number) => (of > 0 ? Math.floor((n * 100) / of) 
 
 export function planetThreat(state: GameState, planet: Planet, content: Content): PlanetThreat {
   const region = regionOf(planet.system, content);
-  const defence = defenceValue(planet, content);
+  const defence = raidDefenceValue(state, planet, content);
   const line = deterrenceLine(state, region, content, state.time);
   const unprotected = unprotectedValue(state, planet, content, state.time);
   const stockLine = raidStockLine(state, planet, content);
@@ -616,16 +618,78 @@ export function planetThreat(state: GameState, planet: Planet, content: Content)
   };
 }
 
+/** A random observation time over the next day, at current rates and unchanged defences.
+ * No hidden orders, future events, or random draws are consulted. These are condition
+ * frequencies, not a prediction that a Breaker will choose this planet over another. */
+export type RiskRating = 'low' | 'medium' | 'high' | number;
+export type RaidAssessment =
+  | { exact: PlanetThreat; warning: 'exposed' | null }
+  | {
+      exact: null;
+      early: boolean;
+      stock: RiskRating;
+      defence: RiskRating | null;
+      warning: 'stockRisk' | 'exposed' | null;
+    };
+
+export function raidAssessment(
+  state: GameState,
+  planet: Planet,
+  content: Content,
+): RaidAssessment | null {
+  const level = researchLevel(state, 'fortification');
+  if (level < 1) return null;
+  const samples = content.pirates.assessmentSamples[Math.max(0, level - 3)];
+  if (samples === undefined) {
+    const exact = planetThreat(state, planet, content);
+    return { exact, warning: exact.state === 'exposed' ? 'exposed' : null };
+  }
+  const line = raidStockLine(state, planet, content);
+  const defence = raidDefenceValue(state, planet, content);
+  const region = regionOf(planet.system, content);
+  const daily = empireDayValue(state, content);
+  const safe = planetEconomy(state, planet, content).protected;
+  let draws = 0,
+    deterred = 0,
+    active = 0;
+  for (let i = 0; i < samples; i++) {
+    const at = state.time + Math.floor(((i + 0.5) * 86400) / samples);
+    const strength = pirateStrength(state, region, content, at, daily);
+    if (unprotectedValue(state, planet, content, at, safe) >= line) draws++;
+    if (strength <= 0) continue;
+    active++;
+    if (deters(defence, strength, content)) deterred++;
+  }
+  const rating = (hits: number, total = samples): RiskRating => {
+    if (level >= 3) return Math.round((100 * hits) / total);
+    return hits * 3 < total ? 'low' : hits * 3 > 2 * total ? 'high' : 'medium';
+  };
+  const stock = rating(draws);
+  const protection = level >= 2 && active > 0 ? rating(deterred, active) : null;
+  const high = (r: RiskRating) => (typeof r === 'number' ? r >= 50 : r === 'high');
+  const warning =
+    !active || !high(stock)
+      ? null
+      : protection === null
+        ? 'stockRisk'
+        : high(protection)
+          ? null
+          : 'exposed';
+  return { exact: null, early: active === 0, stock, defence: protection, warning };
+}
+
 /**
  * The most serious thing about a planet, for a mark on the planet switcher (USABILITY_PLAN.md 1.5):
  * a hostile fleet inbound, exposed to breakers or to a house, storage full, or an empty build queue.
  */
-export type PlanetMark = 'hostile' | 'exposed' | 'full' | 'idle';
+export type PlanetMark = 'hostile' | 'stockRisk' | 'exposed' | 'full' | 'idle';
 
 export function planetMark(state: GameState, planet: Planet, content: Content): PlanetMark | null {
   if (planet.occupation) return null;
-  if (Object.values(state.hostiles).some((h) => h.target === planet.id)) return 'hostile';
-  if (planetThreat(state, planet, content).state === 'exposed') return 'exposed';
+  if (Object.values(state.hostiles).some((h) => !h.undetected && h.target === planet.id))
+    return 'hostile';
+  const warning = raidAssessment(state, planet, content)?.warning;
+  if (warning) return warning;
   const have = resourcesAt(planet, state.time);
   if (RESOURCES.some((r) => have[r] >= planet.stocks[r].capacity)) return 'full';
   if (!planet.holding && planet.queue.length === 0) return 'idle';
@@ -646,7 +710,7 @@ export type AttentionRow =
   | { kind: 'tribute'; planetId: PlanetId; at: GameTime; hostileId: string }
   | { kind: 'collectionShort'; planetId: PlanetId; at: GameTime }
   | { kind: 'decision'; decisionId: string; event: string; at: GameTime }
-  | { kind: 'exposed'; planetId: PlanetId }
+  | { kind: 'exposed' | 'stockRisk'; planetId: PlanetId }
   | { kind: 'storage'; planetId: PlanetId; resource: ResourceId; at: GameTime }
   | { kind: 'convoy'; planetId: PlanetId; at: GameTime }
   | { kind: 'contract'; contractId: string; at: GameTime }
@@ -661,6 +725,7 @@ const ATTENTION_ORDER: Record<AttentionRow['kind'], number> = {
   collectionShort: 2,
   decision: 2,
   exposed: 3,
+  stockRisk: 3,
   storage: 4,
   convoy: 5,
   contract: 5,
@@ -674,6 +739,7 @@ export function attentionList(state: GameState, content: Content): AttentionRow[
   const rows: AttentionRow[] = [];
   const a = content.settings.attention;
   for (const h of Object.values(state.hostiles)) {
+    if (h.undetected) continue;
     rows.push({
       kind: 'hostile',
       planetId: h.target,
@@ -692,8 +758,8 @@ export function attentionList(state: GameState, content: Content): AttentionRow[
       rows.push({ kind: 'collectionShort', planetId, at: manifest.pickupAt });
   const planets = planetList(state).filter((p) => !p.occupation);
   for (const p of planets) {
-    if (planetThreat(state, p, content).state === 'exposed')
-      rows.push({ kind: 'exposed', planetId: p.id });
+    const warning = raidAssessment(state, p, content)?.warning;
+    if (warning) rows.push({ kind: warning, planetId: p.id });
     const have = resourcesAt(p, state.time);
     for (const r of RESOURCES) {
       const stock = p.stocks[r];
