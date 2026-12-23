@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { advance } from './advance';
 import { cloneState } from './clone';
-import { lootPad, pairValue, reconcileLoan } from './collection';
+import { collectionReserve, lootPad, pairValue, reconcileLoan } from './collection';
 import { recompute, settle } from './economy';
 import { newGame } from './newGame';
 import type { GameState, Report } from './state';
@@ -27,13 +27,16 @@ function calm(): GameState {
 const reports = <K extends Report['kind']>(s: GameState, kind: K) =>
   s.inbox.filter((r): r is Extract<Report, { kind: K }> => r.kind === kind);
 
-/** Empties the charter world's metal and crystal now. */
-function spendAll(s: GameState): GameState {
+/** Keep a partial payment and leave the rest short. */
+function spendPart(s: GameState): GameState {
   const d = cloneState(s);
   const p = home(d);
   settle(p, d.time);
-  p.stocks.metal.amount = 0;
-  p.stocks.crystal.amount = 0;
+  // Meet the 50% minimum but leave a balance on both commodities.
+  const due = collectionReserve(d, content).rows[0]?.required;
+  if (!due) throw new Error('Missing bill');
+  p.stocks.metal.amount = Math.ceil(due.metal * 0.52);
+  p.stocks.crystal.amount = Math.ceil(due.crystal * 0.52);
   recompute(d, p, content);
   return d;
 }
@@ -71,14 +74,14 @@ describe('the weekly collection', () => {
   it('rolls a shortfall forward once, then books arrears and the clerk demands a plan', () => {
     const week = c.periodDays * DAY;
     const before = (n: number) => n * week - c.manifestHoursBefore * HOUR - 1;
-    // Empty stock just before each of the first two manifests: nothing can be packed.
-    let s = spendAll(advance(calm(), before(1), content));
+    const start = must(calm(), { type: 'setReserve', percent: 0 });
+    let s = spendPart(advance(start, before(1), content));
     s = advance(s, week, content);
     expect(reports(s, 'collectionReceipt')[0]?.carried).toBeGreaterThan(0);
     expect(s.charter.shortStreak).toBe(1);
     expect(s.charter.standing).toBe('good');
 
-    s = spendAll(advance(s, before(2), content));
+    s = spendPart(advance(s, before(2), content));
     s = advance(s, 2 * week, content);
     expect(s.charter.shortStreak).toBe(2);
     expect(s.charter.standing).toBe('suspended');

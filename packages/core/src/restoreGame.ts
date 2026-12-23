@@ -1,5 +1,5 @@
 import type { Content } from '@slow-matter/content';
-import { reconcileLoan } from './collection';
+import { reconcileLoan, updateReserve } from './collection';
 import { schedule } from './events';
 import { planetEconomy, scheduleAffordable } from './economy';
 import { syncWork } from './work';
@@ -24,6 +24,7 @@ export function restoreGame(draft: GameState, content: Content): void {
       scheduleAffordable(draft, planet);
   }
   reconcileLoan(draft, content);
+  if (draft.events.some((e) => e.kind === 'collectionPickup')) updateReserve(draft, content);
   pactBreaches(draft, content);
   for (const [house, p] of Object.entries(pactsOf(draft))) {
     pactDeadline(draft, house);

@@ -134,6 +134,13 @@ ${[1, 2, 3, 4, 5].map((r) => `<li>${esc(t(`region.${String(r)}.name`))}</li>`).j
   );
 }
 
+const briefingSlides = [
+  { id: 'matter', art: 'quenchFirstRing' },
+  { id: 'sign', art: 'claimListing' },
+  { id: 'landing', art: 'workshop' },
+  { id: 'chart', art: 'kitDispatch' },
+];
+
 function briefing(): string {
   const c = content.charter;
   const home = content.planets.homeSystem;
@@ -145,17 +152,12 @@ function briefing(): string {
     share: Math.round((c.loanShare.num * 100) / c.loanShare.den),
     days: c.periodDays,
   };
-  const slides = [
-    { id: 'sign', art: 'claimListing' },
-    { id: 'landing', art: 'workshop' },
-    { id: 'chart', art: 'kitDispatch' },
-  ];
   return page(
     '/briefing',
     BRIEFING.title,
     `<h1>${esc(BRIEFING.title)}</h1>
 <p class="lead">${esc(BRIEFING.intro)}</p>
-${slides
+${briefingSlides
   .map(
     (s) => `<article class="slide">
 ${picture(s.art)}
@@ -206,7 +208,7 @@ const pages: Record<string, string> = {
 for (const [name, html] of Object.entries(pages)) writeFileSync(join(out, name), html);
 
 copyFileSync(join(here, 'style.css'), join(out, 'style.css'));
-for (const art of ['claimListing', 'workshop', 'kitDispatch'])
+for (const { art } of briefingSlides)
   copyFileSync(join(app, 'src', 'assets', 'story', `${art}.jpg`), join(out, 'art', `${art}.jpg`));
 // Achievement badges for the Scores page, served as files: an <img> does not inherit the page's
 // colour, so the line colour is fixed to Starlight here.

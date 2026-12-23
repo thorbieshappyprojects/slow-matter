@@ -266,7 +266,20 @@ export function createHostileArrival(
     arriveAt: draft.time + notice,
   };
   draft.hostiles[hostile.id] = hostile;
-  if (conquest) {
+  if (arrival.demand === 'collectionDefault') {
+    // Already launched, with no delay fee or preliminary negotiation.
+    hostile.stage = 'launched';
+    draft.inbox.push({
+      ...report(draft),
+      kind: 'conquestLaunched',
+      recovery: true,
+      hostileId: hostile.id,
+      house: arrival.house ?? '',
+      planetId: hostile.target,
+      arriveAt: hostile.arriveAt,
+      tribute: { metal: 0, crystal: 0, fuel: 0 },
+    });
+  } else if (conquest) {
     const h = content.houses;
     for (const [stage, share] of [
       ['ultimatum', h.ultimatumAt],

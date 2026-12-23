@@ -4,6 +4,7 @@ import { useGame } from '../game/hooks';
 import { formatDuration, formatNumber } from '../format';
 import { buildingName, content, t } from '../i18n';
 import { riskText } from './riskText';
+import { RenamePlanet } from './RenamePlanet';
 import { FleetBadge } from './FleetBadge';
 import { Icon } from './Icon';
 import { planetName } from './reportText';
@@ -52,6 +53,7 @@ export function EmpireTable() {
                     >
                       {planetName(state, p.id)}
                     </button>
+                    <RenamePlanet planetId={p.id} />
                   </th>
                   {RESOURCES.map((r) => {
                     const s = p.stocks[r];

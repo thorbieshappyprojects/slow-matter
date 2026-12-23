@@ -186,6 +186,7 @@ export function guaranteeDefaulted(draft: GameState, content: Content): void {
   f.stage = 'defaulted';
   f.exportsAt = draft.campaign.independentExports;
   sendLetter(draft, content, 'assay', 'guaranteePaid', { figure: f.covered }, false);
+  sendLetter(draft, content, 'kit', 'missedRun', {}, false);
 }
 
 export interface OfferCharter {
@@ -241,6 +242,7 @@ export function crewAnswer(draft: GameState, content: Content): void {
     house: f.houseName,
   });
   sendLetter(draft, content, 'assay', 'houseRegistered', {}, false);
+  sendLetter(draft, content, 'kit', 'firstHouse', {}, false);
   schedule(draft, { kind: 'crewRoyalty', time: draft.time + 7 * DAY });
 }
 

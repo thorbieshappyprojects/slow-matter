@@ -79,6 +79,20 @@ export function FoundingPanel() {
     <section className="founding-panel">
       <h2 className="section-title">{t('founding.title')}</h2>
       <img className="story-art panel-art" src={storyImage(art) ?? ''} alt="" />
+      {f &&
+        (f.stage === 'guaranteeOffered' ||
+          f.stage === 'guaranteeActive' ||
+          f.stage === 'honoured') && (
+          <p className="warning">
+            {t(
+              f.stage === 'honoured'
+                ? 'founding.kitHouse'
+                : f.stage === 'guaranteeActive'
+                  ? 'founding.kitActive'
+                  : 'founding.kitOffer',
+            )}
+          </p>
+        )}
       {house ? (
         <p>{t('founding.founded', { house, royalty: formatNumber(c.royaltyPerWeek) })}</p>
       ) : !f ? (

@@ -23,7 +23,7 @@ import {
 } from './traders';
 import type { GameState, GameTime, ScheduledEvent } from './state';
 import { routeDepart } from './routes';
-import { collectionManifest, collectionPickup } from './collection';
+import { collectionManifest, collectionPickup, updateReserve } from './collection';
 import { houseCheck } from './demands';
 import { interception } from './exports';
 import { campaignCheck, forcedSale } from './campaign';
@@ -98,6 +98,8 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
       return;
     case 'houseCheck':
       houseCheck(draft, event, content);
+      return;
+    case 'collectionWarning':
       return;
     case 'collectionManifest':
       collectionManifest(draft, event, content);
@@ -190,6 +192,17 @@ export function advanceDraft(draft: GameState, t: GameTime, content: Content): v
     draft.events.shift();
     draft.time = event.time;
     handle(draft, event, content);
+    // Pure observation (including hourly samples) must not rewrite production segments.
+    if (
+      event.kind !== 'sample' &&
+      event.kind !== 'raidDetection' &&
+      event.kind !== 'houseCheck' &&
+      event.kind !== 'pirateCheck' &&
+      event.kind !== 'colonyRefit' &&
+      draft.charter.standing !== 'broken' &&
+      draft.events.some((e) => e.kind === 'collectionPickup')
+    )
+      updateReserve(draft, content);
     campaignCheck(draft, content);
   }
   draft.time = t;

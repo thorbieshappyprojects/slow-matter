@@ -63,6 +63,9 @@ describe('the Assay guarantee and the first charter', () => {
     expect(s.account?.reserved).toBe(cost.reserve);
     s = advance(s, s.time + content.notes.founding.crewAnswerHours * HOUR, content);
     expect(s.campaign.houseName).toBe('Iron Hand');
+    expect(
+      s.inbox.filter((r) => r.kind === 'letter' && r.sender === 'kit' && r.letter === 'firstHouse'),
+    ).toHaveLength(1);
     expect(readRecords(s).earned.houseFounded).toBeDefined();
     const notes = s.account?.notes ?? 0;
     s = advance(s, s.time + 7 * DAY, content);
@@ -96,6 +99,9 @@ describe('the Assay guarantee and the first charter', () => {
     let s = must(independent(), { type: 'signGuarantee' });
     s = advance(s, s.time + (content.notes.founding.guaranteeHours + 1) * HOUR, content);
     expect(foundingOf(s)?.stage).toBe('defaulted');
+    expect(
+      s.inbox.some((r) => r.kind === 'letter' && r.sender === 'kit' && r.letter === 'missedRun'),
+    ).toBe(true);
     expect(s.account?.reserved).toBe(0);
     expect(applyCommand(s, { type: 'offerCharter', houseName: 'X' }, content)).toEqual({
       ok: false,

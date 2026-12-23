@@ -5,7 +5,7 @@ import { schedulePirateChecks } from './pirates';
 import { makePlanet } from './colonies';
 import { scheduleSample, takeSample } from './history';
 import { initialCorrespondence } from './letters';
-import { initialCharter, scheduleCollection } from './collection';
+import { initialCharter, scheduleCollection, updateReserve } from './collection';
 import { scheduleHouseChecks } from './demands';
 import { scheduleSeamEvents } from './seamEvents';
 import { scheduleFlare } from './flares';
@@ -94,6 +94,7 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
   scheduleSample(state, content);
   scheduleFlare(state, content, 0);
   scheduleCollection(state, content);
+  updateReserve(state, content);
   scheduleSeamEvents(state, content);
   return state;
 }

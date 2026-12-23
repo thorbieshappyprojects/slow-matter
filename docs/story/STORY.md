@@ -16,6 +16,12 @@ The reference for player text. The story itself, the sector chart and the mechan
   - Crews: their own dispatches.
 - Never in player text: keel, thaw, cold contact, stills, the Vigil, the floor, sinking or surfacing, the return, lien, statute, cure, stay, holding, the Tenured, casts, the Factor.
 
+## People the founder hears from
+
+Captain Iona Venn flies Lambda’s collections and later carries its impound orders. Eli Sato runs the harbour at Junction for Orrel. Tala Mensah is Vale’s chief engineer at Last Stop. Ren Vos runs Quench’s yard at Forge. They sign their own letters. Keep formal orders with the Chairs and the accounts with the clerk.
+
+Kit starts by explaining what comes off the pad and when. Give the founder a chance to act before the risk comes due. Once another crew relies on the founder, Kit asks who will bring that crew home. Let a familiar document or a real missed delivery carry the change in their relationship.
+
 ## The world in one paragraph
 
 Slow matter is iron (or another element) locked into a structure that briefly holds a distortion of space after a field is switched off. Earth foundries make it, and the Seam has it naturally in the ground. Transit drives use rings of it to shorten distances, and every transit costs fuel and needs a braking reserve. Four Houses grew from the firms that built freight between the stars: Lambda (foundries and charters), Quench (shipyards, at Forge), Vale (fuel stops) and Orrel (mail and routes home). Each is run by a Chair appointed by family trusts. The Assay weighs and certifies cargo for everyone. Breakers came from licensed shipbreakers. The founder signs a charter with the Assay for a proven claim in system 20, with Lambda supplying the claim rights, equipment loan and protection in exchange for royalties and exclusive sales.

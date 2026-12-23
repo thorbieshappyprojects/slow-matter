@@ -89,6 +89,12 @@ export function dispatchArt(report: Report): string | null {
 
 /** Letters with a header of their own: the sector mail editions and the captain's orders. */
 const LETTER_ART: Record<string, string> = {
+  missedRun: 'crewRequest',
+  firstHouse: 'houseFoundedWide',
+  collectionLastCall: 'collectionShip',
+  collectionStock: 'collectionShip',
+  collectionLate: 'kitDispatch',
+  collectionDefault: 'takeoverNotice',
   packingSlip: 'lambdaPackingSlip',
   mailbag: 'orrelMailbag',
   reserveGauge: 'valeReserveGauge',

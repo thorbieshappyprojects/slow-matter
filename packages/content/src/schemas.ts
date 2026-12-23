@@ -570,6 +570,10 @@ export const charterSchema = z.strictObject({
   manifestHoursBefore: count,
   /** Short pickups in a row that bring the clerk's demand and end the guard on the pads. */
   shortPickupsForDemand: count.min(1),
+  reserveWarningHours: count.min(1),
+  defaultMinimumPercent: count.min(1).max(100),
+  recoveryFleetFloor: count.min(1),
+  recoveryStrength: decimal,
   /** Hours between the forced sale's announcement and the sale, if neither condition clears. */
   reliefHours: count.min(1),
 });

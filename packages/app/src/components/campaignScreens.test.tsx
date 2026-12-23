@@ -18,11 +18,13 @@ import { GameStore } from '../game/gameStore';
 import { MemoryStorage, StorageSaveStore } from '../game/saveStore';
 import { Fleet } from '../screens/Fleet';
 import { Inbox } from '../screens/Inbox';
+import { NewGame } from '../screens/NewGame';
 import { Overview } from '../screens/Overview';
 import { Settings } from '../screens/Settings';
 import { System } from '../screens/System';
 import { Trade } from '../screens/Trade';
 import { FoundingPanel } from './FoundingPanel';
+import { Intro } from './Intro';
 import { CharterPanel } from './CharterPanel';
 import { CollectionAim } from './CollectionAim';
 import { ScoresPanel } from './ScoresPanel';
@@ -30,9 +32,11 @@ import { Attention } from './Attention';
 import { Decisions } from './Decisions';
 import { DefenceStatus } from './DefenceStatus';
 import { EmpireTable } from './EmpireTable';
-import { dispatchFor, needsDispatch } from './dispatch';
+import { dispatchFor, needsDispatch, isUrgent } from './dispatch';
 import { ReportList } from './ReportList';
-import { reportText } from './reportText';
+import { editablePlanetName, placeLabel, planetName, reportText } from './reportText';
+import { PlanetTitle } from './RenamePlanet';
+import { TradeRoutes } from './TradeRoutes';
 
 function show(state: GameState, screen: ReactNode) {
   const files = new StorageSaveStore(new MemoryStorage());
@@ -79,6 +83,153 @@ function UnreadCounts() {
 }
 
 describe('campaign screens after loading from private storage', () => {
+  it('introduces slow matter before signing and opens the replay with the drive ring test', () => {
+    const state = newGame(22, content);
+    const start = show(state, <NewGame loadError={null} onStart={vi.fn()} />);
+    expect(start).toContain('150k notes');
+    expect(start).toContain('10% as a royalty');
+    expect(start).toMatch(/slow matter[\s\S]*slow iron[\s\S]*Sign the charter/);
+    const briefing = show(state, <Intro onDone={vi.fn()} />);
+    expect(briefing).toContain(t('intro.matter.title'));
+    expect(briefing).toMatch(/slow matter.*slow iron.*transit drive.*fuel.*Seam/);
+    expect(briefing).toContain(t('intro.skip'));
+    expect(briefing).toContain(t('intro.next'));
+  });
+
+  it('pairs names with coordinates once and keeps them out of the rename field', () => {
+    const s = newGame(22, content);
+    const home = s.planets.p1;
+    if (!home) throw new Error('Missing start world');
+    expect(planetName(s, home.id)).toBe('First Light (20:5)');
+    expect(editablePlanetName(home)).toBe('First Light');
+    home.name = 'Base';
+    expect(placeLabel(s, home)).toBe('Base (20:5)');
+    expect(editablePlanetName(home)).toBe('Base');
+    home.name = null;
+    home.nameKey = null;
+    expect(placeLabel(s, home)).toBe('Outpost 20:5');
+    expect(planetName(s, 'lost')).toBe(t('planet.lost'));
+  });
+
+  it('offers Rename on the system map, planet and empire, keeping the correct world and coordinates', () => {
+    const start = newGame(22, content);
+    const home = start.planets.p1;
+    if (!home) throw new Error('Missing start world');
+    start.planets.p2 = {
+      ...structuredClone(home),
+      id: 'p2',
+      homeworld: false,
+      slot: 6,
+      name: null,
+      nameKey: null,
+    };
+    const s = run(start, { type: 'renamePlanet', planetId: 'p2', name: 'Port Meridian' });
+    const empire = show(s, <EmpireTable />);
+    expect(empire).toContain('aria-label="Rename First Light (20:5)"');
+    expect(empire).toContain('aria-label="Rename Port Meridian (20:6)"');
+    expect(show(s, <PlanetTitle />)).toContain('aria-label="Rename First Light (20:5)"');
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) });
+    try {
+      const map = show(s, <System params={new URLSearchParams()} />);
+      expect(map).toContain('aria-label="Rename First Light (20:5)"');
+      expect(map).toContain('Port Meridian (20:6)');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    const reset = run(s, { type: 'renamePlanet', planetId: 'p2', name: null });
+    expect(planetName(reset, 'p2')).toBe('Outpost 20:6');
+    if (!reset.planets.p2) throw new Error('Missing second planet');
+    reset.planets.p2.occupation = { house: 'vale', since: 0, original: {}, lost: {} };
+    expect(show(reset, <EmpireTable />)).not.toContain('Rename Outpost 20:6');
+  });
+
+  it('offers editing for a flying route, including when its last available ship is away', () => {
+    let s = newGame(22, content);
+    const home = s.planets.p1;
+    if (!home) throw new Error('Missing start world');
+    home.ships = { freighter: 1 };
+    home.stocks.fuel.amount = 50000;
+    s.planets.p2 = {
+      ...structuredClone(home),
+      homeworld: false,
+      id: 'p2',
+      slot: 6,
+      nameKey: null,
+      name: 'Rock',
+      ships: {},
+    };
+    s = run(s, {
+      type: 'startRoute',
+      origin: 'p1',
+      destination: 'p2',
+      ships: { freighter: 1 },
+      carry: ['metal'],
+      reserve: { metal: 0, crystal: 0, fuel: 0 },
+      throttle: 100,
+    });
+    const fleet = Object.values(s.fleets)[0];
+    if (!fleet) throw new Error('Missing route');
+    expect(fleet.phase).toBe('outbound');
+    const html = show(s, <TradeRoutes />);
+    expect(html).toContain('First Light (20:5) → Rock (20:6)');
+    expect(html).toContain('Edit route');
+    expect(html).toContain('Next trip at 100% speed · Keep in storage: Metal 0');
+    expect(html).toContain('End route');
+    const ending = run(s, { type: 'endRoute', fleetId: fleet.id });
+    expect(show(ending, <TradeRoutes />)).not.toContain('Edit route');
+  });
+
+  it('shows the starting reserve and the reversible refusal on the Charter screen', () => {
+    const s = newGame(22, content);
+    const html = show(s, <CharterPanel />);
+    expect(html).toContain('Collection Reserve');
+    expect(html).toContain('Auto · 28%');
+    expect(html).toContain('Use stock and save 100%');
+    expect(html).toContain('Below 50%');
+    const refuse = applyCommand(s, { type: 'refusePickup', refuse: true }, content);
+    if (!refuse.ok) throw new Error('Expected refusal to be available');
+    const refused = show(refuse.state, <CharterPanel />);
+    expect(refused).toContain('Resume payment');
+    expect(refused).toContain('Payment refused');
+    const launched = advance(refuse.state, 7 * 86400, content);
+    const warning = show(launched, <CharterPanel />);
+    expect(warning).toContain('Defend the charter world');
+    expect(warning).not.toContain('In good standing');
+    const fleet = launched.inbox.find((r) => r.kind === 'conquestLaunched' && r.recovery);
+    if (!fleet) throw new Error('Expected a recovery fleet');
+    expect(needsDispatch(fleet, launched)).toBe(true);
+    expect(dispatchFor(fleet, launched)?.body).toContain('No payment will delay');
+    expect(reportText(fleet, launched)).toContain('No delay fee');
+  });
+
+  it('updates Kit’s advice after an absence and dismisses it once caught up', () => {
+    const s = newGame(22, content);
+    const planet = s.planets.p1;
+    if (!planet) throw new Error('Missing start world');
+    s.time = 6 * 86400;
+    s.events = s.events.filter((e) => e.kind === 'collectionPickup');
+    for (const stock of Object.values(planet.stocks)) {
+      delete stock.reserve;
+      stock.since = s.time;
+      stock.amount = 0;
+    }
+    const zero = { metal: 0, crystal: 0 };
+    s.charter.manifest = {
+      at: s.time,
+      pickupAt: 7 * 86400,
+      lines: [{ planetId: 'p1', royalty: { ...zero, metal: 520 }, loan: zero, loaded: zero }],
+    };
+    const off = run(s, { type: 'setReserve', percent: 0 });
+    const alert = advance(off, s.time + 6 * 3600, content);
+    const kit = alert.inbox.find((r) => r.kind === 'letter' && r.letter === 'collectionLastCall');
+    if (!kit) throw new Error('Missing last call');
+    expect(isUrgent(kit)).toBe(true);
+    expect(needsDispatch(kit, alert)).toBe(true);
+    const back = advance(alert, s.time + 13 * 3600, content);
+    expect(dispatchFor(kit, back)?.title).toBe(t('dispatch.kit.collectionStock'));
+    expect(needsDispatch(kit, run(back, { type: 'fillReserve' }))).toBe(false);
+  });
+
   it('explains the first bill, points to Charter, and reflects changes on the pad', () => {
     let s = newGame(22, content);
     const home = s.planets.p1;

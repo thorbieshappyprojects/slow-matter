@@ -262,6 +262,37 @@ function endConquest(draft: GameState, hostile: HostileFleet): void {
   demandSettled(draft, hostile);
 }
 
+/** A severe default sends a real fleet at once. No defence cap, truce or tribute option. */
+export function launchRecovery(
+  draft: GameState,
+  home: Planet,
+  bill: number,
+  content: Content,
+): void {
+  const c = content.charter;
+  const value = Math.max(
+    c.recoveryFleetFloor,
+    bill,
+    floorToNumber(product(houseStrength(draft, content), c.recoveryStrength)),
+  );
+  createHostileArrival(
+    draft,
+    content,
+    {
+      kind: 'conquest',
+      house: content.houses.charterHouse,
+      region: regionOf(home.system, content),
+      target: home.id,
+      demand: 'collectionDefault',
+      ships: conquestFleet(value, content),
+      value,
+      combatResearch: pirateCombatLevel(draft, content),
+      launchStockValue: 0,
+    },
+    content.settings.conquestWarningFloorHours * HOUR,
+  );
+}
+
 /** The conquest fleet: the house mix, plus Garrison Ships to hold the planet. */
 export function conquestFleet(value: number, content: Content): UnitCounts {
   const h = content.houses;
@@ -423,7 +454,11 @@ function occupy(
   planet.mercenaries = [];
   planet.queue = [];
   planet.shipyard = [];
-  for (const r of RESOURCES) planet.stocks[r].amount = 0;
+  for (const r of RESOURCES) {
+    planet.stocks[r].amount = 0;
+    delete planet.stocks[r].reserve;
+  }
+  delete planet.pad;
   unschedule(
     draft,
     (e) =>
@@ -476,8 +511,32 @@ export function conquestArrives(draft: GameState, hostile: HostileFleet, content
     house: hostile.house ?? '',
     planetId: planet.id,
   });
-  sendLetter(draft, content, hostile.house ?? '', 'occupied', { planetId: planet.id });
-  warTook(draft, content, hostile.house ?? '');
+  const recovered = hostile.demand === 'collectionDefault' && planet.homeworld;
+  sendLetter(draft, content, hostile.house ?? '', recovered ? 'recovered' : 'occupied', {
+    planetId: planet.id,
+  });
+  if (recovered) {
+    draft.campaign.ending = {
+      kind: 'charterWorldLost',
+      at: draft.time,
+      house: content.houses.charterHouse,
+    };
+    draft.campaign.saleDueAt = null;
+    unschedule(
+      draft,
+      (e) =>
+        e.kind === 'forcedSale' ||
+        e.kind === 'collectionWarning' ||
+        e.kind === 'collectionManifest' ||
+        e.kind === 'collectionPickup',
+    );
+    draft.inbox.push({
+      ...report(draft),
+      kind: 'campaignEnded',
+      ending: 'charterWorldLost',
+      house: content.houses.charterHouse,
+    });
+  } else warTook(draft, content, hostile.house ?? '');
 }
 
 /** The garrison grows by a share of its original counts per day, up to a ceiling, less its losses. */

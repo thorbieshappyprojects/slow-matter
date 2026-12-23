@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { gameIds, openGame, activeGame, savedGames, gameLabel } from '../game/games';
 import type { NewGameOptions } from '@slow-matter/core';
+import { charterTerms } from '../format';
 import { Icon } from '../components/Icon';
 import { offeredSpeeds, readAdmin } from '../admin';
 import { content, t } from '../i18n';
@@ -134,7 +135,7 @@ export function NewGame({ loadError, onStart, onBack }: Props) {
               )}
             </fieldset>
 
-            <p className="charter-lines">{t('newGame.charter')}</p>
+            <p className="charter-lines">{t('newGame.charter', charterTerms())}</p>
             <div className="actions">
               <button
                 type="button"

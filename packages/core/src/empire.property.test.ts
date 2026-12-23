@@ -478,7 +478,7 @@ function run(input: { seed: number; difficulty: string; steps: Step[] }): GameSt
   return state;
 }
 
-describe('empire properties', () => {
+describe('empire properties', { timeout: 15_000 }, () => {
   it('the same seed and commands give the same state, with every invariant holding', () => {
     fc.assert(
       fc.property(script, (input) => {

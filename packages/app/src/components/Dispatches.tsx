@@ -5,7 +5,7 @@ import { useGame } from '../game/hooks';
 import { dispatchArt, endingArt, houseFoundedArt } from './storyArt';
 import { formatMoment } from '../format';
 import { t } from '../i18n';
-import { dispatchFor, isAlertOnly, needsDispatch } from './dispatch';
+import { dispatchFor, isAlertOnly, isUrgent, needsDispatch } from './dispatch';
 import { reportText } from './reportText';
 import { quoteShipNames } from './shipNameText';
 import { gameKey } from '../game/gameSlot';
@@ -67,8 +67,8 @@ export function Dispatches({
         alert(t(`alert.${r.kind}`), quoteShipNames(reportText(r, state)), r.id);
         continue;
       }
-      // Kit's advice belongs in the game, without an urgent device alert.
-      if (r.kind === 'letter' || !needsDispatch(r, state)) continue;
+      // Only time-critical collection advice warrants an alert outside the game.
+      if ((r.kind === 'letter' && !isUrgent(r)) || !needsDispatch(r, state)) continue;
       alerted.current = seq(r);
       const d = dispatchFor(r, state);
       if (d) alert(d.title, d.body, r.id);
@@ -77,7 +77,12 @@ export function Dispatches({
 
   const recent = new Set(waiting.slice(-SHOWN));
   const shown = waiting.filter(
-    (r) => recent.has(r) || r.kind === 'campaignEnded' || r.kind === 'houseFounded',
+    (r) =>
+      recent.has(r) ||
+      (r.kind === 'letter' && r.letter.startsWith('collection')) ||
+      (r.kind === 'conquestLaunched' && r.recovery) ||
+      r.kind === 'campaignEnded' ||
+      r.kind === 'houseFounded',
   );
   const earlier = waiting.length - shown.length;
   const current = shown[0];
@@ -165,7 +170,8 @@ export function Dispatches({
           </button>
         )}
         <div className="intro-actions">
-          {current.kind === 'letter' && current.letter === 'firstCollection' ? (
+          {current.kind === 'letter' &&
+          (current.letter === 'firstCollection' || current.letter.startsWith('collection')) ? (
             <CollectionLink onFollow={acknowledge} />
           ) : (
             <a className="button quiet" href="#inbox" onClick={acknowledge}>

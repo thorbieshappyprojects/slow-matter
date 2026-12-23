@@ -23,14 +23,26 @@ import { addCounts, cleanCounts, subtractCounts } from './units';
  * shuttle waits at the origin and looks again later: fuel burns only when goods move.
  */
 
-export interface StartRoute {
+export interface RouteSettings {
+  reserve: ResourceAmounts;
+  carry: ResourceId[];
+  throttle: number;
+}
+
+export interface StartRoute extends RouteSettings {
   type: 'startRoute';
   origin: PlanetId;
   destination: PlanetId;
   ships: UnitCounts;
+}
+
+export interface UpdateRoute {
+  type: 'updateRoute';
+  fleetId: string;
   reserve: ResourceAmounts;
   carry: ResourceId[];
-  throttle: number;
+  /** Omit to keep the current speed. */
+  throttle?: number;
 }
 
 export interface RoutePlan {
@@ -81,6 +93,18 @@ export function routeFuelPerHour(state: GameState, planetId: PlanetId, content: 
   return sum;
 }
 
+function settingsBlocker(
+  { carry, reserve, throttle }: RouteSettings,
+  content: Content,
+): CommandErrorCode | null {
+  if (!Number.isInteger(throttle) || throttle < content.travel.minThrottlePercent || throttle > 100)
+    return 'invalidThrottle';
+  if (!carry.length || carry.some((r) => !RESOURCES.includes(r))) return 'nothingToCarry';
+  if (RESOURCES.some((r) => !Number.isSafeInteger(reserve[r]) || reserve[r] < 0))
+    return 'invalidAmount';
+  return null;
+}
+
 export function routeBlocker(
   state: GameState,
   content: Content,
@@ -91,12 +115,8 @@ export function routeBlocker(
   if (!origin || !destination) return 'unknownPlanet';
   if (origin.occupation || destination.occupation) return 'planetOccupied';
   if (origin.id === destination.id) return 'targetIsOrigin';
-  if (
-    !Number.isInteger(cmd.throttle) ||
-    cmd.throttle < content.travel.minThrottlePercent ||
-    cmd.throttle > 100
-  )
-    return 'invalidThrottle';
+  const blocker = settingsBlocker(cmd, content);
+  if (blocker) return blocker;
   const ships = Object.entries(cmd.ships).filter(([, n]) => n !== 0);
   if (ships.length === 0) return 'noShips';
   for (const [id, n] of ships) {
@@ -105,10 +125,6 @@ export function routeBlocker(
     if ((origin.ships[id] ?? 0) < n) return 'notEnoughShips';
   }
   if (cargoCapacity(state, content, cmd.ships) <= 0) return 'noCargoSpace';
-  if (cmd.carry.length === 0 || cmd.carry.some((r) => !RESOURCES.includes(r)))
-    return 'nothingToCarry';
-  if (RESOURCES.some((r) => !Number.isInteger(cmd.reserve[r]) || cmd.reserve[r] < 0))
-    return 'invalidAmount';
   if (Object.keys(state.fleets).length >= fleetSlots(state, content)) return 'fleetSlotsFull';
   return null;
 }
@@ -148,23 +164,20 @@ export function startRoute(state: GameState, cmd: StartRoute, content: Content):
   return { ok: true, state: draft };
 }
 
-/** Changes what a running route keeps back and carries, from its next departure. */
-export function updateRoute(
-  state: GameState,
-  fleetId: string,
-  reserve: ResourceAmounts,
-  carry: ResourceId[],
-): CommandResult {
-  const route = state.fleets[fleetId]?.route;
-  if (!route) return fail('unknownFleet');
-  if (carry.length === 0 || carry.some((r) => !RESOURCES.includes(r)))
-    return fail('nothingToCarry');
-  if (RESOURCES.some((r) => !Number.isInteger(reserve[r]) || reserve[r] < 0))
-    return fail('invalidAmount');
+/** The current trip has already paid for both legs. Only the next loading uses these settings. */
+export function updateRoute(state: GameState, cmd: UpdateRoute, content: Content): CommandResult {
+  const fleet = state.fleets[cmd.fleetId];
+  if (!fleet?.route) return fail('unknownFleet');
+  if (fleet.route.stopping) return fail('routeEnding');
+  const throttle = cmd.throttle ?? fleet.throttle;
+  const blocker = settingsBlocker({ ...cmd, throttle }, content);
+  if (blocker) return fail(blocker);
   const draft = cloneState(state);
-  const r = draft.fleets[fleetId]?.route as NonNullable<Fleet['route']>;
-  r.reserve = { ...reserve };
-  r.carry = RESOURCES.filter((x) => carry.includes(x));
+  const updated = draft.fleets[cmd.fleetId] as Fleet;
+  updated.throttle = throttle;
+  const route = updated.route as NonNullable<Fleet['route']>;
+  route.reserve = { ...cmd.reserve };
+  route.carry = RESOURCES.filter((r) => cmd.carry.includes(r));
   return { ok: true, state: draft };
 }
 

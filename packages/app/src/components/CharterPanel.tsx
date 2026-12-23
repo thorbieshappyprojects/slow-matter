@@ -4,6 +4,7 @@ import { useGame } from '../game/hooks';
 import { formatAmounts, formatNumber, formatWhen } from '../format';
 import { content, t } from '../i18n';
 import { planetName } from './reportText';
+import { CollectionReserve } from './CollectionReserve';
 import { storyImage } from './storyArt';
 
 /**
@@ -14,6 +15,7 @@ export function CharterPanel() {
   const { state, store, planet } = useGame();
   const v = charterView(state, content);
   const [paymentError, setPaymentError] = useState<string | null>(null);
+  const recovery = Object.values(state.hostiles).find((h) => h.demand === 'collectionDefault');
   const escrow = state.charter.manifest?.notes;
   const credit = oreCredit(state, content);
   const fromNotes = state.charter.payFromNotes !== false;
@@ -28,8 +30,10 @@ export function CharterPanel() {
       {v.standing !== 'broken' && (
         <img className="story-art panel-art" src={storyImage('collectionShip') ?? ''} alt="" />
       )}
-      <p className={v.standing === 'good' ? 'hint' : 'warning'}>
-        {t(`charter.standing.${v.standing}`)}
+      <p className={v.standing === 'good' && !recovery ? 'hint' : 'warning'}>
+        {recovery
+          ? t('charter.recovery', { when: formatWhen(state, recovery.arriveAt - state.time) })
+          : t(`charter.standing.${v.standing}`)}
       </p>
       <ul className="compact">
         <li>
@@ -85,6 +89,7 @@ export function CharterPanel() {
         <label className="charter-notes">
           <input
             type="checkbox"
+            disabled={!!state.charter.refusePickup}
             checked={fromNotes}
             onChange={(e) => {
               store.dispatch({ type: 'setCollectionPayment', fromNotes: e.target.checked });
@@ -93,20 +98,7 @@ export function CharterPanel() {
           {t('charter.payFromNotes', { notes: formatNumber(readAccount(state).notes) })}
         </label>
       )}
-      {v.pads.length > 0 && (
-        <details>
-          <summary>{t('charter.pads')}</summary>
-          {v.pads.map((p) => (
-            <p key={p.planetId}>
-              <strong>{planetName(state, p.planetId)}</strong>{' '}
-              {t('charter.padLine', {
-                loaded: formatAmounts(p.loaded),
-                required: formatAmounts(p.required),
-              })}
-            </p>
-          ))}
-        </details>
-      )}
+      {v.standing !== 'broken' && <CollectionReserve key={state.charter.period} />}
       {v.short.map((s) => (
         <p key={s.planetId} className="charter-short">
           {t('charter.short', {

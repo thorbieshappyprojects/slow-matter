@@ -189,7 +189,7 @@ function SystemDetail({ system }: { system: number }) {
               <span className="globe empty-slot" />
             )}
             <div className="slot-body">
-              <span>{known ? slotLabel(s, state) : t('galaxy.unsurveyed')}</span>
+              <span>{known ? slotLabel(s, state, system) : t('galaxy.unsurveyed')}</span>
               <SlotHints system={system} s={s} />
             </div>
             <SlotActions system={system} s={s} discovered={view.discovered} />

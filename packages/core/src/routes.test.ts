@@ -5,7 +5,8 @@ import { cloneState } from './clone';
 import { makePlanet } from './colonies';
 import { recompute, resourcesAt } from './economy';
 import { mapSlot } from './map';
-import { planRoute } from './routes';
+import { planRoute, type UpdateRoute } from './routes';
+import { decodeSave, encodeSave } from './save';
 import type { Fleet, GameState } from './state';
 import { content, home, must, peaceful, withBuildings } from './testing';
 import { cargoCapacity } from './travel';
@@ -61,6 +62,81 @@ const routeOf = (s: GameState): Fleet => {
 };
 
 describe('trade routes', () => {
+  it('keeps the paid trip intact across an edit and reload, using the new orders at the next loading', () => {
+    const s = start(twoPlanets(), { metal: 0, crystal: 0, fuel: 0 }, ['metal']);
+    const first = routeOf(s);
+    const secondPlan = planRoute(s, content, home(s), colony(s), first.ships, 50);
+    const reserve = { metal: 0, crystal: 199_900, fuel: 0 };
+    const edited = must(s, {
+      type: 'updateRoute',
+      fleetId: first.id,
+      reserve,
+      carry: ['crystal'],
+      throttle: 50,
+    });
+    expect(edited.events).toEqual(s.events);
+    expect(edited.planets).toEqual(s.planets);
+    expect(routeOf(edited)).toMatchObject({
+      ...first,
+      throttle: 50,
+      route: { ...first.route, carry: ['crystal'], reserve },
+    });
+    expect(first.route?.carry).toEqual(['metal']);
+    const saved = decodeSave(encodeSave({ format: 'slow-matter-save', state: edited })).state;
+    const returning = advance(saved, first.arriveAt, content);
+    expect(routeOf(returning).returnAt).toBe(first.arriveAt * 2);
+    expect(routeOf(returning).route?.delivered).toEqual(first.cargo);
+    const next = advance(returning, first.arriveAt * 2, content);
+    const shuttle = routeOf(next);
+    expect(shuttle.id).toBe(first.id);
+    expect(shuttle.cargo).toEqual({ metal: 0, crystal: 100, fuel: 0 });
+    expect(shuttle.arriveAt).toBe(next.time + secondPlan.seconds);
+    expect(shuttle.route?.fuelBurned).toBe((first.route?.fuelBurned ?? 0) + secondPlan.fuel);
+    expect(shuttle.route?.trips).toBe(1);
+    expect(shuttle.route?.startedAt).toBe(first.route?.startedAt);
+    expect(next.inbox.some((r) => r.kind === 'routeEnded')).toBe(false);
+  });
+
+  it('accepts edits on the return leg and while waiting without adding departures', () => {
+    const s = start(twoPlanets());
+    const first = routeOf(s);
+    const returning = advance(s, first.arriveAt, content);
+    const cmd = {
+      type: 'updateRoute' as const,
+      fleetId: first.id,
+      carry: ['metal' as const],
+      reserve: { metal: 500_000, crystal: 0, fuel: 0 },
+    };
+    const waiting = advance(must(returning, cmd), first.arriveAt * 2, content);
+    expect(routeOf(waiting).phase).toBe('docked');
+    const edited = must(waiting, { ...cmd, reserve: { ...cmd.reserve, metal: 0 } });
+    expect(edited.events).toEqual(waiting.events);
+    const next = advance(edited, edited.time + content.travel.routeWaitMinutes * 60, content);
+    expect(routeOf(next).phase).toBe('outbound');
+    expect(routeOf(next).cargo.metal).toBeGreaterThan(0);
+    expect(routeOf(next).throttle).toBe(first.throttle);
+  });
+
+  it('refuses invalid settings, missing routes and edits after End route', () => {
+    const s = start(twoPlanets());
+    const cmd = {
+      type: 'updateRoute' as const,
+      fleetId: routeOf(s).id,
+      carry: ['metal' as const],
+      reserve: { metal: 10, crystal: 0, fuel: 0 },
+    };
+    for (const [changes, error] of [
+      [{ carry: [] }, 'nothingToCarry'],
+      [{ reserve: { ...cmd.reserve, metal: -1 } }, 'invalidAmount'],
+      [{ throttle: 101 }, 'invalidThrottle'],
+      [{ fleetId: 'missing' }, 'unknownFleet'],
+    ] satisfies [Partial<UpdateRoute>, string][]) {
+      expect(applyCommand(s, { ...cmd, ...changes }, content)).toEqual({ ok: false, error });
+    }
+    const stopping = must(s, { type: 'endRoute', fleetId: cmd.fleetId });
+    expect(applyCommand(stopping, cmd, content)).toEqual({ ok: false, error: 'routeEnding' });
+  });
+
   it('load the surplus above the reserve, up to the cargo space, and pay fuel at departure', () => {
     const s0 = twoPlanets();
     const fuelBefore = resourcesAt(home(s0), 0).fuel;

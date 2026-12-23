@@ -35,9 +35,13 @@ Builds so far: 1.0 (1), 2026-12-02, playtest build with test speeds and the old 
 
 **2.1 (24) · TestFlight candidate, 2026-12-22.** Sensors determine when Breakers are detected. The local Sensor Array identifies approaching fleets. Fortification improves deterrence and unlocks risk estimates. Hard and Brutal raids can damage civilian buildings. Test a saved game from build 23, a survey and Kit’s site decisions, a shipment above depot capacity, and a raid with and without Sensors. Check the Inbox, Build history, the Settings glossary, probe routes and salvage orders.
 
+**2.1 (25) · Uploaded to Apple, 2026-12-22.** Based on `33d449d`. Check Kit’s explanation of Lambda’s first collection, the Charter link and the emergency power dispatch. Once the Accumulator is empty, the Shipyard and research can slow by up to 20%. Test recovery when power returns. The subsequent spacing fix for a wait involving two queues is outside this archive.
+
+**2.1 (26) · TestFlight candidate, 2026-12-23.** The Collection Reserve starts on Auto under Home → Charter. Check a pickup with notes and ore, a last-minute top-up, and Kit’s warnings. Paying below half sends Lambda’s fleet. Test renaming from the map, Empire and Planet, editing a trade route in flight, the new briefing and the queue spacing fix. Check that saves from build 25 reopen with the correct stock and planet names.
+
 ## Android
 
-Package `com.playslowmatter.slowmatter`, version name 2.0. Google Play takes an app bundle (`.aab`) signed with an upload key; Play App Signing holds the real app key.
+Package `com.playslowmatter.slowmatter`, version name 2.1. Google Play takes an app bundle (`.aab`) signed with an upload key. Play App Signing holds the app signing key.
 
 1. JDK 21 (Homebrew `openjdk@21`; Android Studio's bundled JDK 17 is too old for the Capacitor plugins).
 2. Once, the upload key. Run it yourself: keytool asks for the passwords, and they never go into git or chat.
@@ -72,9 +76,17 @@ Play Console, once: a developer account (one-time fee, identity check), the app 
 
 Android notifications use inexact alarms and may arrive late. Both platforms use private on-device recovery.
 
-Android builds so far: none uploaded. 2026-12-12: an unsigned release bundle builds locally. 2026-12-13: Play Console developer
-account created; the real-device check (sign in to the Play Console app on an Android phone) is
-still open. Next: that check, create the app, upload key and `keystore.properties`, then a signed build.
+**2.1 (2) · First Android internal test candidate, 2026-12-22.** Code 1 was already used for a local signed bundle. Code 2 uses the same upload certificate and includes the queue message fix. The signed bundle passed `bundletool validate` and the release manifest checks. The APK signature and the packaged game files in both artifacts were verified. No Play upload was made for this candidate.
+
+The local files are in `packages/app/android/build/releases/`. Use `SlowMatter-2.1-2.aab` for Play internal testing and `SlowMatter-2.1-2.apk` for a direct installation on a disposable test device. Check both with `shasum -a 256 -c SlowMatter-2.1-2.sha256` in that directory. The Play signing key may differ from the upload key. Test Play upgrades on a separate installation to protect existing saves.
+
+Before rollout, confirm the Play Console device check and app setup, then run the device checks above. In particular, queue research and a ship before a building while stocks are low. Check that the wait message reads “research and the Shipyard”.
+
+**2.1 (3) · Internal test candidate, 2026-12-23.** Includes the changes in iOS build 26. Use `SlowMatter-2.1-3.aab` for Play internal testing and `SlowMatter-2.1-3.apk` for direct device tests. Check a direct upgrade from the previous APK on a test device with a saved game before wider distribution.
+
+**Internal test notes for Play**
+
+> Welcome to Slow Matter on Android. Start a mining colony, survey a nearby system and meet Kit, the guidance robot that came with your charter. Try opening the Charter from your first collection reminder, playing offline and resuming a saved game. Please report missing notifications or text that gets cut off, along with your phone model and Android version.
 
 ## Store listing (draft)
 

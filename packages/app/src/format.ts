@@ -1,5 +1,5 @@
 import type { GameState } from '@slow-matter/core';
-import { t, unitName } from './i18n';
+import { content, t, unitName } from './i18n';
 import { gameClockNow, toRealTime } from './game/timeRate';
 
 /**
@@ -142,4 +142,16 @@ export function formatUnits(counts: Readonly<Record<string, number>>): string {
 
 export function formatCoords(c: { system: number; slot: number }): string {
   return t('coords', { system: c.system, slot: c.slot });
+}
+
+/** The terms before signing and the replayed briefing must agree. */
+export function charterTerms() {
+  return {
+    loan: formatNumber(content.charter.loanPrincipal),
+    royalty: Math.round(
+      (content.charter.royaltyShare.num * 100) / content.charter.royaltyShare.den,
+    ),
+    share: Math.round((content.charter.loanShare.num * 100) / content.charter.loanShare.den),
+    days: content.charter.periodDays,
+  };
 }

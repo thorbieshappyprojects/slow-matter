@@ -1,4 +1,5 @@
 import {
+  collectionReserve,
   currentAim,
   planetEconomy,
   readBattle,
@@ -41,7 +42,12 @@ const URGENT: ReadonlySet<Report['kind']> = new Set([
 
 /** Reports the player is told about at once: a pop-up, and an alert while the tab is hidden. */
 export function isUrgent(report: Report): boolean {
-  return URGENT.has(report.kind);
+  return (
+    URGENT.has(report.kind) ||
+    (report.kind === 'letter' &&
+      report.sender === 'kit' &&
+      ['collectionLastCall', 'collectionStock', 'collectionLate'].includes(report.letter))
+  );
 }
 
 /** Resolved threats stay in the log. Only the current stage interrupts the player. */
@@ -51,6 +57,20 @@ export function needsDispatch(r: Report, state: GameState): boolean {
       if (r.sender !== 'kit') return false;
       if (r.letter === 'firstCollection')
         return currentAim(state) === 'firstCollection' && !state.charter.manifest;
+      if (r.letter === 'missedRun') return state.campaign.founding?.stage === 'defaulted';
+      if (r.letter.startsWith('collection') && r.letter !== 'collectionDefault') {
+        if (
+          state.charter.standing === 'broken' ||
+          state.charter.refusePickup ||
+          r.period !== state.charter.period + 1 ||
+          state.campaign.ending
+        )
+          return false;
+        const row = collectionReserve(state, content).rows.find((l) => l.planetId === r.planetId);
+        if (!row || row.onTrack) return false;
+        if (r.letter === 'collectionLate') return row.latest < state.time;
+        return row.latest >= state.time;
+      }
       const planet = r.planetId && state.planets[r.planetId];
       return (
         r.letter === 'emergencyPower' &&
@@ -182,10 +202,30 @@ export function dispatchFor(report: Report, state: GameState | null): Dispatch |
   });
   switch (report.kind) {
     case 'letter': {
-      if (report.sender !== 'kit' || !['firstCollection', 'emergencyPower'].includes(report.letter))
+      if (
+        report.sender !== 'kit' ||
+        ![
+          'firstCollection',
+          'emergencyPower',
+          'collectionLate',
+          'collectionLastCall',
+          'collectionStock',
+          'missedRun',
+        ].includes(report.letter)
+      )
         return null;
-      const { from, body } = letterParts(report, state);
-      return { from, body, title: t(`dispatch.kit.${report.letter}`) };
+      // A returning player may now need stores as well as future output.
+      // Keep the original letter in the log and adapt the live advice only.
+      const needsStores =
+        report.letter === 'collectionLastCall' &&
+        state !== null &&
+        state.time >= report.time &&
+        collectionReserve(state, content).rows.some(
+          (row) => row.planetId === report.planetId && row.withoutStores < state.time,
+        );
+      const letter = needsStores ? 'collectionStock' : report.letter;
+      const { from, body } = letterParts({ ...report, letter }, state);
+      return { from, body, title: t(`dispatch.kit.${letter}`) };
     }
     case 'battle':
       return battleDispatch(report, state);
@@ -246,7 +286,7 @@ export function dispatchFor(report: Report, state: GameState | null): Dispatch |
         tribute: formatAmounts(report.tribute),
       });
     case 'conquestLaunched':
-      return tell('conquestLaunched', {
+      return tell(report.recovery ? 'collectionDefault' : 'conquestLaunched', {
         planet: planetName(state, report.planetId),
         house: houseName(report.house),
         time: formatDuration(report.arriveAt - report.time),

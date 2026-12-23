@@ -51,7 +51,7 @@ export const HOME = {
 
 export const BRIEFING = {
   title: 'The briefing',
-  intro: 'The four pages every founder reads before taking the claim. The last one is in the game.',
+  intro: 'From an Earth foundry to your first mine. The fifth and final page is in the game.',
 };
 
 export const GLOSSARY = {

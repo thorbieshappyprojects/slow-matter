@@ -1,3 +1,4 @@
+import { reachesStock } from './stock';
 import { fleetReading } from './raidSignals';
 import { charterView } from './collection';
 import { researchWithLicence } from './account';
@@ -542,7 +543,9 @@ export function hostileViews(state: GameState, content: Content): HostileView[] 
         ...fleetReading(h, level, content),
         demand: h.demand ?? null,
         requiredDefence:
-          h.kind === 'conquest' && planet ? conquestThreshold(state, planet, content) : null,
+          h.kind === 'conquest' && h.demand !== 'collectionDefault' && planet
+            ? conquestThreshold(state, planet, content)
+            : null,
         defence: h.kind === 'conquest' && planet ? defenceValue(planet, content) : null,
         sighting: h.sighting !== undefined,
       };
@@ -783,11 +786,7 @@ export function attentionList(state: GameState, content: Content): AttentionRow[
       const stock = p.stocks[r];
       const left = stock.capacity - have[r];
       const at =
-        left <= 0
-          ? state.time
-          : stock.ratePerHour > 0
-            ? state.time + Math.ceil((left * 3600) / stock.ratePerHour)
-            : null;
+        left <= 0 ? state.time : stock.ratePerHour > 0 ? reachesStock(stock, stock.capacity) : null;
       if (at !== null && at - state.time <= a.storageFullHours * 3600)
         rows.push({ kind: 'storage', planetId: p.id, resource: r, at });
     }
@@ -966,11 +965,7 @@ export function storageForecast(state: GameState, planet: Planet, hours = 24): S
     const s = planet.stocks[r];
     const have = resourcesAt(planet, state.time)[r];
     fullIn[r] =
-      have >= s.capacity
-        ? 0
-        : s.ratePerHour > 0
-          ? Math.ceil(((s.capacity - have) * 3600) / s.ratePerHour)
-          : null;
+      have >= s.capacity ? 0 : s.ratePerHour > 0 ? reachesStock(s, s.capacity) - state.time : null;
   }
   return { hours: steps, percent, fullIn };
 }

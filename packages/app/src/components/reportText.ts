@@ -3,6 +3,7 @@ import {
   pairValue,
   type GameState,
   type HostileView,
+  type Planet,
   type Report,
 } from '@slow-matter/core';
 import {
@@ -37,11 +38,18 @@ export function damageText(battle: Extract<Report, { kind: 'battle' }>): string 
   });
 }
 
+/** Coordinates identify a place but are never part of a rename. */
+export const editablePlanetName = (p: Planet) => p.name || (p.nameKey ? t(p.nameKey) : '');
+
 const planetName = (state: GameState | null, id: string | null) => {
   const p = id ? state?.planets[id] : undefined;
   if (!p) return id ? t('planet.lost') : t('planet.homeworld');
-  if (p.name) return p.name;
-  return p.nameKey ? t(p.nameKey) : t('planet.colony', { coords: formatCoords(p) });
+  const name = editablePlanetName(p);
+  const coords = formatCoords(p);
+  if (!name) return t('planet.colony', { coords });
+  return name === coords || name.endsWith(` (${coords})`) || name === t('planet.colony', { coords })
+    ? name
+    : `${name} (${coords})`;
 };
 
 export const houseName = (id: string) => t(`house.${id}.name`);
@@ -51,7 +59,7 @@ export function placeLabel(state: GameState | null, c: { system: number; slot: n
   const coords = formatCoords(c);
   if (!state) return coords;
   const own = Object.values(state.planets).find((p) => p.system === c.system && p.slot === c.slot);
-  if (own) return `${planetName(state, own.id)} (${coords})`;
+  if (own) return planetName(state, own.id);
   const holding = Object.values(state.houses.colonies).find(
     (h) => h.system === c.system && h.slot === c.slot,
   );
@@ -345,7 +353,7 @@ export function reportText(report: Report, state: GameState | null = null): stri
         tribute: formatAmounts(report.tribute),
       });
     case 'conquestLaunched':
-      return t('report.conquestLaunched', {
+      return t(report.recovery ? 'report.collectionDefault' : 'report.conquestLaunched', {
         house: houseName(report.house),
         planet: planetName(state, report.planetId),
         time: formatDuration(report.arriveAt - report.time),

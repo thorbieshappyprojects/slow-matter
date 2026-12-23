@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGame } from '../game/hooks';
 import { claimOf } from '@slow-matter/core';
-import { formatCoords, formatNumber } from '../format';
+import { formatCoords, charterTerms } from '../format';
 import { content, t } from '../i18n';
 import { Icon } from './Icon';
 import { storyImage } from './storyArt';
-import { planetName } from './reportText';
 
 /**
- * The briefing (docs/story wave 10): the claim you sign, the landing, the sector chart, then how
- * the game works. It can be skipped at any point and replayed from Settings. The game clock keeps
- * running underneath.
+ * The briefing opens on the foundry test, then the claim, landing, chart and first orders.
+ * It can be skipped at any point and replayed from Settings. The game clock keeps running.
  */
 
 type Scene = 'wake' | 'seam' | 'chairs' | 'dim' | 'home';
@@ -29,6 +27,7 @@ interface Slide {
 }
 
 const SLIDES: Slide[] = [
+  { id: 'matter', scene: 'dim', log: 1, art: 'quenchFirstRing' },
   { id: 'sign', scene: 'seam', log: 3, art: 'claimListing' },
   { id: 'landing', scene: 'wake', log: 2, art: 'workshop' },
   { id: 'chart', scene: 'chairs', log: 1 },
@@ -87,27 +86,27 @@ function SeamScene({ scene, home }: { scene: Scene; home: number }) {
 }
 
 export function Intro({ onDone }: { onDone: () => void }) {
-  const { state, planet } = useGame();
+  const { state } = useGame();
+  // Replay tells the story of the original claim, even with an outpost selected.
+  const home = state.planets.p1 ?? {
+    system: content.planets.homeSystem,
+    slot: content.planets.homeworld.slot,
+  };
   const [index, setIndex] = useState(0);
+  const briefing = useRef<HTMLDivElement>(null);
   const next = useRef<HTMLButtonElement>(null);
   const slide = SLIDES[index] ?? SLIDES[0];
   const last = index === SLIDES.length - 1;
   const params = {
-    coords: formatCoords(planet),
-    planet: planetName(state, planet.id),
-    system: planet.system,
-    fields: planet.fields,
-    region: t(`region.${String(Math.ceil(planet.system / content.planets.systemsPerRegion))}.name`),
-    loan: formatNumber(content.charter.loanPrincipal),
-    royalty: Math.round(
-      (content.charter.royaltyShare.num * 100) / content.charter.royaltyShare.den,
-    ),
-    share: Math.round((content.charter.loanShare.num * 100) / content.charter.loanShare.den),
-    days: content.charter.periodDays,
+    coords: formatCoords(home),
+    system: home.system,
+    ...charterTerms(),
   };
 
   useEffect(() => {
-    next.current?.focus();
+    // On a phone the Continue button can be a full screen below the opening lines.
+    if (briefing.current) briefing.current.scrollTop = 0;
+    next.current?.focus({ preventScroll: true });
   }, [index]);
 
   useEffect(() => {
@@ -131,20 +130,23 @@ export function Intro({ onDone }: { onDone: () => void }) {
   const doneAt = textAt + (2 + (slide.facts?.length ?? 0)) * STEP_MS;
   return (
     <div
+      ref={briefing}
       className={`intro ${last ? 'reveal' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={t('intro.label')}
     >
-      <SeamScene scene={slide.scene} home={state.planets.p1?.system ?? planet.system} />
-      <div className="intro-progress" aria-hidden>
-        {SLIDES.map((s, i) => (
-          <span key={s.id} className={i <= index ? 'done' : undefined} />
-        ))}
+      <div className="intro-controls">
+        <div className="intro-progress" aria-hidden>
+          {SLIDES.map((s, i) => (
+            <span key={s.id} className={i <= index ? 'done' : undefined} />
+          ))}
+        </div>
+        <button type="button" className="quiet" onClick={onDone}>
+          {t('intro.skip')}
+        </button>
       </div>
-      <button type="button" className="quiet intro-skip" onClick={onDone}>
-        {t('intro.skip')}
-      </button>
+      <SeamScene scene={slide.scene} home={home.system} />
 
       {/* Keyed by slide so each one plays its entrance. */}
       <article key={slide.id} className="intro-card">

@@ -19,6 +19,7 @@ import { formatAmounts, formatMoment, formatDuration, formatNumber, formatUnits 
 import { content, t } from '../i18n';
 import { planetName } from './reportText';
 import { FactorLine } from './IntelSummary';
+import { RenamePlanet } from './RenamePlanet';
 import { MissionSheet } from './MissionSheet';
 import { FleetBadge } from './FleetBadge';
 
@@ -174,6 +175,7 @@ export function SlotActions({
     s.planetId && !s.occupiedBy ? null : probePurpose(state, { system, slot: s.slot }, content);
   return (
     <div className="slot-actions">
+      {s.planetId && !s.occupiedBy && <RenamePlanet key={s.planetId} planetId={s.planetId} />}
       {s.planetId && s.planetId !== planet.id && !s.occupiedBy && (
         <button
           type="button"

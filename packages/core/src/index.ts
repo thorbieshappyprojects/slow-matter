@@ -33,6 +33,7 @@ export {
   routeBlocker,
   routeFuelPerHour,
   type RoutePlan,
+  type RouteSettings,
   type StartRoute,
 } from './routes';
 export {
@@ -131,9 +132,14 @@ export {
 } from './save';
 export type { Content } from '@slow-matter/content';
 export { awaySummary, type AwaySummary, type PlanetAway } from './away';
+export { reachesStock, reservedAt } from './stock';
 export { claimOf, rivalOf, type Claim } from './territory';
 export {
   charterView,
+  collectionReserve,
+  safeReservePercent,
+  type ReserveLine,
+  type ReserveOrder,
   reconcileLoan,
   oreCredit,
   pairValue,

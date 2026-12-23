@@ -5,5 +5,9 @@
   "periodDays": 7,
   "manifestHoursBefore": 24,
   "shortPickupsForDemand": 2,
+  "reserveWarningHours": 6,
+  "defaultMinimumPercent": 50,
+  "recoveryFleetFloor": 180000,
+  "recoveryStrength": "4",
   "reliefHours": 24
 }

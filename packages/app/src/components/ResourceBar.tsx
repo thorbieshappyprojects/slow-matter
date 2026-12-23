@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import { RESOURCES } from '@slow-matter/content';
-import { planetEconomy, readAccount, resourcesAt, routeFuelPerHour } from '@slow-matter/core';
+import {
+  reachesStock,
+  reservedAt,
+  planetEconomy,
+  readAccount,
+  resourcesAt,
+  routeFuelPerHour,
+} from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatCompact, formatDuration, formatExact, formatNumber } from '../format';
 import { content, t } from '../i18n';
@@ -39,6 +46,12 @@ export function ResourceBar() {
       >
         {RESOURCES.map((r) => {
           const full = have[r] >= econ.capacity[r];
+          const stock = planet.stocks[r];
+          const shareSaved =
+            stock.reserve && reservedAt(stock, state.time) < stock.reserve.target
+              ? stock.reserve.percent
+              : 0;
+          const freeRate = Math.round((econ.ratePerHour[r] * (100 - shareSaved)) / 100);
           const share = econ.capacity[r] > 0 ? Math.min(1, have[r] / econ.capacity[r]) : 0;
           return (
             <div
@@ -65,7 +78,7 @@ export function ResourceBar() {
                 </span>
                 <span className="rate">
                   {econ.ratePerHour[r] >= 0 ? '+' : ''}
-                  {formatRate(econ.ratePerHour[r])}/h
+                  {formatRate(freeRate)}/h
                   {r === 'fuel' && routeFuel > 0 && (
                     <span
                       className="route-fuel"
@@ -161,10 +174,16 @@ export function ResourceBar() {
             : econ.ratePerHour[shown] > 0
               ? t('home.fullIn', {
                   time: formatDuration(
-                    ((econ.capacity[shown] - have[shown]) * 3600) / econ.ratePerHour[shown],
+                    reachesStock(planet.stocks[shown], econ.capacity[shown]) - state.time,
                   ),
                 })
               : t('resourceBar.notFilling')}{' '}
+          {planet.stocks[shown].reserve &&
+            t('reserve.resource', {
+              amount: formatExact(reservedAt(planet.stocks[shown], state.time)),
+              percent: planet.stocks[shown].reserve.percent,
+              gross: formatNumber(econ.ratePerHour[shown]),
+            })}{' '}
           · {t('resourceBar.protected', { amount: formatNumber(econ.protected[shown]) })}
         </p>
       )}

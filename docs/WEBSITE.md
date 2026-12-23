@@ -111,7 +111,7 @@ Players who turn on Publish scores in Settings send their records and achievemen
 
 ## What leaves the machine
 
-- The site: pages, three pictures from the briefing, the icon and the font.
+- The site includes the pages, four pictures from the briefing, the icon and the font.
 - Published scores, only when the player turns on Publish scores: the chosen name, the random player number, the build, difficulty and speed, records and achievements. The IP address is used in memory for the rate limit and not stored.
 - Cloudflare terminates TLS and sees the traffic; the privacy page says so.
 - Store disclosures should cover optional score publication, including the player name, random identifier and gameplay data.

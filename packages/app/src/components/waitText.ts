@@ -69,7 +69,9 @@ export function unpaidReason(
     ? secondsToCover(planet, total, state.time)
     : null;
   const at = seconds === null ? null : state.time + seconds;
-  const queues = [...new Set(ahead.map((x) => t(`queue.name.${x.kind}`)))].join(t('queue.and'));
+  const queues = [...new Set(ahead.map((x) => t(`queue.name.${x.kind}`)))].reduce((first, second) =>
+    t('queue.and', { first, second }),
+  );
   if (ahead.length === 1)
     return t('queue.waitsFor', {
       item: waitingName(last),

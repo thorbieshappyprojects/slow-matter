@@ -28,10 +28,13 @@ import { isUnpaid, type EventOf, type GameState, type Planet, type ResourceAmoun
 import { buildIndex, hasReadyWaiting, isNextToPay, nextToPay, toFront } from './payments';
 import { startNextResearch } from './research';
 import { startNextOrder } from './shipyard';
-import { endRoute, startRoute, updateRoute, type StartRoute } from './routes';
+import { endRoute, startRoute, updateRoute, type StartRoute, type UpdateRoute } from './routes';
 import { moveQueueItem, payFirst, type MoveQueueItem, type PayFirst } from './reorder';
 import {
   makeUpDelivery,
+  reserveOrder,
+  updateReserve,
+  type ReserveOrder,
   payArrearsNotes,
   setCollectionPayment,
   type MakeUpDelivery,
@@ -58,11 +61,12 @@ export type Command =
   | SendFleet
   | { type: 'recallFleet'; fleetId: string }
   | StartRoute
-  | { type: 'updateRoute'; fleetId: string; reserve: ResourceAmounts; carry: ResourceId[] }
+  | UpdateRoute
   | { type: 'endRoute'; fleetId: string }
   /** Moves a waiting item up, down, or to the top of its queue. */
   | MoveQueueItem
   | PayFirst
+  | ReserveOrder
   | MakeUpDelivery
   | SetCollectionPayment
   | PayArrearsNotes
@@ -400,6 +404,13 @@ export function applyCommand(state: GameState, command: Command, content: Conten
     for (const planet of Object.values(result.state.planets))
       if (!planet.occupation && !planet.holding) payWaiting(result.state, planet, content);
   }
+  if (
+    result.state.events.some((e) => e.kind === 'collectionPickup') ||
+    command.type === 'setReserve' ||
+    command.type === 'refusePickup' ||
+    command.type === 'fillReserve'
+  )
+    updateReserve(result.state, content);
   campaignCheck(result.state, content);
   return result;
 }
@@ -432,13 +443,17 @@ function dispatch(state: GameState, command: Command, content: Content): Command
     case 'startRoute':
       return startRoute(state, command, content);
     case 'updateRoute':
-      return updateRoute(state, command.fleetId, command.reserve, command.carry);
+      return updateRoute(state, command, content);
     case 'endRoute':
       return endRoute(state, command.fleetId, content);
     case 'moveQueueItem':
       return moveQueueItem(state, command, content, startNextIfIdle);
     case 'payFirst':
       return payFirst(state, command, content, startNextIfIdle);
+    case 'refusePickup':
+    case 'fillReserve':
+    case 'setReserve':
+      return reserveOrder(state, command);
     case 'makeUpDelivery':
       return makeUpDelivery(state, command, content);
     case 'setCollectionPayment':

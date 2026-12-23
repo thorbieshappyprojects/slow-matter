@@ -20,7 +20,8 @@ export interface Coordinates {
 
 /**
  * A stockpile as a segment (ARCHITECTURE.md section 9):
- * amount at t = amount >= capacity ? amount : min(capacity, amount + floor(ratePerHour * (t - since) / 3600)).
+ * Free inventory adds whole production units less the collection share, up to capacity.
+ * Transfers above capacity stay available. See stock.ts for the split and its inverse.
  * Rewritten only at events and commands, never because time passed.
  */
 export interface Stock {
@@ -28,6 +29,8 @@ export interface Stock {
   since: GameTime;
   ratePerHour: number;
   capacity: number;
+  /** Ore committed to collection, outside free inventory. Fraction is in hundredths. */
+  reserve?: { saved: number; target: number; percent: number; fraction: number };
 }
 
 export interface QueueItem {
@@ -127,7 +130,8 @@ export interface HouseColony {
  * Why a House moves on a world. `retake`: an outpost the founder took from it. `war`: any world,
  * in the war a capture starts (HouseWar).
  */
-export type Demand = 'warships' | 'fuelSales' | 'charterBroken' | 'retake' | 'war';
+export type Demand =
+  'warships' | 'fuelSales' | 'charterBroken' | 'collectionDefault' | 'retake' | 'war';
 
 /**
  * A capture is war with that House (GAME_DESIGN.md, House colonies). Counts run over the whole
@@ -598,6 +602,7 @@ export type ScheduledEvent = EventBase &
     | { kind: 'routeDepart'; fleetId: string }
     /** The weekly collection: the manifest a day ahead, then the pickup. */
     | { kind: 'collectionManifest' }
+    | { kind: 'collectionWarning' }
     /** A House meets an export in flight (wave 6). */
     | { kind: 'interception'; fleetId: string; house: string }
     /** The forced sale's relief window ends (wave 7). */
@@ -803,6 +808,7 @@ export type Report = ReportBase &
       }
     | {
         kind: 'conquestLaunched';
+        recovery?: boolean;
         hostileId: string;
         house: string;
         planetId: PlanetId;
@@ -1012,6 +1018,12 @@ export interface CharterState {
   } | null;
   /** Pay collections from the Assay account first (2.1). Absent means yes. */
   payFromNotes?: boolean;
+  /** Absent uses the ore-credit-adjusted share. A manual setting persists across pickups. */
+  reservePercent?: number;
+  /** One pickup only. */
+  fillReserve?: boolean;
+  refusePickup?: boolean;
+  reserveWarned?: 'soon' | 'late';
   /** Left short at the last pickup: due again, once, at the charter world. */
   carried: { royalty: Pair; loan: Pair };
   /** Short twice: paid only by a make-up delivery. */

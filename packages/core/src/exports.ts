@@ -8,6 +8,7 @@ import { difficultyOf, settle, recompute } from './economy';
 import { fail, type CommandResult } from './errors';
 import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
+import { releaseReserves } from './collection';
 import { houseStrength } from './houses';
 import { sendLetter } from './letters';
 import { independenceCheck, seatsHeldNow, markMilestone } from './campaign';
@@ -106,6 +107,7 @@ export function breakCharter(draft: GameState, content: Content): void {
   const ch = draft.charter;
   if (ch.standing === 'broken') return;
   ch.standing = 'broken';
+  releaseReserves(draft);
   // Notes set aside for the next collection go back to the account.
   const setAside = (ch.manifest?.notes?.royalty ?? 0) + (ch.manifest?.notes?.loan ?? 0);
   if (setAside > 0) settleNotes(draft, content, { kind: 'released', notes: setAside });

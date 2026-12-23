@@ -72,7 +72,7 @@ function Pinned() {
       key: h.id,
       text:
         h.kind === 'conquest'
-          ? t('pinned.conquest', {
+          ? t(h.demand === 'collectionDefault' ? 'pinned.collectionDefault' : 'pinned.conquest', {
               planet: planetName(state, h.target),
               when,
               tribute: h.tribute ? formatAmounts(h.tribute) : '',

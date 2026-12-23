@@ -189,10 +189,11 @@ The 2.0 art arrived as 34 pictures and 9 icons (`visuals/docs/ASSETS_V2.md`, pro
 |---|---|
 | N1, N2, N3 | Operations Centre, Bonded Warehouse, Armoured Bunker cards (replacing the version 1 art) |
 | N4 | Outpost Logistics research icon |
-| N5 header | Briefing page 4, where Kit is introduced |
+| Quench first drive ring | Opening foundry demonstration in the game and website briefing |
+| N5 header | Final briefing page with the first orders |
 | N6 | Sender mark before each letter, manifest and receipt in the inbox |
 | N8 | Charter panel on Home, while Lambda still collects |
-| N9, N15 | Briefing pages 1 and 2 (N15 replaces A12) |
+| N9, N15 | Charter and workshop pages of the briefing (N15 replaces A12) |
 | N10 | Export desk, an independent sale before the break |
 | N12 | Fleet sighting report and the strike warning |
 | N13 | Export desk, otherwise |

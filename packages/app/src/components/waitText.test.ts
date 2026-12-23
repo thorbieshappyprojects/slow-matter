@@ -20,6 +20,34 @@ function apply(state: GameState, command: Command): GameState {
 }
 
 describe('why a queue is not worked on', () => {
+  it('separates research and the Shipyard when both are ahead of a building', () => {
+    let state = newGame(1, content);
+    const home = state.planets[HOMEWORLD_ID];
+    if (!home) throw new Error('no homeworld');
+    home.buildings.researchLab = 1;
+    home.buildings.shipyard = 1;
+    state.research.levels.keelCutting = 1;
+    for (const stock of Object.values(home.stocks)) stock.amount = 0;
+    state = apply(state, {
+      type: 'queueResearch',
+      planetId: HOMEWORLD_ID,
+      research: 'energySystems',
+    });
+    state = apply(state, {
+      type: 'orderUnits',
+      planetId: HOMEWORLD_ID,
+      unit: 'interceptor',
+      count: 1,
+    });
+    state = apply(state, { type: 'queueBuilding', planetId: HOMEWORLD_ID, building: 'metalMine' });
+    const planet = state.planets[HOMEWORLD_ID];
+    const mine = planet?.queue[0];
+    if (!mine) throw new Error('no mine');
+    expect(unpaidReason(state, planet, mine.id)).toContain(
+      '2 items queued earlier in research and the Shipyard',
+    );
+  });
+
   it('names research queued earlier that the planet pays first', () => {
     let state = newGame(1, content);
     const home = () => {
@@ -81,8 +109,10 @@ describe('why a queue is not worked on', () => {
     expect(reason()).toContain('3 items');
     expect(reason()).toContain('Solar Array 1');
     // With the first mine under way, the two behind it are still paid before the research.
-    // Empty stock: 225 metal at 60 an hour takes 13,500 s; the mine then builds for 216 s.
-    state = advance(state, state.time + 13_530, content);
+    // The reserve takes its share before the next construction payment.
+    const at = state.events.find((e) => e.kind === 'queueAffordable')?.time;
+    if (!at) throw new Error('Missing affordability alarm');
+    state = advance(state, at + 30, content);
     expect(state.planets[HOMEWORLD_ID]?.queue[0]?.startedAt).not.toBeNull();
     expect(reason()).toContain('Crystal Mine 1');
   });

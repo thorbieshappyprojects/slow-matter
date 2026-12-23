@@ -37,7 +37,6 @@ import {
   formatAmounts,
   formatExact,
   formatMoment,
-  formatCoords,
   formatDuration,
   formatNumber,
   formatUnits,
@@ -107,7 +106,7 @@ function InFlight() {
               <div className="queue-title">
                 <span>
                   {t(`mission.${f.mission}.name`)}{' '}
-                  <span className="level">{formatCoords(f.target)}</span>
+                  <span className="level">{placeName(state, f.target)}</span>
                 </span>
                 <span className="queue-time">
                   <Icon name="ui/timer" />

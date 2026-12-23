@@ -5,11 +5,11 @@ import { ReportList } from '../components/ReportList';
 import { WaitingList } from '../components/WaitingList';
 import { CharterPanel } from '../components/CharterPanel';
 import { Decisions } from '../components/Decisions';
-import { planetName } from '../components/reportText';
+import { planetName, placeLabel } from '../components/reportText';
 import { ShipNames } from '../components/ShipNames';
 import { useGame } from '../game/hooks';
 import { reportGroup } from '../game/reportGroup';
-import { formatCoords, formatDuration } from '../format';
+import { formatDuration } from '../format';
 import { t } from '../i18n';
 import type { ScreenId } from './screens';
 
@@ -63,7 +63,7 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
             {fleets.map((f) => (
               <li key={f.id}>
                 <span>
-                  {t(`mission.${f.mission}.name`)} · {formatCoords(f.target)}
+                  {t(`mission.${f.mission}.name`)} · {placeLabel(state, f.target)}
                 </span>
                 <span className="queue-time">
                   {formatDuration(

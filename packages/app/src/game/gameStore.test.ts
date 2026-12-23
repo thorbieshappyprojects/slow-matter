@@ -68,6 +68,26 @@ describe('game store', () => {
     });
   });
 
+  it('saves a planet name across sessions and can restore its original name', () => {
+    const { store, storage } = setup();
+    store.newGame({});
+    const rename = { type: 'renamePlanet', planetId: HOMEWORLD_ID } as const;
+    expect(store.dispatch({ ...rename, name: '  New   Dawn  ' })).toBeNull();
+    expect(store.dispatch({ ...rename, name: '  ' })).toBe('invalidName');
+    expect(store.dispatch({ ...rename, name: 'a'.repeat(25) })).toBe('invalidName');
+    const reopened = setup(storage).store;
+    reopened.start();
+    expect(stateOf(reopened).planets[HOMEWORLD_ID]).toMatchObject({
+      name: 'New Dawn',
+      system: 20,
+      slot: 5,
+    });
+    expect(reopened.dispatch({ ...rename, name: null })).toBeNull();
+    const restored = setup(storage).store;
+    restored.start();
+    expect(stateOf(restored).planets[HOMEWORLD_ID]?.name).toBeNull();
+  });
+
   it('keeps playing while closed: a reopened game catches up on the time away', () => {
     const { clock, store, storage } = setup();
     store.newGame({});
@@ -76,7 +96,8 @@ describe('game store', () => {
     reopened.clock.now = clock.now;
     reopened.store.start();
     expect(stateOf(reopened.store).time).toBe(7200);
-    expect(metal(reopened.store)).toBe(7500 + 120);
+    // Steady reserves 28% of the 120 new metal, never any of the starter cargo.
+    expect(metal(reopened.store)).toBe(7500 + 120 - Math.floor(120 * 0.28));
   });
 
   it('freezes while paused, closed or not, and unpausing does not count the paused time', () => {

@@ -3,6 +3,7 @@ import { loadContent, type Content } from '@slow-matter/content';
 import { applyCommand, type Command } from './commands';
 import { cloneState } from './clone';
 import { newGame } from './newGame';
+import { releaseReserves } from './collection';
 import { recompute } from './economy';
 import type { GameState, Planet } from './state';
 
@@ -52,6 +53,7 @@ export function deepFreeze<T>(value: T): T {
 /** A game without pirate or House checks, traders, letters, flares, or collections, for tests of the economy alone. */
 export function peaceful(state: GameState): GameState {
   const copy = cloneState(state);
+  releaseReserves(copy);
   copy.events = copy.events.filter(
     (e) =>
       e.kind !== 'pirateCheck' &&

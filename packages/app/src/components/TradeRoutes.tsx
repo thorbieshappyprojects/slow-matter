@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { RESOURCES, type ResourceId } from '@slow-matter/content';
+import { RESOURCES } from '@slow-matter/content';
 import {
   planetList,
   planRoute,
   routeBlocker,
   type Fleet,
-  type ResourceAmounts,
+  type RouteSettings,
   type StartRoute,
   type UnitCounts,
 } from '@slow-matter/core';
@@ -16,15 +16,97 @@ import { Icon } from './Icon';
 import { NumberInput } from './NumberInput';
 import { planetName } from './reportText';
 
-const zero = (): ResourceAmounts => ({ metal: 0, crystal: 0, fuel: 0 });
+const defaults = (): RouteSettings => ({
+  carry: ['metal', 'crystal'],
+  reserve: { metal: 0, crystal: 0, fuel: 0 },
+  throttle: 100,
+});
+
+function RouteFields({
+  value,
+  onChange,
+  plan,
+  origin,
+}: {
+  value: RouteSettings;
+  onChange: (value: RouteSettings) => void;
+  plan: ReturnType<typeof planRoute> | null;
+  origin: string;
+}) {
+  const { carry, reserve, throttle } = value;
+  return (
+    <>
+      <p className="hint">{t('fleet.route.carry', { origin })}</p>
+      <div className="route-carry">
+        {RESOURCES.map((r) => (
+          <div key={r}>
+            <label>
+              <input
+                type="checkbox"
+                checked={carry.includes(r)}
+                onChange={(e) => {
+                  onChange({
+                    ...value,
+                    carry: e.target.checked ? [...carry, r] : carry.filter((x) => x !== r),
+                  });
+                }}
+              />
+              <Icon name={`resource/${r}`} />
+              {t(`resource.${r}`)}
+            </label>
+            <label className="route-reserve">
+              {t('fleet.route.reserve')}
+              <NumberInput
+                aria-label={t('fleet.route.keepResource', { resource: t(`resource.${r}`) })}
+                value={reserve[r]}
+                disabled={!carry.includes(r)}
+                onValue={(v) => {
+                  onChange({ ...value, reserve: { ...reserve, [r]: v } });
+                }}
+              />
+            </label>
+          </div>
+        ))}
+      </div>
+      <label className="route-speed">
+        {t('fleet.throttle')} {throttle}%
+        <input
+          type="range"
+          min={content.travel.minThrottlePercent}
+          max={100}
+          step={5}
+          value={throttle}
+          onChange={(e) => {
+            onChange({ ...value, throttle: Number(e.target.value) });
+          }}
+        />
+      </label>
+      {plan && (
+        <p className="hint">
+          {t('fleet.route.plan', {
+            time: formatDuration(2 * plan.seconds),
+            fuel: formatNumber(plan.fuel),
+            perHour: formatNumber(plan.fuelPerHour),
+            capacity: formatNumber(plan.cargoCapacity),
+            throughput: formatNumber(plan.capacityPerHour),
+          })}
+        </p>
+      )}
+    </>
+  );
+}
 
 function RouteRow({ fleet }: { fleet: Fleet }) {
   const { state, store } = useGame();
+  const [draft, setDraft] = useState<RouteSettings | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
   const route = fleet.route;
   const origin = state.planets[fleet.origin];
   const destination = route ? state.planets[route.destination] : undefined;
   if (!route || !origin || !destination) return null;
-  const plan = planRoute(state, content, origin, destination, fleet.ships, fleet.throttle);
+  const estimate = (speed: number) =>
+    planRoute(state, content, origin, destination, fleet.ships, speed);
+  const plan = estimate(fleet.throttle);
   const wait = state.events.find((e) => e.kind === 'routeDepart' && e.fleetId === fleet.id);
   const status = route.stopping
     ? t('fleet.route.ending')
@@ -39,7 +121,7 @@ function RouteRow({ fleet }: { fleet: Fleet }) {
             time: formatDuration((fleet.returnAt ?? state.time) - state.time),
           });
   return (
-    <li className="active">
+    <li className="active route-row">
       <span className="thumb icon-thumb">
         <Icon name="ui/cargo" />
       </span>
@@ -64,10 +146,87 @@ function RouteRow({ fleet }: { fleet: Fleet }) {
             delivered: formatAmounts(route.delivered),
             fuel: formatNumber(route.fuelBurned),
           })}{' '}
-          {t('fleet.route.burn', { fuel: formatNumber(plan.fuelPerHour) })}
+          {!route.stopping && t('fleet.route.burn', { fuel: formatNumber(plan.fuelPerHour) })}
         </p>
-        {!route.stopping && (
-          <div className="queue-actions">
+        {!route.stopping && !draft && (
+          <p className="hint">
+            {t('fleet.route.orders', {
+              speed: fleet.throttle,
+              reserves: route.carry
+                .map((r) =>
+                  t('fleet.route.resourceReserve', {
+                    resource: t(`resource.${r}`),
+                    amount: formatNumber(route.reserve[r]),
+                  }),
+                )
+                .join(' · '),
+            })}
+          </p>
+        )}
+        {!route.stopping && draft && (
+          <form
+            className="route-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!draft.carry.length) return;
+              const error = store.dispatch({ type: 'updateRoute', fleetId: fleet.id, ...draft });
+              if (error) {
+                setMessage(t(`error.${error}`));
+                return;
+              }
+              setDraft(null);
+              setMessage(t('fleet.route.saved'));
+            }}
+          >
+            <p className="hint">{t('fleet.route.nextTrip')}</p>
+            <RouteFields
+              value={draft}
+              onChange={(v) => {
+                setDraft(v);
+                setMessage(null);
+              }}
+              origin={planetName(state, origin.id)}
+              plan={estimate(draft.throttle)}
+            />
+            {draft.carry.length === 0 && (
+              <p className="blocked" role="alert">
+                {t('error.nothingToCarry')}
+              </p>
+            )}
+            <div className="route-buttons">
+              <button type="submit" className="primary" disabled={!draft.carry.length}>
+                {t('fleet.route.save')}
+              </button>
+              <button
+                type="button"
+                className="quiet"
+                onClick={() => {
+                  setDraft(null);
+                  setMessage(null);
+                }}
+              >
+                {t('fleet.route.cancel')}
+              </button>
+            </div>
+          </form>
+        )}
+        {!route.stopping && message && (
+          <p role="status" className={draft ? 'blocked' : 'hint'}>
+            {message}
+          </p>
+        )}
+        {!route.stopping && !draft && (
+          <div className="route-buttons">
+            <button
+              type="button"
+              className="quiet"
+              onClick={() => {
+                setMessage(null);
+                setDraft({ carry: route.carry, reserve: route.reserve, throttle: fleet.throttle });
+              }}
+            >
+              {t('fleet.route.edit')}
+            </button>
             <button
               type="button"
               className="quiet"
@@ -88,9 +247,7 @@ function NewRoute() {
   const others = planetList(state).filter((p) => p.id !== planet.id && !p.occupation);
   const [destination, setDestination] = useState(others[0]?.id ?? '');
   const [ships, setShips] = useState<UnitCounts>({});
-  const [carry, setCarry] = useState<ResourceId[]>(['metal', 'crystal']);
-  const [reserve, setReserve] = useState<ResourceAmounts>(zero);
-  const [throttle, setThrottle] = useState(100);
+  const [settings, setSettings] = useState<RouteSettings>(defaults);
   const [message, setMessage] = useState<string | null>(null);
   if (others.length === 0) return <p className="empty">{t('fleet.route.needsTwo')}</p>;
   const to = state.planets[destination] ?? others[0];
@@ -104,13 +261,11 @@ function NewRoute() {
     origin: planet.id,
     destination: to.id,
     ships,
-    reserve,
-    carry,
-    throttle,
+    ...settings,
   };
   const blocker = routeBlocker(state, content, cmd);
   const chosen = Object.values(ships).some((n) => n > 0);
-  const plan = chosen ? planRoute(state, content, planet, to, ships, throttle) : null;
+  const plan = chosen ? planRoute(state, content, planet, to, ships, settings.throttle) : null;
   return (
     <div className="route-form">
       <h3>{t('fleet.route.new')}</h3>
@@ -156,58 +311,12 @@ function NewRoute() {
           </li>
         ))}
       </ul>
-      <p className="hint">{t('fleet.route.carry')}</p>
-      <ul className="route-carry">
-        {RESOURCES.map((r) => (
-          <li key={r}>
-            <label>
-              <input
-                type="checkbox"
-                checked={carry.includes(r)}
-                onChange={(e) => {
-                  setCarry(e.target.checked ? [...carry, r] : carry.filter((x) => x !== r));
-                }}
-              />
-              <Icon name={`resource/${r}`} label={t(`resource.${r}`)} />
-              {t(`resource.${r}`)}
-            </label>
-            <label className="route-reserve">
-              {t('fleet.route.reserve')}
-              <NumberInput
-                value={reserve[r]}
-                disabled={!carry.includes(r)}
-                onValue={(v) => {
-                  setReserve({ ...reserve, [r]: v });
-                }}
-              />
-            </label>
-          </li>
-        ))}
-      </ul>
-      <label className="route-speed">
-        {t('fleet.throttle')} {throttle}%
-        <input
-          type="range"
-          min={content.travel.minThrottlePercent}
-          max={100}
-          step={5}
-          value={throttle}
-          onChange={(e) => {
-            setThrottle(Number(e.target.value));
-          }}
-        />
-      </label>
-      {plan && (
-        <p className="hint">
-          {t('fleet.route.plan', {
-            time: formatDuration(2 * plan.seconds),
-            fuel: formatNumber(plan.fuel),
-            perHour: formatNumber(plan.fuelPerHour),
-            capacity: formatNumber(plan.cargoCapacity),
-            throughput: formatNumber(plan.capacityPerHour),
-          })}
-        </p>
-      )}
+      <RouteFields
+        value={settings}
+        onChange={setSettings}
+        plan={plan}
+        origin={planetName(state, planet.id)}
+      />
       <div className="launch-row">
         <div className="launch-summary">
           {blocker && chosen && <p className="blocked">{t(`error.${blocker}`)}</p>}

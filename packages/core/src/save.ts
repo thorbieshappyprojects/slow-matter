@@ -169,6 +169,28 @@ function validateState(s: GameState): void {
       !natural(s.campaign.independentExports)
     )
       invalid();
+    const rate = s.charter.reservePercent;
+    if (rate !== undefined && (!natural(rate) || rate > 100)) invalid();
+    for (const flag of [s.charter.refusePickup, s.charter.fillReserve])
+      if (flag !== undefined && typeof flag !== 'boolean') invalid();
+    for (const planet of Object.values(s.planets)) {
+      for (const stock of Object.values(planet.stocks)) {
+        const b = stock.reserve;
+        if (
+          b !== undefined &&
+          (!record(b) ||
+            !natural(b.saved) ||
+            !natural(b.target) ||
+            b.saved > b.target ||
+            !natural(b.percent) ||
+            b.percent > 100 ||
+            !natural(b.fraction) ||
+            b.fraction >= 100 ||
+            stock === planet.stocks.fuel)
+        )
+          invalid();
+      }
+    }
     const checkWork = (work: WorkClock | undefined) => {
       if (work === undefined) return; // Queued or saved before emergency power.
       if (

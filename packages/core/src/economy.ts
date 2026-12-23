@@ -9,7 +9,7 @@ import { schedule, unschedule } from './events';
 import { ONE, floorToNumber, invert, power, product, type Fraction } from './fraction';
 import { fusionBonusPercent, productionBonusPercent, solarBonusPercent } from './modifiers';
 import { valueOf } from './units';
-import { amountAt } from './stock';
+import { amountAt, reachesStock, reservedAt } from './stock';
 export { amountAt } from './stock';
 import { nextToPay } from './payments';
 import { syncWork, workRate } from './work';
@@ -400,9 +400,16 @@ export function settle(planet: Planet, t: GameTime): void {
     const stock = planet.stocks[r];
     const next = amountAt(stock, t);
     // What the mines added counts toward the royalty and the loan share (wave 4).
-    if ((r === 'metal' || r === 'crystal') && stock.ratePerHour > 0 && next > stock.amount) {
+    const b = stock.reserve;
+    const saved = b ? reservedAt(stock, t) - b.saved : 0;
+    const gross = next - stock.amount + saved;
+    if (b && gross > 0) {
+      b.saved += saved;
+      b.fraction = (b.fraction + gross * b.percent) % 100;
+    }
+    if ((r === 'metal' || r === 'crystal') && stock.ratePerHour > 0 && gross > 0) {
       planet.mined ??= { metal: 0, crystal: 0 };
-      planet.mined[r] += next - stock.amount;
+      planet.mined[r] += gross;
     }
     stock.amount = next;
     stock.since = t;
@@ -538,8 +545,7 @@ export function affordableAt(planet: Planet, cost: ResourceAmounts, t: GameTime)
     const need = cost[r];
     if (amountAt(stock, t) >= need) continue;
     if (need > stock.capacity || stock.ratePerHour <= 0) return null;
-    // amount + floor(rate * (T - since) / 3600) >= need
-    const at = stock.since + Math.ceil(((need - stock.amount) * 3600) / stock.ratePerHour);
+    const at = reachesStock(stock, need);
     latest = Math.max(latest, at);
   }
   return latest;

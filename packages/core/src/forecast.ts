@@ -1,6 +1,7 @@
 import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
 import { cloneState } from './clone';
 import { advance, advanceDraft } from './advance';
+import { reachesStock } from './stock';
 import { resourcesAt } from './economy';
 import type { GameState, GameTime, PlanetId, Report } from './state';
 
@@ -88,7 +89,7 @@ export function alertsAhead(state: GameState, horizon: number, content: Content)
         const key = `${p.id}:${r}`;
         const s = p.stocks[r];
         if (filled.has(key) || s.ratePerHour <= 0 || s.capacity <= 0) continue;
-        const at = cur.time + Math.ceil(((s.capacity - have[r]) * 3600) / s.ratePerHour);
+        const at = have[r] >= s.capacity ? cur.time : reachesStock(s, s.capacity);
         if (at > stop) continue;
         filled.add(key);
         alerts.push({ kind: 'full', time: at, planetId: p.id, resource: r });

@@ -1,10 +1,10 @@
 import type { GameState, SlotView } from '@slow-matter/core';
 import { formatNumber } from '../format';
 import { t } from '../i18n';
-import { houseName, planetName } from './reportText';
+import { houseName, placeLabel, planetName } from './reportText';
 
 /** What a slot holds, as the player knows it. */
-export function slotLabel(slot: SlotView, state: GameState): string {
+export function slotLabel(slot: SlotView, state: GameState, system: number): string {
   if (slot.planetId && slot.occupiedBy)
     return t('galaxy.occupied', {
       planet: planetName(state, slot.planetId),
@@ -13,7 +13,7 @@ export function slotLabel(slot: SlotView, state: GameState): string {
   if (slot.planetId) return planetName(state, slot.planetId);
   if (slot.houseColony)
     return t('galaxy.houseColony', {
-      name: t(slot.houseColony.nameKey),
+      name: placeLabel(state, { system, slot: slot.slot }),
       house: houseName(slot.houseColony.house),
     });
   if (slot.base) return slot.base.destroyed ? t('galaxy.baseDestroyed') : t('galaxy.base');

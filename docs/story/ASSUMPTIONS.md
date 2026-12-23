@@ -82,16 +82,16 @@ Decisions I made where the story file, the proposals and the plan left a gap. Ea
 
 ## Wave 10: briefing and voices
 
-- The briefing has four pages: "What you sign", "Someone else's workshop", the sector chart, and how to begin. Their text follows the story file, shortened for a phone screen; the captain's line and Kit's lines are quoted from it.
+- The new game screen explains slow matter and slow iron before signing. The five briefing pages cover the foundry test, the charter, the workshop, the sector chart and the first orders. The test shows why a drive ring works and why a mine in the Seam is valuable. Settings replays the same sequence for the original claim.
 - Voices: Kit signs readings, dispatches and the investigation's interpretations; "Instruments" sign raw observations (the scale ticket); the collections clerk signs manifests, the repayment demand and the closing statement; the Chair signs only the impound order; the Assay sends copies of records; Mara writes once. Houses sign their own letters as institutions ("House Lambda").
-- Kit is in the glossary, so the player meets the name there and in the briefing.
+- The signing page identifies Kit as the guidance robot supplied with the charter. The glossary has the longer description.
 - The "story as the player meets it" Claude doc and the review viewer were rebuilt from the 2.0 texts after build 2.0 (9). The doc's opening "world in brief" and the section notes are mine; everything quoted is the game's own text.
 
 ## The 2.0 art (2026-12-05)
 
 - The delivered files follow the delivery's own folder layout (`visuals/headers`, `senders`, `letters`, `endings`, `icons/senders`; the Mara portrait, first in `optional`, is in `senders` since 2026-12-14). The delivery README and prompts are kept as `visuals/docs/ASSETS_V2.md` and `visuals/docs/ASSET_PROMPTS_V2.md`, whitespace formatted by Prettier.
 - The nine new icons were restyled to `currentColor` with accent classes so they recolour like the rest; their shapes are unchanged.
-- Placements follow `docs/story/VISUALS.md` section 4. My calls there: Kit's header goes on briefing page 4, where Kit is introduced; the Charter panel picture hides once the charter is broken; the export desk shows the impound order only for an independent sale before the break; an interception is any House battle away from a planet.
+- Placements follow `docs/story/VISUALS.md` section 4. The foundry page uses the drive ring illustration. Kit's header goes on the final briefing page. The Charter panel picture hides once the charter is broken. The export desk shows the impound order only for an independent sale before the break. An interception is any House battle away from a planet.
 - The ending dispatch is the "shown once" ending card: it already appears once and waits to be acknowledged, so no separate screen was added.
 - Left for later: the Kit portrait, letter paper and Mara (no letter view), the Vale and Orrel places (no House place view).
 

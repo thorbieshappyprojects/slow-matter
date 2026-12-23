@@ -14,7 +14,7 @@ import { Icon } from '../components/Icon';
 import { SlotActions, SlotHints } from '../components/SlotInfo';
 import { slotLabel } from '../components/slotLabel';
 import { globeUrl, starUrl } from '../components/globes';
-import { planetName } from '../components/reportText';
+import { placeLabel } from '../components/reportText';
 import { useGame } from '../game/hooks';
 import { formatDuration, formatNumber } from '../format';
 import { stationedCounts } from '../components/stationed';
@@ -440,12 +440,7 @@ export function System({ params }: { params: URLSearchParams }) {
   const drawBody = (b: Body) => {
     const s = b.slot;
     const isSelected = selected === s.slot;
-    const label =
-      b.kind === 'own' || b.kind === 'occupied'
-        ? planetName(state, s.planetId)
-        : b.kind === 'house' && s.houseColony
-          ? t(s.houseColony.nameKey)
-          : null;
+    const label = s.planetId || s.houseColony ? placeLabel(state, { system, slot: s.slot }) : null;
     const pick = () => {
       setSelected(isSelected ? null : s.slot);
     };
@@ -486,7 +481,9 @@ export function System({ params }: { params: URLSearchParams }) {
         className={`body ${b.kind} ${isSelected ? 'selected' : ''}`}
         onClick={pick}
         role="button"
-        aria-label={view.discovered || s.planetId ? slotLabel(s, state) : t('galaxy.unsurveyed')}
+        aria-label={
+          view.discovered || s.planetId ? slotLabel(s, state, system) : t('galaxy.unsurveyed')
+        }
       >
         <circle cx={b.x} cy={b.y} r={b.r + 10} className="hit" />
         {url && (
@@ -521,7 +518,12 @@ export function System({ params }: { params: URLSearchParams }) {
           <FleetMark planet={state.planets[s.planetId]} x={b.x + b.r + 4} y={b.y - b.r} />
         )}
         {label && (
-          <text x={b.x} y={b.y + b.r + 18} className="body-label" textAnchor="middle">
+          <text
+            x={b.x}
+            y={b.y + b.r + 18 > H - 6 ? b.y - b.r - 10 : b.y + b.r + 18}
+            className="body-label"
+            textAnchor={b.x < 160 ? 'start' : b.x > W - 160 ? 'end' : 'middle'}
+          >
             {label}
           </text>
         )}
@@ -665,7 +667,7 @@ export function System({ params }: { params: URLSearchParams }) {
                 {b.kind === 'empty'
                   ? t('system.debrisField')
                   : view.discovered || b.slot.planetId
-                    ? slotLabel(b.slot, state)
+                    ? slotLabel(b.slot, state, system)
                     : t('galaxy.unsurveyed')}
               </button>
             </li>
@@ -677,7 +679,7 @@ export function System({ params }: { params: URLSearchParams }) {
           <h3>
             <span className="slot-number">{chosen.slot.slot}</span>
             {view.discovered || chosen.slot.planetId
-              ? slotLabel(chosen.slot, state)
+              ? slotLabel(chosen.slot, state, system)
               : t('galaxy.unsurveyed')}
           </h3>
           <div className="slot-body">
