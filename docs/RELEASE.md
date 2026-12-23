@@ -72,7 +72,7 @@ Package `com.playslowmatter.slowmatter`, version name 2.1. Google Play takes an 
    The bundle is `app/build/outputs/bundle/release/app-release.aab`. Without `keystore.properties` it comes out unsigned, and Play refuses it.
 4. Upload it in Play Console to a testing track (internal testing first).
 
-Play Console, once: a developer account (one-time fee, identity check), the app (free, game, category Strategy), Play App Signing on, store listing as below, the content rating questionnaire (answers as for iOS), Data safety (optional, opt-in: user IDs and in-app gameplay data, shared publicly on the Scores page by the player's choice, not linked to identity, not required to use the app), privacy policy `https://playslowmatter.com/privacy`, target audience 13 and over. A personal developer account created after November 2023 must run a closed test with at least 12 testers for 14 days before it can apply for production.
+Play Console, once: a developer account (one-time fee, identity check), the app (game, category Strategy, decide the initial price before distribution), Play App Signing on, store listing as below, the content rating questionnaire (answers as for iOS), Data safety (optional, opt-in: user IDs and in-app gameplay data, shared publicly on the Scores page by the player's choice, not linked to identity, not required to use the app), privacy policy `https://playslowmatter.com/privacy`, target audience 13 and over. A personal developer account created after November 2023 must run a closed test with at least 12 testers for 14 days before it can apply for production.
 
 Android notifications use inexact alarms and may arrive late. Both platforms use private on-device recovery.
 
@@ -114,13 +114,14 @@ The game runs in real time, also while it is closed. Buildings take hours, and s
 - A story told in acts, through logs, statements and recovered records
 - Four difficulties and several game speeds
 - Colonies, convoys, contracts and an exchange
-- No accounts, no ads, no purchases. The game and its saves stay on your device. Recovery copies stay on this device. Removing the app can erase your games.
+- No game accounts, ads, subscriptions or in-app purchases. The game and its saves stay on your device. Recovery copies stay on this device. Removing the app can erase your games.
 
 **Keywords** (100 characters at most, comma separated):
 strategy,space,colony,fleet,4x,sci-fi,empire,offline,real time,mining,planets,noir,slow,idle
 
 **Support URL:** (your site)
-**Privacy policy URL:** (your site, with the text below)
+**Privacy policy URL:** https://playslowmatter.com/privacy
+**Terms of Service URL:** https://playslowmatter.com/terms
 **Copyright:** 2026 (your name)
 
 **Age rating questionnaire:** violence appears only as battle reports in text, never shown. Suggested answer: Cartoon or Fantasy Violence, Infrequent/Mild. Everything else None. No unrestricted web access, no user-generated content, no chat.
@@ -130,6 +131,13 @@ strategy,space,colony,fleet,4x,sci-fi,empire,offline,real time,mining,planets,no
 **TestFlight, what to test:** Start a game, play it for a few days with the phone notifications on. Watch for notifications that arrive late, too often, or not at all, and for anything that looks wrong on your screen size.
 
 **Notes for App Review:** No login. The game runs in real time; building and travel take minutes to hours, so a review session sees the first steps only. Breakers keep away from a new charter for its first days, so raid warnings and battle reports appear within the first week.
+
+## Terms of Service and pricing
+
+Use https://playslowmatter.com/terms for the public terms. Check the Settings links in both mobile builds before release. The terms allow a one-time price set at checkout and leave the store licence and open source rights intact. Keep the in-game charter separate from real purchases.
+
+- Check [Google Play pricing](https://support.google.com/googleplay/android-developer/answer/6334373?hl=en) before offering the app for free. Google does not allow an app already offered for free to switch to paid under the same package name. [Internal testers](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en) can install paid apps for free.
+- For a paid App Store release the Account Holder must complete the [Paid Apps Agreement](https://developer.apple.com/help/app-store-connect/manage-agreements/sign-and-update-agreements/). Keep [Apple’s standard licence](https://developer.apple.com/help/app-store-connect/manage-app-information/provide-a-custom-license-agreement/) unless a separate custom EULA is adopted.
 
 ## Privacy policy
 

@@ -18,9 +18,11 @@ pnpm --filter @slow-matter/site build
 dist=packages/site/dist
 
 # Refuse an unsafe or incomplete build.
-[[ -f "$dist/index.html" ]] || { echo "no index.html in $dist" >&2; exit 1; }
+for page in index imprint privacy terms; do
+  [[ -s "$dist/$page.html" ]] || { echo "missing $page.html in $dist" >&2; exit 1; }
+done
 [[ "$(cat "$dist/.legal")" == "complete" ]] || {
-  echo "imprint and privacy are incomplete: fill in site.env (deploy/site.env.example)" >&2
+  echo "legal contact details are incomplete: fill in site.env (deploy/site.env.example)" >&2
   exit 1
 }
 if find "$dist" \( -name '*.env' -o -name '*.key' -o -name '*.db' -o -name '*.sqlite*' \) | grep -q .; then

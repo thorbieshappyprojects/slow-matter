@@ -29,6 +29,7 @@ export const NAV = [
 export const LEGAL_NAV = [
   { href: '/imprint', label: 'Imprint' },
   { href: '/privacy', label: 'Privacy' },
+  { href: '/terms', label: 'Terms of Service' },
 ];
 
 export const FOOTER = 'Slow Matter. One planet, one charter, one debt.';

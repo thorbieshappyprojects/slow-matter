@@ -18,7 +18,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadContent, translate } from '@slow-matter/content';
 import { BRIEFING, FOOTER, GLOSSARY, HOME, LEGAL_NAV, NAV, SITE } from './copy';
-import { MISSING, esc, imprint, privacy, type Owner } from './legal';
+import { MISSING, esc, imprint, privacy, termsOfService, type Owner } from './legal';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..');
@@ -208,6 +208,12 @@ const pages: Record<string, string> = {
     privacy(owner),
     'How Slow Matter handles saved games, reminders and optional public scores on Android, iOS and playslowmatter.com. Find out how to remove a score or contact the developer.',
   ),
+  'terms.html': page(
+    '/terms',
+    'Terms of Service',
+    termsOfService(owner),
+    'Terms for Slow Matter on Android and iOS, including one-time purchases, refunds, saved games, optional public scores and developer support.',
+  ),
   '404.html': notFound(),
 };
 for (const [name, html] of Object.entries(pages)) writeFileSync(join(out, name), html);
@@ -248,7 +254,7 @@ writeFileSync(
   join(out, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${['/', '/briefing', '/glossary', '/scores', '/imprint', '/privacy'].map((p) => `<url><loc>${SITE.url}${p}</loc></url>`).join('\n')}
+${[...NAV, ...LEGAL_NAV].map(({ href }) => `<url><loc>${SITE.url}${esc(href)}</loc></url>`).join('\n')}
 </urlset>
 `,
 );

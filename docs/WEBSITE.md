@@ -9,7 +9,7 @@ visitor / app ──HTTPS──▶ Cloudflare ──▶ Cloudflare Tunnel ◀─
                                                                                                       writes /opt/slow-matter/feedback/
 ```
 
-- **Site** (`packages/site`): static pages built by `src/build.ts`: the game, the briefing, the glossary, imprint and privacy. The nav also links the Scores page, which the inbox renders. Game text, the glossary and numbers come from `@slow-matter/content`, pictures and the font from the app, so the site never drifts from the game. The site's own words are in `src/copy.ts`. Nothing sealed is used: only the briefing and terms the player sees at the start, and the world paragraph of `docs/story/STORY.md`.
+- **Site** (`packages/site`): static pages built by `src/build.ts`: the game, the briefing, the glossary, imprint, [Privacy Policy](https://playslowmatter.com/privacy) and [Terms of Service](https://playslowmatter.com/terms). The nav also links the Scores page, which the inbox renders. Game text, the glossary and numbers come from `@slow-matter/content`, pictures and the font from the app, so the site never drifts from the game. The site's own words are in `src/copy.ts`. Nothing sealed is used: only the briefing and terms the player sees at the start, and the world paragraph of `docs/story/STORY.md`.
 - **Service** (`packages/feedback`) handles health checks, scores and the public board. The retired upload route returns 404. Deployment leaves prior private reports untouched. Review retention independently.
 - **Scores** (`packages/feedback/src/scores.ts`, `scores-page.ts`): opt in public high scores, in the same Node process. See [Scores](#scores).
 - **App** (`packages/app/src/game/scores.ts`) sends a score only after opt-in. Screenshots, notes and saves have no upload path.
@@ -71,7 +71,7 @@ The file should end up with three lines: `FEEDBACK_UID=…`, `FEEDBACK_GID=…`,
 ### 3. On the Mac
 
 - `deploy.env` in the repository root holds the SSH target, folder and URL (already written, gitignored). `ssh -o BatchMode=yes deploy@SERVER true` must succeed without a prompt. From this Mac it was refused (no key for `deploy` here yet): add your key, or run the deploy from the Mac that has it. fail2ban bans an address for an hour after 5 failed logins, so do not retry in a loop.
-- `site.env` in the repository root: copy `deploy/site.env.example` and fill in the name, address and email for the imprint and privacy pages. Read both pages before the first deploy; they are a careful draft, not legal advice.
+- `site.env` in the repository root: copy `deploy/site.env.example` and fill in the name, address and email for the imprint and privacy pages. Review all three legal pages before launch. The developer contact is shared across them.
 
 ### 4. First deploy
 
@@ -90,7 +90,7 @@ scripts/site-deploy.sh
 scripts/site-verify.sh
 ```
 
-The script rebuilds the site, uploads it with `--delete`, uploads `compose.yml`, the `Caddyfile` and the scores service code, runs `docker compose up -d`, and restarts `feedback` and `web` when their code or config changed. Deploy only when the owner asks.
+The script rebuilds the site, uploads it with `--delete`, uploads `compose.yml`, the `Caddyfile` and the scores service code, runs `docker compose up -d`, and restarts `feedback` and `web` when their code or config changed. Deploy only when the owner asks. Confirm the footer on both the homepage and the separately served Scores page links to `/terms`. Check the live policy date and mail links after deployment.
 
 ## Scores
 

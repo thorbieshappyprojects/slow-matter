@@ -143,6 +143,7 @@
   "scoresUrl": "https://playslowmatter.com/api/scores",
   "scoresPageUrl": "https://playslowmatter.com/scores",
   "privacyPolicyUrl": "https://playslowmatter.com/privacy",
+  "termsOfServiceUrl": "https://playslowmatter.com/terms",
   "solarFlare": {
     "fromDay": 3,
     "everyDaysMin": 3,

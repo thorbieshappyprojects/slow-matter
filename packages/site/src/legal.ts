@@ -1,5 +1,5 @@
 /**
- * Imprint and privacy policy. The operator's name, address and email are personal data: they are
+ * Imprint, privacy policy and terms of service. The operator's name, address and email are personal data: they are
  * read at build time from `site.env` in the repository root (gitignored, see
  * deploy/site.env.example), never stored in git. Without them the pages show a marker, and
  * scripts/site-deploy.sh refuses to upload.
@@ -86,6 +86,50 @@ ${contact(owner)}
 <h2>Your rights</h2>
 <p>You can ask for access, correction, erasure, restriction or a portable copy of your data where applicable. You may object to processing based on legitimate interests for reasons relating to your circumstances. You may withdraw consent at any time. This does not affect the lawfulness of processing before withdrawal.</p>
 <p>Use the contact details above to exercise your rights or ask about transfer safeguards. You can also complain to a data protection authority, including the one where you live or work.</p>`;
+}
+
+export function termsOfService(owner: Owner): string {
+  return `<h1>Slow Matter Terms of Service</h1>
+<p>Last updated 23 December 2026 · Android, iOS and playslowmatter.com</p>
+<p class="lead">Slow Matter is a single-player game. You can play offline without a Slow Matter account. If the store charges for the game, you pay once. There are no subscriptions, in-app purchases or ads.</p>
+<p><a href="#purchases">Purchases and refunds</a> · <a href="#scores">Public scores</a> · <a href="#contact">Get help</a></p>
+
+<h2>Who provides the game</h2>
+<p>The <a href="#contact">developer named below</a> provides Slow Matter, this website and the optional public leaderboard. These terms cover those services. The store identifies the seller for your purchase at checkout or on your receipt.</p>
+<p>The charter you sign in the game is part of the story. Loans, collections, fines and trades use fictional resources. Missing a delivery can cost you ships or a planet, but it can never create a real debt or charge your payment method. In-game assets and scores have no cash value.</p>
+
+<h2 id="purchases">Purchases and refunds</h2>
+<p>When you buy the game, the store shows the price and currency before you confirm. The store handles payment, delivery and any eligible redownloads or family sharing. The purchase covers the store where you bought it. Switching between Android and iOS may require a separate purchase.</p>
+<p>For a billing problem or refund request, use <a href="https://support.apple.com/en-us/118223" rel="noreferrer">Apple’s refund process</a> or <a href="https://support.google.com/googleplay/answer/2479637" rel="noreferrer">Google Play’s refund process</a>. You can also contact the seller directly. Uninstalling the game does not request a refund.</p>
+<p>EU consumers generally have 14 days from the conclusion of an online purchase to withdraw without giving a reason. For paid digital content, this right can end early when supply begins if you expressly agreed to immediate delivery, acknowledged losing the right and received the required confirmation. To withdraw, clearly tell the seller within the applicable period. Your rights if the game is faulty are separate.</p>
+
+<h2>Using the app</h2>
+<p>You may install and play the game on compatible devices as permitted by the store licence and applicable law. Follow the store’s age and purchase rules. If you need a parent’s or guardian’s permission to buy or use the game, obtain it first.</p>
+<p>The licence provided with your download governs that copy. For App Store downloads, see <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" rel="noreferrer">Apple’s standard licence</a> unless the store specifies another licence. These terms supplement the store rules. They preserve any rights you have under separate open source licences, including the project’s MIT licence.</p>
+
+<h2>Saved games and reminders</h2>
+<p>Time passes in an unpaused game even while the app is closed. Raids and collections can happen while you are away. Reminders are optional and depend on your device. A delayed or missed reminder does not pause the game.</p>
+<p>The app saves your games and recovery copies on your device. Clearing app storage, uninstalling or losing the device can erase your progress. Reinstalling the app does not restore a saved game from the developer. Publishing a score does not back up a game.</p>
+
+<h2 id="scores">Public scores and fair play</h2>
+<p>Publishing is optional. If you choose <strong>Publish scores</strong> in <strong>Settings → Records</strong>, you allow the service to process your results and show your chosen name, rank and qualifying scores on the <a href="/scores">leaderboard</a> and its public data feed. Anyone can see and copy these entries. Use a nickname you are comfortable sharing.</p>
+<ul>
+<li>Submit results from your own eligible games. Do not fabricate scores, impersonate someone else or interfere with the service.</li>
+<li>Keep personal contact details, harassment, threats and unlawful material out of public names.</li>
+</ul>
+<p>The developer may remove entries that break these rules or restrict abusive submissions. To report an entry or ask for a decision to be reviewed, <a href="#contact">contact the developer</a> with the name and board. You can continue playing offline.</p>
+<p>Choose <strong>Stop publishing</strong> to stop future uploads. For existing entries, follow the <a href="/privacy#remove">instructions for requesting removal</a>. The <a href="/privacy">Privacy Policy</a> explains how data is handled.</p>
+
+<h2>Updates, test builds and availability</h2>
+<p>Use your store to check device compatibility and install updates. Test builds may expire or contain unfinished features. Saves from a test version may be incompatible with a later build. The website and leaderboard require an internet connection and may be temporarily unavailable during maintenance. Offline play works independently of these services.</p>
+
+<h2>Consumer rights and changes</h2>
+<p>Applicable law governs liability and your rights if the game is faulty. Depending on the circumstances, you may be entitled to a fix, a price reduction, termination and a refund, or damages. These terms preserve your statutory rights, including rights to necessary updates and security fixes.</p>
+<p>Revisions will be dated on this page. Publishing a new version here does not by itself change the terms of an earlier purchase. Where the law requires notice or consent, the developer will provide notice or seek consent before a change applies.</p>
+
+<h2 id="contact">Developer and support</h2>
+${contact(owner)}
+<p>For technical help, include your device model, the app version and a description of what happened. Please keep passwords and payment details out of your message. The <a href="/imprint">imprint</a> includes the developer’s consumer dispute resolution information.</p>`;
 }
 
 export { esc };

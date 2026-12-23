@@ -231,6 +231,7 @@ export const settingsSchema = z.strictObject({
   scoresUrl: z.url(),
   scoresPageUrl: z.url(),
   privacyPolicyUrl: z.url(),
+  termsOfServiceUrl: z.url(),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 export type Difficulty = Settings['difficulties'][number];

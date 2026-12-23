@@ -1,6 +1,6 @@
 # Slow Matter
 
-A single-player, real-time space strategy game for phones and the browser. Free and open source, with no server, accounts, ads, or purchases.
+A single-player, real-time space strategy game for phones and the browser. The source is available under the MIT licence. Play offline without an account, ads or in-app purchases. Publishing scores is optional.
 
 - Lore and tone: [docs/story/](docs/story/) (version 1: [docs/archive/v1/](docs/archive/v1/))
 - Architecture and rules: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)

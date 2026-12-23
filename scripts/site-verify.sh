@@ -13,6 +13,7 @@ check() {
 check 200 "$url/"
 check 200 "$url/glossary"
 check 200 "$url/privacy"
+check 200 "$url/terms"
 check 404 "$url/no-such-page"
 check 200 "$url/api/health"
 check 404 -X POST -H 'Content-Type: application/json' -d '{}' "$url/api/feedback"

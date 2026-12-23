@@ -7,7 +7,7 @@ Status: draft 2, 2026-11-28. Written for Claude Code. Lore, naming, and tone are
 A single-player, real-time space strategy game for phones, in the style of early-2000s browser games: mine resources, construct buildings, research, build a fleet, colonise planets, trade, and survive raids.
 
 - Platforms: iOS first, Android second. It also runs in a plain browser, which is the main development and testing surface.
-- Free and open source. No server, no accounts, no ads, no purchases, no premium currency.
+- Open source under the MIT licence. Offline play, optional score publishing, no game accounts, ads, in-app purchases or premium currency. Any one-time download price is handled by the store.
 - Repository name: `slow-matter`.
 
 ## 2. Decisions already made
@@ -33,7 +33,7 @@ Do not reopen these without asking.
 | Visual style | Noir, matching the story. Dark palette from the mood board in `visuals/`. Not hopeful or bright. |
 | Licence | MIT. Permissive, so it is compatible with App Store distribution. |
 | Language | English only. Text still lives in locale files. |
-| Out of scope | Multiplayer, open alliances, moons (the story may mention one; it is a planet slot in play), monetisation. Written House pacts after the break are in scope (`docs/story/HOUSE_PACTS.md`). |
+| Out of scope | Multiplayer, open alliances, moons (the story may mention one; it is a planet slot in play), in-game monetisation. Written House pacts after the break are in scope (`docs/story/HOUSE_PACTS.md`). |
 
 Exact numbers (costs, timings, combat values, difficulty presets) are not in this file. Starting values are in `GAME_DESIGN.md`. They belong in content data and will be tuned with the balance bot.
 

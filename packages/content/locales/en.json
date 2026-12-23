@@ -197,6 +197,7 @@
   "inbox.empty": "No reports yet.",
   "settings.title": "Settings",
   "settings.privacyPolicy": "Privacy Policy",
+  "settings.termsOfService": "Terms of Service",
   "settings.pause.title": "Pause",
   "settings.pause.body": "Pausing freezes the game. Nothing is produced, built, or attacked, and every countdown holds. While paused, no orders can be given.",
   "settings.pause.action": "Pause the game",
