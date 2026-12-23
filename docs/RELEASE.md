@@ -133,4 +133,6 @@ strategy,space,colony,fleet,4x,sci-fi,empire,offline,real time,mining,planets,no
 
 ## Privacy policy
 
-The policy is published at https://playslowmatter.com/privacy (source: `packages/site/src/legal.ts`; source revised 18 December 2026). In short: nothing is collected by default. A player who turns on Publish scores in Settings sends a chosen name, a random player number made on the device, the app build, the game's slot number, difficulty and speed, and its records and achievements to the Scores page; nothing is linked to an identity, the IP address is used in memory only for rate limits, and the legal basis is consent. The updated policy covers reports submitted by older test builds. Verify that revision is live when deploying the scores service.
+Use https://playslowmatter.com/privacy in Google Play Console and App Store Connect. The Settings header links directly to the same page. Confirm the link opens on both platforms before a store release. Opening it must work with score publishing disabled.
+
+The policy in `packages/site/src/legal.ts` was revised on 23 December 2026. Compare the live HTML with the production build after deployment. Keep the store disclosures in sync with optional score publishing, and review the retention of earlier test reports separately. The developer contact comes only from the local `site.env`.

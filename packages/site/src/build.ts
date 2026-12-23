@@ -202,7 +202,12 @@ const pages: Record<string, string> = {
   'briefing.html': briefing(),
   'glossary.html': glossary(),
   'imprint.html': page('/imprint', 'Imprint', imprint(owner)),
-  'privacy.html': page('/privacy', 'Privacy', privacy(owner)),
+  'privacy.html': page(
+    '/privacy',
+    'Privacy Policy',
+    privacy(owner),
+    'How Slow Matter handles saved games, reminders and optional public scores on Android, iOS and playslowmatter.com. Find out how to remove a score or contact the developer.',
+  ),
   '404.html': notFound(),
 };
 for (const [name, html] of Object.entries(pages)) writeFileSync(join(out, name), html);

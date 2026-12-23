@@ -33,6 +33,14 @@ export function Settings({ onIntro }: { onIntro: () => void }) {
     <div className="screen">
       <header className="screen-header">
         <h2>{t('settings.title')}</h2>
+        <a
+          className="button"
+          href={content.settings.privacyPolicyUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t('settings.privacyPolicy')}
+        </a>
       </header>
 
       <section className="panel">

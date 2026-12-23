@@ -14,14 +14,19 @@ export interface Owner {
 
 export const MISSING = '[to be filled in site.env]';
 
-export const UPDATED = '18 December 2026';
+export const UPDATED = '23 December 2026';
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+// Cloudflare otherwise replaces mail links with a decoder script blocked by our CSP.
+function emailLink(owner: Owner, label = owner.email): string {
+  return `<!--email_off--><a href="mailto:${esc(owner.email)}">${esc(label)}</a><!--/email_off-->`;
+}
+
 function contact(owner: Owner): string {
   return `<p>${esc(owner.name)}<br>${owner.address.map(esc).join('<br>')}</p>
-<p>Email: <a href="mailto:${esc(owner.email)}">${esc(owner.email)}</a></p>`;
+<p>${emailLink(owner)}</p>`;
 }
 
 export function imprint(owner: Owner): string {
@@ -36,40 +41,51 @@ ${contact(owner)}
 }
 
 export function privacy(owner: Owner): string {
-  return `<h1>Privacy</h1>
-<p class="lead">What this website and the Slow Matter app do with your data. Last updated ${UPDATED}.</p>
+  return `<h1>Slow Matter Privacy Policy</h1>
+<p>Last updated ${UPDATED} · Android, iOS and playslowmatter.com</p>
+<p class="lead">You can play offline without an account. Your saved games stay on your device. You choose whether to publish scores under a name other people can see.</p>
+<p><a href="#remove">Remove a published score</a> · <a href="#contact">Contact the developer</a></p>
 
-<h2>Who is responsible</h2>
-${contact(owner)}
+<h2>What stays on your device</h2>
+<p>Slow Matter stores your games, a recovery copy, names you give to games and planets, and your preferences in the app’s private storage. The app does not upload your saves or screenshots. It has no ads, analytics or tracking tools.</p>
+<p>To delete a game, open a different game, then go to <strong>Settings → Games</strong> and choose <strong>Delete</strong> beside the game you want to remove. Clearing app storage or uninstalling the app can erase all your progress. There is no server copy to restore.</p>
+<p>If you allow notifications, the app schedules reminders on your device. Game details can appear on your lock screen. You can turn reminders off in Settings or in your phone’s notification controls.</p>
 
-<h2>This website</h2>
-<p>The site is a set of static pages. It sets no cookies, runs no analytics or tracking, and loads nothing from other services: fonts and pictures come from this server.</p>
-<p>The server is rented from netcup GmbH in Germany. Its web server keeps no access logs.</p>
-<p>Pages are delivered through Cloudflare, Inc., which protects the site and passes requests on to the server. To do that, Cloudflare processes connection data such as your IP address, the page requested and your browser details, and may process them in the United States. Cloudflare is certified under the EU-U.S. Data Privacy Framework. The legal basis is Art. 6 (1) (f) GDPR: the legitimate interest in delivering the site securely and reliably.</p>
-
-<h2>The app</h2>
-<p>Slow Matter keeps your games on your device. It has no account, no analytics and no advertising. By default it collects nothing and sends nothing anywhere. Optional notifications are scheduled on the device. Game recovery copies are private to the app. Removing the app or clearing its storage can erase your games.</p>
-
-<h2>Published scores</h2>
-<p>The game sends scores only if you turn on Publish scores in Settings. Then it sends to this server:</p>
+<h2>What happens when you publish scores</h2>
+<p>Publishing is off by default. In <strong>Settings → Records</strong>, choose a name and tap <strong>Publish scores</strong> to share results. Use a nickname if you want to keep your real name private. This choice applies to eligible games on this device. The app sends updates when your results change or you tap <strong>Send now</strong>.</p>
+<p>To calculate rankings and count achievements, the app sends the following data over HTTPS to playslowmatter.com.</p>
 <ul>
-<li>the name you chose, which is shown publicly on the <a href="/scores">Scores</a> page,</li>
-<li>a random player number made on your device, which is never shown and keeps your entries together,</li>
-<li>the app version and build,</li>
-<li>the game’s slot number, difficulty and speed,</li>
-<li>the records and achievements listed on the Scores page.</li>
+<li>Your chosen name and a random player number generated on this device when you opt in. The number lets the server update your entries across games.</li>
+<li>Your game slot number, difficulty, speed, record values and earned achievements.</li>
+<li>The app version and build or platform, used to identify the submitting version.</li>
 </ul>
-<p>None of it is linked to your identity: there is no account and no email address. Your IP address is used in memory only, to limit how many scores one address can send per hour. It is not stored.</p>
-<p>The legal basis is your consent, Art. 6 (1) (a) GDPR, given by turning on Publish scores. Turning it off in Settings stops the sending. To have entries already published removed, write to the address above. Published scores are kept for as long as the Scores page runs.</p>
+<p><strong>What others see.</strong> The public <a href="/scores">Scores page</a> and its public data feed show the names, ranks and results of the top ten players on each board by difficulty and speed. Achievements appear as totals. Anyone can copy public results.</p>
+<p><strong>What the server keeps.</strong> The score file contains your player number, latest name, best results and their game slots, achievements and submission times. The player number, slot numbers and times are private. The server checks the version information without saving it in the score file.</p>
+<p>Publishing relies on your consent under Article 6(1)(a) GDPR. You can play the full game without publishing.</p>
 
-<h2>Earlier test builds</h2>
-<p>Screenshot reporting has been removed. The following information applies to reports voluntarily sent through earlier test builds.</p>
-<p>The reports are used only to find and fix problems and to balance the game. They are stored on the server in Germany and read by the developer, who analyses them with the help of the AI assistant Claude by Anthropic PBC (United States). The legal basis is your consent, Art. 6 (1) (a) GDPR, given by tapping Send. You can withdraw it at any time by email; reports already sent are then deleted.</p>
-<p>Reports are deleted once they are no longer needed for testing, at the latest twelve months after they arrive.</p>
+<h2 id="remove">How to stop publishing or remove a score</h2>
+<p>Choose <strong>Settings → Records → Stop publishing</strong> to stop future uploads. Your name and player number can remain on the device so you can resume later. Stopping uploads or deleting the app leaves earlier entries on the server.</p>
+<p>To withdraw consent for existing entries and have them deleted, ${emailLink(owner, 'email the developer')} with your leaderboard name and, if possible, the board, difficulty and speed. These details help distinguish players who use the same name. Please keep your saved game private.</p>
+<p>Unless you request deletion earlier, the developer keeps your score file entry for as long as the leaderboard operates. Removal cannot recall copies other people have saved.</p>
+
+<h2>Website, hosting and security</h2>
+<p>The website serves its own fonts and images. Its pages set no advertising or analytics cookies and use no analytics scripts. Opening a website link in the app sends a web request even if you keep score publishing off.</p>
+<p>netcup GmbH hosts the website and score service in Germany. The web server is configured without access logs. To limit abuse, the score service holds IP addresses in memory for an hourly submission limit. It clears inactive entries during periodic checks as submissions arrive. IP addresses are excluded from the score file.</p>
+<p>Cloudflare, Inc. handles HTTPS requests for the site and the score service. It processes request contents and connection information, including your IP address, requested address and browser details, to deliver and protect the service. This can involve processing in the United States. <a href="https://www.cloudflare.com/privacypolicy/" rel="noreferrer">Cloudflare’s privacy policy</a> explains its retention practices and transfer safeguards, including the EU–US Data Privacy Framework.</p>
+<p>The legal basis for delivering the website and protecting the service is the developer’s legitimate interest in reliable operation and abuse prevention under Article 6(1)(f) GDPR.</p>
+
+<h2>Reports from earlier TestFlight builds</h2>
+<p>Earlier versions let testers send a screenshot, note, saved game, app and device details by tapping <strong>Send</strong>. The current app has no reporting feature. The developer uses earlier reports only to investigate problems and balance the game, with the tester’s consent under Article 6(1)(a) GDPR.</p>
+<p>Reports are stored in Germany. The developer may use Claude by Anthropic PBC to analyse them, which can involve processing in the United States. <a href="https://www.anthropic.com/legal/privacy" rel="noreferrer">Anthropic’s privacy policy</a> describes its international transfers and safeguards. The developer deletes reports when they are no longer needed, within twelve months of receipt at the latest, or earlier if you withdraw consent by email.</p>
+
+<h2 id="contact">Developer and privacy contact</h2>
+<p>The developer responsible for the app and website is the data controller.</p>
+${contact(owner)}
+<p>If you write to the developer, your email address and message are used to answer your request. Correspondence is kept as long as needed to resolve it and meet legal obligations. The legal bases are the legitimate interest in answering inquiries and compliance with legal obligations under Articles 6(1)(f) and 6(1)(c) GDPR, respectively.</p>
 
 <h2>Your rights</h2>
-<p>You have the right to access, rectification, erasure and restriction of processing of your data, to data portability, and to object to processing based on legitimate interest. You can withdraw consent at any time with effect for the future. Write to the address above.</p>
-<p>You also have the right to lodge a complaint with a data protection supervisory authority.</p>`;
+<p>You can ask for access, correction, erasure, restriction or a portable copy of your data where applicable. You may object to processing based on legitimate interests for reasons relating to your circumstances. You may withdraw consent at any time. This does not affect the lawfulness of processing before withdrawal.</p>
+<p>Use the contact details above to exercise your rights or ask about transfer safeguards. You can also complain to a data protection authority, including the one where you live or work.</p>`;
 }
 
 export { esc };

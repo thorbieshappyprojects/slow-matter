@@ -230,6 +230,7 @@ export const settingsSchema = z.strictObject({
   /** Where opted-in founders post records and achievements, and the page that shows them. */
   scoresUrl: z.url(),
   scoresPageUrl: z.url(),
+  privacyPolicyUrl: z.url(),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 export type Difficulty = Settings['difficulties'][number];
