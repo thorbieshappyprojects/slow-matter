@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '@slow-matter/content';
-import { HOMEWORLD_ID, newGame, resourcesAt, type GameState } from '@slow-matter/core';
+import { decodeSave, HOMEWORLD_ID, newGame, resourcesAt, type GameState } from '@slow-matter/core';
 import { catchUp } from './clock';
 import { GameStore } from './gameStore';
 import { MemoryStorage, StorageSaveStore } from './saveStore';
@@ -38,6 +38,14 @@ describe('wall clock to game time', () => {
     const next = catchUp({ state, anchor: 0 }, 2_500, content);
     expect(next.state.time).toBe(2);
     expect(next.anchor).toBe(2_000);
+  });
+
+  it('avoids copying the world on an idle app tick', () => {
+    const next = catchUp({ state, anchor: 0 }, 1000, content);
+    expect(next.state.time).toBe(1);
+    expect(next.state.planets).toBe(state.planets);
+    expect(next.state.events).toBe(state.events);
+    expect(state.time).toBe(0);
   });
 
   it('adds nothing when the clock moves backwards', () => {
@@ -195,12 +203,12 @@ describe('game store', () => {
     const { store } = setup(storage);
     store.newGame({});
     store.dispatch({ type: 'queueBuilding', planetId: HOMEWORLD_ID, building: 'metalMine' });
-    storage.setItem('slow-matter.save', '{broken');
+    storage.setItem('slow-matter.save.campaign.g1', '{broken');
     const reopened = setup(storage);
     reopened.store.start();
     expect(stateOf(reopened.store).planets[HOMEWORLD_ID]?.queue).toEqual([]);
 
-    storage.setItem('slow-matter.save.bak', 'also broken');
+    storage.setItem('slow-matter.save.campaign.g1.bak', 'also broken');
     const again = setup(storage);
     again.store.start();
     expect(again.store.getSnapshot()).toMatchObject({ state: null, loadError: 'not valid JSON' });
@@ -213,7 +221,7 @@ describe('game store', () => {
     b.store.start();
     expect(stateOf(b.store)).toStrictEqual(stateOf(a.store));
     const cli = JSON.stringify({ format: 'slow-matter-save', state: newGame(3, content) });
-    b.storage.setItem('slow-matter.save', cli);
+    b.storage.setItem('slow-matter.save.campaign.g1', cli);
     b.store.start();
     expect(stateOf(b.store).seed).toBe(3);
   });
@@ -241,13 +249,13 @@ describe('game store', () => {
     store.newGame({});
     store.selectPlanet('p7');
     expect(store.getSnapshot().planetId).toBe('p1');
-    const imported = JSON.parse(storage.getItem('slow-matter.save') ?? '') as {
+    const imported = JSON.parse(storage.getItem('slow-matter.save.campaign.g1') ?? '') as {
       state: { planets: Record<string, { id: string; homeworld: boolean }> };
     };
     const home = imported.state.planets.p1;
     if (!home) throw new Error('no homeworld');
     imported.state.planets.p2 = { ...home, id: 'p2', homeworld: false };
-    storage.setItem('slow-matter.save', JSON.stringify(imported));
+    storage.setItem('slow-matter.save.campaign.g1', JSON.stringify(imported));
     store.start();
     store.selectPlanet('p2');
     expect(store.getSnapshot().planetId).toBe('p2');
@@ -302,11 +310,11 @@ describe('game time to real time', () => {
     expect(again.realTimeOf(3 * 3600)).toBe(1_000_000 + 27 * HOUR);
   });
 
-  it('starts a timeline from the anchor of an older save', () => {
+  it('starts a timeline from the anchor of a save without wall marks', () => {
     const storage = new MemoryStorage();
     const state = newGame(1, content);
     storage.setItem(
-      'slow-matter.save',
+      'slow-matter.save.campaign.g1',
       JSON.stringify({ format: 'slow-matter-save', state, wall: { anchor: 1_000_000 } }),
     );
     const { store } = timed(storage);
@@ -320,7 +328,7 @@ it('preserves the backup through a corrupt primary and a failed recovery write',
   const storage = new MemoryStorage();
   const first = setup(storage);
   first.store.newGame({});
-  const key = 'slow-matter.save';
+  const key = 'slow-matter.save.campaign.g1';
   const valid = storage.getItem(key) ?? '';
   storage.setItem(key + '.bak', valid);
   storage.setItem(key, '{}');
@@ -340,10 +348,25 @@ it('preserves the backup through a corrupt primary and a failed recovery write',
   expect(reopened.store.getSnapshot().saveFailed).toBe(false);
 });
 
+it('opens an empty slot without reading or overwriting pre-release saves', () => {
+  const { storage, store } = setup();
+  const prior = JSON.stringify({ format: 'slow-matter-save', state: newGame(99, content) });
+  storage.setItem('slow-matter.save', prior);
+  storage.setItem('slow-matter.save.bak', prior);
+  store.start();
+  expect(store.getSnapshot()).toMatchObject({ state: null, loadError: null });
+  store.newGame({});
+  expect(storage.getItem('slow-matter.save')).toBe(prior);
+  expect(storage.getItem('slow-matter.save.bak')).toBe(prior);
+  const reopened = setup(storage);
+  reopened.store.start();
+  expect(stateOf(reopened.store).seed).toBe(7);
+});
+
 it('never rolls a newer build back to an older recovery point', () => {
   const { store, storage } = setup();
   store.newGame({});
-  const key = 'slow-matter.save';
+  const key = 'slow-matter.save.campaign.g1';
   const save = storage.getItem(key) ?? '';
   storage.setItem(key + '.bak', save);
   const primary = JSON.stringify({ format: 'slow-matter-save', state: { schemaVersion: 99999 } });
@@ -363,4 +386,107 @@ it('keeps assistance after skipping time and reopening the game', () => {
   const next = setup(storage);
   next.store.start();
   expect(stateOf(next.store).settings.assisted).toBe(true);
+});
+
+it('exports only the current campaign with its timeline without replacing the private save', () => {
+  const { clock, store, storage } = setup();
+  expect(() => store.exportSave()).toThrow();
+  store.newGame({ difficulty: 'hard' });
+  const original = storage.getItem('slow-matter.save.campaign.g1');
+  clock.now += HOUR;
+  const file = decodeSave(store.exportSave());
+  expect(file.state.time).toBe(3600);
+  expect(file.state.settings.difficulty).toBe('hard');
+  expect(file.wall?.anchor).toBe(clock.now);
+  expect(storage.getItem('slow-matter.save.campaign.g1')).toBe(original);
+  expect(stateOf(store).time).toBe(0);
+  store.dispatch({ type: 'pause' });
+  clock.now += HOUR;
+  expect(decodeSave(store.exportSave()).state).toEqual(stateOf(store));
+});
+
+it('recovers a damaged completion from the backup before catch-up and preserves that backup', () => {
+  const { store, storage } = setup();
+  store.newGame({});
+  store.dispatch({ type: 'queueBuilding', planetId: 'p1', building: 'metalMine' });
+  const key = 'slow-matter.save.campaign.g1';
+  const valid = storage.getItem(key) ?? '';
+  storage.setItem(key + '.bak', valid);
+  storage.setItem(key, valid.replace('"kind":"buildComplete"', '"kind":"buildTypo"'));
+  const restored = setup(storage);
+  restored.clock.now += HOUR;
+  restored.store.start();
+  expect(restored.store.getSnapshot().recovered).toBe(true);
+  expect(stateOf(restored.store).planets.p1?.buildings.metalMine).toBe(1);
+  restored.store.persist();
+  expect(storage.getItem(key + '.bak')).toBe(valid);
+  expect(decodeSave(storage.getItem(key) ?? '').state.planets.p1?.queue).toEqual([]);
+});
+
+it('recovers a malformed historical report from backup before opening the inbox', () => {
+  const { store, storage } = setup();
+  store.newGame({});
+  const key = 'slow-matter.save.campaign.g1';
+  const valid = storage.getItem(key) ?? '';
+  const file = decodeSave(valid);
+  const broken = { id: 'r999', time: 0, kind: 'probeReport', intel: null };
+  storage.setItem(key + '.bak', valid);
+  storage.setItem(key, JSON.stringify({ ...file, state: { ...file.state, inbox: [broken] } }));
+  const restored = setup(storage);
+  restored.store.start();
+  expect(restored.store.getSnapshot().recovered).toBe(true);
+  expect(stateOf(restored.store).inbox).toEqual(file.state.inbox);
+  restored.store.persist();
+  expect(storage.getItem(key + '.bak')).toBe(valid);
+  expect(decodeSave(storage.getItem(key) ?? '').state.inbox).toEqual(file.state.inbox);
+});
+
+it('rejects repeated stale background writes before either browser copy changes', async () => {
+  const { store, storage } = setup();
+  store.newGame({});
+  const stale = setup(storage);
+  stale.store.start();
+  store.dispatch({ type: 'queueBuilding', planetId: 'p1', building: 'metalMine' });
+  const key = 'slow-matter.save.campaign.g1';
+  const copies = () => [storage.getItem(key), storage.getItem(key + '.bak')];
+  const saved = copies();
+  for (let i = 0; i < 2; i++) {
+    stale.clock.now += 2000;
+    stale.store.leave();
+    await expect(stale.store.flushed()).rejects.toThrow();
+    expect(copies()).toEqual(saved);
+    stale.store.comeBack();
+  }
+  stale.store.start();
+  stale.store.persist();
+  await stale.store.flushed();
+  expect(stateOf(stale.store).planets.p1?.queue).toHaveLength(1);
+});
+
+it('does not resurrect a deleted slot or replace a campaign created after loading an empty slot', () => {
+  const storage = new MemoryStorage();
+  const first = new StorageSaveStore(storage);
+  const stale = new StorageSaveStore(storage);
+  expect(stale.load()).toBeNull();
+  first.save('new');
+  expect(() => {
+    stale.save('stale');
+  }).toThrow();
+  expect(first.load()).toBe('new');
+  const files = new Map([['slot', 'original']]);
+  const deleted = new StorageSaveStore(
+    {
+      getItem: (key) => files.get(key) ?? null,
+      setItem: (key, text) => {
+        files.set(key, text);
+      },
+    },
+    'slot',
+  );
+  deleted.load();
+  files.clear();
+  expect(() => {
+    deleted.save('stale');
+  }).toThrow();
+  expect(files.size).toBe(0);
 });

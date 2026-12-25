@@ -11,7 +11,8 @@ import { floorToNumber, product } from './fraction';
 import { releaseReserves } from './collection';
 import { houseStrength } from './houses';
 import { sendLetter } from './letters';
-import { independenceCheck, seatsHeldNow, markMilestone } from './campaign';
+import { independenceCheck, seatsHeldNow } from './campaign';
+import { markMilestone } from './milestones';
 import { leadsOnLot, leadsOnPickup } from './leads';
 import { recordsOf } from './records';
 import { compose } from './map';
@@ -79,7 +80,11 @@ export function exportQuote(
   const { quench, vale } = independent
     ? pactDeductions(state, proceeds, content)
     : { quench: 0, vale: 0 };
-  const canPay = independent && crossesOrrel(origin, content) && !support.convoy;
+  const canPay =
+    independent &&
+    !state.houses.houses.orrel?.war?.ended &&
+    crossesOrrel(origin, content) &&
+    !support.convoy;
   const passage = canPay && options.passage ? passageNotes(cargo, content, state) : 0;
   const lot = options.lot ? freightFee(content) : 0;
   const capacity = exportHold(state, buyer, options.capacity, options.lot, content);
@@ -103,11 +108,16 @@ export function exportQuote(
 }
 
 /** Breaks the charter with Lambda, once: collections stop, pads are unpacked, the clerk closes the account. */
-export function breakCharter(draft: GameState, content: Content): void {
+export function breakCharter(
+  draft: GameState,
+  content: Content,
+  flagship?: { planetId: string },
+): void {
   const ch = draft.charter;
   if (ch.standing === 'broken') return;
+  ch.fare = ch.fare === 'earned' ? 'earned' : 'forfeited';
   ch.standing = 'broken';
-  releaseReserves(draft);
+  releaseReserves(draft, content);
   // Notes set aside for the next collection go back to the account.
   const setAside = (ch.manifest?.notes?.royalty ?? 0) + (ch.manifest?.notes?.loan ?? 0);
   if (setAside > 0) settleNotes(draft, content, { kind: 'released', notes: setAside });
@@ -123,7 +133,12 @@ export function breakCharter(draft: GameState, content: Content): void {
   unschedule(draft, (e) => e.kind === 'collectionManifest' || e.kind === 'collectionPickup');
   if (ch.period === 0) leadsOnPickup(draft);
   draft.campaign.brokeAt = draft.time;
-  sendLetter(draft, content, 'clerk', 'closingStatement', { figure: ch.principal });
+  if (flagship)
+    sendLetter(draft, content, 'clerk', 'flagshipStarted', { planetId: flagship.planetId }, false);
+  sendLetter(draft, content, 'clerk', 'closingStatement', {
+    figure: ch.principal,
+    extra: ch.fare === 'earned' ? 'fareKept' : 'fareLost',
+  });
   // The other Houses put their offers on the next courier (3.0 pacts).
   pactsOnBreak(draft, content);
   // Mara signed the works over; she writes once more, if the founder has met her (sealed review).
@@ -177,7 +192,12 @@ export function scheduleInterceptions(
         ? 'lambda'
         : null
       : run.house;
-    if (house === 'orrel' && order.passagePaid) continue;
+    if (
+      house === 'orrel' &&
+      (order.passagePaid || draft.houses.houses.orrel?.war?.finalOutcome === 'exiled')
+    )
+      continue;
+    if (house && draft.houses.houses[house]?.war?.ended) continue;
     if (house === 'orrel' || house === 'lambda')
       stops.push({ house, system: Math.min(run.to, origin.system) });
   }
@@ -289,6 +309,12 @@ export function interception(
     id: `r${String(draft.nextId++)}`,
     time: draft.time,
     kind: 'battle',
+    interception: {
+      house: event.house,
+      fleetId: fleet.id,
+      taken: lost,
+      returning: lost && Object.keys(fleet.ships).length > 0,
+    },
     location: { system: claimLine(event.house, content), slot: 1 },
     planetId: null,
     attacker: { owner: 'house', start: ships, lost: outcome.attackerLost, research: level },
@@ -385,10 +411,14 @@ export function exportArrives(draft: GameState, fleet: Fleet, content: Content):
   if (order.buyer === 'independent') {
     draft.campaign.independentExports += 1;
     // The last promised load still sails under the treaty.
-    independenceCheck(draft, order.whileHeld);
+    independenceCheck(draft, order.whileHeld, {
+      metal: sold.metal,
+      crystal: sold.crystal,
+      notes: proceeds,
+    });
     charges = pactsOnDelivery(draft, proceeds, content, order.terms ?? {});
   }
-  if (lot) leadsOnLot(draft);
+  if (lot) leadsOnLot(draft, fee);
   // The founder's own freighter completes its first paying run: a note home (audit result).
   if ((fleet.ships.freighter ?? 0) > 0 && !draft.campaign.milestones.includes('note:firstRun')) {
     markMilestone(draft, 'ownFreighter');
@@ -404,16 +434,11 @@ export function exportArrives(draft: GameState, fleet: Fleet, content: Content):
     proceeds,
     lot,
     ...(fee > 0 ? { freightFee: fee } : {}),
-    // Older in-flight orders may lack a paid fare. Never invent their net amount.
-    ...(!order.passagePaid || order.passageCost !== undefined
-      ? {
-          settlement: {
-            ...charges,
-            passage: order.passageCost ?? 0,
-            net: proceeds + fee - charges.quench - charges.vale - (order.passageCost ?? 0),
-            quoted: order.quotedNet,
-          },
-        }
-      : {}),
+    settlement: {
+      ...charges,
+      passage: order.passageCost,
+      net: proceeds + fee - charges.quench - charges.vale - order.passageCost,
+      quoted: order.quotedNet,
+    },
   });
 }

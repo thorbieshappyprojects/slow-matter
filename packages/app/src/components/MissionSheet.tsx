@@ -17,6 +17,7 @@ import { useGame } from '../game/hooks';
 import { formatDuration, formatNumber, formatWhen } from '../format';
 import { content, t, unitName } from '../i18n';
 import { hashFor } from '../screens/screens';
+import { DeliveryRoom } from './CargoArea';
 import { CargoFields } from './CargoFields';
 import { NumberInput } from './NumberInput';
 import { placeLabel, planetName } from './reportText';
@@ -109,6 +110,9 @@ export function MissionSheet({
   );
   const [message, setMessage] = useState<string | null>(null);
   const carries = CARGO.includes(mission);
+  const destination =
+    (mission === 'transport' || mission === 'station') &&
+    Object.values(state.planets).find((p) => p.system === target.system && p.slot === target.slot);
   const cmd: SendFleet = {
     type: 'sendFleet',
     origin: planet.id,
@@ -209,6 +213,7 @@ export function MissionSheet({
           ))}
         </ul>
       )}
+      {destination && <DeliveryRoom planet={destination} cargo={cargo} />}
       {carries && (
         <CargoFields
           cargo={cargo}

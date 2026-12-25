@@ -1,5 +1,7 @@
 import {
   oreCredit,
+  maraLedger,
+  freightFee,
   pairValue,
   type GameState,
   type HostileView,
@@ -11,11 +13,12 @@ import {
   formatAmounts,
   formatCoords,
   formatDuration,
+  formatExact,
   formatNumber,
   formatUnits,
 } from '../format';
 import { buildingName, content, t, unitName } from '../i18n';
-import { decisionParams } from './decisionParams';
+import { decisionParams, effectText } from './decisionParams';
 
 export function fleetReadout(
   info: Extract<Report, { kind: 'raidWarning' }> | HostileView,
@@ -52,6 +55,24 @@ const planetName = (state: GameState | null, id: string | null) => {
     : `${name} (${coords})`;
 };
 
+export function threatText(state: GameState, id: string, planetId: string, time: string) {
+  const h = state.hostiles[id];
+  const params = {
+    planet: planetName(state, planetId),
+    time,
+    house: h?.house ? houseName(h.house) : '',
+  };
+  if (h?.kind === 'conquest') return t(`hostile.conquest.${h.stage ?? 'scouts'}`, params);
+  return t(
+    h?.sighting !== undefined
+      ? 'hostile.bannerSighting'
+      : h?.house
+        ? 'hostile.bannerBonded'
+        : 'hostile.banner',
+    params,
+  );
+}
+
 export const houseName = (id: string) => t(`house.${id}.name`);
 
 /** "Serac (21:6)" for a named place, the coordinates alone otherwise. */
@@ -68,6 +89,50 @@ export function placeLabel(state: GameState | null, c: { system: number; slot: n
 
 const total = (counts: Readonly<Record<string, number>>) =>
   Object.values(counts).reduce((a, b) => a + b, 0);
+
+/** Keep the same reading in the short log, expanded dispatch and alerts. */
+export function interceptionText(r: Extract<Report, { kind: 'battle' }>) {
+  if (!r.interception) return null;
+  const { taken } = r.interception;
+  const params = {
+    target: formatCoords(r.location),
+    patrol: houseName(r.interception.house),
+    cargo: formatAmounts(r.loot, formatExact),
+  };
+  const title = t(
+    taken ? 'dispatch.intercept.taken.title' : 'dispatch.intercept.clear.title',
+    params,
+  );
+  const body = t(
+    !taken
+      ? 'report.intercept.clear'
+      : r.interception.returning
+        ? 'report.intercept.return'
+        : 'report.intercept.lost',
+    params,
+  );
+  return { title, body };
+}
+
+export function flareText(
+  r: Extract<Report, { kind: 'solarFlare' }>,
+  state: GameState | null,
+  moment = formatMoment,
+) {
+  const params = {
+    planet: planetName(state, r.planetId),
+    when: moment(r.until),
+    level: r.arrayLevel,
+    percent: r.solarPercent,
+  };
+  if (r.sheltered) return t('report.flareShelter', params);
+  return [
+    r.levelLost ? t('report.flareDamage', params) : '',
+    t(r.arrayLevel ? 'report.solarFlare' : 'report.flareOffline', params),
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
 
 /** One line per report, in the dry dispatch tone of STORY.md. */
 export function reportText(report: Report, state: GameState | null = null): string {
@@ -112,6 +177,7 @@ export function reportText(report: Report, state: GameState | null = null): stri
         report.intel.stock ? '' : ` ${t('report.probeReport.weak')}`
       }`;
     case 'battle': {
+      const patrol = interceptionText(report);
       const raid = report.attacker.owner === 'player';
       const ours = raid ? report.attacker : report.defender;
       const theirs = raid ? report.defender : report.attacker;
@@ -125,18 +191,38 @@ export function reportText(report: Report, state: GameState | null = null): stri
               : raid
                 ? 'raid'
                 : 'defence';
-      const head = t(`report.battle.${kind}.${report.outcome}`, {
-        target: placeLabel(state, report.location),
-        planet: planetName(state, report.planetId),
-        loot: formatAmounts(report.loot),
-      });
+      const head = patrol
+        ? [patrol.title, patrol.body].join('. ')
+        : report.strikeBy
+          ? t(`report.strike.${report.outcome}`, {
+              planet: planetName(state, report.planetId),
+              house: houseName(report.strikeBy),
+            })
+          : t(`report.battle.${kind}.${report.outcome}`, {
+              target: placeLabel(state, report.location),
+              planet: planetName(state, report.planetId),
+              loot: formatAmounts(report.loot),
+            });
       const summary = t('report.battle.summary', {
         rounds: report.rounds,
         ours: formatNumber(total(ours.lost)),
         theirs: formatNumber(total(theirs.lost)),
         debris: formatAmounts(report.debris),
       });
-      return [head, summary, damageText(report)].filter(Boolean).join(' ');
+      return [
+        head,
+        report.rounds > 0 ? summary : '',
+        damageText(report),
+        report.bondedBy ? t('report.bondedBy', { house: houseName(report.bondedBy) }) : '',
+        kind === 'convoy'
+          ? t('report.convoyPenalty', {
+              stop: content.traders.convoyRaidStopDays,
+              fee: content.traders.convoyRaidFeeDays,
+            })
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
     }
     case 'raidWarning': {
       // A raid under a Chair's bond says whose (STORY_PLAN.md 10.1).
@@ -148,7 +234,7 @@ export function reportText(report: Report, state: GameState | null = null): stri
             : 'report.raidWarning',
         {
           planet: planetName(state, report.planetId),
-          time: formatDuration(report.arriveAt - report.time),
+          time: formatMoment(report.arriveAt),
           house: report.house ? houseName(report.house) : '',
         },
       );
@@ -162,12 +248,13 @@ export function reportText(report: Report, state: GameState | null = null): stri
         value: formatNumber(report.value),
       });
     case 'solarFlare':
-      return t('report.solarFlare', {
-        planet: planetName(state, report.planetId),
-        percent: content.settings.solarFlare.solarPercent,
-        when: formatMoment(report.until),
-      });
+      return flareText(report, state);
     case 'raidCalledOff':
+      if (report.strikeBy)
+        return t('report.strikeCalledOff', {
+          house: houseName(report.strikeBy),
+          planet: planetName(state, report.planetId),
+        });
       return t('report.raidCalledOff', { planet: planetName(state, report.planetId) });
     case 'salvageSighted':
       return t('report.salvageSighted', {
@@ -193,15 +280,15 @@ export function reportText(report: Report, state: GameState | null = null): stri
       return (
         t('report.collectionManifest', {
           period: report.period,
-          loaded: formatAmounts(loaded),
-          short: formatAmounts(report.short ?? short),
+          loaded: formatAmounts(loaded, formatExact),
+          short: formatAmounts(report.short ?? short, formatExact),
           when: formatMoment(report.pickupAt),
-          notes: formatNumber(report.notes ?? 0),
+          notes: formatExact(report.notes ?? 0),
         }) +
         (state && (loaded.metal > 0 || loaded.crystal > 0)
           ? ` ${t('report.collectionManifest.prices', {
-              value: formatNumber(pairValue(loaded, content)),
-              credit: formatNumber(
+              value: formatExact(pairValue(loaded, content)),
+              credit: formatExact(
                 Math.floor(
                   (pairValue(loaded, content) * oreCredit(state, content).num) /
                     oreCredit(state, content).den,
@@ -213,17 +300,21 @@ export function reportText(report: Report, state: GameState | null = null): stri
     }
     case 'decisionOffered':
       return `${t(`event.${report.event}.title`, decisionParams(report, state))}. ${t(`event.${report.event}.body`, decisionParams(report, state))}`;
-    case 'decisionMade':
-      return t('decisions.made', {
-        event: t(
-          `event.${report.event}.title`,
-          decisionParams({ ...report, target: null, amount: 0 }, state),
-        ),
-        choice: t(
-          `event.${report.event}.choice.${report.choice}`,
-          decisionParams({ ...report, target: null, amount: 0 }, state),
-        ),
-      });
+    case 'decisionMade': {
+      const params = decisionParams(
+        { ...report, target: report.target ?? null, amount: report.amount ?? 0 },
+        state,
+      );
+      return [
+        t(report.automatic ? 'decisions.defaulted' : 'decisions.made', {
+          event: t(`event.${report.event}.title`, params),
+          choice: t(`event.${report.event}.choice.${report.choice}`, params),
+        }),
+        effectText(report.effect, state),
+      ]
+        .filter(Boolean)
+        .join(' ');
+    }
     case 'saleWarning':
       return t('dispatch.saleWarning.body', {
         house: houseName(report.house),
@@ -235,24 +326,21 @@ export function reportText(report: Report, state: GameState | null = null): stri
       return t(`dispatch.ending.${report.ending}.title`);
     case 'exportSold': {
       const sale = t(report.lot ? 'report.exportSold.lot' : `report.exportSold.${report.buyer}`, {
-        sold: formatAmounts(report.sold),
-        proceeds: formatNumber(report.proceeds),
-        fee: formatNumber(report.freightFee ?? 0),
+        sold: formatAmounts(report.sold, formatExact),
+        proceeds: formatExact(report.proceeds),
+        fee: formatExact(report.freightFee ?? 0),
       });
       const s = report.settlement;
-      if (!s) return sale;
       const change =
-        s.quoted !== undefined && s.net !== s.quoted
-          ? ' ' + t('export.revised', { quoted: formatNumber(s.quoted) })
-          : '';
+        s.net !== s.quoted ? ' ' + t('export.revised', { quoted: formatExact(s.quoted) }) : '';
       return (
         sale +
         ' ' +
         t('export.settled', {
-          net: formatNumber(s.net),
-          passage: formatNumber(s.passage),
-          quench: formatNumber(s.quench),
-          vale: formatNumber(s.vale),
+          net: formatExact(s.net),
+          passage: formatExact(s.passage),
+          quench: formatExact(s.quench),
+          vale: formatExact(s.vale),
         }) +
         change
       );
@@ -274,11 +362,11 @@ export function reportText(report: Report, state: GameState | null = null): stri
     case 'collectionReceipt':
       return t('report.collectionReceipt', {
         period: report.period,
-        royalty: formatNumber(report.royaltyValue),
-        loan: formatNumber(report.loanValue),
-        principal: formatNumber(report.principal),
-        carried: formatNumber(report.carried),
-        arrears: formatNumber(report.arrears),
+        royalty: formatExact(report.royaltyValue),
+        loan: formatExact(report.loanValue),
+        principal: formatExact(report.principal),
+        carried: formatExact(report.carried),
+        arrears: formatExact(report.arrears),
       });
     case 'salvaged':
       return t('report.salvaged', {
@@ -287,22 +375,19 @@ export function reportText(report: Report, state: GameState | null = null): stri
       });
     case 'colonyFounded': {
       const found = report.find.metal + report.find.crystal + report.find.fuel > 0;
-      const landed = report.landed
-        ? ` ${t('report.colonyFounded.landed', { landed: formatAmounts(report.landed) })}`
-        : '';
-      // Reports from before the cargo was recorded say nothing about it.
-      const cargo = report.cargo;
-      const unloaded = cargo
-        ? ` ${t('report.colonyFounded.cargo', {
-            cargo: formatAmounts(cargo),
-            stock: formatAmounts({
-              metal: cargo.metal + report.find.metal + (report.landed?.metal ?? 0),
-              crystal: cargo.crystal + report.find.crystal + (report.landed?.crystal ?? 0),
-              fuel: cargo.fuel + report.find.fuel + (report.landed?.fuel ?? 0),
-            }),
-          })}`
-        : '';
-      return `${t('report.colonyFounded', { planet: planetName(state, report.planetId) })}${landed}${unloaded}${
+      const { cargo, landed } = report;
+      const ship = ' ' + t('report.colonyFounded.landed', { landed: formatAmounts(landed) });
+      const unloaded =
+        ' ' +
+        t('report.colonyFounded.cargo', {
+          cargo: formatAmounts(cargo),
+          stock: formatAmounts({
+            metal: cargo.metal + report.find.metal + landed.metal,
+            crystal: cargo.crystal + report.find.crystal + landed.crystal,
+            fuel: cargo.fuel + report.find.fuel + landed.fuel,
+          }),
+        });
+      return `${t('report.colonyFounded', { planet: planetName(state, report.planetId) })}${ship}${unloaded}${
         found ? ` ${t('report.colonyFounded.ruins', { find: formatAmounts(report.find) })}` : ''
       }`;
     }
@@ -322,7 +407,7 @@ export function reportText(report: Report, state: GameState | null = null): stri
         amount: formatNumber(report.contract.amount),
         resource: t(`resource.${report.contract.resource}`).toLowerCase(),
         target: formatCoords(report.contract.target),
-        reward: formatNumber(report.contract.reward.amount),
+        reward: formatExact(report.contract.reward.amount),
         rewardResource: report.contract.reward.inNotes
           ? t('notes.word')
           : t(`resource.${report.contract.reward.resource}`).toLowerCase(),
@@ -331,8 +416,11 @@ export function reportText(report: Report, state: GameState | null = null): stri
       if (report.contract.guarantee)
         return t('report.guaranteeDelivered', { target: formatCoords(report.contract.target) });
       return t('report.contractFulfilled', {
+        settlement: t(
+          report.contract.reward.inNotes ? 'trade.paidOnDelivery' : 'trade.paidOnReturn',
+        ),
         target: formatCoords(report.contract.target),
-        reward: formatNumber(report.contract.reward.amount),
+        reward: formatExact(report.contract.reward.amount),
         rewardResource: report.contract.reward.inNotes
           ? t('notes.word')
           : t(`resource.${report.contract.reward.resource}`).toLowerCase(),
@@ -344,7 +432,7 @@ export function reportText(report: Report, state: GameState | null = null): stri
       return t('report.conquestScouts', {
         house: houseName(report.house),
         planet: planetName(state, report.planetId),
-        time: formatDuration(report.arriveAt - report.time),
+        time: formatMoment(report.arriveAt),
       });
     case 'conquestUltimatum':
       return t('report.conquestUltimatum', {
@@ -353,12 +441,19 @@ export function reportText(report: Report, state: GameState | null = null): stri
         tribute: formatAmounts(report.tribute),
       });
     case 'conquestLaunched':
-      return t(report.recovery ? 'report.collectionDefault' : 'report.conquestLaunched', {
-        house: houseName(report.house),
-        planet: planetName(state, report.planetId),
-        time: formatDuration(report.arriveAt - report.time),
-        tribute: formatAmounts(report.tribute),
-      });
+      return t(
+        report.lastStand
+          ? 'report.lastStand'
+          : report.recovery
+            ? 'report.collectionDefault'
+            : 'report.conquestLaunched',
+        {
+          house: houseName(report.house),
+          planet: planetName(state, report.planetId),
+          time: formatMoment(report.arriveAt),
+          tribute: formatAmounts(report.tribute),
+        },
+      );
     case 'conquestStoodDown':
       return t(`report.conquestStoodDown.${report.reason}`, {
         house: houseName(report.house),
@@ -378,7 +473,10 @@ export function reportText(report: Report, state: GameState | null = null): stri
         level: report.level,
       });
     case 'houseWarEnded':
-      return t('report.houseWarEnded', { house: houseName(report.house), taken: report.taken });
+      return t(report.exile ? 'report.exile' : 'report.houseWarEnded', {
+        house: houseName(report.house),
+        taken: report.taken,
+      });
     case 'letter': {
       const { from, body } = letterParts(report, state);
       return `${from}: ${body}`;
@@ -413,9 +511,20 @@ export function letterParts(
     coords,
     home: charter ? formatCoords(charter) : '',
     period: report.period ?? 0,
-    figure: formatNumber(report.figure ?? 0),
-    figure2: formatNumber(report.figure2 ?? 0),
+    figure: formatExact(report.figure ?? 0),
+    figure2: formatExact(report.figure2 ?? 0),
+    passageReserve: formatExact(content.notes.founding.passageReserve),
     holding: holdingName(state, report.target),
+    ...(report.letter === 'mara.meeting'
+      ? {
+          cash: formatExact(maraLedger(content).cash),
+          total: formatExact(maraLedger(content).total),
+          fare: formatExact(content.leads.mara.fare),
+        }
+      : {}),
+    ...(report.letter === 'mara.lot'
+      ? { fee: formatExact(report.figure ?? freightFee(content)) }
+      : {}),
   });
   const extra = report.extra ? ` ${t(`letter.${report.sender}.${report.extra}`)}` : '';
   return {

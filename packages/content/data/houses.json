@@ -254,7 +254,10 @@
   "war": {
     "takePerCapture": 2,
     "endlessFrom": 3,
-    "restDays": 3
+    "restDays": 3,
+    "escalationPercent": 50,
+    "finalStrength": 3,
+    "finalFloor": 2400000
   },
   "quenchAnswerHours": 12,
   "demands": {

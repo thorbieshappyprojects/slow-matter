@@ -1,11 +1,11 @@
-import { readAccount, valueOf } from '@slow-matter/core';
+import { campaignOver, readAccount, valueOf } from '@slow-matter/core';
 import { RESOURCES } from '@slow-matter/content';
 import { hostileViews, resourcesAt, type GameState, type HostileView } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatAmounts, formatNumber, formatWhen } from '../format';
 import { content, t } from '../i18n';
 import { Icon } from './Icon';
-import { fleetReadout, planetName } from './reportText';
+import { fleetReadout, threatText } from './reportText';
 
 function strength(h: HostileView): string {
   if (h.kind === 'conquest' && h.stage !== 'launched')
@@ -79,19 +79,11 @@ function Conquest({ h }: { h: HostileView }) {
 
 /** The headline of one hostile: who, where, when. One line in the banner, the title of a row on Fleet. */
 function headline(state: GameState, h: HostileView): string {
-  const params = {
-    house: t(`house.${h.house ?? ''}.name`),
-    planet: planetName(state, h.target),
-    time: formatWhen(state, h.arriveAt - state.time),
-  };
-  if (h.kind === 'conquest') return t(`hostile.conquest.${h.stage ?? 'scouts'}`, params);
-  return t(
-    h.sighting ? 'hostile.bannerSighting' : h.house ? 'hostile.bannerBonded' : 'hostile.banner',
-    params,
-  );
+  return threatText(state, h.id, h.target, formatWhen(state, h.arriveAt - state.time));
 }
 
 function sorted(state: GameState): HostileView[] {
+  if (campaignOver(state)) return [];
   return [...hostileViews(state, content)].sort((a, b) => a.arriveAt - b.arriveAt);
 }
 
@@ -147,6 +139,11 @@ export function IncomingList() {
             <span className="hostile-text">
               {headline(state, h)}
               <span className="hostile-detail">{strength(h)}</span>
+              {state.settings.guidance === 'high' && Object.keys(state.planets).length === 1 && (
+                <a className="hostile-detail" href="#shipyard">
+                  {t('kit.defence')}
+                </a>
+              )}
             </span>
           </div>
         ),

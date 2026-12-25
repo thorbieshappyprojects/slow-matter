@@ -3,8 +3,11 @@ import { Capacitor } from '@capacitor/core';
 import { ACHIEVEMENTS, boardValues, readRecords, type GameState } from '@slow-matter/core';
 import { content } from '../i18n';
 import { TEST_MODE } from '../testMode';
-import { activeGame, isImported } from './games';
+import { activeGame } from './games';
 import { clockRate } from './timeRate';
+import { cleanName } from '../../../feedback/src/scoreName';
+
+export { cleanName, NAME_MIN, NAME_MAX, RAW_NAME_MAX } from '../../../feedback/src/scoreName';
 
 /**
  * Published scores (GAME_DESIGN.md section 11.2f). Off until the player turns them on in Settings
@@ -13,15 +16,12 @@ import { clockRate } from './timeRate';
  * minutes. Nothing else leaves the device: no save, no device details. The player number is made
  * here at random and only tells the server which entries to replace.
  *
- * Left out: test builds, test clock rates and speeds, and games imported from a file.
+ * Left out: test builds, test clock rates and speeds.
  */
 
 const KEY = 'slow-matter.scores';
 const SENT_KEY = 'slow-matter.scoresSent';
 const RETRY_MS = 5 * 60_000;
-
-export const NAME_MIN = 3;
-export const NAME_MAX = 24;
 
 export interface ScorePrefs {
   on: boolean;
@@ -99,23 +99,14 @@ export function setScorePrefs(prefs: ScorePrefs): ScorePrefs & { writeFailed?: b
   return next;
 }
 
-/** A name the Scores page takes: letters, digits, spaces and . ' - _, 3 to 24 characters. */
-export function cleanName(name: string): string | null {
-  const trimmed = name.replace(/\s+/g, ' ').trim();
-  if (trimmed.length < NAME_MIN || trimmed.length > NAME_MAX) return null;
-  return /^[\p{L}\p{N} .'_-]+$/u.test(trimmed) ? trimmed : null;
-}
-
-const SPEEDS = new Set(['x0.5', 'x1', 'x2', 'x4']);
-
 /** Why this game's scores stay on the device, or null when they may be published. */
-export function notPublishedWhy(state: GameState): 'test' | 'speed' | 'imported' | null {
+export function notPublishedWhy(state: GameState): 'test' | 'speed' | null {
   if (TEST_MODE || clockRate() !== 1 || state.settings.testInstant || state.settings.assisted)
     return 'test';
-  if (!SPEEDS.has(state.settings.gameSpeed)) return 'speed';
+  if (!content.settings.gameSpeeds.some((s) => !s.test && s.id === state.settings.gameSpeed))
+    return 'speed';
   if (!content.settings.difficulties.some((d) => d.id === state.settings.difficulty))
     return 'speed';
-  if (isImported(activeGame())) return 'imported';
   return null;
 }
 

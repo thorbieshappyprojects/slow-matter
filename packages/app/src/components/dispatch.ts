@@ -1,4 +1,6 @@
 import {
+  campaignOver,
+  CHOICES,
   collectionReserve,
   currentAim,
   planetEconomy,
@@ -6,9 +8,24 @@ import {
   type GameState,
   type Report,
 } from '@slow-matter/core';
-import { formatAmounts, formatCoords, formatDuration, formatMoment, formatUnits } from '../format';
+import {
+  formatExact,
+  formatAmounts,
+  formatCoords,
+  formatWhen,
+  formatMoment,
+  formatUnits,
+} from '../format';
 import { content, t } from '../i18n';
-import { damageText, fleetReadout, houseName, letterParts, planetName } from './reportText';
+import {
+  damageText,
+  fleetReadout,
+  interceptionText,
+  flareText,
+  houseName,
+  letterParts,
+  planetName,
+} from './reportText';
 import { decisionParams } from './decisionParams';
 
 /** A report told at length, by whoever was there: a fleet commander, a station, or the instruments. */
@@ -18,6 +35,7 @@ export interface Dispatch {
   body: string;
 }
 
+const CHARTER_NEWS = new Set(['fareEarned', 'flagshipStarted']);
 const URGENT: ReadonlySet<Report['kind']> = new Set([
   'battle',
   'solarFlare',
@@ -43,6 +61,11 @@ const URGENT: ReadonlySet<Report['kind']> = new Set([
 /** Reports the player is told about at once: a pop-up, and an alert while the tab is hidden. */
 export function isUrgent(report: Report): boolean {
   return (
+    (report.kind === 'letter' &&
+      report.sender === 'clerk' &&
+      (CHARTER_NEWS.has(report.letter) ||
+        ['shortPayment', 'repaymentPlan'].includes(report.letter))) ||
+    (report.kind === 'letter' && report.sender === 'crew' && report.letter === 'distress') ||
     URGENT.has(report.kind) ||
     (report.kind === 'letter' &&
       report.sender === 'kit' &&
@@ -52,11 +75,21 @@ export function isUrgent(report: Report): boolean {
 
 /** Resolved threats stay in the log. Only the current stage interrupts the player. */
 export function needsDispatch(r: Report, state: GameState): boolean {
+  if (campaignOver(state)) return r.kind === 'campaignEnded' && r.ending !== 'independent';
   switch (r.kind) {
     case 'letter': {
+      if (r.sender === 'clerk' && CHARTER_NEWS.has(r.letter)) return true;
+      if (r.sender === 'clerk')
+        return isUrgent(r) && state.charter.standing !== 'broken' && state.charter.shortStreak > 0;
+      if (r.sender === 'crew' && r.letter === 'distress')
+        return state.campaign.rescue?.status === 'distress';
       if (r.sender !== 'kit') return false;
       if (r.letter === 'firstCollection')
-        return currentAim(state) === 'firstCollection' && !state.charter.manifest;
+        return (
+          state.settings.guidance !== 'low' &&
+          currentAim(state) === 'firstCollection' &&
+          !state.charter.manifest
+        );
       if (r.letter === 'missedRun') return state.campaign.founding?.stage === 'defaulted';
       if (r.letter.startsWith('collection') && r.letter !== 'collectionDefault') {
         if (
@@ -90,7 +123,10 @@ export function needsDispatch(r: Report, state: GameState): boolean {
     case 'conquestUltimatum':
       return state.hostiles[r.hostileId]?.stage === 'ultimatum';
     case 'conquestLaunched':
-      return state.hostiles[r.hostileId]?.stage === 'launched';
+      return (
+        state.hostiles[r.hostileId]?.stage === 'launched' &&
+        state.hostiles[r.hostileId]?.target === r.planetId
+      );
     case 'decisionOffered':
       return state.decisions[r.decisionId]?.chosen === null && r.deadline > state.time;
     case 'saleWarning':
@@ -143,6 +179,7 @@ function battleDispatch(report: Extract<Report, { kind: 'battle' }>, state: Game
       : t('dispatch.losses', { ours: formatUnits(ours.lost), theirs: formatUnits(theirs.lost) });
   const reading = readBattle(report, content);
   const extra = [
+    report.bondedBy ? t('report.bondedBy', { house: houseName(report.bondedBy) }) : '',
     damageText(report),
     reading
       ? `${t(`verdict.${reading.verdict}`)} ${t('verdict.shares', {
@@ -154,20 +191,38 @@ function battleDispatch(report: Extract<Report, { kind: 'battle' }>, state: Game
     hasAny(report.debris) ? t('dispatch.debris', params) : '',
   ].filter(Boolean);
 
-  if (report.attacker.owner === 'house' && report.planetId === null) {
-    const taken = hasAny(report.loot) || survivors <= 0 || report.outcome === 'attacker';
+  const patrol = interceptionText(report);
+  if (patrol)
+    return {
+      from: t(
+        report.interception?.taken && !report.interception.returning
+          ? 'dispatch.from.instruments'
+          : 'dispatch.from.fleet',
+        { target },
+      ),
+      title: patrol.title,
+      body: [
+        patrol.body,
+        report.rounds > 0 ? losses : '',
+        hasAny(report.debris) ? t('dispatch.debris', params) : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    };
+  if (report.strikeBy)
+    return {
+      from: t('dispatch.from.station', { planet }),
+      title: t(`report.strike.${report.outcome}`, { planet, house: houseName(report.strikeBy) }),
+      body: [losses, ...extra].join(' '),
+    };
+  if (report.stationed)
     return {
       from: t('dispatch.from.fleet', { target }),
-      title: t(taken ? 'dispatch.intercept.taken.title' : 'dispatch.intercept.clear.title', params),
-      body: [
-        t(taken ? 'dispatch.intercept.taken.body' : 'dispatch.intercept.clear.body', params),
-        losses,
-        ...extra,
-      ].join(' '),
+      title: t('dispatch.stationed.title', params),
+      body: [t('dispatch.stationed.body', params), losses, ...extra].join(' '),
     };
-  }
   // Nobody came back: the instruments tell what they saw, and a probe has to find out the rest.
-  if (attacking && !won && survivors === 0) {
+  if (kind !== 'convoy' && attacking && !won && survivors === 0) {
     return {
       from: t('dispatch.from.instruments'),
       title: t('dispatch.wiped.title', params),
@@ -185,15 +240,40 @@ function battleDispatch(report: Extract<Report, { kind: 'battle' }>, state: Game
     from,
     title: t(`dispatch.${kind}.${report.outcome}.title`, params),
     // Loot and wreckage follow the losses, before the commander signs off.
-    body: t(`dispatch.${kind}.${report.outcome}.body`, {
-      ...params,
-      losses: [losses, ...extra].join(' '),
-    }),
+    body: t(
+      fell && state && campaignOver(state)
+        ? 'dispatch.conquest.terminal'
+        : `dispatch.${kind}.${report.outcome}.body`,
+      {
+        ...params,
+        losses: [
+          losses,
+          ...extra,
+          ...(kind === 'convoy'
+            ? [
+                t('report.convoyPenalty', {
+                  stop: content.traders.convoyRaidStopDays,
+                  fee: content.traders.convoyRaidFeeDays,
+                }),
+              ]
+            : []),
+        ].join(' '),
+      },
+    ),
   };
 }
 
 /** The long telling of an urgent report, or null for a report that is only a log line. */
-export function dispatchFor(report: Report, state: GameState | null): Dispatch | null {
+export function dispatchFor(
+  report: Report,
+  state: GameState | null,
+  timing: 'live' | 'archive' | ((at: number) => string) = 'live',
+): Dispatch | null {
+  const moment = typeof timing === 'function' ? timing : formatMoment;
+  const arrival = (at: number) =>
+    timing !== 'live' || !state
+      ? moment(at)
+      : formatWhen(state, at - Math.max(state.time, report.time));
   const instruments = t('dispatch.from.instruments');
   const tell = (key: string, params: Readonly<Record<string, string | number>>) => ({
     from: instruments,
@@ -202,6 +282,12 @@ export function dispatchFor(report: Report, state: GameState | null): Dispatch |
   });
   switch (report.kind) {
     case 'letter': {
+      if (report.sender === 'crew' && report.letter === 'distress')
+        return { ...letterParts(report, state), title: t('rescue.title') };
+      if (report.sender === 'clerk' && isUrgent(report)) {
+        const { from, body } = letterParts(report, state);
+        return { from, body, title: t(`dispatch.clerk.${report.letter}`) };
+      }
       if (
         report.sender !== 'kit' ||
         ![
@@ -233,7 +319,7 @@ export function dispatchFor(report: Report, state: GameState | null): Dispatch |
       const reading = fleetReadout(report);
       const params = {
         planet: planetName(state, report.planetId),
-        time: formatDuration(report.arriveAt - report.time),
+        time: arrival(report.arriveAt),
         house: report.house ? houseName(report.house) : '',
         reading: reading
           ? t('dispatch.raidWarning.ships', { ships: reading })
@@ -247,24 +333,35 @@ export function dispatchFor(report: Report, state: GameState | null): Dispatch |
             body: t('report.raidWarning.sighting', params),
           }
         : report.house
-          ? { ...told, title: t('dispatch.raidWarning.bondedTitle', params) }
+          ? {
+              ...told,
+              title: t('dispatch.raidWarning.bondedTitle', params),
+              body: t('dispatch.raidWarning.bondedBody', params),
+            }
           : told;
     }
-    case 'solarFlare': {
-      const params = {
-        planet: planetName(state, report.planetId),
-        percent: content.settings.solarFlare.solarPercent,
-        when: formatMoment(report.until),
+    case 'solarFlare':
+      return {
+        from: instruments,
+        title: t('dispatch.solarFlare.title', { planet: planetName(state, report.planetId) }),
+        body: flareText(report, state, moment),
       };
-      return tell('solarFlare', params);
-    }
     case 'raidCalledOff':
+      if (report.strikeBy)
+        return {
+          from: instruments,
+          title: t('report.strikeCalledOff', {
+            house: houseName(report.strikeBy),
+            planet: planetName(state, report.planetId),
+          }),
+          body: t('dispatch.strikeCalledOff'),
+        };
       return tell('raidCalledOff', { planet: planetName(state, report.planetId) });
     case 'salvageSighted':
       return tell('salvageSighted', {
         planet: planetName(state, report.planetId),
         count: report.salvagers,
-        when: formatMoment(report.arriveAt),
+        when: moment(report.arriveAt),
       });
     case 'wreckStripped':
       return report.taken.metal + report.taken.crystal > 0
@@ -277,7 +374,7 @@ export function dispatchFor(report: Report, state: GameState | null): Dispatch |
       return tell('conquestScouts', {
         planet: planetName(state, report.planetId),
         house: houseName(report.house),
-        time: formatDuration(report.arriveAt - report.time),
+        time: arrival(report.arriveAt),
       });
     case 'conquestUltimatum':
       return tell('conquestUltimatum', {
@@ -286,18 +383,30 @@ export function dispatchFor(report: Report, state: GameState | null): Dispatch |
         tribute: formatAmounts(report.tribute),
       });
     case 'conquestLaunched':
-      return tell(report.recovery ? 'collectionDefault' : 'conquestLaunched', {
-        planet: planetName(state, report.planetId),
-        house: houseName(report.house),
-        time: formatDuration(report.arriveAt - report.time),
-        tribute: formatAmounts(report.tribute),
-      });
+      return tell(
+        report.lastStand ? 'lastStand' : report.recovery ? 'collectionDefault' : 'conquestLaunched',
+        {
+          planet: planetName(state, report.planetId),
+          house: houseName(report.house),
+          time: arrival(report.arriveAt),
+          tribute: formatAmounts(report.tribute),
+        },
+      );
     case 'conquestStoodDown':
       return tell(`conquestStoodDown.${report.reason}`, {
         planet: planetName(state, report.planetId),
         house: houseName(report.house),
       });
     case 'planetOccupied':
+      if (state && campaignOver(state))
+        return {
+          from: instruments,
+          title: t('dispatch.planetOccupied.title', { planet: planetName(state, report.planetId) }),
+          body: t('report.planetOccupied', {
+            planet: planetName(state, report.planetId),
+            house: houseName(report.house),
+          }),
+        };
       return tell('planetOccupied', {
         planet: planetName(state, report.planetId),
         house: houseName(report.house),
@@ -319,31 +428,64 @@ export function dispatchFor(report: Report, state: GameState | null): Dispatch |
       };
     }
     case 'houseWarEnded':
-      return tell('houseWarEnded', { house: houseName(report.house), taken: report.taken });
-    case 'decisionOffered':
+      return tell(report.exile ? 'exile' : 'houseWarEnded', {
+        house: houseName(report.house),
+        taken: report.taken,
+      });
+    case 'decisionOffered': {
+      const params = decisionParams(report, state);
+      const live = timing === 'live' && state && needsDispatch(report, state);
+      const prompt = live || typeof timing === 'function';
+      const choice = CHOICES[report.event]?.[0];
+      const body = [t(`event.${report.event}.body`, params)];
+      if (prompt && choice) {
+        body.push(
+          t('decisions.deadline', {
+            when: arrival(report.deadline),
+            choice: t(`event.${report.event}.choice.${choice}`, params),
+          }),
+          t('decisions.answerOnHome'),
+        );
+      }
       return {
         from:
           report.event === 'pumpingMine' || report.event === 'exposedVein'
             ? t('letter.from.kit')
             : instruments,
-        title: t(`event.${report.event}.title`, decisionParams(report, state)),
-        body: `${t(`event.${report.event}.body`, decisionParams(report, state))} ${t('decisions.answerOnHome')}`,
+        title: t(`event.${report.event}.title`, params),
+        body: body.join(' '),
       };
+    }
     case 'saleWarning':
-      return tell('saleWarning', { house: houseName(report.house), when: formatMoment(report.at) });
+      return tell('saleWarning', { house: houseName(report.house), when: moment(report.at) });
     case 'saleCancelled':
       return tell('saleCancelled', {});
-    case 'campaignEnded':
-      return tell(`ending.${report.ending}`, {
+    case 'campaignEnded': {
+      const ending = tell(`ending.${report.ending}`, {
         house: report.house ? houseName(report.house) : '',
       });
+      const load = report.shipment;
+      if (load)
+        ending.body +=
+          ' ' +
+          t('dispatch.independenceReceipt', {
+            metal: formatExact(load.metal),
+            crystal: formatExact(load.crystal),
+            notes: formatExact(load.notes),
+            rights: t(load.treaty ? 'dispatch.forgeTreaty' : 'dispatch.forgeOwned'),
+          });
+      if (report.ending === 'returned')
+        ending.body =
+          t(state?.campaign.returnedByShip ? 'fare.byShip' : 'fare.redeemed') + ' ' + ending.body;
+      return ending;
+    }
     case 'houseFounded':
       return tell('houseFounded', { house: report.house });
     case 'fleetSighting':
       return tell('fleetSighting', {
         house: houseName(report.house),
         planet: planetName(state, report.planetId),
-        when: formatMoment(report.observedAt),
+        when: moment(report.observedAt),
       });
     default:
       return null;

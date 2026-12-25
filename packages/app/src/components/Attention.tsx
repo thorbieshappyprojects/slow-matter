@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { attentionList, type AttentionRow, type PlanetId } from '@slow-matter/core';
+import { campaignOver, attentionList, type AttentionRow, type PlanetId } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { useUnread } from '../game/unread';
 import { alertState, isNativeAlerts } from '../game/alerts';
 import { formatAmounts, formatNumber, formatWhen } from '../format';
 import { content, t } from '../i18n';
 import { Icon } from './Icon';
-import { placeLabel, planetName } from './reportText';
+import { placeLabel, planetName, threatText } from './reportText';
+import { decisionParams } from './decisionParams';
 import { ShipNames } from './ShipNames';
 
 /** At most this many rows, then "and N more" (USABILITY_PLAN.md 2.2). */
@@ -27,22 +28,21 @@ interface Line {
 export function Attention() {
   const { state, store } = useGame();
   const unread = useUnread(state);
+  const [expanded, setExpanded] = useState(false);
   const when = (at: number) => formatWhen(state, at - state.time);
   const line = (r: AttentionRow, i: number): Line => {
     const key = `${r.kind}-${String(i)}`;
     switch (r.kind) {
-      case 'hostile':
+      case 'hostile': {
         return {
           key,
-          text: t(r.conquest ? 'attention.conquest' : 'attention.hostile', {
-            planet: planetName(state, r.planetId),
-            when: when(r.at),
-          }),
+          text: threatText(state, r.hostileId, r.planetId, when(r.at)),
           action: t('attention.openDefence'),
           hash: 'shipyard',
           planetId: r.planetId,
           hostile: true,
         };
+      }
       case 'tribute':
         return {
           key,
@@ -53,17 +53,25 @@ export function Attention() {
           planetId: r.planetId,
           hostile: true,
         };
-      case 'decision':
+      case 'decision': {
+        const d = state.decisions[r.decisionId];
         return {
           key,
           text: t('attention.decision', {
-            event: t(`event.${r.event}.title`, { planet: '', target: '', amount: '' }),
+            event: t(
+              `event.${r.event}.title`,
+              decisionParams(
+                d ?? { event: r.event, planetId: null, target: null, amount: 0 },
+                state,
+              ),
+            ),
             when: when(r.at),
           }),
           action: t('attention.openDecision'),
           hash: 'home',
-          anchor: '.decisions',
+          anchor: '#decision-' + r.decisionId,
         };
+      }
       case 'collectionShort':
         return {
           key,
@@ -171,6 +179,7 @@ export function Attention() {
         };
     }
   };
+  if (campaignOver(state)) return null;
   const lines = attentionList(state, content).map(line);
   // ARCHITECTURE.md section 10: a refused permission changes no rule, but the player should know.
   if (isNativeAlerts() && alertState() === 'denied')
@@ -187,7 +196,7 @@ export function Attention() {
       action: t('attention.openLetters'),
       hash: 'inbox',
     });
-  const [expanded, setExpanded] = useState(false);
+
   const shown = expanded ? lines : lines.slice(0, SHOWN);
   return (
     <section className="attention">

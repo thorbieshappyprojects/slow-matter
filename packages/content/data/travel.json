@@ -9,5 +9,6 @@
   "fuelDistanceDivisor": 400,
   "minThrottlePercent": 50,
   "baseFleetSlots": 3,
+  "automatedRoutesLevel": 6,
   "routeWaitMinutes": 30
 }

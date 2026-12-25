@@ -106,7 +106,11 @@ export function formatNow(state: GameState): string {
  */
 export function formatMoment(time: number): string {
   if (!timeline) return formatClock(time);
-  const at = new Date(timeline(time));
+  return formatWallMoment(timeline(time));
+}
+
+export function formatWallMoment(wallTime: number): string {
+  const at = new Date(wallTime);
   const now = new Date();
   if (at.toDateString() === now.toDateString()) return hhmm(at);
   if (Math.abs(at.getTime() - now.getTime()) < 6 * 86_400_000)
@@ -125,9 +129,10 @@ const RESOURCE_ORDER = ['metal', 'crystal', 'fuel'] as const;
 /** "12,000 metal, 4,000 crystal", or "nothing". */
 export function formatAmounts(
   amounts: Partial<Record<(typeof RESOURCE_ORDER)[number], number>>,
+  format = formatNumber,
 ): string {
   const parts = RESOURCE_ORDER.filter((r) => (amounts[r] ?? 0) > 0).map(
-    (r) => `${formatNumber(amounts[r] ?? 0)} ${t(`resource.${r}`).toLowerCase()}`,
+    (r) => `${format(amounts[r] ?? 0)} ${t(`resource.${r}`).toLowerCase()}`,
   );
   return parts.length > 0 ? parts.join(', ') : t('list.none');
 }

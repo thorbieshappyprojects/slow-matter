@@ -6,9 +6,11 @@ import { ruinsFind } from './colonies';
 import { planetEconomy, resourcesAt } from './economy';
 import { houseColonyAt, mapSlot } from './map';
 import { newGame } from './newGame';
-import { defenceValue, empireDayValue } from './pirates';
+import { defenceValue } from './pirates';
+import { empireDayValue } from './empireValue';
 import { content, home, must, peaceful, withBuildings } from './testing';
-import { contractAmount, contractView, exchangeFor, exchangeQuote, feePercent } from './traders';
+import { contractAmount, contractView, exchangeFor } from './traders';
+import { exchangeQuote, feePercent } from './exchange';
 import { applyShipLosses } from './units';
 import { colonyLimit, colonySites, convoyRaidForecast, planetList } from './views';
 import type { Convoy, Coordinates, GameState, Planet, Report } from './state';
@@ -253,15 +255,17 @@ function trader(levels: Record<string, number> = {}): GameState {
   );
 }
 
-describe('exchange', () => {
+describe('Assay quotes', () => {
   it('trades at 3 metal = 2 crystal = 1 fuel less the fee', () => {
     const s = trader();
     expect(feePercent(s, home(s), content)).toBe(15);
     const q = exchangeQuote(s, home(s), 'metal', 'crystal', 3000, content);
     // 3,000 metal is worth 2,000 crystal; 15% fee.
     expect(q.receive).toBe(1700);
+    home(s).buildings.shipyard = 1;
+    home(s).stocks.crystal.amount = 0;
     const after = must(s, {
-      type: 'exchange',
+      type: 'postOffer',
       planetId: 'p1',
       sell: 'metal',
       buy: 'crystal',
@@ -270,13 +274,15 @@ describe('exchange', () => {
     const before = resourcesAt(home(s), s.time);
     const now = resourcesAt(home(after), after.time);
     expect(now.metal).toBe(before.metal - 3000);
-    expect(now.crystal).toBe(before.crystal + 1700);
+    expect(now.crystal).toBe(before.crystal);
   });
 
   it('moves rates against repeated trades, capped, and they recover over hours', () => {
-    let s = trader();
+    const s = trader();
     const big = 200_000;
-    s = must(s, { type: 'exchange', planetId: 'p1', sell: 'metal', buy: 'fuel', amount: big });
+    const quote = exchangeQuote(s, home(s), 'metal', 'fuel', big, content);
+    for (const r of ['metal', 'fuel'] as const)
+      s.traders.shifts[r] = { permille: quote.shiftsAfter[r], since: s.time };
     expect(s.traders.shifts.metal.permille).toBe(-300);
     expect(s.traders.shifts.fuel.permille).toBe(300);
     const worse = exchangeQuote(s, home(s), 'metal', 'fuel', 3000, content).receive;
@@ -307,8 +313,9 @@ describe('exchange', () => {
 
   it('rejects bad trades', () => {
     const s = trader();
+    home(s).buildings.shipyard = 1;
     const ex = (sell: 'metal' | 'fuel', buy: 'metal' | 'crystal', amount: number) =>
-      applyCommand(s, { type: 'exchange', planetId: 'p1', sell, buy, amount }, content);
+      applyCommand(s, { type: 'postOffer', planetId: 'p1', sell, buy, amount }, content);
     expect(ex('metal', 'metal', 100)).toEqual({ ok: false, error: 'sameResource' });
     expect(ex('metal', 'crystal', 0)).toEqual({ ok: false, error: 'invalidCount' });
     expect(ex('metal', 'crystal', 1)).toEqual({ ok: false, error: 'tradeTooSmall' });

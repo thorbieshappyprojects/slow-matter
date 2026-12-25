@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { advance } from './advance';
 import { cloneState } from './clone';
-import { collectionReserve, lootPad, pairValue, reconcileLoan } from './collection';
+import { collectionReserve, pairValue } from './collection';
+import { lootPad } from './collectionPad';
 import { recompute, settle } from './economy';
 import { newGame } from './newGame';
 import type { GameState, Report } from './state';
@@ -153,7 +154,7 @@ describe('collections in notes or ore (2.1)', () => {
     const manifest = s.charter.manifest;
     const paid = (manifest?.notes?.royalty ?? 0) + (manifest?.notes?.loan ?? 0);
     expect(paid).toBeGreaterThan(0);
-    expect(s.account?.notes).toBe(1_000_000 - paid);
+    expect(s.account.notes).toBe(1_000_000 - paid);
     expect(home(s).pad ?? { metal: 0, crystal: 0 }).toEqual({ metal: 0, crystal: 0 });
     s = advance(s, c.periodDays * DAY, content);
     const receipt = reports(s, 'collectionReceipt')[0];
@@ -163,7 +164,7 @@ describe('collections in notes or ore (2.1)', () => {
 
   it('split the bill: what the notes leave goes on the pads', () => {
     const s = advance(withNotes(50), manifestAt, content);
-    expect(s.account?.notes).toBe(0);
+    expect(s.account.notes).toBe(0);
     expect(s.charter.manifest?.notes?.royalty).toBe(50);
     expect((home(s).pad?.metal ?? 0) + (home(s).pad?.crystal ?? 0)).toBeGreaterThan(0);
   });
@@ -171,16 +172,16 @@ describe('collections in notes or ore (2.1)', () => {
   it('take ore only when the founder says so', () => {
     const s = must(withNotes(1_000_000), { type: 'setCollectionPayment', fromNotes: false });
     const after = advance(s, manifestAt, content);
-    expect(after.account?.notes).toBe(1_000_000);
+    expect(after.account.notes).toBe(1_000_000);
     expect(home(after).pad?.metal ?? 0).toBeGreaterThan(0);
   });
 });
 
-it.each(['ore', 'notes'])('caps legacy overdue claims before debiting %s', (mode) => {
+it.each(['ore', 'notes'])('credits the last overdue note by %s', (mode) => {
   const s = calm();
   s.charter.principal = 1;
   s.charter.delivered.loan = c.loanPrincipal - 1;
-  s.charter.arrears.loan = { metal: 6221, crystal: 38922 };
+  s.charter.arrears.loan = { metal: 1, crystal: 0 };
   s.account = { notes: 100000, earned: 0, receipts: [], evidence: [], licences: {} };
   const p = home(s);
   const result = must(
@@ -188,9 +189,11 @@ it.each(['ore', 'notes'])('caps legacy overdue claims before debiting %s', (mode
     mode === 'ore' ? { type: 'makeUpDelivery', planetId: p.id } : { type: 'payArrearsNotes' },
   );
   expect(result.charter.principal).toBe(0);
+  expect(result.charter.fare).toBe('earned');
+  expect(reports(result, 'letter').filter((r) => r.letter === 'fareEarned')).toHaveLength(1);
   expect(result.charter.delivered.loan).toBe(c.loanPrincipal);
   expect(result.charter.arrears.loan).toEqual({ metal: 0, crystal: 0 });
-  expect(result.account?.notes).toBe(mode === 'ore' ? 100000 : 99999);
+  expect(result.account.notes).toBe(mode === 'ore' ? 100000 : 99999);
   expect(p.stocks.metal.amount - home(result).stocks.metal.amount).toBeLessThanOrEqual(2);
   expect(p.stocks.crystal.amount - home(result).stocks.crystal.amount).toBeLessThanOrEqual(2);
 });
@@ -205,17 +208,11 @@ it('keeps overdue debt separate from escrow through the final collection', () =>
   expect(open.charter.manifest?.notes?.loan).toBe(1);
   const paid = must(open, { type: 'payArrearsNotes' });
   expect(paid.charter.principal).toBe(1);
+  expect(paid.charter.fare).toBe('conditional');
   const final = advance(paid, c.periodDays * DAY, content);
   expect(final.charter.principal).toBe(0);
+  expect(final.charter.fare).toBe('earned');
   expect(final.charter.delivered.loan).toBe(c.loanPrincipal);
-});
-
-it('retains the last credit when rounding a pure crystal loan', () => {
-  const s = calm();
-  s.charter.arrears.loan = { metal: 0, crystal: 2 };
-  s.charter.principal = 2;
-  reconcileLoan(s, content);
-  expect(pairValue(s.charter.arrears.loan, content)).toBe(2);
 });
 
 it('conserves a crystal bill through every partial note payment', () => {
@@ -233,7 +230,7 @@ it('conserves a crystal bill through every partial note payment', () => {
       expect(rest.crystal).toBeGreaterThanOrEqual(0);
       expect(pairValue(rest, content)).toBe(value - notes);
       expect(next.charter.principal).toBe(value - notes);
-      expect(next.account?.notes).toBe(0);
+      expect(next.account.notes).toBe(0);
     }
   }
 });

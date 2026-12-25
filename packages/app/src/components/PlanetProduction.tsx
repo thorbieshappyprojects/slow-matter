@@ -1,9 +1,10 @@
 import { RESOURCES } from '@slow-matter/content';
-import { planetEconomy, resourcesAt, routeFuelPerHour } from '@slow-matter/core';
+import { spendableRate, planetEconomy, resourcesAt, routeFuelPerHour } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatAmounts, formatNumber } from '../format';
 import { content, t } from '../i18n';
 import { Icon } from './Icon';
+import { CargoArea } from './CargoArea';
 
 /** This planet's stock, production, storage and energy. On the Buildings screen. */
 export function PlanetProduction() {
@@ -37,18 +38,22 @@ export function PlanetProduction() {
                 </span>
               </th>
               <td>{formatNumber(have[r])}</td>
-              <td>{formatNumber(econ.ratePerHour[r])}</td>
+              <td>
+                {formatNumber(econ.ratePerHour[r])} /{' '}
+                {formatNumber(spendableRate(planet.stocks[r], state.time))}
+              </td>
               <td>{formatNumber(econ.capacity[r])}</td>
               <td>{formatNumber(econ.protected[r])}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      <p className="hint">{t('overview.netRate')}</p>
+      <CargoArea />
       {planet.pad && (planet.pad.metal > 0 || planet.pad.crystal > 0) && (
         <p className="hint">{t('planet.pad', { load: formatAmounts(planet.pad) })}</p>
       )}
       <p className={`energy ${shortage ? 'warning' : ''}`}>
-        <Icon name="resource/energy" />
         {econ.storeCovering
           ? t('energy.barCovered', { stored: formatNumber(econ.energyStored) })
           : shortage

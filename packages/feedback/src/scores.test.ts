@@ -1,9 +1,10 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, rmdir, writeFile } from 'node:fs/promises';
 import { once } from 'node:events';
 import { Duplex } from 'node:stream';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { scoreNames } from './scoreName.fixtures.ts';
 import * as site from '../../site/src/copy.ts';
 import { FOOTER, LEGAL_NAV, NAV, SITE, esc, formatValue, scoresPage } from './scores-page.ts';
 import {
@@ -96,6 +97,12 @@ afterEach(async () => {
 });
 
 describe('score submissions', () => {
+  it.each(scoreNames)('parses the public name %j', (input, expected) => {
+    const result = parseSubmission(submission({ player: { id: ID, name: input } }));
+    if (expected === null) expect(result).toBe('bad name');
+    else expect(result).toMatchObject({ player: { name: expected } });
+  });
+
   it('cleans names: trims, collapses spaces, allows Unicode letters', () => {
     expect(cleanName('  Ada   Vey ')).toBe('Ada Vey');
     expect(cleanName('Zoë O’Neil')).toBeNull(); // the curly apostrophe is not allowed
@@ -138,10 +145,10 @@ describe('score submissions', () => {
     for (const extra of bad) expect(typeof parseSubmission(submission(extra))).toBe('string');
   });
 
-  it('keeps the better value: lower days, higher levels', () => {
+  it('keeps the better value: lower days, higher levels', async () => {
     const book = new ScoreBook(dir, 10);
-    book.merge(parsed(), 1000);
-    book.merge(
+    await book.submit(parsed(), 1000);
+    await book.submit(
       parsed({
         records: { independentCharterDays: 50, metalMine: 20 },
         game: { id: '2', difficulty: 'standard', speed: 'x1' },
@@ -151,10 +158,10 @@ describe('score submissions', () => {
     const best = book.entry(ID)?.best ?? {};
     expect(best['independentCharterDays|standard|x1']).toMatchObject({ value: 41.26, gameId: '1' });
     expect(best['metalMine|standard|x1']).toMatchObject({ value: 20, gameId: '2' });
-    book.merge(parsed({ records: { independentCharterDays: 30 } }), 3000);
+    await book.submit(parsed({ records: { independentCharterDays: 30 } }), 3000);
     expect(book.entry(ID)?.best['independentCharterDays|standard|x1']?.value).toBe(30);
     // Another difficulty is its own board.
-    book.merge(
+    await book.submit(
       parsed({ game: { id: '3', difficulty: 'brutal', speed: 'x1' }, records: { metalMine: 1 } }),
       4000,
     );
@@ -162,10 +169,10 @@ describe('score submissions', () => {
     expect(book.entry(ID)?.best['metalMine|standard|x1']?.value).toBe(20);
   });
 
-  it('merges achievements, keeping the first time, and takes the last name', () => {
+  it('merges achievements, keeping the first time, and takes the last name', async () => {
     const book = new ScoreBook(dir, 10);
-    book.merge(parsed({ achievements: ['wide'] }), 1000);
-    book.merge(
+    await book.submit(parsed({ achievements: ['wide'] }), 1000);
+    await book.submit(
       parsed({ achievements: ['wide', 'held'], player: { id: ID, name: 'New Name' } }),
       2000,
     );
@@ -177,18 +184,18 @@ describe('score submissions', () => {
     });
   });
 
-  it('ranks boards in the right direction and counts achievements', () => {
+  it('ranks boards in the right direction and counts achievements', async () => {
     const book = new ScoreBook(dir, 10);
     const ids = ['1', '2', '3'].map((n) => n.repeat(32));
     const days = [50, 30, 40];
-    ids.forEach((id, i) => {
+    for (const [i, id] of ids.entries()) {
       const s: ScoreSubmission = parsed({
         player: { id, name: `Founder ${String(i)}` },
         records: { independentCharterDays: days[i], metalMine: days[i] },
         achievements: i === 0 ? [] : ['wide'],
       });
-      book.merge(s, 1000 + i);
-    });
+      await book.submit(s, 1000 + i);
+    }
     const st = book.standings('standard', 'x1');
     const charter = st.boards.find((b) => b.id === 'independentCharterDays');
     expect(charter?.rows.map((r) => r.value)).toEqual([30, 40, 50]);
@@ -198,26 +205,35 @@ describe('score submissions', () => {
     expect(book.standings('calm', 'x1').boards.every((b) => b.rows.length === 0)).toBe(true);
   });
 
-  it('refuses new players when full, still updates known ones', () => {
+  it('refuses new players when full, still updates known ones', async () => {
     const book = new ScoreBook(dir, 1);
-    expect(book.merge(parsed(), 1)).toBe(true);
-    expect(book.merge(parsed({ player: { id: 'b'.repeat(32), name: 'Other' } }), 2)).toBe(false);
-    expect(book.merge(parsed(), 3)).toBe(true);
+    expect(await book.submit(parsed(), 1)).toBe(true);
+    expect(await book.submit(parsed({ player: { id: 'b'.repeat(32), name: 'Other' } }), 2)).toBe(
+      false,
+    );
+    expect(await book.submit(parsed(), 3)).toBe(true);
   });
 
   it('saves atomically and loads again', async () => {
     const book = new ScoreBook(dir, 10);
-    book.merge(parsed(), 1000);
-    await Promise.all([book.save(), book.save(), book.save()]);
+    const first = book.submit(parsed(), 1000);
+    const second = book.submit(parsed({ records: { metalMine: 40 } }), 2000);
+    const third = book.submit(parsed({ player: { id: 'b'.repeat(32), name: 'Other' } }), 3000);
+    expect(book.players).toBe(0);
+    expect(book.standings('standard', 'x1').founders).toBe(0);
+    expect(await Promise.all([first, second, third])).toEqual([true, true, true]);
+    expect(book.standings('standard', 'x1').founders).toBe(2);
     const again = new ScoreBook(dir, 10);
-    expect(again.entry(ID)?.name).toBe('Ada Vey');
+    expect(again.players).toBe(2);
+    expect(again.entry(ID)?.best['metalMine|standard|x1']?.value).toBe(40);
+    expect(again.entry(ID)?.best['independentCharterDays|standard|x1']?.value).toBe(41.26);
   });
 
   it('does not write over a score file it cannot read', async () => {
     await writeFile(join(dir, SCORES_FILE), '{broken');
     const book = new ScoreBook(dir, 10);
     expect(book.broken).toBe(true);
-    await expect(book.save()).rejects.toThrow();
+    await expect(book.submit(parsed(), 1000)).rejects.toThrow();
     expect(await readFile(join(dir, SCORES_FILE), 'utf8')).toBe('{broken');
   });
 });
@@ -304,6 +320,55 @@ describe('score endpoints', () => {
     expect(json.boards.find((b) => b.id === 'metalMine')?.top[0]?.name).toBe('Ada Vey');
   });
 
+  it('keeps a failed update and a failed new player out of reads, retries and later saves', async () => {
+    start({ maxPlayers: 2 });
+    expect((await post(submission())).status).toBe(200);
+    const board = async () => (await request('/api/scores.json')).text();
+    const before = await board();
+    const committed = await readFile(join(dir, SCORES_FILE), 'utf8');
+    // A real write failure, even when running as root.
+    const temp = join(dir, `.${SCORES_FILE}.tmp`);
+    await mkdir(temp);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      for (const id of [ID, 'b'.repeat(32)]) {
+        const failed = submission({
+          player: { id, name: 'Rejected' },
+          records: { metalMine: 99 },
+          achievements: ['wide'],
+        });
+        expect((await post(failed)).status).toBe(500);
+      }
+    } finally {
+      log.mockRestore();
+      await rmdir(temp);
+    }
+    expect((await request('/api/health')).status).toBe(200);
+    expect((await request('/api/ready')).status).toBe(503);
+    expect(await board()).toBe(before);
+    expect(await (await request('/scores')).text()).not.toContain('Rejected');
+    expect(await readFile(join(dir, SCORES_FILE), 'utf8')).toBe(committed);
+    const other = submission({ player: { id: 'c'.repeat(32), name: 'Accepted' } });
+    expect((await post(other)).status).toBe(200);
+    expect((await request('/api/ready')).status).toBe(200);
+    const restored = new ScoreBook(dir, 2);
+    expect(restored.entry('b'.repeat(32))).toBeUndefined();
+    expect(restored.entry(ID)?.name).toBe('Ada Vey');
+    expect(restored.entry(ID)?.best['metalMine|standard|x1']?.value).toBe(14);
+    expect(restored.entry(ID)?.achievements.wide).toBeUndefined();
+    expect(await board()).not.toContain('Rejected');
+  });
+
+  it('serializes competing submissions for the last place', async () => {
+    start({ maxPlayers: 1 });
+    const results = await Promise.all([
+      post(submission()),
+      post(submission({ player: { id: 'b'.repeat(32), name: 'Other' } })),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 507]);
+    expect(new ScoreBook(dir, 1).players).toBe(1);
+  });
+
   it('limits submissions per address per hour', async () => {
     start({ scoresPerHour: 2 });
     const from = { 'CF-Connecting-IP': '203.0.113.9' };
@@ -338,4 +403,80 @@ it('serves scores only and rejects posts from unrelated browser origins', async 
   expect((await request('/api/feedback', { method: 'POST' })).status).toBe(404);
   expect((await post(submission(), { Origin: 'https://example.org' })).status).toBe(403);
   expect((await post('x'.repeat(17000))).status).toBe(413);
+});
+
+describe('damaged leaderboard storage', () => {
+  const at = new Date(1000).toISOString();
+  const best = { value: 20, gameId: '1', at };
+  const key = 'metalMine|standard|x1';
+  const player = {
+    name: 'Ada Vey',
+    updatedAt: at,
+    best: { [key]: best },
+    achievements: { wide: at },
+  };
+  const file = (id: string, entry: unknown) =>
+    JSON.stringify({ format: 'slow-matter-scores-store', players: { [ID]: player, [id]: entry } });
+  const path = () => join(dir, SCORES_FILE);
+  const other = 'b'.repeat(32);
+
+  it('rejects invalid player identities, board keys, entries and timestamps before loading any rows', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const bad = [
+        file('invalid', player),
+        ...[
+          null,
+          { name: 'A!' },
+          { updatedAt: 'invalid' },
+          { best: [] },
+          { achievements: null },
+          { achievements: { unknown: at } },
+          { achievements: { wide: false } },
+          { best: { 'metalMine|standard|x10': best } },
+          { best: { [key]: null } },
+          ...[
+            { value: -1 },
+            { value: '1' },
+            { value: 1e13 },
+            { at: '2026-02-31T00:00:00.000Z' },
+            { gameId: 1 },
+          ].map((damage) => ({ best: { [key]: { ...best, ...damage } } })),
+        ].map((damage) => file(other, damage === null ? null : { ...player, ...damage })),
+      ];
+      for (const raw of bad) {
+        await writeFile(path(), raw);
+        const book = new ScoreBook(dir, 10);
+        expect(book.ready).toBe(false);
+        expect(book.players).toBe(0);
+        await expect(book.submit(parsed(), 2000)).rejects.toThrow();
+        expect(await readFile(path(), 'utf8')).toBe(raw);
+      }
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('keeps health live, refuses reads and writes until a repaired file is loaded on restart', async () => {
+    const damaged = file(other, { ...player, best: undefined });
+    await writeFile(path(), damaged);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      start();
+    } finally {
+      log.mockRestore();
+    }
+    expect((await request('/api/health')).status).toBe(200);
+    for (const url of ['/api/ready', '/scores', '/scores/', '/api/scores.json']) {
+      const response = await request(url);
+      expect(response.status).toBe(503);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+    }
+    expect((await post(submission())).status).toBe(503);
+    expect(await readFile(path(), 'utf8')).toBe(damaged);
+    await writeFile(path(), file(other, player));
+    start();
+    expect((await request('/api/ready')).status).toBe(200);
+    expect(await (await request('/scores')).text()).toContain('Ada Vey');
+  });
 });

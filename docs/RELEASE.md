@@ -2,19 +2,42 @@
 
 How a store build is made, and the texts the stores ask for. Store texts follow [the story](story/STORY.md) Part 1 and its tone test: if a line would suit an advertisement, rewrite it.
 
+## Pre-release save cut
+
+For a schema bump, retain previous fixtures and add the new save fixture and migration described in [Architecture](ARCHITECTURE.md). Test opening, advancing and reopening each supported version before release.
+
+Schema 102 starts a fresh campaign list. Tell testers before they install that previous campaigns cannot continue. A device upgrade leaves old files in place. There is no conversion or automatic deletion. New games, their previous copies, interrupted writes, slot names and read marks have a separate set of keys. In a disposable installation, fill slots 1 and 2 before upgrading. Expect an empty list after upgrading. Start two campaigns, switch between them, relaunch and check their individual clocks, Inbox marks and backups.
+
+### Playtest controls in this build
+
+| Access | What a tester can change |
+| --- | --- |
+| Standard New Game | Choose ×0.5, ×1, ×2 or ×4. These are normal campaign settings. |
+| Release and test builds | Tap Game time five times in Settings for a device clock rate up to ×300. It affects elapsed time, including time away. The Admin link also appears. The direct route `#admin` works without the taps. |
+| Admin in both builds | Change the running campaign’s speed or enable free construction for subsequent orders. Buildings, research and Shipyard batches finish in seconds. Prerequisites and queue limits still apply. The Changes page is read-only. |
+| Test builds | Offer ×10 and ×20 with 20 building slots at the start instead of 10. Fast-forward offers ×100 and ×1,000 on those speeds. Admin can change the building queue base, research slots and the list of speeds offered for new games. |
+
+A test build cannot publish scores. Opening or starting a campaign with modified construction or research queue limits marks that campaign as assisted, even after upgrading to a release build. Using assisted play marks that campaign even after the control is turned off. Before public release, decide whether to keep assisted play. If these are testing tools only, gate both routes, the controls, stored clock rates and test-only commands in release builds. Verify a switch from a test build with assistance already enabled.
+
 ## Checks before signing
 
 1. Run `pnpm run check` with release defaults. It includes the static bundle and platform checks. Confirm the scores service tests pass with a mock transport.
-2. Run `pnpm --filter @slow-matter/app android:release` and `pnpm --filter @slow-matter/app ios:release`. Run `pnpm --filter @slow-matter/tools release:check --native` to compare each packaged web asset with the build and check the plugin lists. Set `ANDROID_MERGED_MANIFEST` to the absolute path of the actual Gradle release merged XML for the same check. Inspect the signed manifest and iOS archive separately.
-3. On both platforms test a clean installation and an upgrade from a previous test build with multiple games. Play offline, decline reminders, close during a save, reopen, switch games and restore the previous copy after damaging a disposable primary. Check the original game remains intact after a disk error. Check platform backup and transfer behavior and iOS legacy file migration. An uninstall can lose all games.
+2. Run `pnpm native:release` from the workspace root. It builds once with test mode off, syncs both shells, compares each web asset byte for byte and checks the plugin lists. Repeat after any source change. Set `ANDROID_MERGED_MANIFEST` to the absolute path of the actual Gradle release merged XML and rerun `pnpm --filter @slow-matter/tools release:check --native`. Inspect the signed manifest and iOS archive separately.
+3. On both platforms test a clean installation and an upgrade from a previous test build with multiple games. Play offline, decline reminders, close during a save, reopen, switch games and restore the previous copy after damaging a disposable primary. Check the original game remains intact after a disk error. Check platform backup and transfer behavior and the iOS private folder exclusion. An uninstall can lose all games.
 4. Test alerts allowed, denied and disabled across an app restart and reboot. Take a screenshot in a test build. There must be no app capture, report prompt or upload. Inspect traffic with publishing off, on and then off mid-request. Only voluntary score submissions should reach the scores endpoint. Check persistence of opted-out settings and exclusion of assisted saves.
+
+### Third-party notices
+
+Review dependency changes and run `pnpm --filter @slow-matter/tools licenses:write` to refresh the JavaScript and font texts. Compare `packages/app/src/notices/native.txt` with the pinned Swift packages, the Android release runtime dependencies and any notices in the native sources. Gradle checks resolved Android versions before a release build. The release script verifies Swift versions, the bundled texts and the website’s Jost licence. Synapse 1.0.4 declares ISC in its metadata and supplies MIT in LICENSE.md. Keep both notices pending upstream clarification.
+
+Open Settings → Open source licences offline on both platforms. Check the same texts in the APK, app bundle and iOS archive, and follow the font licence link on the website.
 
 ## iOS
 
 App Store Connect app id 6841676481, bundle id `com.playslowmatter.slowmatter`, team K5N2N9W94U.
 
 1. Raise `CURRENT_PROJECT_VERSION` in `packages/app/ios/App/App.xcodeproj/project.pbxproj` (both configurations). A new `MARKETING_VERSION` only for a new store version.
-2. `pnpm --filter @slow-matter/app ios:release` (no test speeds; the admin page only behind the hidden taps on "Game time" in Settings, with the current game's controls).
+2. `pnpm native:release` (no test speeds, current-game Admin still accessible).
 3. Archive and upload, from `packages/app/ios`:
 
    ```sh
@@ -64,7 +87,7 @@ Package `com.playslowmatter.slowmatter`, version name 2.1. Google Play takes an 
 3. Each build: raise `versionCode` in `packages/app/android/app/build.gradle` by one (Play refuses a code it has seen), then:
 
    ```sh
-   pnpm --filter @slow-matter/app android:release
+   pnpm native:release
    cd packages/app/android
    JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home ./gradlew bundleRelease
    ```
@@ -72,7 +95,7 @@ Package `com.playslowmatter.slowmatter`, version name 2.1. Google Play takes an 
    The bundle is `app/build/outputs/bundle/release/app-release.aab`. Without `keystore.properties` it comes out unsigned, and Play refuses it.
 4. Upload it in Play Console to a testing track (internal testing first).
 
-Play Console, once: a developer account (one-time fee, identity check), the app (game, category Strategy, decide the initial price before distribution), Play App Signing on, store listing as below, the content rating questionnaire (answers as for iOS), Data safety (optional, opt-in: user IDs and in-app gameplay data, shared publicly on the Scores page by the player's choice, not linked to identity, not required to use the app), privacy policy `https://playslowmatter.com/privacy`, target audience 13 and over. A personal developer account created after November 2023 must run a closed test with at least 12 testers for 14 days before it can apply for production.
+Play Console, once: a developer account (one-time fee, identity check), the app (game, category Strategy, decide the initial price before distribution), Play App Signing on, store listing as below, the content rating questionnaire (answers as for iOS), Data safety (optional, opt-in: user IDs and in-app gameplay data, linked to the player number and chosen name, with top results public by the player’s choice, not required to use the app), privacy policy `https://playslowmatter.com/privacy`, target audience 13 and over. A personal developer account created after November 2023 must run a closed test with at least 12 testers for 14 days before it can apply for production.
 
 Android notifications use inexact alarms and may arrive late. Both platforms use private on-device recovery.
 
@@ -126,7 +149,7 @@ strategy,space,colony,fleet,4x,sci-fi,empire,offline,real time,mining,planets,no
 
 **Age rating questionnaire:** violence appears only as battle reports in text, never shown. Suggested answer: Cartoon or Fantasy Violence, Infrequent/Mild. Everything else None. No unrestricted web access, no user-generated content, no chat.
 
-**App Privacy:** since 2.1 (20), opt-in published scores (Settings, Records): User ID (the chosen name and a random player number) and Gameplay Content, both not linked to the user's identity, not used for tracking, purpose App Functionality. Nothing else. Before that build: Data Not Collected. The answers in App Store Connect must be changed by hand before the build is submitted for review; the privacy manifest (`App/PrivacyInfo.xcprivacy`) already declares both.
+**App Privacy** — In App Store Connect, declare both **User ID** and **Gameplay Content** as **Data Linked to You** for **App Functionality**, with tracking off. Publishing is optional. The server associates scores and achievements with a persistent random player number and chosen name across campaigns. The number stays private. Before submission, update and publish the privacy answers in App Store Connect and compare them with the archived app’s `PrivacyInfo.xcprivacy`. Changing the manifest alone does not update the store listing. See [Apple’s privacy guidance](https://developer.apple.com/app-store/app-privacy-details/).
 
 **TestFlight, what to test:** Start a game, play it for a few days with the phone notifications on. Watch for notifications that arrive late, too often, or not at all, and for anything that looks wrong on your screen size.
 

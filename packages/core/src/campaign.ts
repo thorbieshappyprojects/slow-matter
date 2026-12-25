@@ -1,10 +1,13 @@
-import { foundingCheck } from './founding';
+import type { GameState } from './state';
 import { forgeByTreaty, pactBreaches } from './pacts';
 import type { Content } from '@slow-matter/content';
-import { schedule, unschedule } from './events';
-import { sendLetter, sendOnce } from './letters';
+import { sendOnce, sendLetter } from './letters';
+import { markMilestone } from './milestones';
+import { reviewPickups } from './broker';
+import { reviewExpeditions } from './houses';
+import { unschedule, schedule } from './events';
 import { recordsCheck } from './records';
-import type { GameState } from './state';
+import { foundingCheck } from './founding';
 
 /**
  * The campaign (GAME_DESIGN.md section 11.2d, docs/story wave 7): one aim at a time, and two ways
@@ -80,14 +83,12 @@ const AIM_LETTERS: Partial<Record<Aim, { sender: string; letter: string }>> = {
 
 /**
  * Sends the letter of the aim now shown and of every earlier aim passed without being shown (a
- * second world founded before the first collection skips one), once each, in order. A save from
- * before aim letters starts at the first aim it marked, so it gets no backlog of old letters.
+ * second world founded before the first collection skips one), once each, in order.
  */
 function aimLetters(draft: GameState, content: Content): void {
   if (draft.campaign.ending) return;
   const aim = currentAim(draft);
   if (!aim) return;
-  // An existing game may have marked this aim before Kit's briefing was added.
   if (aim === 'firstCollection' && !draft.charter.manifest)
     sendOnce(draft, content, 'guidance:firstCollection', 'kit', 'firstCollection');
   const marked = (a: Aim) => draft.campaign.milestones.includes(`aim:${a}`);
@@ -145,6 +146,7 @@ function sectorMail(draft: GameState, content: Content): void {
   const editionId = `mail:${edition}`;
   if (draft.correspondence.occasions.includes(editionId)) return;
   const war = draft.houses.houses[sender]?.war;
+  if (war?.finalOutcome === 'exiled') return;
   let letter = mailNow(draft, edition);
   if (war && !war.ended) letter = 'conflictPosition';
   const positionId = `mail:${sender}:${letter}`;
@@ -191,6 +193,7 @@ function afterMail(draft: GameState, content: Content): void {
   if (ending?.kind !== 'independent') return;
   const day = (draft.time - ending.at) / (24 * HOUR);
   for (const [from, sender, letter] of AFTER_RUN) {
+    if (draft.houses.houses[sender]?.war?.finalOutcome === 'exiled') continue;
     const id = `after:${letter}`;
     if (day < from || draft.correspondence.occasions.includes(id)) continue;
     if (sendLetter(draft, content, sender, afterLetterNow(draft, letter)))
@@ -215,12 +218,6 @@ function afterLetterNow(state: GameState, letter: string): string {
 const forgeHeld = (state: GameState) =>
   Object.values(state.planets).some((p) => !p.occupation && p.nameKey === 'houseColony.forge');
 
-/** Marks a milestone once. Mutates. */
-export function markMilestone(draft: GameState, id: string): void {
-  if (!draft.campaign.milestones.includes(id))
-    draft.campaign.milestones = [...draft.campaign.milestones, id];
-}
-
 /** The forced sale's two conditions hold: no working yard, and no world free of a House. */
 function saleConditions(state: GameState): { holds: boolean; house: string | null } {
   const worlds = Object.values(state.planets);
@@ -238,16 +235,30 @@ function saleConditions(state: GameState): { holds: boolean; house: string | nul
   const holder = yards.find((p) => p.occupation)?.occupation?.house ?? null;
   return { holds: true, house: holder };
 }
-
-/** After every event and command: milestones, the yard flag, and the forced sale. Mutates. */
 export function campaignCheck(draft: GameState, content: Content): void {
+  if (draft.traders.pickups.length) reviewPickups(draft, content);
+  reviewExpeditions(draft, content);
   const c = draft.campaign;
   if (campaignOver(draft)) return;
   for (const d of Object.values(draft.decisions)) {
+    const fleetGone =
+      d.event === 'debrisCrossing' && d.fleetId && draft.fleets[d.fleetId]?.phase !== 'outbound';
+    const settled =
+      (d.event === 'pumpingMine' || d.event === 'exposedVein') &&
+      d.target &&
+      Object.values(draft.planets).some(
+        (p) => p.system === d.target?.system && p.slot === d.target.slot,
+      );
+    const localOrder = ['discountedCargo', 'coolantLeak', 'evacuationConvoy'].includes(d.event);
+    const siteGone =
+      localOrder &&
+      d.planetId &&
+      (!draft.planets[d.planetId] || draft.planets[d.planetId]?.occupation);
     if (
-      d.event === 'debrisCrossing' &&
-      d.fleetId &&
-      draft.fleets[d.fleetId]?.phase !== 'outbound'
+      fleetGone ||
+      settled ||
+      siteGone ||
+      (d.event === 'cargoAudit' && draft.charter.standing === 'broken')
     ) {
       Reflect.deleteProperty(draft.decisions, d.id);
       unschedule(draft, (e) => e.kind === 'decisionDue' && e.decisionId === d.id);
@@ -320,7 +331,11 @@ export function forcedSale(draft: GameState): void {
 }
 
 /** An independent shipment delivered while both seats are held: the Independent Charter. Mutates. */
-export function independenceCheck(draft: GameState, whileHeld: boolean): void {
+export function independenceCheck(
+  draft: GameState,
+  whileHeld: boolean,
+  cargo?: { metal: number; crystal: number; notes: number },
+): void {
   if (draft.campaign.ending || !whileHeld || !seatsHeldNow(draft)) return;
   draft.campaign.ending = { kind: 'independent', at: draft.time };
   draft.inbox.push({
@@ -329,11 +344,12 @@ export function independenceCheck(draft: GameState, whileHeld: boolean): void {
     kind: 'campaignEnded',
     ending: 'independent',
     house: null,
+    ...(cargo ? { shipment: { ...cargo, treaty: !forgeHeld(draft) } } : {}),
   });
 }
 
 /** After a forced sale, or the charter world lost, the founder's orders reach no one. */
 export function campaignOver(state: GameState): boolean {
   const kind = state.campaign.ending?.kind;
-  return kind === 'forcedSale' || kind === 'charterWorldLost';
+  return kind === 'forcedSale' || kind === 'charterWorldLost' || kind === 'returned';
 }

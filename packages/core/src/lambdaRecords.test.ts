@@ -26,7 +26,7 @@ describe("records at Lambda's empty places", () => {
   it("Proof's assay serves as a delivered licence for the next Seam Studies level", () => {
     const s = cloneState(newGame(3, content));
     leadsOnProbe(s, placeOf(s, 'houseColony.proof'));
-    expect(s.account?.licences.extraction).toMatchObject({ house: 'lambda', arrivesAt: null });
+    expect(s.account.licences.extraction).toMatchObject({ house: 'lambda', arrivesAt: null });
   });
 
   it('leads pay: Orrel passage halves after Anik, Vale licences are cheaper after Neri', () => {
@@ -36,7 +36,10 @@ describe("records at Lambda's empty places", () => {
     const vale = licenceOffer(s, 'depth', content)?.price ?? 0;
     s.campaign.milestones.push('lead:anik:orders', 'lead:neri:receipt');
     expect(passageNotes(cargo, content, s)).toBe(Math.floor(full / 2));
-    expect(licenceOffer(s, 'depth', content)?.price).toBeLessThan(vale);
+    const offer = licenceOffer(s, 'depth', content);
+    if (!offer) throw new Error('Expected Vale licence offer');
+    expect(offer.price).toBeLessThan(vale);
+    expect(offer.saving).toBe(vale - offer.price);
   });
 
   it('Mara writes at the break once the founder has met her', () => {

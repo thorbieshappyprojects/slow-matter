@@ -1,21 +1,22 @@
 import { Capacitor } from '@capacitor/core';
 import { decodeSave, NewerSaveError, type GameState } from '@slow-matter/core';
 import { capacitorFiles, deleteSaveFile } from './capacitorFiles';
-import { FIRST_GAME_FILES, type SaveNames } from './fileSaveStore';
+import { saveFilesOf } from './fileSaveStore';
+export { saveFilesOf } from './fileSaveStore';
 import { ACTIVE_KEY, activeGame, keyOf } from './gameSlot';
 import { t } from '../i18n';
+import { alertsChanged } from './alerts';
 
 export { activeGame } from './gameSlot';
 
 /**
- * Several games on one device (Settings, Games). Each game has its own save; the first keeps the
- * names from before the Games list (`slow-matter.save`, `save.json`), so a save from an earlier
- * build is game 1. Which game is open is a device choice kept in the browser; opening another
+ * Several games on one device (Settings, Games). Each game has its own save.
+ * Which game is open is a device choice kept in the browser; opening another
  * reloads the app into it. Games pause on switching by default. A game left running catches up when opened.
  */
 
-const RETURN_KEY = 'slow-matter.returnGame';
-const INFO_KEY = 'slow-matter.games';
+const RETURN_KEY = 'slow-matter.campaign.returnGame';
+const INFO_KEY = 'slow-matter.campaign.games';
 
 /** Browser keys that belong to one game: inbox and dispatch marks, the export date, fleet orders. */
 const PER_GAME_LOCAL = [
@@ -50,20 +51,9 @@ export function saveKeyOf(id: string): string {
   return keyOf('slow-matter.save', id);
 }
 
-export function saveFilesOf(id: string): SaveNames {
-  if (id === '1') return FIRST_GAME_FILES;
-  return {
-    main: `save-g${id}.json`,
-    backup: `save-g${id}.bak.json`,
-    temp: `save-g${id}.tmp.json`,
-  };
-}
-
 interface Info {
   name?: string;
   playedAt?: number;
-  /** Came from a save file: its scores are not published (game/scores.ts). */
-  imported?: boolean;
   /** False: the game runs on while another is played. Absent or true: it pauses (2026-12-14). */
   pauseWhileClosed?: boolean;
   /** Paused by switching away, not by the player: unpaused when opened again. */
@@ -80,11 +70,14 @@ function readInfo(): Record<string, Info> {
   }
 }
 
-function writeInfo(info: Record<string, Info>): void {
+function writeInfo(info: Record<string, Info>): boolean {
   try {
-    local()?.setItem(INFO_KEY, JSON.stringify(info));
+    const storage = local();
+    if (!storage) return false;
+    storage.setItem(INFO_KEY, JSON.stringify(info));
+    return true;
   } catch {
-    // Storage off: names and dates hold for this visit only.
+    return false;
   }
 }
 
@@ -101,11 +94,12 @@ export function gameLabel(id: string): string {
 export function renameGame(id: string, name: string): void {
   const info = readInfo();
   const trimmed = name.trim().slice(0, 40);
+  if ((info[id]?.name ?? '') === trimmed) return;
   const entry: Info = { ...info[id] };
   if (trimmed) entry.name = trimmed;
   else Reflect.deleteProperty(entry, 'name');
   info[id] = entry;
-  writeInfo(info);
+  if (writeInfo(info)) alertsChanged();
 }
 
 /** The open game was opened now: for the "last opened" line in the Games list. */
@@ -114,20 +108,6 @@ export function markPlayed(): void {
   const id = activeGame();
   info[id] = { ...info[id], playedAt: Date.now() };
   writeInfo(info);
-}
-
-/** Marks a game as imported from a file, or clears the mark for a new game in that place. */
-export function markImported(id: string, imported: boolean): void {
-  const info = readInfo();
-  const entry: Info = { ...info[id] };
-  if (imported) entry.imported = true;
-  else Reflect.deleteProperty(entry, 'imported');
-  info[id] = entry;
-  writeInfo(info);
-}
-
-export function isImported(id: string): boolean {
-  return readInfo()[id]?.imported === true;
 }
 
 /** Whether this game pauses while another game is open. On unless the player turned it off. */

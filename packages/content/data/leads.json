@@ -1,6 +1,7 @@
 {
   "southCutSystem": 18,
   "lotMetal": 18000,
+  "mara": { "crew": 11, "fare": 2500, "cash": 1800 },
   "order": [
     {
       "id": "mara",

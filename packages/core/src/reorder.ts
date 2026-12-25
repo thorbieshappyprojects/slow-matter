@@ -1,6 +1,7 @@
 import { cloneState } from './clone';
 import { recompute, settle } from './economy';
 import { fail, type CommandErrorCode, type CommandResult } from './errors';
+import { startNextIfIdle } from './queues';
 import { queuedSeq, waitingOn } from './payments';
 import { planetResearch, startNextResearch } from './research';
 import { startNextOrder } from './shipyard';
@@ -196,37 +197,25 @@ export function canPayFirst(
   return payFirstBlock(state, queue, planetId, itemId) === null;
 }
 
-export function payFirst(
-  state: GameState,
-  command: PayFirst,
-  content: Content,
-  startNextIfIdle: (draft: GameState, planet: Planet, content: Content) => void,
-): CommandResult {
+export function payFirst(state: GameState, command: PayFirst, content: Content): CommandResult {
   const block = payFirstBlock(state, command.queue, command.planetId, command.itemId);
   if (block !== null) return fail(block);
-  return reorder(
-    state,
-    { ...command, to: 'top' },
-    content,
-    startNextIfIdle,
-    (draft, payerId, item) => {
-      const payer = draft.planets[payerId];
-      if (!payer) return;
-      const places = waitingOn(draft, payer)
-        .filter((w) => w.item.id !== item.id)
-        .map((w) => queuedSeq(w.item));
-      if (places.length > 0) item.seq = Math.min(queuedSeq(item), ...places) - 1;
-    },
-  );
+  return reorder(state, { ...command, to: 'top' }, content, (draft, payerId, item) => {
+    const payer = draft.planets[payerId];
+    if (!payer) return;
+    const places = waitingOn(draft, payer)
+      .filter((w) => w.item.id !== item.id)
+      .map((w) => queuedSeq(w.item));
+    if (places.length > 0) item.seq = Math.min(queuedSeq(item), ...places) - 1;
+  });
 }
 
 export function moveQueueItem(
   state: GameState,
   command: MoveQueueItem,
   content: Content,
-  startNextIfIdle: (draft: GameState, planet: Planet, content: Content) => void,
 ): CommandResult {
-  return reorder(state, command, content, startNextIfIdle);
+  return reorder(state, command, content);
 }
 
 /**
@@ -237,7 +226,6 @@ function reorder(
   state: GameState,
   command: Omit<MoveQueueItem, 'type'>,
   content: Content,
-  startNextIfIdle: (draft: GameState, planet: Planet, content: Content) => void,
   reseat?: (draft: GameState, payerId: string, item: Movable) => void,
 ): CommandResult {
   const stay = reseat !== undefined;

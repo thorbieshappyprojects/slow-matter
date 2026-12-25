@@ -7,11 +7,8 @@ export type GameTime = number;
 export type PlanetId = string;
 export type ResourceAmounts = Record<ResourceId, number>;
 
-/**
- * 2.0 starts a new line of schemas at 100: anything lower is a version 1 save. 101: the charter,
- * campaign and events of waves 4 to 9; saves from the first 2.0 waves cannot be continued either.
- */
-export const SCHEMA_VERSION = 101;
+/** Current on-disk schema. The supported range starts in saveMigrations.ts. */
+export const SCHEMA_VERSION = 102;
 
 export interface Coordinates {
   system: number;
@@ -29,6 +26,8 @@ export interface Stock {
   since: GameTime;
   ratePerHour: number;
   capacity: number;
+  /** Running total of losses from exposed cargo on this planet. */
+  cargoLost?: number;
   /** Ore committed to collection, outside free inventory. Fraction is in hundredths. */
   reserve?: { saved: number; target: number; percent: number; fraction: number };
 }
@@ -131,7 +130,7 @@ export interface HouseColony {
  * in the war a capture starts (HouseWar).
  */
 export type Demand =
-  'warships' | 'fuelSales' | 'charterBroken' | 'collectionDefault' | 'retake' | 'war';
+  'warships' | 'fuelSales' | 'charterBroken' | 'collectionDefault' | 'lastStand' | 'retake' | 'war';
 
 /**
  * A capture is war with that House (GAME_DESIGN.md, House colonies). Counts run over the whole
@@ -141,20 +140,23 @@ export type Demand =
  * How the story ends. `charterWorldLost`: a rival House took the charter world, and the game is
  * lost at once (2026-12-12). Lambda taking it goes through the forced sale.
  */
-export type Ending = 'independent' | 'forcedSale' | 'charterWorldLost';
+export type Ending = 'independent' | 'forcedSale' | 'charterWorldLost' | 'returned';
 
 export interface HouseWar {
   /** House planets the founder has taken. */
   captured: number;
   /** The founder's worlds the House has taken since the first capture. */
   taken: number;
-  /** The last capture: the first move comes some days after it. */
+  /** Resolution of the single attempt to retake a lost House's last base. */
+  finalOutcome?: 'regrouped' | 'exiled';
+  /** First capture of this war. Further losses never postpone the response. */
   since: GameTime;
   /** The House has taken what it meant to and stopped, until the next capture. */
   ended: boolean;
 }
 
 export interface HouseRecord {
+  expedition?: 'away' | 'spent' | 'recalled';
   id: string;
   /** Per outpost: the activity the last demand answered, and whether it stopped since. */
   demands: Record<PlanetId, { value: number; stopped: boolean }>;
@@ -181,10 +183,6 @@ export interface MercenaryGroup {
 }
 
 /**
- * True for an item queued without payment. Items from saves before schema 7 have no flag and were
- * all paid, so only an explicit false counts.
- */
-/**
  * Forge and Registry, the two places the campaign is won at, by the holding's fixed name. Held, they
  * do not count toward the outpost limit.
  */
@@ -194,8 +192,8 @@ export function seatOf(nameKey: string | null): 'registry' | 'forge' | null {
   return null;
 }
 
-export function isUnpaid(item: { paid?: boolean }): boolean {
-  return item.paid === false;
+export function isUnpaid(item: { paid: boolean }): boolean {
+  return !item.paid;
 }
 
 /** A segment of work. One second at full speed completes 1000 units of work. */
@@ -279,12 +277,10 @@ export interface ExportOrder {
   /** Offer dates identify the terms in force at departure. */
   terms?: Record<string, number>;
   buyer: 'lambda' | 'independent';
-  /** Before 2.1 the buyer paid in this resource, carried home; since then notes, paid at the exit. */
-  payIn?: ResourceId;
   /** Orrel's passage paid (in notes since 2.1): Orrel lets it through. */
   passagePaid: boolean;
-  passageCost?: number;
-  quotedNet?: number;
+  passageCost: number;
+  quotedNet: number;
   /** Dispatched while the founder held Forge and Registry: the shipment that can win (wave 7). */
   whileHeld: boolean;
   /** Carries Mara's lot eighteen as well (wave 8). */
@@ -293,6 +289,16 @@ export interface ExportOrder {
   escort?: UnitCounts;
   /** Sails in Orrel's convoy: Orrel's patrols let it through. */
   convoy?: boolean;
+}
+
+/** Numeric consequences at the moment of a choice, also used to preview it. */
+export interface DecisionEffect {
+  transfer?: { planetId: PlanetId; amounts: ResourceAmounts };
+  debris?: Debris;
+  charge?: number;
+  lost?: UnitCounts;
+  delay?: number;
+  arrival?: GameTime;
 }
 
 /** An event in the Seam waiting for the founder's answer (wave 9). */
@@ -311,7 +317,36 @@ export interface Decision {
 }
 
 /** The campaign (waves 6 and 7): the break with Lambda, exports, milestones and the ending. */
+export interface EarthTrip {
+  id: string;
+  kind: 'trade' | 'return' | 'rescue';
+  origin: string;
+  bulk: boolean;
+  depart: number;
+  arrival: number;
+  back: number;
+  metal: number;
+  crystal: number;
+  fuel: number;
+  notes: number;
+  phase: 'outbound' | 'returning' | 'waiting';
+}
 export interface CampaignState {
+  earth?: EarthTrip;
+  returnedByShip?: boolean;
+  testSite?: {
+    planetId: string;
+    at: number;
+    inspection: number;
+    source?: string;
+    observed?: number;
+  };
+  rescue?: {
+    status: 'distress' | 'flagship' | 'assay' | 'safe';
+    deadline: number;
+    arrive?: number;
+  };
+  firstRoyalty?: number;
   brokeAt: GameTime | null;
   exports: number;
   independentExports: number;
@@ -321,15 +356,15 @@ export interface CampaignState {
   hadShipyard: boolean;
   /** The forced sale is pending: both conditions hold, and the relief window runs until then. */
   saleDueAt: GameTime | null;
-  ending: { kind: Ending; at: GameTime; house?: string } | null;
+  ending: { kind: Ending; at: GameTime; house?: string; independentAt?: GameTime } | null;
   /** House pacts after the sponsor break (pacts.ts, 3.0), by House. */
-  pacts?: Record<string, Pact>;
+  pacts: Record<string, Pact>;
   /** The Assay guarantee and the first charter (founding.ts, 3.0). */
   founding?: Founding;
   /** The founder's House, registered when a crew accepts the first charter. */
   houseName?: string;
-  /** Records and achievements (records.ts). Absent in saves from before 2026-12-13. */
-  records?: RecordsState;
+  /** Records and achievements (records.ts). */
+  records: RecordsState;
 }
 
 /**
@@ -434,7 +469,6 @@ export interface HostileFleet {
   ships: UnitCounts;
   value: number;
   combatResearch: number;
-  /** Older saves contain only already announced fleets. */
   launchedAt?: GameTime;
   undetected?: boolean;
   /** Launch time until a signal is received, then time of detection. */
@@ -468,7 +502,7 @@ export interface BreakerSalvage {
   baseId: string;
   /** The yard's generation at launch: a yard destroyed and rebuilt meanwhile does not get them back. */
   generation: number;
-  planetId: PlanetId;
+  planetId: PlanetId | null;
   target: Coordinates;
   salvagers: number;
   arriveAt: GameTime;
@@ -478,8 +512,8 @@ export interface BreakerSalvage {
 
 export interface PirateState {
   bases: Record<string, PirateBase>;
-  /** Salvage runs after raids (2026-12-15). Absent in older saves. */
-  salvage?: Record<string, BreakerSalvage>;
+  /** Salvage runs after raids. */
+  salvage: Record<string, BreakerSalvage>;
   /** Region number to the time its last raid ended. */
   lastRaid: Record<string, GameTime>;
   destroyed: { region: number; at: GameTime }[];
@@ -529,7 +563,35 @@ export interface Contract {
   deadline: GameTime;
 }
 
+export interface Pickup {
+  id: string;
+  planetId: string;
+  sell: ResourceId;
+  buy: ResourceId | 'notes';
+  amount: number;
+  initial: number;
+  minimum: number;
+  posted: number;
+  expires: number;
+  status: 'posted' | 'matched' | 'accepted' | 'settled' | 'expired' | 'cancelled' | 'failed';
+  reason?: 'stock' | 'closed' | 'missed' | 'terms' | 'room' | 'occupied';
+  voyage?: {
+    id: string;
+    carrier: string;
+    convoy?: string;
+    from: number;
+    hold: number;
+    inventory: number;
+    eta: number;
+    receive: number;
+    fee: number;
+    approved: boolean;
+    vale: boolean;
+  };
+  completed?: number;
+}
 export interface TraderState {
+  pickups: Pickup[];
   /** One field per unsurveyed system at most. Only known fields belong in GameState.debris. */
   unchartedWrecks?: WarWreck[];
   contractCount?: number;
@@ -555,7 +617,7 @@ export interface ProbeIntel {
   ships: UnitCounts | null;
   defences: UnitCounts | null;
   research: number | null;
-  /** Detail 3: a breaker yard's tier or a holding's level. Absent in reports from before 2026-12. */
+  /** Detail 3: a breaker yard's tier or a holding's level. */
   level?: number | null;
 }
 
@@ -571,6 +633,17 @@ export type ScheduledEvent = EventBase &
     | { kind: 'unitBuilt'; planetId: PlanetId; orderId: string }
     | { kind: 'fleetArrive'; fleetId: string }
     | { kind: 'fleetReturn'; fleetId: string }
+    | {
+        kind:
+          | 'earthArrive'
+          | 'earthReturn'
+          | 'driveInspection'
+          | 'distress'
+          | 'rescueDeadline'
+          | 'passageArrive';
+      }
+    | { kind: 'pickup'; order: string; step: 'match' | 'visit' | 'expire' }
+    | { kind: 'cargoLoss'; planetId: PlanetId; resource: ResourceId }
     | { kind: 'fuelDepleted'; planetId: PlanetId }
     | { kind: 'energyStoreEmpty'; planetId: PlanetId }
     | { kind: 'pirateCheck'; region: number }
@@ -579,6 +652,7 @@ export type ScheduledEvent = EventBase &
     | { kind: 'hostileArrive'; hostileId: string }
     | { kind: 'baseRespawn'; baseId: string }
     /** Breaker Salvagers reach the wrecks over a planet, or get home. */
+    | { kind: 'mineSalvage'; target: Coordinates }
     | { kind: 'breakerSalvageArrive'; runId: string }
     | { kind: 'breakerSalvageHome'; runId: string }
     | { kind: 'convoyArrive' }
@@ -665,6 +739,11 @@ export type Report = ReportBase &
     | ({ kind: 'warWreck' } & WarWreck)
     | { kind: 'probeReport'; intel: ProbeIntel }
     | {
+        stationed?: boolean;
+        /** Export patrol outcome, independent of surviving allied escorts. */
+        interception?: { house: string; fleetId: string; taken: boolean; returning: boolean };
+        strikeBy?: string;
+        hostileId?: string;
         kind: 'battle';
         /** A stock raid commissioned by a House. */
         bondedBy?: string;
@@ -695,8 +774,16 @@ export type Report = ReportBase &
         sighting?: boolean;
       }
     /** A solar flare: the planet's Solar Arrays run low until then. */
-    | { kind: 'solarFlare'; planetId: PlanetId; until: GameTime }
-    | { kind: 'raidCalledOff'; planetId: PlanetId }
+    | {
+        kind: 'solarFlare';
+        planetId: PlanetId;
+        until: GameTime;
+        sheltered: boolean;
+        arrayLevel: number;
+        levelLost: boolean;
+        solarPercent: number;
+      }
+    | { kind: 'raidCalledOff'; planetId: PlanetId; hostileId?: string; strikeBy?: string }
     | { kind: 'salvaged'; target: Coordinates; collected: Debris }
     /** A Sensor Array saw breaker Salvagers leave for the wrecks over a planet. */
     | { kind: 'salvageSighted'; planetId: PlanetId; salvagers: number; arriveAt: GameTime }
@@ -730,24 +817,39 @@ export type Report = ReportBase &
         deadline: GameTime;
         amount: number;
       }
-    | { kind: 'decisionMade'; event: string; choice: string; planetId: PlanetId | null }
-    | { kind: 'campaignEnded'; ending: Ending; house: string | null }
+    | {
+        kind: 'decisionMade';
+        event: string;
+        choice: string;
+        planetId: PlanetId | null;
+        decisionId?: string;
+        target?: Coordinates | null;
+        amount?: number;
+        deadline?: GameTime;
+        automatic?: boolean;
+        fleetId?: string | null;
+        effect?: DecisionEffect;
+      }
+    | {
+        kind: 'campaignEnded';
+        ending: Ending;
+        house: string | null;
+        shipment?: { metal: number; crystal: number; notes: number; treaty: boolean };
+      }
     | {
         kind: 'exportSold';
         buyer: 'lambda' | 'independent';
         sold: ResourceAmounts;
-        /** Before 2.1 the buyer paid in a resource; since then always in notes (absent). */
-        payIn?: ResourceId;
         proceeds: number;
         lot: boolean;
         /** The founder's freight fee for Mara's lot, in notes (2.1). */
         freightFee?: number;
-        settlement?: {
+        settlement: {
           quench: number;
           vale: number;
           passage: number;
           net: number;
-          quoted: number | undefined;
+          quoted: number;
         };
       }
     | {
@@ -764,10 +866,10 @@ export type Report = ReportBase &
         kind: 'colonyFounded';
         planetId: PlanetId;
         find: ResourceAmounts;
-        /** What the broken-down Colony Ship gave. Absent in reports from before schema 9. */
-        landed?: ResourceAmounts;
-        /** The cargo the fleet unloaded. Absent in reports from before schema 12. */
-        cargo?: ResourceAmounts;
+        /** What the broken-down Colony Ship gave. */
+        landed: ResourceAmounts;
+        /** The cargo the fleet unloaded. */
+        cargo: ResourceAmounts;
       }
     | { kind: 'coloniseFailed'; target: Coordinates; reason: 'occupied' | 'colonyLimit' }
     | {
@@ -808,6 +910,7 @@ export type Report = ReportBase &
       }
     | {
         kind: 'conquestLaunched';
+        lastStand?: boolean;
         recovery?: boolean;
         hostileId: string;
         house: string;
@@ -831,7 +934,7 @@ export type Report = ReportBase &
         /** Worlds the House means to take in its war; null: no end. Absent: no war (Lambda). */
         goal?: number | null;
       }
-    | { kind: 'houseWarEnded'; house: string; taken: number }
+    | { exile?: boolean; kind: 'houseWarEnded'; house: string; taken: number }
     | {
         kind: 'letter';
         /** A house id, or "assay". */
@@ -852,7 +955,10 @@ export type Report = ReportBase &
 
 export type ReportKind = Report['kind'];
 
+export type Guidance = 'low' | 'medium' | 'high';
 export interface GameSettings {
+  guidance: Guidance;
+  lessons: Record<string, 'seen' | 'skipped' | 'done'>;
   difficulty: string;
   gameSpeed: string;
   /** Pause is a freeze: game time does not advance and only `unpause` is accepted. */
@@ -876,7 +982,7 @@ export interface ResearchState {
 export interface GameState {
   schemaVersion: number;
   seed: number;
-  /** Map generation version (STORY_PLAN.md 10.4, 10.6): 1 for saves made before it, 2 now. */
+  /** Map generation version (STORY_PLAN.md 10.4, 10.6): see map.ts. */
   mapVersion: number;
   time: GameTime;
   nextEventSeq: number;
@@ -909,12 +1015,13 @@ export interface GameState {
   colonyNamesUsed: string[];
   /** Recent production samples, oldest first, for the dashboard. */
   history: HistorySample[];
-  /** The founder's account at the Assay (2.1). Absent in saves from before it: read as empty. */
-  account?: AccountState;
+  /** The founder's account at the Assay. */
+  account: AccountState;
 }
 
 /** One entry on the Assay account: what was paid in or out, and why. */
 export interface Receipt {
+  order?: string;
   id: string;
   time: GameTime;
   kind:
@@ -930,6 +1037,9 @@ export interface Receipt {
     | 'contract'
     | 'guarantee'
     | 'charter'
+    | 'broker'
+    | 'earth'
+    | 'rescue'
     | 'royalty';
   /** Notes in (positive) or out (negative). */
   notes: number;
@@ -1003,6 +1113,8 @@ export interface CollectionLine {
 }
 
 export interface CharterState {
+  /** One personal fare. */
+  fare: 'conditional' | 'earned' | 'forfeited' | 'redeemed';
   /** Good; suspended after two short pickups until the arrears are paid; broken with Lambda. */
   standing: 'good' | 'suspended' | 'broken';
   /** Loan value still owed, at the signing prices. */
@@ -1022,6 +1134,7 @@ export interface CharterState {
   reservePercent?: number;
   /** One pickup only. */
   fillReserve?: boolean;
+  pickupPlanet?: PlanetId;
   refusePickup?: boolean;
   reserveWarned?: 'soon' | 'late';
   /** Left short at the last pickup: due again, once, at the charter world. */

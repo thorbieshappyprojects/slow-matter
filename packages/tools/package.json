@@ -9,6 +9,7 @@
     "play": "node --import tsx src/play.ts",
     "assets": "sh scripts/build-app-assets.sh",
     "bot": "node --import tsx src/bot.ts",
+    "licenses:write": "node --import tsx src/notices.ts --write-notices",
     "release:check": "node --import tsx src/release-check.ts"
   },
   "dependencies": {
@@ -16,6 +17,7 @@
     "@slow-matter/core": "workspace:*"
   },
   "devDependencies": {
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3"
   }
 }

@@ -111,6 +111,14 @@ export const economySchema = z.strictObject({
   buildRatePerHour: count,
   minBuildSeconds: count,
   cancelRefundStarted: decimal,
+  disassemblyFeePercent: count.min(1).max(100),
+  cargoArea: z.strictObject({
+    perShipyardLevel: count.min(1),
+    extraPercent: count.max(100),
+    graceHours: count.min(1),
+    lossPercent: count.min(1).max(100),
+    severeLossPercent: count.min(1).max(100),
+  }),
   valueWeights: z.strictObject({ metal: decimal, crystal: decimal, fuel: decimal }),
   researchQueueSlots: count,
   shipBuildRatePerHour: count,
@@ -125,11 +133,13 @@ export const planetsSchema = z.strictObject({
   /** Share of the Colony Ship's cost recovered on landing, as the colony's first stock. */
   colonyShipSalvage: decimal,
   systems: count,
+  mineField: z.strictObject({ metal: count, crystal: count, intervalHours: count.min(1) }),
   slotsPerSystem: count,
   systemsPerRegion: count,
   /** The charter world's system, and the system of the homeward exit. */
   homeSystem: count.min(1),
   exitSystem: count.min(1),
+  fieldBonusPercent: count.max(100),
   homeworld: z.strictObject({
     slot: count,
     fields: count,
@@ -183,6 +193,7 @@ export const settingsSchema = z.strictObject({
       /** A planet is a raid target once its unprotected stock passes this share of its storage, as value. */
       raidStockShare: decimal,
       raidPauseHours: count,
+      openingRaidRecoveryHours: count,
       lootShare: decimal,
       pirateWarningHours: count,
       sensorMinutesPerLevel: count.min(1),
@@ -252,6 +263,10 @@ const combatValues = {
 };
 
 export const shipSchema = z.strictObject({
+  art: id.optional(),
+  crossing: z.boolean().optional(),
+  houseOnly: z.boolean().optional(),
+  requiresHouse: z.boolean().optional(),
   id,
   class: z.enum(['light', 'medium', 'heavy', 'capital']),
   ...combatValues,
@@ -286,6 +301,11 @@ const researchEffect = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('colonies'), perLevel: count }),
   z.strictObject({ type: z.literal('cargo'), percentPerLevel: count }),
   z.strictObject({ type: z.literal('debris'), percentPerLevel: count }),
+  z.strictObject({
+    type: z.literal('disassemblyRecovery'),
+    percentPerLevel: count,
+    maxPercent: count.max(100),
+  }),
   z.strictObject({ type: z.literal('production'), percentPerLevel: count }),
   z.strictObject({ type: z.literal('fleetFuel'), percentPerLevel: count, maxPercent: count }),
   z.strictObject({ type: z.literal('researchNetwork'), perLevel: count }),
@@ -330,6 +350,7 @@ export const travelSchema = z.strictObject({
   fuelDistanceDivisor: count.min(1),
   minThrottlePercent: count,
   /** Fleets in flight at once before Logistics. Trade routes take one each. */
+  automatedRoutesLevel: count.min(1),
   baseFleetSlots: count.min(1),
   /** A trade route's shuttle with nothing to carry looks again after this long. */
   routeWaitMinutes: count.min(1),
@@ -405,6 +426,14 @@ export type Pirates = z.infer<typeof piratesSchema>;
 const split = z.strictObject({ metal: decimal, crystal: decimal, fuel: decimal });
 
 export const tradersSchema = z.strictObject({
+  broker: z.strictObject({
+    matchHours: count.min(1),
+    flightHours: count.min(1),
+    expiryHours: count.min(1),
+    capacity: count.min(1),
+    carriers: count.min(1),
+    handlingPercent: count.max(100),
+  }),
   minFeePercent: count,
   tradePortFeeCutPercentPerLevel: count,
   rateShiftDays: count.min(1),
@@ -523,6 +552,9 @@ export const housesSchema = z.strictObject({
   war: z.strictObject({
     takePerCapture: count.min(1),
     endlessFrom: count.min(1),
+    escalationPercent: count.min(1),
+    finalStrength: count.min(1),
+    finalFloor: count.min(1),
     restDays: count.min(1),
   }),
   /**
@@ -600,6 +632,16 @@ export type Exports = z.infer<typeof exportsSchema>;
 
 /** Assay notes (2.1): the account, freight fees, passage and research licences (GAME_DESIGN.md 3). */
 export const notesSchema = z.strictObject({
+  earth: z.strictObject({
+    oneWayHours: count.min(1),
+    fuel: count.min(1),
+    bulkFuel: count.min(1),
+    tradePercent: count.min(1),
+    inspectionHours: count.min(1),
+    distressDays: count.min(1),
+    deadlineHours: count.min(1),
+    rescueHours: count.min(1),
+  }),
   /** The founder's fee for carrying another crew's ore, as a share of its value. */
   freightFeeShare: decimal,
   /** Orrel's passage, as a share of the cargo's value, paid in notes. */
@@ -649,6 +691,8 @@ export const leadsSchema = z.strictObject({
   southCutSystem: count.min(1),
   /** Lot eighteen: the metal Mara's crew packed, carried on an export for them. */
   lotMetal: count,
+  /** Historical fares and liquid balance from the engineer’s copy of Mara’s settlement. */
+  mara: z.strictObject({ crew: count.min(1), fare: count.min(1), cash: count }),
   order: z.array(z.strictObject({ id, steps: z.array(z.string().min(1)).min(1) })).min(1),
   /** Leads that pay (2026-12-14): price shares once the matching record is found. */
   rewards: z.strictObject({

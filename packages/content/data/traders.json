@@ -55,5 +55,13 @@
     "standingOrder",
     "patientMargin",
     "secondScale"
-  ]
+  ],
+  "broker": {
+    "matchHours": 1,
+    "flightHours": 6,
+    "expiryHours": 48,
+    "capacity": 150000,
+    "carriers": 3,
+    "handlingPercent": 10
+  }
 }

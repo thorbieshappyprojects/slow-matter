@@ -10,7 +10,7 @@ import {
   type ResourceAmounts,
 } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { formatNumber, formatUnits } from '../format';
+import { formatExact, formatUnits } from '../format';
 import { content, t } from '../i18n';
 import { storyImage } from './storyArt';
 
@@ -32,8 +32,9 @@ export function ExportDesk(props: {
   const q = props.quote;
   const broken = state.charter.standing === 'broken';
   const proceeds = (b: 'lambda' | 'independent') =>
-    formatNumber(exportProceeds(state, props.cargo, b, content));
+    formatExact(exportProceeds(state, props.cargo, b, content));
   const passage = passageNotes(props.cargo, content, state);
+  const saving = passageNotes(props.cargo, content) - passage;
   const notes = readAccount(state).notes;
   // Before the break, selling outside the list is what Lambda's impound order answers.
   const art = storyImage(
@@ -65,17 +66,21 @@ export function ExportDesk(props: {
       </p>
       <p className="hint">
         {t('export.quote', {
-          gross: formatNumber(q.gross),
-          fee: formatNumber(q.fee),
-          passage: formatNumber(q.passage),
-          quench: formatNumber(q.quench),
-          vale: formatNumber(q.vale),
-          lot: formatNumber(q.lot),
+          gross: formatExact(q.gross),
+          fee: formatExact(q.fee),
+          passage: formatExact(q.passage),
+          quench: formatExact(q.quench),
+          vale: formatExact(q.vale),
+          lot: formatExact(q.lot),
         })}
       </p>
       <p>
-        <strong>{t('export.net', { net: formatNumber(q.net) })}</strong>{' '}
-        {t('export.room', { reserved: formatNumber(q.reserved), fuel: formatNumber(q.fuel) })}
+        <strong>{t('export.net', { net: formatExact(q.net) })}</strong>{' '}
+        {t('export.room', {
+          room: formatExact(q.room),
+          reserved: formatExact(q.reserved),
+          fuel: formatExact(q.fuel),
+        })}
       </p>
       {props.buyer === 'independent' && (
         <>
@@ -93,9 +98,10 @@ export function ExportDesk(props: {
                   props.setPassage(e.target.checked);
                 }}
               />{' '}
+              {saving > 0 && t('export.anik', { saved: formatExact(saving) })}{' '}
               {t('export.passage', {
-                notes: formatNumber(passage),
-                have: formatNumber(notes),
+                notes: formatExact(passage),
+                have: formatExact(notes),
               })}
             </label>
           )}
@@ -111,7 +117,10 @@ export function ExportDesk(props: {
               props.setCarryLot(e.target.checked);
             }}
           />{' '}
-          {t('export.carryLot', { fee: formatNumber(freightFee(content)) })}
+          {t('export.carryLot', {
+            amount: formatExact(content.leads.lotMetal),
+            fee: formatExact(freightFee(content)),
+          })}
         </label>
       )}
     </div>

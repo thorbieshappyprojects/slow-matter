@@ -63,56 +63,91 @@ const QUEUE_OF: Partial<Record<Report['kind'], 'build' | 'research' | 'shipyard'
   unitsBuilt: 'shipyard',
 };
 
+/** A store may fill before the next report. Keep its prediction until that report is known. */
+function predictedFills(state: GameState, filled: Set<string>) {
+  const predictions: Extract<Alert, { kind: 'full' }>[] = [];
+  for (const p of Object.values(state.planets)) {
+    const have = resourcesAt(p, state.time);
+    for (const resource of RESOURCES) {
+      const stock = p.stocks[resource];
+      if (filled.has(`${p.id}:${resource}`) || stock.ratePerHour <= 0 || stock.capacity <= 0)
+        continue;
+      const time =
+        have[resource] >= stock.capacity ? state.time : reachesStock(stock, stock.capacity);
+      predictions.push({ kind: 'full', time, planetId: p.id, resource });
+    }
+  }
+  return predictions;
+}
+
 /**
- * The forecast, read for a player who is away: every report, plus when a queue runs empty and when
- * a store fills. Walks the forecast report by report, so a store's fill time uses the production
- * that holds at that point. A store already full now, or a queue already empty, is not news.
+ * Simulate once, yielding after each group of simultaneous events so the app can share time
+ * with the UI. Inspect queues only after all events at that time, including new ones, have run.
  */
-export function alertsAhead(state: GameState, horizon: number, content: Content): Alert[] {
+export function* alertSteps(
+  state: GameState,
+  horizon: number,
+  content: Content,
+): Generator<void, Alert[]> {
   if (state.settings.paused || horizon <= 0) return [];
-  const items = forecast(state, horizon, content);
   const end = state.time + horizon;
-  const alerts: Alert[] = items.map((i) => ({ kind: 'report', ...i }));
+  if (!Number.isInteger(end)) throw new RangeError('game time must be an integer');
   const filled = new Set<string>();
   for (const p of Object.values(state.planets)) {
     const now = resourcesAt(p, state.time);
     for (const r of RESOURCES) if (now[r] >= p.stocks[r].capacity) filled.add(`${p.id}:${r}`);
   }
-  const stops = [...new Set(items.map((i) => i.time)), end];
   const cur = cloneState(state);
-  let i = 0;
-  for (const stop of stops) {
-    // Stores that fill before the next report, at the production that holds until then.
-    for (const p of Object.values(cur.planets)) {
-      const have = resourcesAt(p, cur.time);
-      for (const r of RESOURCES) {
-        const key = `${p.id}:${r}`;
-        const s = p.stocks[r];
-        if (filled.has(key) || s.ratePerHour <= 0 || s.capacity <= 0) continue;
-        const at = have[r] >= s.capacity ? cur.time : reachesStock(s, s.capacity);
-        if (at > stop) continue;
-        filled.add(key);
-        alerts.push({ kind: 'full', time: at, planetId: p.id, resource: r });
-      }
-    }
-    if (stop > cur.time) advanceDraft(cur, stop, content);
-    // Queues that ended with a report at this stop.
-    for (; i < items.length && (items[i]?.time ?? Infinity) <= stop; i++) {
-      const report = items[i]?.report;
-      const queue = report ? QUEUE_OF[report.kind] : undefined;
-      if (!report || !queue) continue;
-      const planetId = 'planetId' in report && report.planetId ? report.planetId : null;
-      const empty =
-        queue === 'research'
-          ? cur.research.queue.length === 0
-          : planetId !== null &&
-            (queue === 'build'
-              ? cur.planets[planetId]?.queue.length === 0
-              : cur.planets[planetId]?.shipyard.length === 0);
-      if (!empty) continue;
-      const home = Object.values(cur.planets).find((p) => p.homeworld)?.id ?? 'p1';
-      alerts.push({ kind: 'idle', time: report.time, queue, planetId: planetId ?? home });
+  const alerts: Alert[] = [];
+  let fills = predictedFills(cur, filled);
+  function collectFills(stop: number) {
+    for (const fill of fills) {
+      if (fill.time > stop) continue;
+      filled.add(`${fill.planetId}:${fill.resource}`);
+      alerts.push(fill);
     }
   }
-  return alerts.sort((a, b) => a.time - b.time);
+
+  while (cur.events[0] && cur.events[0].time <= end) {
+    const start = cur.inbox.length;
+    advanceDraft(cur, cur.events[0].time, content);
+    if (cur.inbox.length > start) {
+      collectFills(cur.time);
+      for (const report of cur.inbox.slice(start)) {
+        const queue = QUEUE_OF[report.kind];
+        if (!queue) continue;
+        const planetId = 'planetId' in report ? report.planetId : null;
+        const planet = planetId ? cur.planets[planetId] : undefined;
+        const empty =
+          queue === 'research'
+            ? cur.research.queue.length === 0
+            : queue === 'build'
+              ? planet?.queue.length === 0
+              : planet?.shipyard.length === 0;
+        if (!empty) continue;
+        const target = planetId ?? Object.values(cur.planets).find((p) => p.homeworld)?.id ?? 'p1';
+        alerts.push({ kind: 'idle', time: report.time, queue, planetId: target });
+      }
+      fills = predictedFills(cur, filled);
+    }
+    if (cur.campaign.ending?.kind === 'returned') break;
+    yield;
+  }
+  collectFills(end);
+  // Stable sorting preserves report order and puts reports before derived alerts at a tie.
+  const reports = cur.inbox.slice(state.inbox.length).map((report): Alert => ({
+    kind: 'report',
+    time: report.time,
+    hostile: isHostileReport(report),
+    report,
+  }));
+  return [...reports, ...alerts].sort((a, b) => a.time - b.time);
+}
+
+/** Run without yielding when the app is about to be suspended. */
+export function alertsAhead(state: GameState, horizon: number, content: Content): Alert[] {
+  const steps = alertSteps(state, horizon, content);
+  let result = steps.next();
+  while (!result.done) result = steps.next();
+  return result.value;
 }

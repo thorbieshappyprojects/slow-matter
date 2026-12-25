@@ -4,7 +4,8 @@ import { charterView } from './collection';
 import { researchWithLicence } from './account';
 import { workSeconds } from './work';
 import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
-import { canAfford, nextLevel, queueBlocker, type CommandErrorCode } from './commands';
+import { canAfford } from './queues';
+import { nextLevel, queueBlocker, type CommandErrorCode } from './commands';
 import {
   affordableAt,
   buildSeconds,
@@ -23,6 +24,7 @@ import { coloniesPlanned, colonyCount, settlementBenefits } from './colonies';
 import { baseAt, houseColonyAt, mapSlot, planetAt, regionOf, type SlotContent } from './map';
 import {
   coloniesAllowed,
+  usedFleetSlots,
   fleetSlots,
   playerCombatResearch,
   researchLevel,
@@ -32,21 +34,16 @@ import {
   defenceValue,
   raidDefenceValue,
   deterrenceLine,
-  empireDayValue,
   deters,
   pirateCombatLevel,
   pirateStrength,
   raidStockLine,
   unprotectedValue,
 } from './pirates';
+import { empireDayValue } from './empireValue';
 import { conquestThreshold, garrisonAt, houseStrength } from './houses';
-import {
-  nextResearchLevel,
-  planetResearch,
-  researchBlocker,
-  researchCost,
-  researchPaysNow,
-} from './research';
+import { nextResearchLevel, researchCost } from './researchCosts';
+import { planetResearch, researchBlocker, researchPaysNow } from './research';
 import { maxAffordable, orderBlocker, unitsAllowed } from './shipyard';
 import { countsValue, orderUnitCost, valueOf } from './units';
 import { planFleet } from './fleets';
@@ -360,7 +357,10 @@ export function unitOptions(
   content: Content,
   kind: 'ship' | 'defence',
 ): UnitOption[] {
-  const list = kind === 'ship' ? content.ships : content.defences;
+  const list =
+    kind === 'ship'
+      ? content.ships.filter((u) => !u.requiresHouse || state.campaign.houseName)
+      : content.defences;
   const econ = planetEconomy(state, planet, content);
   return list.map((u) => {
     const baseSeconds = unitSeconds(state, econ, u.cost, content);
@@ -543,7 +543,12 @@ export function hostileViews(state: GameState, content: Content): HostileView[] 
         ...fleetReading(h, level, content),
         demand: h.demand ?? null,
         requiredDefence:
-          h.kind === 'conquest' && h.demand !== 'collectionDefault' && planet
+          h.kind === 'conquest' &&
+          h.demand !== 'collectionDefault' &&
+          h.demand !== 'lastStand' &&
+          h.demand !== 'war' &&
+          h.demand !== 'retake' &&
+          planet
             ? conquestThreshold(state, planet, content)
             : null,
         defence: h.kind === 'conquest' && planet ? defenceValue(planet, content) : null,
@@ -727,6 +732,7 @@ export type AttentionRow =
       planetId: PlanetId;
       at: GameTime;
       conquest: boolean;
+      hostileId: string;
     }
   | { kind: 'tribute'; planetId: PlanetId; at: GameTime; hostileId: string }
   | { kind: 'collectionShort'; planetId: PlanetId; at: GameTime }
@@ -766,12 +772,14 @@ export function attentionList(state: GameState, content: Content): AttentionRow[
       planetId: h.target,
       at: h.arriveAt,
       conquest: h.kind === 'conquest',
+      hostileId: h.id,
     });
     if (h.kind === 'conquest' && h.tribute)
       rows.push({ kind: 'tribute', planetId: h.target, at: h.arriveAt, hostileId: h.id });
   }
   for (const d of Object.values(state.decisions))
-    rows.push({ kind: 'decision', decisionId: d.id, event: d.event, at: d.deadline });
+    if (d.chosen === null)
+      rows.push({ kind: 'decision', decisionId: d.id, event: d.event, at: d.deadline });
   // A pad short of its manifest line before pickup: load it from stock while there is time.
   const manifest = state.charter.manifest;
   if (manifest)
@@ -809,7 +817,7 @@ export function attentionList(state: GameState, content: Content): AttentionRow[
     planets.some((p) => !p.holding && (p.buildings.researchLab ?? 0) > 0)
   )
     rows.push({ kind: 'researchIdle' });
-  const slotsFree = Object.keys(state.fleets).length < fleetSlots(state, content);
+  const slotsFree = usedFleetSlots(state, content) < fleetSlots(state, content);
   // Idle freight matters only with a second world to carry to.
   if (slotsFree && planets.length > 1) {
     for (const p of planets) {

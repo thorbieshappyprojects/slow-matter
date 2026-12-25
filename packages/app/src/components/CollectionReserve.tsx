@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { collectionReserve, type ReserveOrder } from '@slow-matter/core';
+import { planetList, collectionReserve, type ReserveOrder } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatDuration, formatExact, formatWhen } from '../format';
 import { content, t } from '../i18n';
 import { planetName } from './reportText';
 import { Icon } from './Icon';
 
-/** An empire-wide order with separate physical stores on every producing planet. */
+/** One bill for the empire. */
 export function CollectionReserve() {
   const { state, store } = useGame();
   const [confirm, setConfirm] = useState(false);
@@ -39,6 +39,29 @@ export function CollectionReserve() {
           when: formatWhen(state, plan.pickupAt - state.time),
         })}
       </p>
+      {!fixed && (
+        <label className="reserve-select">
+          {t('reserve.port')}
+          <select
+            disabled={state.settings.paused}
+            value={plan.port}
+            onChange={(e) => {
+              order({ type: 'setPickupPlanet', planetId: e.target.value });
+            }}
+          >
+            {planetList(state)
+              .filter((p) => !p.occupation)
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {planetName(state, p.id)}
+                </option>
+              ))}
+          </select>
+        </label>
+      )}
+      {plan.port && plan.rows.length <= 1 && (
+        <p className="hint">{t('reserve.portHint', { planet: planetName(state, plan.port) })}</p>
+      )}
       <progress max={100} value={percent} aria-label={t('reserve.progress')} />
       <div className="reserve-top">
         <span>
@@ -53,7 +76,7 @@ export function CollectionReserve() {
         {t(fixed ? 'reserve.paid' : 'reserve.expected', { notes: formatExact(plan.notes) })}
       </p>
       {plan.rows.length > 0 && (
-        <details className="reserve-details" open={plan.rows.length === 1 || !!risk}>
+        <details className="reserve-details" open={plan.rows.length === 1}>
           <summary>{t('reserve.worlds')}</summary>
           {plan.rows.map((row) => (
             <div key={row.planetId} className="reserve-world">

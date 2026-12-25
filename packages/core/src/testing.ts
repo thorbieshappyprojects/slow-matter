@@ -53,9 +53,10 @@ export function deepFreeze<T>(value: T): T {
 /** A game without pirate or House checks, traders, letters, flares, or collections, for tests of the economy alone. */
 export function peaceful(state: GameState): GameState {
   const copy = cloneState(state);
-  releaseReserves(copy);
+  releaseReserves(copy, content);
   copy.events = copy.events.filter(
     (e) =>
+      e.kind !== 'mineSalvage' &&
       e.kind !== 'pirateCheck' &&
       e.kind !== 'houseCheck' &&
       e.kind !== 'sample' &&

@@ -265,6 +265,9 @@ importers:
 
   packages/site:
     dependencies:
+      '@fontsource-variable/jost':
+        specifier: ^5.3.0
+        version: 5.3.0
       '@slow-matter/content':
         specifier: workspace:*
         version: link:../content
@@ -285,6 +288,9 @@ importers:
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
 
 packages:
 

@@ -97,7 +97,7 @@ it('the icons the app names exist', () => {
 it('every building, ship, and defence has app-sized art', () => {
   const missing = [
     ...content.buildings.map((b) => `buildings/${b.id}.jpg`),
-    ...content.ships.map((s) => `units/${s.id}.jpg`),
+    ...content.ships.map((s) => `units/${s.art ?? s.id}.jpg`),
     ...content.defences.map((d) => `units/${d.id}.jpg`),
   ].filter((f) => !existsSync(`${appAssets}/${f}`));
   expect(missing).toEqual([]);

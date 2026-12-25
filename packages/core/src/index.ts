@@ -3,14 +3,33 @@
  * No I/O, no DOM, no clock, no Math.random. Time and randomness are passed in.
  */
 export * from './state';
+export { openingRaidRecord } from './pirates';
+export { earthQuote, ownsFlagship, rescueQuote } from './earth';
+export { offerLimit, brokerQuote, yardUse, valeRisk } from './broker';
+export { activePickup } from './pickupStock';
+export { staged } from './cargoArea';
+export { visitGuide } from './guide';
+export {
+  cargoLimits,
+  cargoLoss,
+  cargoDeadline,
+  receivingRoom,
+  stockWithInbound,
+} from './cargoArea';
 export { workSeconds, workView } from './work';
 export { newGame, HOMEWORLD_ID, type NewGameOptions } from './newGame';
-export { restoreGame } from './restoreGame';
 export { advance } from './advance';
-export { applyCommand, queueToPlan, type Command, type QueueToPlan } from './commands';
+export {
+  applyCommand,
+  markAssisted,
+  queueToPlan,
+  type Command,
+  type QueueToPlan,
+} from './commands';
 export { COMMAND_ERROR_CODES, type CommandErrorCode, type CommandResult } from './errors';
 export {
   alertsAhead,
+  alertSteps,
   forecast,
   notificationPlan,
   isHostileReport,
@@ -97,13 +116,14 @@ export {
 export { fitsStorage, orderCost, queuedSeq, type Waiting } from './payments';
 export { outpostDailyValue, ruinsFind } from './colonies';
 export { levelCost } from './economy';
+export { disassemblyPlan } from './disassembly';
 export { regionOf, mapSlot, type SlotContent } from './map';
 export { raidWarningSeconds } from './raidSignals';
-export { fleetSlots, sensorsLevel } from './modifiers';
+export { usedFleetSlots, automatedRoutes, fleetSlots, sensorsLevel } from './modifiers';
 export { resolveBattle, type BattleResult } from './combat';
 export { countsValue, unitValue, valueOf } from './units';
 export { fleetSpeed } from './travel';
-export { researchRequires } from './research';
+export { researchCost, researchRequires } from './researchCosts';
 export { MAP_VERSION } from './map';
 export { planetResearch, researchRunning, researchStreams } from './research';
 export { assessTarget, assessmentKey, type Assessment } from './views';
@@ -111,15 +131,13 @@ export { readBattle, type BattleReading, type BattleVerdict } from './verdict';
 export { randomUint32 } from './rng';
 export {
   contractView,
-  deliveryUnderway,
+  convoySwapAmount,
   exchangeFor,
-  exchangeQuote,
-  feePercent,
-  shiftAt,
   offerCount,
   type ContractView,
-  type ExchangeQuote,
 } from './traders';
+export { deliveryUnderway } from './contracts';
+export { exchangeQuote, feePercent, shiftAt, type ExchangeQuote } from './exchange';
 export { defendingShips } from './units';
 export { PLANET_NAME_MAX } from './commands';
 export {
@@ -132,7 +150,7 @@ export {
 } from './save';
 export type { Content } from '@slow-matter/content';
 export { awaySummary, type AwaySummary, type PlanetAway } from './away';
-export { reachesStock, reservedAt } from './stock';
+export { reachesStock, reservedAt, spendableRate } from './stock';
 export { claimOf, rivalOf, type Claim } from './territory';
 export {
   charterView,
@@ -140,13 +158,12 @@ export {
   safeReservePercent,
   type ReserveLine,
   type ReserveOrder,
-  reconcileLoan,
   oreCredit,
   pairValue,
   type CharterView,
   type MakeUpDelivery,
 } from './collection';
-export { gatheredValue, sightingLine } from './demands';
+export { gatheredValue, sightingLine } from './houseActivity';
 export {
   exportQuote,
   crossesOrrel,
@@ -156,10 +173,10 @@ export {
   type PayPassage,
 } from './exports';
 export { seatsHeld } from './fleets';
-export { lotReady } from './leads';
+export { lotReady, maraLedger } from './leads';
 export { AIMS, campaignOver, currentAim, type Aim } from './campaign';
 export { leadsView } from './leads';
-export { CHOICES, openDecisions, type Decide } from './seamEvents';
+export { CHOICES, decisionEffect, openDecisions, type Decide } from './seamEvents';
 export { warGoal } from './houses';
 export {
   ACHIEVEMENTS,
@@ -194,9 +211,8 @@ export {
   HOUSE_NAME_MAX,
   charterCost,
   foundingOf,
-  guaranteePlan,
   spendableNotes,
   type OfferCharter,
-  type SignGuarantee,
 } from './founding';
+export { guaranteePlan, type SignGuarantee } from './guaranteePlan';
 export type { Founding } from './state';

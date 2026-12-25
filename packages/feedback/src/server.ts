@@ -1,4 +1,3 @@
-import { mkdir } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { scoresJson, scoresPage } from './scores-page.ts';
 import { ScoreBook, parseSubmission, readQuery } from './scores.ts';
@@ -139,7 +138,16 @@ export function scoresServer(options: Options): Server {
       send(res, 200, { ok: true });
       return;
     }
-    if ((path === '/scores' || path === '/scores/') && reading) {
+    if (path === '/api/ready' && req.method === 'GET') {
+      send(res, book.ready ? 200 : 503, { ok: book.ready });
+      return;
+    }
+    const page = path === '/scores' || path === '/scores/';
+    if (reading && book.broken && (page || path === '/api/scores.json')) {
+      send(res, 503, { error: 'scores unavailable' });
+      return;
+    }
+    if (page && reading) {
       const q = readQuery(search);
       sendPublic(
         req,
@@ -196,12 +204,10 @@ export function scoresServer(options: Options): Server {
         send(res, 503, { error: 'scores unavailable' });
         return;
       }
-      if (!book.merge(submission, at)) {
+      if (!(await book.submit(submission, at))) {
         send(res, 507, { error: 'boards full' });
         return;
       }
-      await mkdir(options.dir, { recursive: true });
-      await book.save();
       send(res, 200, { ok: true });
     })().catch((err: unknown) => {
       console.error(err);

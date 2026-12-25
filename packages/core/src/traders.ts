@@ -1,56 +1,47 @@
-import { guaranteeDefaulted, guaranteeHonoured } from './founding';
-import { readAccount, settleNotes } from './account';
-import { RESOURCES, type Content, type Ratio, type ResourceId } from '@slow-matter/content';
-import { addDebris, fight, takeLoot } from './battle';
-import { cloneState } from './clone';
-import { levelOf, planetEconomy, recompute, resourcesAt, settle } from './economy';
-import { fail, type CommandResult, type CommandErrorCode } from './errors';
-import { schedule, unschedule } from './events';
-import { floorToNumber, product } from './fraction';
-import { compose, houseColonyAt, mapSlot, planetAt } from './map';
-import {
-  averageCombatLevel,
-  playerCombatResearch,
-  researchLevel,
-  uniformCombatResearch,
-} from './modifiers';
-import { difficultyOf } from './economy';
-import { fuelSold } from './demands';
-import { leadsOnConvoy } from './leads';
-import { empireDayValue, pirateCombatLevel, playerPlanets, raidComposition } from './pirates';
-import { drawInt } from './rng';
-import {
-  coordKey,
-  type Contract,
-  type Convoy,
-  type ConvoyOffer,
-  type EventOf,
-  type Fleet,
-  type GameState,
-  type GameTime,
-  type Planet,
-  type PlanetId,
-  type RateShift,
-  type ResourceAmounts,
-  type TraderState,
-  type UnitCounts,
+import { DAY, HOUR } from './time';
+import type {
+  TraderState,
+  RateShift,
+  GameState,
+  ResourceAmounts,
+  Planet,
+  UnitCounts,
+  PlanetId,
+  Contract,
+  ConvoyOffer,
+  EventOf,
+  Convoy,
 } from './state';
+import { type Content, type Ratio, type ResourceId, RESOURCES } from '@slow-matter/content';
+import { schedule, unschedule } from './events';
+import { exchangeQuote } from './exchange';
+import { floorToNumber, product } from './fraction';
+import { resourcesAt, levelOf, planetEconomy, settle, recompute, difficultyOf } from './economy';
+import { type CommandErrorCode, type CommandResult, fail } from './errors';
+import { playerPlanets, empireDayValue } from './empireValue';
+import { contractAt, report, contractSites, guaranteeDefaulted } from './contracts';
 import { cargoCapacity } from './travel';
-import { fleetBlocker, planFleet, surveySystem, type SendFleet } from './fleets';
-import { addCounts, cleanCounts, subtractCounts, unitOf, unitValue, valueOf } from './units';
-
-/** Traders, GAME_DESIGN.md section 11.3. */
-
-const HOUR = 3600;
-const DAY = 86_400;
-
-function report(draft: GameState) {
-  return { id: `r${String(draft.nextId++)}`, time: draft.time };
-}
+import { type SendFleet, planFleet, fleetBlocker, surveySystem } from './fleets';
+import { drawInt } from './rng';
+import { unitOf, unitValue, valueOf, addCounts, cleanCounts, subtractCounts } from './units';
+import { raidComposition, pirateCombatLevel } from './pirates';
+import { compose } from './map';
+import {
+  researchLevel,
+  playerCombatResearch,
+  uniformCombatResearch,
+  averageCombatLevel,
+} from './modifiers';
+import { leadsOnConvoy } from './leads';
+import { readAccount, settleNotes } from './account';
+import { cloneState } from './clone';
+import { fuelSold } from './demands';
+import { fight, addDebris, takeLoot } from './battle';
 
 export function initialTraders(): TraderState {
   const still = (): RateShift => ({ permille: 0, since: 0 });
   return {
+    pickups: [],
     shifts: { metal: still(), crystal: still(), fuel: still() },
     convoy: null,
     contracts: [],
@@ -59,7 +50,7 @@ export function initialTraders(): TraderState {
   };
 }
 
-/** First convoy and first contract. Also used to migrate schema 2 saves. */
+/** First convoy and first contract. */
 export function scheduleTraders(draft: GameState, content: Content): void {
   const tr = content.traders;
   schedule(draft, { kind: 'convoyArrive', time: draft.time + tr.convoyFirstHours * HOUR });
@@ -85,75 +76,6 @@ function splitValue(
   return out;
 }
 
-// --- Exchange -----------------------------------------------------------------------------------
-
-/** The rate shift now, in per mille. It decays towards 0 by a fixed amount per hour. */
-export function shiftAt(shift: RateShift, t: GameTime, content: Content): number {
-  const decay = Math.floor(
-    (content.traders.rateDecayPermillePerHour * Math.max(0, t - shift.since)) / HOUR,
-  );
-  const size = Math.max(0, Math.abs(shift.permille) - decay);
-  return shift.permille < 0 ? -size : size;
-}
-
-/** Trader fee in percent at this planet: difficulty fee less Trade Port, floored, raised after a convoy raid. */
-export function feePercent(state: GameState, planet: Planet, content: Content): number {
-  const tr = content.traders;
-  const base = difficultyOf(state, content).traderFeePercent;
-  const port = planetEconomy(state, planet, content).tradePortLevel;
-  const fee = Math.max(tr.minFeePercent, base - port * tr.tradePortFeeCutPercentPerLevel);
-  return state.time < state.traders.feeRaisedUntil ? fee * tr.convoyRaidFeeMultiplier : fee;
-}
-
-export interface ExchangeQuote {
-  receive: number;
-  feePercent: number;
-  /** Per mille shift of each resource's price after this trade. */
-  shiftsAfter: Record<ResourceId, number>;
-}
-
-/**
- * What selling `amount` of one resource for another yields at this planet. A resource's price is
- * its value weight times (1 + shift). Selling makes a resource cheaper and buying makes it dearer,
- * by value traded / (2 days of empire production), capped.
- */
-export function exchangeQuote(
-  state: GameState,
-  planet: Planet,
-  sell: ResourceId,
-  buy: ResourceId,
-  amount: number,
-  content: Content,
-): ExchangeQuote {
-  const tr = content.traders;
-  const w = content.economy.valueWeights;
-  const now: Record<ResourceId, number> = { metal: 0, crystal: 0, fuel: 0 };
-  for (const r of RESOURCES) now[r] = shiftAt(state.traders.shifts[r], state.time, content);
-  const fee = feePercent(state, planet, content);
-  const receive = floorToNumber(
-    product(
-      amount,
-      w[sell],
-      { num: 1000 + now[sell], den: 1000 },
-      { num: w[buy].den, den: w[buy].num },
-      { num: 1000, den: 1000 + now[buy] },
-      { num: Math.max(0, 100 - fee), den: 100 },
-    ),
-  );
-  const traded = floorToNumber(product(amount, w[sell]));
-  const scale = tr.rateShiftDays * empireDayValue(state, content);
-  const delta =
-    scale <= 0
-      ? tr.rateShiftCapPermille
-      : Math.min(tr.rateShiftCapPermille, Math.floor((traded * 1000) / scale));
-  const cap = (n: number) =>
-    Math.max(-tr.rateShiftCapPermille, Math.min(tr.rateShiftCapPermille, n));
-  const after = { ...now };
-  after[sell] = cap(now[sell] - delta);
-  after[buy] = cap(now[buy] + delta);
-  return { receive, feePercent: fee, shiftsAfter: after };
-}
-
 /** The least `sell` that buys at least `want` of `buy` here, or null if the stock cannot. */
 export function exchangeFor(
   state: GameState,
@@ -175,22 +97,6 @@ export function exchangeFor(
     else lo = mid + 1;
   }
   return lo;
-}
-
-/**
- * Whether a consignment can be met, in plain terms (USABILITY_PLAN.md 1.7). It is delivered by one
- * fleet from one planet, whole: the planet holding the most of the resource is the one that counts.
- */
-// A late or depleted shipment cannot settle the contract. Keep a replacement possible.
-export function deliveryUnderway(state: GameState, contract: Contract) {
-  return Object.values(state.fleets).find(
-    (v) =>
-      v.phase === 'outbound' &&
-      v.mission === 'deliver' &&
-      v.contractId === contract.id &&
-      v.arriveAt < contract.deadline &&
-      v.cargo[contract.resource] >= contract.amount,
-  );
 }
 
 export interface ContractView {
@@ -320,35 +226,6 @@ export function contractView(state: GameState, contract: Contract, content: Cont
         ? Math.round((contract.reward.amount * 100) / quote)
         : null,
   };
-}
-
-export function exchange(
-  state: GameState,
-  planetId: string,
-  sell: ResourceId,
-  buy: ResourceId,
-  amount: number,
-  content: Content,
-): CommandResult {
-  const planet = state.planets[planetId];
-  if (!planet) return fail('unknownPlanet');
-  if (!RESOURCES.includes(sell) || !RESOURCES.includes(buy)) return fail('unknownResource');
-  if (sell === buy) return fail('sameResource');
-  if (!Number.isInteger(amount) || amount < 1) return fail('invalidCount');
-  if (resourcesAt(planet, state.time)[sell] < amount) return fail('insufficientResources');
-  const quote = exchangeQuote(state, planet, sell, buy, amount, content);
-  if (quote.receive < 1) return fail('tradeTooSmall');
-  const draft = cloneState(state);
-  const p = draft.planets[planetId] as Planet;
-  settle(p, draft.time);
-  p.stocks[sell].amount -= amount;
-  p.stocks[buy].amount += quote.receive;
-  recompute(draft, p, content);
-  // Fuel sold from a Vale-disputed outpost with its own refinery and port draws Vale (wave 5).
-  if (sell === 'fuel') fuelSold(draft, p, content);
-  for (const r of RESOURCES)
-    draft.traders.shifts[r] = { permille: quote.shiftsAfter[r], since: draft.time };
-  return { ok: true, state: draft };
 }
 
 // --- Convoys ------------------------------------------------------------------------------------
@@ -483,6 +360,14 @@ export function convoyArrives(
     goods: splitValue(part(dayValue, tr.convoyGoodsDays), tr.convoyGoodsSplit, content),
   };
   leadsOnConvoy(draft);
+  // A swap offer is backed by cargo the convoy actually brought to this port.
+  for (const offer of offers)
+    if (offer.kind === 'swap') {
+      convoy.goods[offer.buy] = Math.max(
+        convoy.goods[offer.buy],
+        convoySwapAmount(offer, offer.max, content),
+      );
+    }
   draft.traders.convoy = convoy;
   schedule(draft, { kind: 'convoyLeave', time: convoy.leaveAt, convoyId: convoy.id });
   draft.inbox.push({
@@ -498,6 +383,18 @@ export function convoyArrives(
 
 export function convoyLeaves(draft: GameState, event: EventOf<'convoyLeave'>): void {
   if (draft.traders.convoy?.id === event.convoyId) draft.traders.convoy = null;
+}
+
+/** Fee-free exchange with the visiting ship. Preview and handover use the same rounding. */
+export function convoySwapAmount(
+  offer: Extract<ConvoyOffer, { kind: 'swap' }>,
+  amount: number,
+  content: Content,
+): number {
+  const w = content.economy.valueWeights;
+  return floorToNumber(
+    product(amount, w[offer.sell], { num: w[offer.buy].den, den: w[offer.buy].num }),
+  );
 }
 
 /** Takes one convoy offer. `amount` is the quantity sold for a swap and ignored otherwise. */
@@ -528,7 +425,6 @@ export function acceptOffer(
     return { ok: true, state: draft };
   }
   const have = resourcesAt(planet, state.time);
-  const w = content.economy.valueWeights;
 
   const draft = cloneState(state);
   const p = draft.planets[planet.id] as Planet;
@@ -537,10 +433,16 @@ export function acceptOffer(
   if (offer.kind === 'swap') {
     if (!Number.isInteger(amount) || amount < 1 || amount > offer.max) return fail('invalidCount');
     if (have[offer.sell] < amount) return fail('insufficientResources');
-    const receive = floorToNumber(
-      product(amount, w[offer.sell], { num: w[offer.buy].den, den: w[offer.buy].num }),
-    );
+    const receive = convoySwapAmount(offer, amount, content);
     if (receive < 1) return fail('tradeTooSmall');
+    const committed = state.traders.pickups.find(
+      (o) => o.status === 'accepted' && o.voyage?.convoy === c.id && o.buy === offer.buy,
+    );
+    if (c.goods[offer.buy] - (committed?.voyage?.inventory ?? 0) < receive)
+      return fail('offerChanged');
+    c.goods[offer.buy] -= receive;
+    c.goods[offer.sell] += amount;
+    if (offer.sell === 'fuel') fuelSold(draft, p, content);
     p.stocks[offer.sell].amount -= amount;
     p.stocks[offer.buy].amount += receive;
   } else {
@@ -692,23 +594,6 @@ export function contractAmount(state: GameState, resource: ResourceId, content: 
   return Math.max(1, Math.min(rate * tr.contractResourceHours, cap));
 }
 
-/** Free planets in surveyed systems, where a trader can wait for a delivery. */
-export function contractSites(draft: GameState, content: Content) {
-  const taken = new Set(draft.traders.contracts.map((c) => coordKey(c.target)));
-  const offer = draft.campaign.founding;
-  if (offer?.stage === 'guaranteeOffered' && draft.time < offer.deadline)
-    taken.add(coordKey(offer.site));
-  const sites = [];
-  for (const system of draft.discovered) {
-    for (let slot = 1; slot <= content.planets.slotsPerSystem; slot++) {
-      const c = { system, slot };
-      if (taken.has(coordKey(c)) || planetAt(draft, c) || houseColonyAt(draft, c)) continue;
-      if (mapSlot(draft, content, c).kind === 'planet') sites.push(c);
-    }
-  }
-  return sites;
-}
-
 export function contractOffer(
   draft: GameState,
   _event: EventOf<'contractOffer'>,
@@ -774,33 +659,4 @@ export function contractExpires(
   draft.traders.contracts = draft.traders.contracts.filter((c) => c.id !== event.contractId);
   // A guaranteed run missed: the Assay pays the crew from the founder's reserve.
   if (contract?.guarantee) guaranteeDefaulted(draft, content);
-}
-
-export function contractAt(state: GameState, target: { system: number; slot: number }) {
-  return state.traders.contracts.find((c) => coordKey(c.target) === coordKey(target));
-}
-
-/**
- * A Deliver fleet hands over the goods and loads the reward, which rides home beyond cargo space,
- * or is paid to the Assay account for a contract in notes.
- */
-export function deliverArrives(draft: GameState, fleet: Fleet, content: Content): void {
-  const contract = contractAt(draft, fleet.target);
-  if (
-    !contract ||
-    draft.time >= contract.deadline ||
-    (fleet.contractId !== undefined && fleet.contractId !== contract.id) ||
-    fleet.cargo[contract.resource] < contract.amount
-  ) {
-    draft.inbox.push({ ...report(draft), kind: 'contractMissed', target: { ...fleet.target } });
-    return;
-  }
-  fleet.cargo[contract.resource] -= contract.amount;
-  if (contract.guarantee) guaranteeHonoured(draft, content);
-  else if (contract.reward.inNotes)
-    settleNotes(draft, content, { kind: 'contract', notes: contract.reward.amount }, true);
-  else fleet.cargo[contract.reward.resource] += contract.reward.amount;
-  draft.traders.contracts = draft.traders.contracts.filter((c) => c.id !== contract.id);
-  unschedule(draft, (e) => e.kind === 'contractExpire' && e.contractId === contract.id);
-  draft.inbox.push({ ...report(draft), kind: 'contractFulfilled', contract });
 }

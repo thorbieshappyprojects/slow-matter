@@ -1,3 +1,4 @@
+import { content } from '../i18n';
 import { globeUrl } from './globes';
 
 const images = import.meta.glob<string>('../assets/units/*.jpg', {
@@ -11,7 +12,7 @@ for (const [path, url] of Object.entries(images)) {
 }
 
 export function UnitImage({ id, className = '' }: { id: string; className?: string }) {
-  const url = units[id];
+  const url = units[content.shipsById[id]?.art ?? id];
   if (!url) return <div className={`building-image ${className}`} />;
   return <img className={`building-image ${className}`} src={url} alt="" loading="lazy" />;
 }

@@ -10,6 +10,8 @@ export function slotLabel(slot: SlotView, state: GameState, system: number): str
       planet: planetName(state, slot.planetId),
       house: houseName(slot.occupiedBy),
     });
+  if (slot.planetId && state.planets[slot.planetId]?.holding)
+    return t('planet.annexMark') + ' ' + planetName(state, slot.planetId);
   if (slot.planetId) return planetName(state, slot.planetId);
   if (slot.houseColony)
     return t('galaxy.houseColony', {

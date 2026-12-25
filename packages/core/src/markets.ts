@@ -17,7 +17,7 @@ import { addCounts, cleanCounts, valueOf } from './units';
 const zero = (): ResourceAmounts => ({ metal: 0, crystal: 0, fuel: 0 });
 
 export function waitingOf(state: GameState): { imports: ResourceAmounts; ships: UnitCounts } {
-  return state.account?.waiting ?? { imports: zero(), ships: {} };
+  return state.account.waiting ?? { imports: zero(), ships: {} };
 }
 
 function waitingDraft(draft: GameState): { imports: ResourceAmounts; ships: UnitCounts } {
@@ -71,7 +71,7 @@ export function buyImport(
 /** Ships Quench sells: any hull whose research the founder has, whatever their own yards. */
 export function quenchSells(state: GameState, unit: string, content: Content): boolean {
   const ship = content.shipsById[unit];
-  if (!ship) return false;
+  if (!ship || ship.perEmpire !== undefined || ship.houseOnly) return false;
   const needs = ship.requires.research;
   return Object.entries(needs).every(([id, level]) => (state.research.levels[id] ?? 0) >= level);
 }
@@ -89,7 +89,12 @@ export function buyShips(
   content: Content,
 ): CommandResult {
   if (!Number.isInteger(count) || count < 1) return fail('invalidCount');
-  if (!content.shipsById[unit] || unit === 'flagship') return fail('unknownUnit');
+  if (
+    !content.shipsById[unit] ||
+    content.shipsById[unit].houseOnly ||
+    content.shipsById[unit].perEmpire !== undefined
+  )
+    return fail('unknownUnit');
   if (!houseSells(state, 'quench') || !forgeAt(state)) return fail('houseClosed');
   if (!quenchSells(state, unit, content)) return fail('requirementsNotMet');
   const price = shipPrice(unit, count, content);

@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { decodeSave, encodeSave } from './save';
+import { pactCourier } from './pacts';
+import { reviewExpeditions } from './houses';
 import { advance } from './advance';
 import { applyCommand } from './commands';
 import { cloneState } from './clone';
@@ -210,10 +213,20 @@ function send(
   mission: 'occupy' | 'raid' | 'probe',
   target: Coordinates,
   ships: Record<string, number>,
+  breakCharter = false,
 ) {
   return applyCommand(
     s,
-    { type: 'sendFleet', origin: 'p1', mission, target, ships, cargo: none, throttle: 100 },
+    {
+      type: 'sendFleet',
+      origin: 'p1',
+      mission,
+      target,
+      ships,
+      cargo: none,
+      throttle: 100,
+      breakCharter,
+    },
     content,
   );
 }
@@ -436,6 +449,130 @@ describe('the player against house colonies', () => {
     expect(build.ok ? null : build.error).not.toBe('holdingNoBuild');
   });
 
+  function capturePorts(count: number, house = 'orrel'): GameState {
+    let s = strong();
+    s.events = s.events.filter((e) => e.kind === 'houseCheck');
+    home(s).ships = { dreadnought: 20000, garrisonShip: 400 };
+    home(s).stocks.fuel.amount = 100_000_000;
+    const worlds = Object.values(s.houses.colonies)
+      .filter((p) => p.house === house)
+      .reverse();
+    for (const world of worlds.slice(0, count)) {
+      const flight = send(
+        s,
+        'occupy',
+        { system: world.system, slot: world.slot },
+        { dreadnought: 1000, garrisonShip: 20 },
+        house === 'lambda',
+      );
+      if (!flight.ok) throw new Error(flight.error);
+      s = arrive(flight.state);
+    }
+    if (house === 'orrel') expect(s.houses.houses.orrel?.war?.captured).toBe(count);
+    return s;
+  }
+
+  it.each(['lambda', 'orrel', 'quench', 'vale'])(
+    'sends one armed carrier when %s loses its last holding',
+    (house) => {
+      const total = Object.values(strong().houses.colonies).filter((p) => p.house === house).length;
+      const s = capturePorts(total, house);
+      const alert = advance(s, s.time + 12 * HOUR, content);
+      const fleets = Object.values(alert.hostiles).filter(
+        (h) => h.demand === 'lastStand' && h.house === house,
+      );
+      expect(fleets).toHaveLength(1);
+      expect(fleets[0]?.ships.earthCarrier).toBe(1);
+      expect(alert.houses.houses[house]?.expedition).toBe('away');
+      const next = advance(alert, alert.time + HOUR, content);
+      expect(
+        Object.values(next.hostiles).filter((h) => h.demand === 'lastStand' && h.house === house),
+      ).toHaveLength(1);
+    },
+  );
+
+  it('redirects the same carrier after reload and recalls it on paid ceasefire', () => {
+    const s = capturePorts(4);
+    s.charter.standing = 'broken';
+    s.charter.fare = 'forfeited';
+    const state = advance(s, s.time + 12 * HOUR, content);
+    const alert = decodeSave(encodeSave({ format: 'slow-matter-save', state })).state;
+    const h = conquest(alert);
+    const old = h && alert.planets[h.target];
+    if (!h || !old) throw new Error('no landing');
+    delete old.takenFrom;
+    reviewExpeditions(alert, content);
+    expect(conquest(alert)?.target).not.toBe(old.id);
+    expect(conquest(alert)?.id).toBe(h.id);
+    alert.account.notes = 1e9;
+    pactCourier(alert, content);
+    const signed = must(alert, { type: 'answerPact', house: 'orrel', accept: true });
+    expect(signed.houses.houses.orrel?.expedition).toBe('recalled');
+    expect(conquest(advance(signed, h.arriveAt + DAY, content))).toBeUndefined();
+  });
+
+  it('keeps the first declaration, prefers exposed ports and commits even after reinforcement', () => {
+    const s = capturePorts(2);
+    const first = reports(s, 'colonyCaptured')[0];
+    if (!first) throw new Error('no capture');
+    expect(s.houses.houses.orrel?.war?.since).toBe(first.time);
+    const ports = Object.values(s.planets).filter((p) => p.takenFrom === 'orrel');
+    const weak = ports[1];
+    if (!weak) throw new Error('no annex');
+    weak.ships = {};
+    const scouts = advance(s, first.time + 3 * DAY + 12 * HOUR, content);
+    const h = conquest(scouts);
+    expect(h?.target).toBe(weak.id);
+    if (!h) throw new Error('no scouts');
+    const target = scouts.planets[h.target];
+    if (!target) throw new Error('no target');
+    target.ships = { dreadnought: 900 };
+    const launched = advance(scouts, h.arriveAt - 1, content);
+    expect(conquest(launched)?.stage).toBe('launched');
+    expect(reports(launched, 'conquestStoodDown')).toHaveLength(0);
+    expect(s.inbox.some((r) => r.kind === 'battle' && r.stationed)).toBe(true);
+    for (const sender of ['lambda', 'assay'])
+      expect(s.inbox.some((r) => r.kind === 'letter' && r.sender === sender)).toBe(true);
+  });
+
+  it('commits one reserve fleet at the weakest lost port, restores a base on victory and goes into exile on defeat', () => {
+    const s = capturePorts(4);
+    expect(Object.values(s.houses.colonies).some((c) => c.house === 'orrel')).toBe(false);
+    const last = Object.values(s.planets)
+      .filter((p) => p.takenFrom === 'orrel')
+      .at(-1);
+    if (!last) throw new Error('no annex');
+    last.ships = {};
+    const alert = advance(s, s.time + 12 * HOUR, content);
+    const h = conquest(alert);
+    if (!h) throw new Error('no last stand');
+    expect(h).toMatchObject({
+      house: 'orrel',
+      target: last.id,
+      demand: 'lastStand',
+      stage: 'launched',
+      tribute: null,
+    });
+    expect(h.arriveAt - h.warnedAt).toBeGreaterThanOrEqual(DAY);
+    expect(applyCommand(alert, { type: 'payTribute', hostileId: h.id }, content)).toMatchObject({
+      ok: false,
+    });
+    const won = advance(alert, h.arriveAt, content);
+    expect(won.planets[last.id]?.occupation?.house).toBe('orrel');
+    expect(won.houses.houses.orrel?.war?.finalOutcome).toBe('regrouped');
+    const next = advance(won, won.time + 3 * DAY + 12 * HOUR, content);
+    expect(conquest(next)?.demand).toBe('retake');
+    const reinforced = cloneState(alert);
+    const defended = reinforced.planets[last.id];
+    if (!defended) throw new Error('no target');
+    defended.ships = { dreadnought: 1000 };
+    const lost = advance(reinforced, h.arriveAt + 20 * DAY, content);
+    expect(lost.houses.houses.orrel?.war).toMatchObject({ ended: true, finalOutcome: 'exiled' });
+    expect(reports(lost, 'houseWarEnded')).toHaveLength(1);
+    expect(reports(lost, 'conquestLaunched')).toHaveLength(1);
+    expect(Object.values(lost.hostiles).some((f) => f.house === 'orrel')).toBe(false);
+  });
+
   it('the war goal: two worlds per capture, no end from the third', () => {
     const war = { taken: 0, since: 0, ended: false };
     expect(warGoal({ ...war, captured: 1 }, content)).toBe(2);
@@ -500,6 +637,9 @@ describe('the player against house colonies', () => {
     expect(move?.target).toBe('p1');
     expect(move?.demand).toBe('war');
 
+    if (!move) throw new Error('no charter attack');
+    const launched = advance(next, move.arriveAt - 1, content);
+    expect(launched.hostiles[move.id]?.stage).toBe('launched');
     // Taken: the story ends at once, and orders reach no one.
     const lost = cloneState(s);
     home(lost).occupation = { house: colony.house, since: lost.time, original: {}, lost: {} };

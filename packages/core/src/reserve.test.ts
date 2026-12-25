@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { advance } from './advance';
 import { applyCommand } from './commands';
-import { collectionReserve, releaseReserves, updateReserve, lootPad } from './collection';
+import { collectionReserve, releaseReserves, updateReserve } from './collection';
+import { lootPad } from './collectionPad';
 import { affordableAt, resourcesAt, settle } from './economy';
 import { breakCharter } from './exports';
 import { schedule } from './events';
 import { newGame } from './newGame';
-import { restoreGame } from './restoreGame';
 import { decodeSave, encodeSave } from './save';
 import { reservedAt } from './stock';
 import { content, home, must } from './testing';
@@ -24,7 +24,7 @@ function start() {
 }
 function billed(royalty: number, period = 1, notes = 0) {
   const s = start();
-  releaseReserves(s);
+  releaseReserves(s, content);
   s.charter.period = period - 1;
   s.charter.reservePercent = 0;
   const pickupAt = period * week;
@@ -81,12 +81,11 @@ describe('Collection Reserve', () => {
     expect(bank.bill).toEqual(before.bill);
     expect(bank.secured).toEqual(before.bill);
     const loaded = decodeSave(encodeSave({ format: 'slow-matter-save', state: full })).state;
-    restoreGame(loaded, content);
     expect(collectionReserve(loaded, content)).toEqual(bank);
     expect(resourcesAt(home(loaded), loaded.time)).toEqual(resourcesAt(home(full), full.time));
     expect(advance(loaded, week, content).charter.shortStreak).toBe(0);
   });
-  it('keeps ore local, ignores transferred stock and releases both reserves on a charter break', () => {
+  it('bills both worlds at one port and releases the reserve on a charter break', () => {
     let s = start();
     const second = home(start());
     second.id = 'p2';
@@ -98,8 +97,9 @@ describe('Collection Reserve', () => {
     s = must(s, { type: 'setReserve', percent: 50 });
     s = advance(s, hour, content);
     const plan = collectionReserve(s, content);
-    expect(plan.rows.map((r) => r.saved.metal)).toEqual([30, 30]);
-    expect(s.planets.p2 && resourcesAt(s.planets.p2, s.time).metal).toBe(initial + 30);
+    expect(plan.rows.map((r) => r.saved.metal)).toEqual([30]);
+    expect(plan.rows[0]?.planetId).toBe('p1');
+    expect(s.planets.p2 && resourcesAt(s.planets.p2, s.time).metal).toBe(initial + 60);
     breakCharter(s, content);
     expect(s.planets.p2?.stocks.metal.amount).toBe(initial + 60);
     expect(s.planets.p2?.mined?.metal).toBe(60);
@@ -109,6 +109,20 @@ describe('Collection Reserve', () => {
     ).toBe(false);
   });
 
+  it('collects only from the chosen port and locks the choice at billing', () => {
+    let s = start();
+    const p = home(start());
+    p.id = 'p2';
+    p.homeworld = false;
+    p.slot = 6;
+    s.planets.p2 = p;
+    s = must(s, { type: 'setPickupPlanet', planetId: 'p2' });
+    s = advance(s, week - day, content);
+    expect(s.charter.manifest?.lines.map((l) => l.planetId)).toEqual(['p2']);
+    expect(home(s).pad?.metal ?? 0).toBe(0);
+    expect(s.planets.p2?.pad?.metal).toBeGreaterThan(0);
+    expect(applyCommand(s, { type: 'setPickupPlanet', planetId: 'p1' }, content).ok).toBe(false);
+  });
   it('applies available notes only once and a refusal leaves them in the account', () => {
     const s = start();
     s.account = { notes: 50_000, earned: 0, receipts: [], evidence: [], licences: {} };
@@ -117,11 +131,11 @@ describe('Collection Reserve', () => {
     expect(plan.notes).toBe(plan.bill);
     expect(home(pay).stocks.metal.reserve).toBeUndefined();
     const paid = advance(pay, week, content);
-    expect(paid.account?.notes).toBe(
+    expect(paid.account.notes).toBe(
       50_000 - paid.charter.delivered.royalty - paid.charter.delivered.loan,
     );
     const skip = advance(must(pay, { type: 'refusePickup', refuse: true }), week, content);
-    expect(skip.account?.notes).toBe(50_000);
+    expect(skip.account.notes).toBe(50_000);
     expect(skip.charter.delivered).toEqual({ royalty: 0, loan: 0 });
   });
 
@@ -138,18 +152,13 @@ describe('Collection Reserve', () => {
       expect(resourcesAt(p, at).metal).toBe(cost.metal);
     },
   );
-  it('keeps split fractions across saves and recovers older games without charging existing stock', () => {
+  it('keeps split fractions across saves', () => {
     let s = start();
-    releaseReserves(s);
-    const amount = home(s).stocks.metal.amount;
-    restoreGame(s, content);
-    expect(home(s).stocks.metal.amount).toBe(amount);
     expect(home(s).stocks.metal.reserve?.saved).toBe(0);
     s = advance(s, 7 * 60, content);
     settle(home(s), s.time);
     expect(home(s).stocks.metal.reserve?.fraction).toBe(96);
     const loaded = decodeSave(encodeSave({ format: 'slow-matter-save', state: s })).state;
-    restoreGame(loaded, content);
     expect(advance(loaded, week, content).charter).toEqual(advance(s, week, content).charter);
   });
   it('warns six hours before the last fresh-ore start and caps catch-up at the exact manifest', () => {
@@ -216,6 +225,10 @@ describe('Lambda recovery', () => {
       expect(next.charter.delivered.royalty).toBe(paid);
       expect(next.charter.carried.royalty.metal).toBe(100 - paid);
       const fleet = Object.values(next.hostiles).find((h) => h.demand === 'collectionDefault');
+      if (paid >= 50)
+        expect(next.inbox.some((r) => r.kind === 'letter' && r.letter === 'shortPayment')).toBe(
+          true,
+        );
       if (paid < 50)
         expect(fleet).toMatchObject({
           stage: 'launched',

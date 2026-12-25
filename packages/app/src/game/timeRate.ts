@@ -86,6 +86,15 @@ export function clockRate(): number {
   return current.rate;
 }
 
+/**
+ * At ×1, virtual is the instant the last accelerated interval ended, in the
+ * same units as a save anchor. setClockRate never rewrites it for ×1 → ×1.
+ * This persists across reloads even when another campaign changed the rate.
+ */
+export function acceleratedSince(anchor: number, clock = current): boolean {
+  return clock.rate > 1 || clock.virtual > anchor;
+}
+
 export function setClockRate(rate: number): void {
   if (rate === current.rate) return;
   current = withRate(current, rate, Date.now());

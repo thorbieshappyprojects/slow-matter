@@ -6,7 +6,7 @@ import { planetEconomy, recompute } from './economy';
 import { solarFlare } from './flares';
 import { MAP_VERSION, mapSlot } from './map';
 import { newGame } from './newGame';
-import { quenchAnswer } from './pirates';
+import { hostileReview, quenchAnswer } from './pirates';
 import type { GameState } from './state';
 import { content, home, must } from './testing';
 
@@ -41,8 +41,13 @@ describe('story wave 6: the Chairs answer an attack', () => {
     const raid = Object.values(s.hostiles).find((h) => h.house === 'quench');
     expect(raid?.kind).toBe('pirateRaid');
     expect(raid?.target).toBe('p2');
+    if (!raid || !s.planets.p2) throw new Error('no raid');
+    for (const stock of Object.values(s.planets.p2.stocks)) stock.amount = 0;
+    s.planets.p2.ships = { dreadnought: 100 };
+    hostileReview(s, { kind: 'hostileReview', hostileId: raid.id, time: s.time, seq: 0 }, content);
+    expect(s.hostiles[raid.id]).toBeDefined();
     // A bonded fleet observes the same minimum flight time as any Breaker raid.
-    expect((raid?.arriveAt ?? 0) - s.time).toBeGreaterThanOrEqual(
+    expect(raid.arriveAt - s.time).toBeGreaterThanOrEqual(
       content.settings.pirateWarningFloorHours * HOUR,
     );
   });

@@ -20,6 +20,8 @@
     "play": "pnpm --filter @slow-matter/tools play",
     "bot": "pnpm --filter @slow-matter/tools bot",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm content:check && pnpm build && pnpm release:check",
+    "native:sync": "pnpm --filter @slow-matter/app exec cap sync android && pnpm --filter @slow-matter/app exec cap sync ios && pnpm --filter @slow-matter/tools release:check --native",
+    "native:release": "VITE_TEST_MODE=false pnpm build && pnpm native:sync",
     "release:check": "pnpm --filter @slow-matter/tools release:check"
   },
   "devDependencies": {

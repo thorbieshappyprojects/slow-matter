@@ -1,6 +1,6 @@
 import { leadKnown, leadsAtLambdaPlace, leadsOnProbe } from './leads';
 import { readAccount, recordEvidence, settleNotes } from './account';
-import { activityStopped, demandSettled } from './demands';
+import { activityStopped, demandSettled } from './houseActivity';
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { addDebris, fight, takeLoot } from './battle';
 import { cloneState } from './clone';
@@ -15,10 +15,10 @@ import {
   createHostileArrival,
   defenceValue,
   defendPlanet,
-  empireDayValue,
   pirateCombatLevel,
   planetBattleReport,
 } from './pirates';
+import { empireDayValue } from './empireValue';
 import { sendLetter } from './letters';
 import { recordsOf } from './records';
 import { drawInt } from './rng';
@@ -212,7 +212,14 @@ export function beginConquest(
 ): HostileFleet | null {
   const house = draft.houses.houses[houseId];
   const planet = draft.planets[planetId];
-  if (!house || !planet || planet.occupation) return null;
+  if (
+    !house ||
+    !planet ||
+    planet.occupation ||
+    house.war?.finalOutcome === 'exiled' ||
+    house.expedition === 'away'
+  )
+    return null;
   // The charter world is Lambda's to take back once the charter is broken, and the target of a
   // House whose war has no end; no one else's.
   if (
@@ -248,6 +255,45 @@ export function beginConquest(
       ...(demand ? { demand } : {}),
     },
     hours * HOUR,
+  );
+}
+
+/** The displaced House commits its reserve in one flight, with full notice and no tribute. */
+export function lastStand(draft: GameState, house: string, planet: Planet, content: Content): void {
+  const w = content.houses.war;
+  const record = draft.houses.houses[house];
+  if (!record || record.expedition || !record.war || record.war.ended) return;
+  record.expedition = 'away';
+  const value = Math.max(w.finalFloor, houseStrength(draft, content) * w.finalStrength);
+  const remaining = value - unitValue(content, 'earthCarrier');
+  const troopCost = unitValue(content, 'garrisonShip');
+  const troops = Math.max(
+    1,
+    floorToNumber(product(remaining, content.houses.garrisonShare, { num: 1, den: troopCost })),
+  );
+  const ships = compose(content.houses.composition, remaining - troopCost * troops, content);
+  ships.earthCarrier = 1;
+  ships.garrisonShip = troops;
+  const notice = Math.max(
+    content.settings.conquestWarningFloorHours,
+    difficultyOf(draft, content).conquestWarningHours +
+      planetEconomy(draft, planet, content).warningHours,
+  );
+  createHostileArrival(
+    draft,
+    content,
+    {
+      kind: 'conquest',
+      house,
+      demand: 'lastStand',
+      target: planet.id,
+      region: regionOf(planet.system, content),
+      value,
+      ships,
+      combatResearch: pirateCombatLevel(draft, content),
+      launchStockValue: 0,
+    },
+    notice * HOUR,
   );
 }
 
@@ -340,7 +386,11 @@ export function conquestStage(
       sendLetter(draft, content, house, 'closed', { planetId: planet.id });
       return;
     }
-    if (!belowThreshold(draft, planet, content)) {
+    if (
+      hostile.demand !== 'retake' &&
+      hostile.demand !== 'war' &&
+      !belowThreshold(draft, planet, content)
+    ) {
       endConquest(draft, hostile);
       draft.inbox.push({
         ...report(draft),
@@ -374,10 +424,16 @@ export function conquestStage(
   const h = content.houses;
   const defence = defenceValue(planet, content);
   const colonyDay = dayValue(planetEconomy(draft, planet, content).ratePerHour, content);
-  const value = Math.min(
-    houseStrength(draft, content),
-    Math.max(floorToNumber(product(defence, h.fleetDefenceMultiplier)), colonyDay),
-  );
+  const budget = houseStrength(draft, content);
+  const captures = draft.houses.houses[house]?.war?.captured ?? 1;
+  const scale = 100 + (captures - 1) * h.war.escalationPercent;
+  const value =
+    hostile.demand === 'retake' || hostile.demand === 'war'
+      ? Math.max(colonyDay, Math.floor((budget * scale) / 100))
+      : Math.min(
+          budget,
+          Math.max(floorToNumber(product(defence, h.fleetDefenceMultiplier)), colonyDay),
+        );
   hostile.stage = 'launched';
   hostile.value = value;
   hostile.ships = conquestFleet(value, content);
@@ -496,14 +552,48 @@ export function conquestArrives(draft: GameState, hostile: HostileFleet, content
     research: hostile.combatResearch,
   };
   const battle = defendPlanet(draft, planet, attacker, content);
-  planetBattleReport(draft, planet, battle, attacker, { metal: 0, crystal: 0, fuel: 0 }, content);
+  planetBattleReport(
+    draft,
+    planet,
+    battle,
+    attacker,
+    { metal: 0, crystal: 0, fuel: 0 },
+    content,
+    hostile,
+  );
+  const rival = hostile.house ?? '';
+  const war = draft.houses.houses[rival]?.war;
+  if (hostile.demand === 'lastStand' && war) {
+    const record = draft.houses.houses[rival];
+    if (record) record.expedition = 'spent';
+    if (
+      battle.outcome.outcome === 'attacker' &&
+      (hostile.ships.garrisonShip ?? 0) > (battle.outcome.attackerLost.garrisonShip ?? 0)
+    ) {
+      war.finalOutcome = 'regrouped';
+      sendLetter(draft, content, rival, 'regrouped', { planetId: planet.id }, false);
+    } else {
+      withdrawHouse(draft, rival);
+      draft.inbox.push({
+        ...report(draft),
+        kind: 'houseWarEnded',
+        house: rival,
+        taken: war.taken,
+        exile: true,
+      });
+      recordsOf(draft).takeoversBeaten += 1;
+      return;
+    }
+  }
   if (battle.outcome.outcome !== 'attacker') {
     recordsOf(draft).takeoversBeaten += 1;
-    sendLetter(draft, content, hostile.house ?? '', 'defeated', { planetId: planet.id });
+    if (hostile.demand !== 'lastStand')
+      sendLetter(draft, content, hostile.house ?? '', 'defeated', { planetId: planet.id });
     return;
   }
   const survivors = { ...hostile.ships };
   subtractCounts(survivors, battle.outcome.attackerLost);
+  delete survivors.earthCarrier;
   occupy(draft, planet, hostile.house ?? '', survivors, content);
   draft.inbox.push({
     ...report(draft),
@@ -616,6 +706,9 @@ function playerAttack(
   const push = (loot: ResourceAmounts, planetId: string | null) => {
     draft.inbox.push({
       ...report(draft),
+      ...(fleet.mission === 'occupy' && outcome.outcome === 'attacker' && fleet.ships.garrisonShip
+        ? { stationed: true }
+        : {}),
       kind: 'battle',
       location: { ...fleet.target },
       planetId,
@@ -668,9 +761,51 @@ export function raidHouseColony(
   houseAnswers(draft, content, colony, fleet);
   makeHostile(draft, colony.house, content);
   refitLater(draft, colony, content);
+  witnessAttack(draft, content, colony, false);
   sendLetter(draft, content, colony.house, 'colonyRaided', {
     target: { system: colony.system, slot: colony.slot },
   });
+}
+
+function witnessAttack(
+  draft: GameState,
+  content: Content,
+  colony: HouseColony,
+  captured: boolean,
+): void {
+  const target = { system: colony.system, slot: colony.slot };
+  sendLetter(
+    draft,
+    content,
+    'assay',
+    captured ? 'captureRecorded' : 'raidRecorded',
+    { target },
+    false,
+  );
+  if (colony.house === content.houses.charterHouse) return;
+  // A rival actively contesting a sponsored outpost threatens Lambda's claim.
+  const disputed =
+    draft.charter.standing !== 'broken' &&
+    Object.values(draft.hostiles).some(
+      (h) =>
+        h.house === colony.house &&
+        h.kind === 'conquest' &&
+        draft.planets[h.target]?.takenFrom !== colony.house,
+    );
+  sendLetter(
+    draft,
+    content,
+    'lambda',
+    captured
+      ? disputed
+        ? 'captureRival'
+        : 'captureWarning'
+      : disputed
+        ? 'raidRival'
+        : 'raidWarning',
+    { target },
+    false,
+  );
 }
 
 /** A House answers an attack on its holdings with a stock raid some hours later. Mutates. */
@@ -715,10 +850,10 @@ export function occupyArrives(draft: GameState, fleet: Fleet, content: Content):
   subtractCounts(colony.ships, outcome.defenderShipsLost);
   subtractCounts(colony.defences, outcome.defenderDefencesLost);
   push({ metal: 0, crystal: 0, fuel: 0 }, null);
-  houseAnswers(draft, content, colony, fleet);
   makeHostile(draft, colony.house, content);
   const won = outcome.outcome === 'attacker' && (fleet.ships.garrisonShip ?? 0) > 0;
   if (!won) {
+    houseAnswers(draft, content, colony, fleet);
     refitLater(draft, colony, content);
     return false;
   }
@@ -767,6 +902,7 @@ export function occupyArrives(draft: GameState, fleet: Fleet, content: Content):
     level: colony.level,
     ...(war ? { goal: warGoal(war, content) } : {}),
   });
+  witnessAttack(draft, content, colony, true);
   sendLetter(draft, content, colony.house, 'colonyTaken', { planetId: planet.id });
   // The charter House answers through the break; every other House through its war (demands.ts).
   if (!war)
@@ -797,7 +933,7 @@ function declareWar(draft: GameState, content: Content, houseId: string): HouseW
   record.war = {
     captured: (record.war?.captured ?? 0) + 1,
     taken: record.war?.taken ?? 0,
-    since: draft.time,
+    since: record.war && !record.war.ended ? record.war.since : draft.time,
     ended: false,
   };
   return record.war;
@@ -827,4 +963,71 @@ export function houseRetake(
   const planet = draft.planets[event.planetId];
   if (!planet || planet.occupation || planet.homeworld) return;
   beginConquest(draft, content, event.house, planet.id, 'retake');
+}
+
+/** End local operations. A House on Earth still exists, but has no further expedition. */
+export function withdrawHouse(s: GameState, house: string) {
+  const rec = s.houses.houses[house];
+  if (!rec?.war) return;
+  rec.war.ended = true;
+  rec.war.finalOutcome = 'exiled';
+  rec.expedition = 'spent';
+  const ids = new Set(
+    Object.values(s.hostiles)
+      .filter((h) => h.house === house)
+      .map((h) => h.id),
+  );
+  for (const id of ids) Reflect.deleteProperty(s.hostiles, id);
+  unschedule(
+    s,
+    (e) =>
+      ((e.kind === 'interception' || e.kind === 'quenchAnswer') && e.house === house) ||
+      ('hostileId' in e && ids.has(e.hostileId)),
+  );
+}
+
+/** Retarget the same expedition if a rival takes its landing port before it arrives. */
+export function reviewExpeditions(s: GameState, c: Content) {
+  for (const h of Object.values(s.hostiles)) {
+    if (h.demand !== 'lastStand' || !h.house) continue;
+    const old = s.planets[h.target];
+    if (old && !old.occupation && old.takenFrom === h.house) continue;
+    const rec = s.houses.houses[h.house];
+    const dest = Object.values(s.planets)
+      .filter(
+        (p) =>
+          p.takenFrom === h.house &&
+          !p.occupation &&
+          (rec?.safeUntil[p.id] ?? 0) <= s.time &&
+          !Object.values(s.hostiles).some((x) => x.target === p.id && x.kind === 'conquest'),
+      )
+      .sort((a, b) => defenceValue(a, c) - defenceValue(b, c))[0];
+    if (!dest) {
+      withdrawHouse(s, h.house);
+      s.inbox.push({
+        ...report(s),
+        kind: 'houseWarEnded',
+        house: h.house,
+        taken: rec?.war?.taken ?? 0,
+        exile: true,
+      });
+      continue;
+    }
+    h.target = dest.id;
+    h.region = regionOf(dest.system, c);
+    h.warnedAt = s.time;
+    h.arriveAt = Math.max(h.arriveAt, s.time + c.settings.conquestWarningFloorHours * HOUR);
+    unschedule(s, (e) => e.kind === 'hostileArrive' && e.hostileId === h.id);
+    schedule(s, { kind: 'hostileArrive', time: h.arriveAt, hostileId: h.id });
+    s.inbox.push({
+      ...report(s),
+      kind: 'conquestLaunched',
+      lastStand: true,
+      hostileId: h.id,
+      house: h.house,
+      planetId: dest.id,
+      arriveAt: h.arriveAt,
+      tribute: { metal: 0, crystal: 0, fuel: 0 },
+    });
+  }
 }

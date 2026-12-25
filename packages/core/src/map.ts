@@ -36,6 +36,11 @@ export function isValidCoordinates(c: Coordinates, content: Content): boolean {
   );
 }
 
+/** Expand the original roll, so the same seed keeps its sites and fixed field bonuses. */
+export function extraFields(base: number, content: Content): number {
+  return Math.round((base * content.planets.fieldBonusPercent) / 100);
+}
+
 /** The map version of new games (STORY_PLAN.md 10.4 and 10.6): weighted traits, regional yards. */
 export const MAP_VERSION = 2;
 
@@ -72,7 +77,8 @@ export function mapSlot(
     } else trait = traits[roll(3) % traits.length]?.id ?? null;
   }
   const traitFields = traits.find((t) => t.id === trait)?.fields ?? 0;
-  return { kind: 'planet', fields: slot.fieldsMin + (roll(1) % range) + traitFields, trait };
+  const base = slot.fieldsMin + (roll(1) % range);
+  return { kind: 'planet', fields: base + extraFields(base, content) + traitFields, trait };
 }
 
 /** Value-share composition to unit counts: floor(share x value / unit value) per unit, in data order. */

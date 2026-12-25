@@ -57,12 +57,12 @@ describe('House pacts after the sponsor break', () => {
     const fleet = Object.values(s.fleets)[0];
     expect(Object.keys(fleet?.export?.escort ?? {}).length).toBeGreaterThan(0);
     expect(pactsOf(s).quench?.spent).toBe(true);
-    const before = s.account?.notes ?? 0;
+    const before = s.account.notes;
     // Let it through, to look at the delivery.
     s.events = s.events.filter((e) => e.kind !== 'interception');
     s = advance(s, fleet?.arriveAt ?? 0, content);
-    const earned = s.account?.receipts.find((r) => r.kind === 'export')?.notes ?? 0;
-    expect(s.account?.notes).toBeLessThan(before + earned);
+    const earned = s.account.receipts.find((r) => r.kind === 'export')?.notes ?? 0;
+    expect(s.account.notes).toBeLessThan(before + earned);
     expect(pactsOf(s).quench?.loadsLeft).toBe(content.houses.pacts.loads - 1);
   });
 
@@ -78,6 +78,35 @@ describe('House pacts after the sponsor break', () => {
     s = must(p, { type: 'renamePlanet', planetId: 'p1', name: 'First Light' });
     expect(pactsOf(s).quench?.status).toBe('breached');
     expect(seatsHeld(s)).toBe(false);
+  });
+
+  it('lets Vale react only when commercial fuel actually changes hands', () => {
+    const state = must(broken(['vale']), { type: 'answerPact', house: 'vale', accept: true });
+    const system = content.houses.territory.find((t) => t.house === 'vale')?.from;
+    if (!system) throw new Error('no Vale port');
+    const p = { ...home(cloneState(state)), id: 'p2', homeworld: false, system };
+    state.planets.p2 = p;
+    p.buildings.shipyard = 1;
+    p.buildings.fuelRefinery = 1;
+    p.buildings.tradePort = 1;
+    p.stocks.fuel.amount = 6000;
+    const posted = must(state, {
+      type: 'postOffer',
+      planetId: 'p2',
+      sell: 'fuel',
+      buy: 'notes',
+      amount: 2000,
+    });
+    const match = advance(posted, posted.time + HOUR, content);
+    const o = match.traders.pickups[0];
+    if (!o?.voyage?.vale) throw new Error('missing warning');
+    const accepted = must(match, { type: 'acceptPickup', order: o.id, voyage: o.voyage.id });
+    expect(pactsOf(accepted).vale?.status).toBe('active');
+    const paid = advance(accepted, o.voyage.eta, content);
+    expect(pactsOf(paid).vale?.status).toBe('breached');
+    expect(
+      paid.inbox.filter((r) => r.kind === 'letter' && r.letter === 'pact.breached'),
+    ).toHaveLength(1);
   });
 
   it("Vale's tanker returns the flight fuel; Orrel's convoy clears Orrel and keeps hold space", () => {
@@ -136,13 +165,13 @@ it('honours the last treaty load on a paid Registry run and never sells redundan
   ).state;
   const arrived = advance(sent, Object.values(sent.fleets)[0]?.arriveAt ?? 0, content);
   const sold = arrived.inbox.find((r) => r.kind === 'exportSold');
-  const earned = (arrived.account?.notes ?? 0) - (s.account?.notes ?? 0);
+  const earned = arrived.account.notes - s.account.notes;
   expect(sold?.settlement).toMatchObject({ quoted: earned, net: earned, passage: 0, vale: 0 });
-  expect(sold?.settlement?.quench).toBeGreaterThan(0);
+  expect(sold?.settlement.quench).toBeGreaterThan(0);
   expect(arrived.campaign.ending?.kind).toBe('independent');
   expect(pactsOf(arrived).quench?.status).toBe('fulfilled');
   expect(
-    arrived.account?.receipts.filter((r) => r.party === 'quench' && r.kind === 'service'),
+    arrived.account.receipts.filter((r) => r.party === 'quench' && r.kind === 'service'),
   ).toHaveLength(1);
 });
 it('never charges earlier departures or overbooks the last promised load', () => {
@@ -169,3 +198,68 @@ it('does not double charge passage or leave an expired convoy active', () => {
   const end = advance(s, s.time + content.houses.pacts.orrelWindowHours * HOUR, content);
   expect(pactsOf(end).orrel?.status).toBe('expired');
 });
+
+it.each(['treaty', 'occupied'])(
+  'takes a Registry sale through independence, default, founding and rescue with Forge %s',
+  (path) => {
+    let s = broken(['quench']);
+    home(s).system = exit.system;
+    home(s).slot = 6;
+    home(s).nameKey = 'houseColony.registry';
+    home(s).ships.flagship = 1;
+    s.discovered = [...new Set([...s.discovered, exit.system])];
+    if (path === 'treaty') s = must(s, { type: 'answerPact', house: 'quench', accept: true });
+    else
+      s.planets.p2 = {
+        ...home(cloneState(s)),
+        id: 'p2',
+        homeworld: false,
+        nameKey: 'houseColony.forge',
+        system: 40,
+        ships: {},
+      };
+    const sell = (state: GameState) => {
+      const sent = must(state, exportCmd);
+      const flight = Object.values(sent.fleets).find((f) => f.mission === 'export');
+      if (!flight) throw new Error('no Registry sailing');
+      const sold = advance(sent, flight.arriveAt, content);
+      return advance(sold, sold.fleets[flight.id]?.returnAt ?? sold.time, content);
+    };
+    for (let i = 0; i < content.notes.founding.qualifyingExports; i++) s = sell(s);
+    expect(s.campaign.ending?.kind).toBe('independent');
+    const receipt = s.inbox.find((r) => r.kind === 'campaignEnded');
+    expect(receipt?.shipment).toMatchObject({ metal: 40000, treaty: path === 'treaty' });
+    expect(s.campaign.founding?.stage).toBe('guaranteeOffered');
+    s = must(s, { type: 'signGuarantee' });
+    s = advance(s, s.campaign.founding?.deadline ?? 0, content);
+    expect(s.campaign.founding?.stage).toBe('defaulted');
+    s = sell(s);
+    s = must(s, { type: 'signGuarantee' });
+    const f = s.campaign.founding;
+    if (!f) throw new Error('no crew');
+    s = must(s, {
+      type: 'sendFleet',
+      origin: 'p1',
+      mission: 'deliver',
+      ships: { freighter: 4 },
+      cargo: { metal: 0, crystal: 0, fuel: f.amount },
+      throttle: 100,
+      target: f.site,
+    });
+    s = advance(s, Object.values(s.fleets)[0]?.arriveAt ?? 0, content);
+    s = must(s, { type: 'offerCharter', houseName: 'River' });
+    const r = content.notes.earth;
+    s = advance(
+      s,
+      s.time + content.notes.founding.crewAnswerHours * HOUR + r.distressDays * DAY,
+      content,
+    );
+    expect(s.campaign.houseName).toBe('River');
+    expect(s.campaign.rescue?.status).toBe('distress');
+    s = must(s, { type: 'rescueCrew', via: path === 'treaty' ? 'assay' : 'flagship' });
+    s = advance(s, s.time + 5 * DAY, content);
+    expect(s.campaign.rescue?.status).toBe('safe');
+    expect(s.account.reserved).toBe(0);
+    expect(s.campaign.ending?.kind).toBe('independent');
+  },
+);

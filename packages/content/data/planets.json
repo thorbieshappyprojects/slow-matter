@@ -1,9 +1,11 @@
 {
+  "mineField": { "metal": 60000, "crystal": 20000, "intervalHours": 48 },
   "systems": 40,
   "slotsPerSystem": 9,
   "systemsPerRegion": 8,
   "homeSystem": 20,
   "exitSystem": 1,
+  "fieldBonusPercent": 5,
   "homeworld": {
     "slot": 5,
     "fields": 155,

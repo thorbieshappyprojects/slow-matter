@@ -1,17 +1,19 @@
 import Capacitor
 import Foundation
+import UIKit
 
 /// Only the version and build number accompany a voluntary score submission.
 @objc(GameInfo)
-public class GameInfo: CAPPlugin, CAPBridgedPlugin {
+public class GameInfo: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
     public let identifier = "GameInfo"
     public let jsName = "GameInfo"
     public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "exportSave", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "prepare", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "info", returnType: CAPPluginReturnPromise)
     ]
 
-    // Migrate only known filenames, on the same volume. A failed move can be retried on launch.
+    // Keep game files private and excluded from device backup.
     @objc func prepare(_ call: CAPPluginCall) {
         do {
             let manager = FileManager.default
@@ -21,14 +23,58 @@ public class GameInfo: CAPPlugin, CAPBridgedPlugin {
             var flags = URLResourceValues()
             flags.isExcludedFromBackup = true
             try directory.setResourceValues(flags)
-            for name in try manager.contentsOfDirectory(atPath: library.path) {
-                guard name.range(of: #"^save(-g[0-9]+)?(\.(bak|tmp))?\.json$"#, options: .regularExpression) != nil else { continue }
-                try manager.moveItem(at: library.appendingPathComponent(name), to: directory.appendingPathComponent(name))
-            }
             call.resolve()
         } catch {
             call.reject("Private saves unavailable")
         }
+    }
+
+    private var exportCall: CAPPluginCall?
+    private var exportDirectory: URL?
+
+    @objc func exportSave(_ call: CAPPluginCall) {
+        guard let name = call.getString("name"),
+              name.range(of: #"^slow-matter-g[0-9]+-[0-9]+\.json$"#, options: .regularExpression) != nil,
+              let data = call.getString("data") else {
+            call.reject("Invalid export")
+            return
+        }
+        DispatchQueue.main.async {
+            guard self.exportCall == nil, let presenter = self.bridge?.viewController,
+                  presenter.presentedViewController == nil else {
+                call.reject("Cannot present picker")
+                return
+            }
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            let file = directory.appendingPathComponent(name)
+            do {
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+                try data.write(to: file, atomically: true, encoding: .utf8)
+                self.exportCall = call
+                self.exportDirectory = directory
+                let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
+                picker.delegate = self
+                presenter.present(picker, animated: true)
+            } catch {
+                try? FileManager.default.removeItem(at: directory)
+                call.reject("Cannot write export")
+            }
+        }
+    }
+
+    private func finishExport(_ saved: Bool) {
+        if let directory = exportDirectory { try? FileManager.default.removeItem(at: directory) }
+        exportDirectory = nil
+        exportCall?.resolve(["saved": saved])
+        exportCall = nil
+    }
+
+    public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        finishExport(!urls.isEmpty)
+    }
+
+    public func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        finishExport(false)
     }
 
     @objc func info(_ call: CAPPluginCall) {

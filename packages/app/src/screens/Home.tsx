@@ -1,3 +1,4 @@
+import { KitGuide } from '../components/KitGuide';
 import { Attention } from '../components/Attention';
 import { EmpireTable } from '../components/EmpireTable';
 import { t } from '../i18n';
@@ -13,6 +14,7 @@ export function Home({ go, trends }: { go: (screen: ScreenId) => void; trends: b
   return (
     <div className="screen home">
       <Attention />
+      <KitGuide topic="home" />
       <EmpireTable />
       <Overview go={go} />
       <details className="trends" open={trends}>

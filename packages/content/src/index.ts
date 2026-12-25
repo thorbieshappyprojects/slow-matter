@@ -382,7 +382,7 @@ export function validateContent(raw: RawContent): Content {
     settings,
     research,
     researchById,
-    ships,
+    ships: ships.filter((s) => !s.houseOnly),
     shipsById,
     defences,
     defencesById,

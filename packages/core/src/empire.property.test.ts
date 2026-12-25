@@ -333,7 +333,7 @@ function toCommand(state: GameState, s: Step): Command | null {
     case 'exchange': {
       const sell = pick(RESOURCES, s.sell) ?? 'metal';
       const buy = pick(RESOURCES, s.buy) ?? 'crystal';
-      return { type: 'exchange', planetId: 'p1', sell, buy, amount: s.amount };
+      return { type: 'postOffer', planetId: 'p1', sell, buy, amount: s.amount };
     }
     case 'offer': {
       const offer = pick(state.traders.convoy?.offers ?? [], s.index);

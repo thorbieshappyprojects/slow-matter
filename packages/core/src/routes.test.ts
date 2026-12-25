@@ -5,6 +5,7 @@ import { cloneState } from './clone';
 import { makePlanet } from './colonies';
 import { recompute, resourcesAt } from './economy';
 import { mapSlot } from './map';
+import { usedFleetSlots } from './modifiers';
 import { planRoute, type UpdateRoute } from './routes';
 import { decodeSave, encodeSave } from './save';
 import type { Fleet, GameState } from './state';
@@ -29,6 +30,9 @@ function twoPlanets(stock = 200_000): GameState {
     content,
     { metal: 0, crystal: 0, fuel: 0 },
   );
+  // The repeated-trip tests need a destination that can receive several freighters.
+  p2.buildings.metalDepot = 6;
+  p2.buildings.crystalDepot = 6;
   s.planets.p2 = p2;
   recompute(s, p2, content);
   return s;
@@ -61,7 +65,43 @@ const routeOf = (s: GameState): Fleet => {
   return f;
 };
 
+it('automates existing civilian routes when Standing Orders reaches the unlock level', () => {
+  const s = start(twoPlanets());
+  expect(usedFleetSlots(s, content)).toBe(1);
+  s.research.levels.logistics = content.travel.automatedRoutesLevel;
+  expect(usedFleetSlots(s, content)).toBe(0);
+  expect(routeOf(s).phase).toBe('outbound');
+});
+
 describe('trade routes', () => {
+  it('reserves inbound room by resource, waits without fuel burn, and resumes when the yard expands', () => {
+    const s = twoPlanets();
+    const p = colony(s);
+    p.buildings.metalDepot = 0;
+    p.buildings.crystalDepot = 0;
+    p.buildings.shipyard = 2;
+    p.stocks.crystal.amount = 30_000;
+    recompute(s, p, content);
+    const outbound = start(s);
+    const first = routeOf(outbound);
+    expect(first.cargo).toEqual({ metal: 30_000, crystal: 0, fuel: 0 });
+    const second = start(outbound);
+    const idle = Object.values(second.fleets).find((f) => f.id !== first.id);
+    expect(idle?.phase).toBe('docked');
+    expect(idle?.route?.fuelBurned).toBe(0);
+    expect(resourcesAt(home(second), 0).fuel).toBe(resourcesAt(home(outbound), 0).fuel);
+    const docked = advance(outbound, first.arriveAt * 2, content);
+    expect(routeOf(docked).phase).toBe('docked');
+    expect(routeOf(docked).route?.fuelBurned).toBe(first.route?.fuelBurned);
+    const dest = colony(docked);
+    dest.buildings.shipyard = 3;
+    recompute(docked, dest, content);
+    const resumed = advance(docked, docked.time + content.travel.routeWaitMinutes * 60, content);
+    expect(routeOf(resumed).phase).toBe('outbound');
+    expect(routeOf(resumed).cargo.crystal).toBe(10_000);
+    expect(routeOf(resumed).cargo.metal).toBeLessThanOrEqual(10_000);
+  });
+
   it('keeps the paid trip intact across an edit and reload, using the new orders at the next loading', () => {
     const s = start(twoPlanets(), { metal: 0, crystal: 0, fuel: 0 }, ['metal']);
     const first = routeOf(s);
@@ -154,7 +194,12 @@ describe('trade routes', () => {
   });
 
   it('deliver trip after trip without a report each time, and count what they move', () => {
-    let s = start(twoPlanets());
+    const origin = twoPlanets();
+    // An origin reserve prevents loading, but still needs storage against cargo loss.
+    home(origin).buildings.metalDepot = 2;
+    home(origin).buildings.crystalDepot = 2;
+    recompute(origin, home(origin), content);
+    let s = start(origin);
     const reportsBefore = s.inbox.length;
     s = advance(s, 12 * HOUR, content);
     const route = routeOf(s).route;

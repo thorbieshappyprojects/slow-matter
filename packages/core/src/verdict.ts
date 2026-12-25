@@ -29,6 +29,7 @@ export function readBattle(
   report: Extract<Report, { kind: 'battle' }>,
   content: Content,
 ): BattleReading | null {
+  if (report.rounds === 0) return null;
   const attacking = report.attacker.owner === 'player';
   if (!attacking && report.defender.owner !== 'player') return null;
   const ours = lostPercent(attacking ? report.attacker : report.defender, content);

@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/jost';
 import { App } from './App';
 import { GameProvider } from './game/context';
-import { clockRate, gameClockNow } from './game/timeRate';
+import { acceleratedSince, clockRate, gameClockNow } from './game/timeRate';
 import { setTimeline } from './format';
 import { GameStore } from './game/gameStore';
 import { Capacitor } from '@capacitor/core';
@@ -48,15 +48,41 @@ if (window.slowMatterStarted) {
   } catch {
     // Storage off: no retry flag to clear.
   }
-  void start().catch(() => {
+  void startSession().catch((error: unknown) => {
     const root = document.getElementById('root');
     if (!root) return;
     const retry = document.createElement('button');
-    retry.textContent = t('settings.saves.retry');
+    const busy = error instanceof SessionBusy;
+    retry.textContent = t(busy ? 'app.reload' : 'settings.saves.retry');
     retry.onclick = () => {
       window.location.reload();
     };
-    root.replaceChildren(t('settings.saves.unavailable'), retry);
+    root.replaceChildren(t(busy ? 'settings.saves.otherTab' : 'settings.saves.unavailable'), retry);
+  });
+}
+
+class SessionBusy extends Error {}
+
+/** The active slot, clock and delete controls are shared across the whole origin.
+ * Hold the lock through background saves. A restored document must acquire it anew. */
+async function startSession(): Promise<void> {
+  if (Capacitor.isNativePlatform() || !('locks' in navigator)) return start();
+  await navigator.locks.request('slow-matter.campaign', { ifAvailable: true }, async (lock) => {
+    if (!lock) throw new SessionBusy();
+    const closed = new Promise<void>((resolve) => {
+      window.addEventListener(
+        'pagehide',
+        () => {
+          resolve();
+        },
+        { once: true },
+      );
+    });
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) window.location.reload();
+    });
+    await start();
+    await closed;
   });
 }
 
@@ -78,6 +104,7 @@ async function start(): Promise<void> {
   const store = new GameStore(content, await saveStore(), gameClockNow, undefined, {
     now: () => Date.now(),
     rate: clockRate,
+    acceleratedSince,
   });
   setTimeline((time) => store.realTimeOf(time));
   if (Capacitor.isNativePlatform()) {

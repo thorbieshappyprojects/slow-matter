@@ -1,6 +1,9 @@
+import { emptyAccount } from './account';
+import { initialRecords } from './records';
+import { chartMineFields } from './breakerSalvage';
 import type { Content } from '@slow-matter/content';
 import { recompute } from './economy';
-import { MAP_VERSION, discover, placePirateBases } from './map';
+import { MAP_VERSION, discover, extraFields, placePirateBases } from './map';
 import { schedulePirateChecks } from './pirates';
 import { makePlanet } from './colonies';
 import { scheduleSample, takeSample } from './history';
@@ -10,12 +13,13 @@ import { scheduleHouseChecks } from './demands';
 import { scheduleSeamEvents } from './seamEvents';
 import { scheduleFlare } from './flares';
 import { initialHouses, placeHouseColonies } from './houses';
-import { SCHEMA_VERSION, type GameState } from './state';
+import { SCHEMA_VERSION, type GameState, type Guidance } from './state';
 import { initialTraders, scheduleTraders } from './traders';
 
 export interface NewGameOptions {
   difficulty?: string;
   gameSpeed?: string;
+  guidance?: Guidance;
 }
 
 export const HOMEWORLD_ID = 'p1';
@@ -42,18 +46,27 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
     planets: {},
     research: { levels: { ...content.economy.startResearch }, queue: [] },
     inbox: [],
-    settings: { difficulty, gameSpeed, paused: false },
+    settings: {
+      difficulty,
+      gameSpeed,
+      paused: false,
+      guidance: options.guidance ?? 'high',
+      lessons: {},
+    },
     fleets: {},
     hostiles: {},
     discovered: [],
-    pirates: { bases: {}, lastRaid: {}, destroyed: [] },
+    pirates: { salvage: {}, bases: {}, lastRaid: {}, destroyed: [] },
     debris: {},
     intel: {},
     traders: initialTraders(),
     houses: initialHouses(content),
     correspondence: initialCorrespondence(),
+    account: emptyAccount(),
     charter: initialCharter(content),
     campaign: {
+      pacts: {},
+      records: initialRecords(),
       brokeAt: null,
       exports: 0,
       independentExports: 0,
@@ -74,7 +87,7 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
       // The proven claim in system 20 of the sector chart.
       system: planets.homeSystem,
       slot: planets.homeworld.slot,
-      fields: planets.homeworld.fields,
+      fields: planets.homeworld.fields + extraFields(planets.homeworld.fields, content),
       trait: null,
     },
     true,
@@ -90,6 +103,7 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
   setUpSeam(state, content, homeworld.system);
   scheduleTraders(state, content);
   setUpHouses(state, content, homeworld.system);
+  chartMineFields(state, homeworld.system, content);
   takeSample(state, content);
   scheduleSample(state, content);
   scheduleFlare(state, content, 0);
@@ -99,14 +113,14 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
   return state;
 }
 
-/** Map knowledge, pirate bases, and threat checks. Also used to migrate schema 1 saves. */
+/** Map knowledge, pirate bases, and threat checks. */
 export function setUpSeam(draft: GameState, content: Content, homeSystem: number): void {
   discover(draft, homeSystem);
   placePirateBases(draft, content, homeSystem);
   schedulePirateChecks(draft, content);
 }
 
-/** House colonies and conquest checks. Also used to migrate schema 3 saves. */
+/** House colonies and conquest checks. */
 export function setUpHouses(draft: GameState, content: Content, homeSystem: number): void {
   placeHouseColonies(draft, content, homeSystem);
   scheduleHouseChecks(draft, content);

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { checkNotices } from './notices';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -26,6 +27,38 @@ const js = built
   .map((file) => read('dist/' + file))
   .join('\n');
 assert(js.includes(scores), 'Score publishing is missing');
+checkNotices();
+for (const marker of [
+  'The Jost Project Authors',
+  'Meta Platforms, Inc.',
+  'The Chromium Authors',
+  'The Apache Software Foundation',
+  '@capacitor/synapse',
+  'ion-ios-filesystem',
+  'END OF TERMS AND CONDITIONS',
+]) {
+  assert(js.includes(marker), 'Missing packaged notice for ' + marker);
+}
+const pins = JSON.parse(
+  read('ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'),
+) as { pins: { identity: string; state: { version: string } }[] };
+for (const pin of pins.pins)
+  assert(
+    js.includes(pin.identity + ' ' + pin.state.version),
+    'Review native notices for ' + pin.identity,
+  );
+assert.deepEqual(
+  readFileSync(app + '../site/dist/fonts/jost.woff2'),
+  readFileSync(
+    app + '../site/node_modules/@fontsource-variable/jost/files/jost-latin-wght-normal.woff2',
+  ),
+  'Website font differs from the declared Jost dependency',
+);
+assert.equal(
+  read('../site/dist/fonts/OFL.txt'),
+  read('../site/node_modules/@fontsource-variable/jost/LICENSE'),
+);
+assert(read('../site/dist/index.html').includes('href="/fonts/OFL.txt"'));
 const retired =
   /\/api\/feedback|FeedbackPlugin|userDidTakeScreenshot|@capacitor\/share|UIActivityViewController/;
 assert.doesNotMatch(js, retired);

@@ -291,6 +291,11 @@
       {
         "type": "debris",
         "percentPerLevel": 5
+      },
+      {
+        "type": "disassemblyRecovery",
+        "percentPerLevel": 5,
+        "maxPercent": 25
       }
     ]
   },

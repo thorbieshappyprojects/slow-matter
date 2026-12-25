@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   hostileViews,
-  claimOf,
   randomUint32,
   regionOf,
   systemView,
@@ -10,6 +9,7 @@ import {
   type Planet,
   type SlotView,
 } from '@slow-matter/core';
+import { KitGuide } from '../components/KitGuide';
 import { Icon } from '../components/Icon';
 import { SlotActions, SlotHints } from '../components/SlotInfo';
 import { slotLabel } from '../components/slotLabel';
@@ -429,13 +429,12 @@ export function System({ params }: { params: URLSearchParams }) {
   const front = list.filter((b) => b.y >= CY).sort((a, b) => a.y - b.y);
   const chosen = list.find((b) => b.slot.slot === selected);
   const trait = chosen?.slot.content.kind === 'planet' ? chosen.slot.content.trait : null;
-  const claim = claimOf(system, content);
   const subject =
-    trait === 'ruins' || trait === 'lapsedWorks'
-      ? trait
-      : chosen?.kind === 'yard'
-        ? 'breakers'
-        : 'drive';
+    chosen?.kind === 'yard'
+      ? 'breakers'
+      : chosen?.kind === 'planet' && (trait === 'ruins' || trait === 'lapsedWorks')
+        ? trait
+        : null;
 
   const drawBody = (b: Body) => {
     const s = b.slot;
@@ -478,7 +477,7 @@ export function System({ params }: { params: URLSearchParams }) {
     return (
       <g
         key={s.slot}
-        className={`body ${b.kind} ${isSelected ? 'selected' : ''}`}
+        className={`body ${b.kind} ${s.planetId && state.planets[s.planetId]?.holding ? 'annex' : ''} ${isSelected ? 'selected' : ''}`}
         onClick={pick}
         role="button"
         aria-label={
@@ -574,6 +573,7 @@ export function System({ params }: { params: URLSearchParams }) {
           </button>
         </div>
       </header>
+      <KitGuide key={system} topic={system} />
 
       <div
         className={`orrery ${view.discovered ? '' : 'unsurveyed'}`}
@@ -650,6 +650,9 @@ export function System({ params }: { params: URLSearchParams }) {
         )}
       </div>
 
+      {view.discovered && (
+        <p className="hint orbit-guide">{t('system.orbits', { count: planets.slotsPerSystem })}</p>
+      )}
       <ol className="slot-chips" aria-label={t('system.slots')}>
         {list
           .filter((b) => b.kind !== 'empty' || b.slot.debris)
@@ -657,7 +660,7 @@ export function System({ params }: { params: URLSearchParams }) {
             <li key={b.slot.slot}>
               <button
                 type="button"
-                className={`${b.kind} ${selected === b.slot.slot ? 'selected' : ''}`}
+                className={`${b.kind} ${b.slot.planetId && state.planets[b.slot.planetId]?.holding ? 'annex' : ''} ${selected === b.slot.slot ? 'selected' : ''}`}
                 aria-pressed={selected === b.slot.slot}
                 onClick={() => {
                   setSelected(selected === b.slot.slot ? null : b.slot.slot);
@@ -683,6 +686,14 @@ export function System({ params }: { params: URLSearchParams }) {
               : t('galaxy.unsurveyed')}
           </h3>
           <div className="slot-body">
+            {(chosen.slot.houseColony || subject) && (
+              <p className="hint">
+                <Icon name="senders/kit" />{' '}
+                {chosen.slot.houseColony
+                  ? t(`kit.house.${chosen.slot.houseColony.house}`)
+                  : t(`kit.site.${subject ?? 'drive'}`)}
+              </p>
+            )}
             <SlotHints system={system} s={chosen.slot} />
           </div>
           <div className="slot-actions">
@@ -703,12 +714,6 @@ export function System({ params }: { params: URLSearchParams }) {
         </section>
       )}
       {!chosen && <p className="hint">{t('system.pickHint')}</p>}
-
-      <details className="kit-notes panel" key={system}>
-        <summary>{t('kit.notes', { house: t(`house.${claim.house}.name`) })}</summary>
-        <p>{t(`kit.site.${subject}`)}</p>
-        <p>{t(`kit.house.${claim.house}`)}</p>
-      </details>
 
       <SystemStrip current={system} onPick={go} />
     </div>

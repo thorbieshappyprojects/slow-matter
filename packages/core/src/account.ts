@@ -2,9 +2,9 @@ import type { Content } from '@slow-matter/content';
 import { cloneState } from './clone';
 import { fail, type CommandResult } from './errors';
 import { schedule } from './events';
-import { startWork, updateResearchEnd, workView } from './work';
+import { updateResearchEnd, workView } from './work';
 import { floorToNumber, product } from './fraction';
-import { nextResearchLevel, researchCost } from './research';
+import { nextResearchLevel, researchCost } from './researchCosts';
 import type { AccountState, Evidence, GameState, Receipt } from './state';
 import { valueOf } from './units';
 
@@ -22,15 +22,12 @@ export function emptyAccount(): AccountState {
   return { notes: 0, earned: 0, receipts: [], licences: {}, evidence: [] };
 }
 
-/** The account of a game, also one saved before accounts existed. Mutates to add it. */
 export function accountOf(draft: GameState): AccountState {
-  draft.account ??= emptyAccount();
   return draft.account;
 }
 
-/** The account for reading; a save from before it reads as empty. */
 export function readAccount(state: GameState): AccountState {
-  return state.account ?? emptyAccount();
+  return state.account;
 }
 
 /** Pays notes in or out and keeps the receipt. `earned` counts toward the Fortune. Mutates. */
@@ -108,7 +105,7 @@ export function licenceSeller(content: Content, research: string): string | null
 export function houseSells(state: GameState, house: string): boolean {
   if (house === 'lambda') return state.charter.standing !== 'broken';
   const war = state.houses.houses[house]?.war;
-  return !war || war.ended;
+  return !war || (war.ended && war.finalOutcome !== 'exiled');
 }
 
 /** The level a licence for this research would cover: the first one not yet started. */
@@ -120,6 +117,7 @@ export function licenceLevel(state: GameState, research: string): number {
 }
 
 export interface LicenceOffer {
+  saving: number;
   house: string;
   level: number;
   price: number;
@@ -143,16 +141,9 @@ export function licenceOffer(
     house === 'vale' && state.campaign.milestones.includes('lead:neri:receipt')
       ? content.leads.rewards.valeLicenceShare
       : { num: 1, den: 1 };
-  const price =
-    level > max
-      ? 0
-      : floorToNumber(
-          product(
-            valueOf(researchCost(content, research, level), content),
-            content.notes.licence.priceShare,
-            goodwill,
-          ),
-        );
+  const base = level > max ? 0 : valueOf(researchCost(content, research, level), content);
+  const price = floorToNumber(product(base, content.notes.licence.priceShare, goodwill));
+  const saving = floorToNumber(product(base, content.notes.licence.priceShare)) - price;
   const blocker =
     level > max
       ? 'maxLevel'
@@ -163,7 +154,7 @@ export function licenceOffer(
           : readAccount(state).notes < price
             ? 'insufficientNotes'
             : null;
-  return { house, level, price, blocker };
+  return { house, level, price, saving, blocker };
 }
 
 /** Buys a licence: notes out now, the designs at the lab after the delivery time. */
@@ -210,11 +201,8 @@ export function licenceArrives(draft: GameState, research: string, content: Cont
     (q) => q.research === research && q.level === licence.level && q.startedAt !== null,
   );
   if (running && running.startedAt !== null && running.endsAt !== null) {
-    const work = (running.work ??= startWork(
-      running.endsAt - running.startedAt,
-      1000,
-      running.startedAt,
-    ));
+    const work = running.work;
+    if (!work) throw new Error('Missing research work clock');
     const reduced = floorToNumber(product(work.baseSeconds, content.notes.licence.timeFactor));
     work.remaining -= (work.baseSeconds - reduced) * 1000;
     work.baseSeconds = reduced;
@@ -231,7 +219,7 @@ export function researchWithLicence(
   seconds: number,
   content: Content,
 ): number {
-  const licence = state.account?.licences[research];
+  const licence = state.account.licences[research];
   if (!licence || licence.level !== level || licence.arrivesAt !== null) return seconds;
   return floorToNumber(product(seconds, content.notes.licence.timeFactor));
 }

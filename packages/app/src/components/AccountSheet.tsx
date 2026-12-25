@@ -10,6 +10,7 @@ const HOUSES = new Set(['lambda', 'quench', 'vale', 'orrel']);
 /** Who a receipt names: a House by its name, an export buyer or the convoy by its label. */
 function partyName(r: Receipt): string {
   if (!r.party) return '';
+  if (r.kind === 'broker') return t(r.party);
   if (r.kind === 'export') return t(`notes.party.${r.party}`);
   if (HOUSES.has(r.party)) return t(`house.${r.party}.name`);
   return r.party === 'convoy' ? t('notes.party.convoy') : '';
@@ -18,6 +19,7 @@ function partyName(r: Receipt): string {
 function receiptText(r: Receipt): string {
   return t(`notes.receipt.${r.kind}`, {
     party: partyName(r),
+    order: r.order ?? '',
     sold: r.sold ? formatAmounts({ ...r.sold, fuel: 0 }) : '',
     research: r.research ? t(`research.${r.research}.name`) : '',
     level: r.level ?? 0,

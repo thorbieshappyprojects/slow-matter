@@ -10,7 +10,7 @@ import {
 import type { GameStore } from './gameStore';
 import {
   NotificationScheduler,
-  forecastNotifications,
+  forecastWhileOpen,
   type Notifier,
   type Timed,
 } from './notifications';
@@ -97,14 +97,26 @@ export async function startPhoneNotifications(store: GameStore, content: Content
     others = [];
     if (alertState() !== 'on') return;
     const games = await savedGames(content.settings.maxGames);
-    if (run !== revision || alertState() !== 'on') return;
-    const now = gameClockNow();
-    others = games.flatMap((g) =>
-      g.id !== activeGame() && g.state && g.anchor !== null
-        ? forecastNotifications(g.state, g.anchor, content, now, gameLabel(g.id))
-        : [],
-    );
-    if (others.length > 0) void scheduler.run();
+    const current = () => run === revision && alertState() === 'on';
+    const list: Timed[] = [];
+    for (const g of games) {
+      if (!current()) return;
+      if (g.id === activeGame() || !g.state || g.anchor === null || g.state.settings.paused)
+        continue;
+      list.push(
+        ...(await forecastWhileOpen(
+          g.state,
+          g.anchor,
+          content,
+          gameClockNow(),
+          current,
+          gameLabel(g.id),
+        )),
+      );
+    }
+    if (!current()) return;
+    others = list;
+    if (others.length > 0) await scheduler.othersChanged();
   };
   void refreshOthers().catch(() => undefined);
   store.onSaved((_, leaving) => {

@@ -1,5 +1,5 @@
 import { RESOURCES } from '@slow-matter/content';
-import { planetList, raidAssessment, resourcesAt } from '@slow-matter/core';
+import { reachesStock, planetList, raidAssessment, resourcesAt } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatDuration, formatNumber } from '../format';
 import { buildingName, content, t } from '../i18n';
@@ -59,9 +59,7 @@ export function EmpireTable() {
                     const s = p.stocks[r];
                     const full = have[r] >= s.capacity;
                     const left =
-                      !full && s.ratePerHour > 0
-                        ? ((s.capacity - have[r]) * 3600) / s.ratePerHour
-                        : null;
+                      !full && s.ratePerHour > 0 ? reachesStock(s, s.capacity) - state.time : null;
                     return (
                       <td key={r} className={full ? 'full' : undefined}>
                         {formatNumber(have[r])} / {formatNumber(s.capacity)}

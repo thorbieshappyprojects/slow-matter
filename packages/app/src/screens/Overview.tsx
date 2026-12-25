@@ -1,3 +1,7 @@
+import { EarthDesk } from '../components/EarthDesk';
+import { AssayBoard } from '../components/AssayBoard';
+import { EarthPassage } from '../components/EarthPassage';
+import { campaignOver } from '@slow-matter/core';
 import { FoundingPanel } from '../components/FoundingPanel';
 import { PactsPanel } from '../components/PactsPanel';
 import { Icon } from '../components/Icon';
@@ -26,11 +30,20 @@ export function Overview({ go }: { go: (screen: ScreenId) => void }) {
     .filter((r) => r.kind !== 'letter')
     .slice(-3)
     .reverse();
+  if (campaignOver(state))
+    return (
+      <>
+        <EarthPassage />
+        <ReportList reports={latest} />
+      </>
+    );
   const fleets = Object.values(state.fleets);
 
   return (
     <div className="screen">
       <Decisions />
+      <EarthDesk summary />
+      <AssayBoard summary />
       <CharterPanel />
       <PactsPanel />
       <FoundingPanel />

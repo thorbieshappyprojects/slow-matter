@@ -1,3 +1,4 @@
+import { BreakConsequence } from '../components/EarthPassage';
 import { useEffect, useState } from 'react';
 import { RESOURCES } from '@slow-matter/content';
 import {
@@ -14,6 +15,7 @@ import {
   isRoundTrip,
   missionAccepts,
   targetBlocker,
+  usedFleetSlots,
   fleetSlots,
   planFleet,
   planetList,
@@ -24,7 +26,10 @@ import {
   type SendFleet,
   type UnitCounts,
 } from '@slow-matter/core';
+import { DeliveryRoom } from '../components/CargoArea';
 import { CargoFields } from '../components/CargoFields';
+import { EarthDesk } from '../components/EarthDesk';
+import { KitGuide } from '../components/KitGuide';
 import { Icon } from '../components/Icon';
 import { IntelSummary } from '../components/IntelSummary';
 import { TradeRoutes } from '../components/TradeRoutes';
@@ -98,7 +103,7 @@ function InFlight() {
         const start = outbound ? f.departAt : f.arriveAt;
         const progress = end > start ? Math.min(1, (state.time - start) / (end - start)) : 1;
         return (
-          <li key={f.id} className="active">
+          <li key={f.id} className="active" data-mission={f.mission}>
             <span className="thumb icon-thumb">
               <Icon name={MISSION_ICON[f.mission]} />
             </span>
@@ -258,7 +263,7 @@ export function Fleet({ params }: { params: URLSearchParams }) {
       : 'lambda',
   );
   const [passage, setPassage] = useState(false);
-  const [carryLot, setCarryLot] = useState(false);
+  const [carryLot, setCarryLot] = useState(params.get('lot') === '18' && lotReady(state));
   const [confirmBreak, setConfirmBreak] = useState(false);
 
   const stationed = Object.entries(planet.ships).filter(([, n]) => n > 0);
@@ -530,7 +535,7 @@ export function Fleet({ params }: { params: URLSearchParams }) {
           <span>
             <Icon name="ui/fleet_slot" />
             {t('fleet.slots', {
-              used: Object.keys(state.fleets).length,
+              used: usedFleetSlots(state, content),
               total: fleetSlots(state, content),
             })}
           </span>
@@ -558,6 +563,7 @@ export function Fleet({ params }: { params: URLSearchParams }) {
       ) : (
         <>
           <IncomingList />
+          <EarthDesk key={planet.id} />
 
           <section>
             <h2 className="section-title">{t('fleet.inFlight')}</h2>
@@ -612,6 +618,7 @@ export function Fleet({ params }: { params: URLSearchParams }) {
               </div>
               <p className="hint">{t(`mission.${mission}.description`)}</p>
               {mission === 'colonise' && <p className="hint">{t('sheet.anchorWatch')}</p>}
+              {mission === 'export' && <KitGuide topic="export" />}
               {mission === 'export' && quote && (
                 <ExportDesk
                   quote={{
@@ -632,6 +639,7 @@ export function Fleet({ params }: { params: URLSearchParams }) {
                 <div className="impound-notice">
                   <p>{t(mission === 'export' ? 'export.impound' : 'export.attackLambda')}</p>
                   <p className="hint">{t('export.impoundSign')}</p>
+                  <BreakConsequence />
                   <label>
                     <input
                       type="checkbox"
@@ -710,25 +718,6 @@ export function Fleet({ params }: { params: URLSearchParams }) {
                   )}
                 </p>
               )}
-              {destination && (mission === 'transport' || mission === 'station') && (
-                <p className="hint">
-                  {t('fleet.roomAt', {
-                    planet: planetName(state, destination.id),
-                    room: formatAmounts(
-                      Object.fromEntries(
-                        RESOURCES.map((r) => [
-                          r,
-                          Math.max(
-                            0,
-                            destination.stocks[r].capacity -
-                              resourcesAt(destination, state.time)[r],
-                          ),
-                        ]),
-                      ),
-                    ),
-                  })}
-                </p>
-              )}
               {contract && (
                 <p className="hint">
                   {contract.guarantee
@@ -794,6 +783,9 @@ export function Fleet({ params }: { params: URLSearchParams }) {
             {withCargo && (
               <fieldset>
                 <legend>{t('fleet.cargo')}</legend>
+                {destination && (mission === 'transport' || mission === 'station') && (
+                  <DeliveryRoom planet={destination} cargo={cargo} />
+                )}
                 <CargoFields
                   cargo={cargo}
                   onCargo={setCargo}

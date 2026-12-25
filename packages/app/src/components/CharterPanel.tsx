@@ -1,7 +1,8 @@
+import { EarthPassage } from './EarthPassage';
 import { useState } from 'react';
 import { charterView, oreCredit, readAccount, type PlanetId } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { formatAmounts, formatNumber, formatWhen } from '../format';
+import { formatAmounts, formatExact, formatWhen } from '../format';
 import { content, t } from '../i18n';
 import { planetName } from './reportText';
 import { CollectionReserve } from './CollectionReserve';
@@ -35,43 +36,50 @@ export function CharterPanel() {
           ? t('charter.recovery', { when: formatWhen(state, recovery.arriveAt - state.time) })
           : t(`charter.standing.${v.standing}`)}
       </p>
+      <EarthPassage />
       <ul className="compact">
         <li>
           <span>{t('charter.loan')}</span>
           <span>
             {t('charter.loanLeft', {
-              left: formatNumber(v.principal),
-              total: formatNumber(v.loanTotal),
+              left: formatExact(v.principal),
+              total: formatExact(v.loanTotal),
             })}
           </span>
         </li>
         {v.standing !== 'broken' && (
-          <li>
-            <span>{t(v.manifestOpen ? 'charter.pickup' : 'charter.manifest')}</span>
-            <span>
-              {formatWhen(state, (v.manifestOpen ? v.nextPickupAt : v.manifestAt) - state.time)}
-            </span>
-          </li>
+          <>
+            {!v.manifestOpen && (
+              <li>
+                <span>{t('charter.manifest')}</span>
+                <span>{formatWhen(state, v.manifestAt - state.time)}</span>
+              </li>
+            )}
+            <li>
+              <span>{t('charter.pickup')}</span>
+              <span>{formatWhen(state, v.nextPickupAt - state.time)}</span>
+            </li>
+          </>
         )}
         <li>
           <span>{t('charter.delivered')}</span>
           <span>
             {t('charter.deliveredValue', {
-              royalty: formatNumber(v.delivered.royalty),
-              loan: formatNumber(v.delivered.loan),
+              royalty: formatExact(v.delivered.royalty),
+              loan: formatExact(v.delivered.loan),
             })}
           </span>
         </li>
         {escrow && (
           <li>
             <span>{t('charter.escrow')}</span>
-            <span>{formatNumber(escrow.royalty + escrow.loan)}</span>
+            <span>{formatExact(escrow.royalty + escrow.loan)}</span>
           </li>
         )}
         {v.standing !== 'broken' && v.carried > 0 && (
           <li>
             <span>{t('charter.carried')}</span>
-            <span>{formatNumber(v.carried)}</span>
+            <span>{formatExact(v.carried)}</span>
           </li>
         )}
         {v.standing !== 'broken' && (
@@ -95,7 +103,7 @@ export function CharterPanel() {
               store.dispatch({ type: 'setCollectionPayment', fromNotes: e.target.checked });
             }}
           />{' '}
-          {t('charter.payFromNotes', { notes: formatNumber(readAccount(state).notes) })}
+          {t('charter.payFromNotes', { notes: formatExact(readAccount(state).notes) })}
         </label>
       )}
       {v.standing !== 'broken' && <CollectionReserve key={state.charter.period} />}
@@ -123,7 +131,7 @@ export function CharterPanel() {
       )}
       {v.standing !== 'broken' && v.arrears > 0 && (
         <p className="charter-short">
-          {t('charter.arrears', { value: formatNumber(v.arrears) })}{' '}
+          {t('charter.arrears', { value: formatExact(v.arrears) })}{' '}
           <button
             type="button"
             className="quiet"

@@ -1,9 +1,10 @@
 import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
 import { cloneState } from './clone';
+import { receivingRoom } from './cargoArea';
 import { fail, type CommandErrorCode, type CommandResult } from './errors';
 import { schedule, unschedule } from './events';
 import { recompute, resourcesAt, settle, zeroAmounts } from './economy';
-import { fleetSlots } from './modifiers';
+import { fleetSlots, usedFleetSlots, automatedRoutes } from './modifiers';
 import type {
   EventOf,
   Fleet,
@@ -110,6 +111,7 @@ export function routeBlocker(
   content: Content,
   cmd: StartRoute,
 ): CommandErrorCode | null {
+  if (state.settings.paused) return 'paused';
   const origin = state.planets[cmd.origin];
   const destination = state.planets[cmd.destination];
   if (!origin || !destination) return 'unknownPlanet';
@@ -125,7 +127,11 @@ export function routeBlocker(
     if ((origin.ships[id] ?? 0) < n) return 'notEnoughShips';
   }
   if (cargoCapacity(state, content, cmd.ships) <= 0) return 'noCargoSpace';
-  if (Object.keys(state.fleets).length >= fleetSlots(state, content)) return 'fleetSlotsFull';
+  if (
+    !automatedRoutes(state, content) &&
+    usedFleetSlots(state, content) >= fleetSlots(state, content)
+  )
+    return 'fleetSlotsFull';
   return null;
 }
 
@@ -216,7 +222,10 @@ export function departRoute(draft: GameState, fleet: Fleet, content: Content): v
   for (const r of route.carry) {
     // The trip's own fuel is not cargo.
     const keep = route.reserve[r] + (r === 'fuel' ? plan.fuel : 0);
-    surplus[r] = Math.max(0, have[r] - keep);
+    surplus[r] = Math.min(
+      Math.max(0, have[r] - keep),
+      receivingRoom(draft, destination, r, content),
+    );
   }
   const total = RESOURCES.reduce((sum, r) => sum + surplus[r], 0);
   if (have.fuel < plan.fuel || total === 0) {

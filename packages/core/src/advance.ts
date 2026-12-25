@@ -1,11 +1,15 @@
+import { earthEvent } from './earth';
 import { crewAnswer, crewRoyalty } from './founding';
-import { breakerSalvageArrives, breakerSalvageHome } from './breakerSalvage';
+import { workMineField, breakerSalvageArrives, breakerSalvageHome } from './breakerSalvage';
 import { pactCourier, pactDeadline } from './pacts';
 import { licenceArrives } from './account';
 import type { Content } from '@slow-matter/content';
 import { solarFlare, solarFlareEnd } from './flares';
 import { cloneState } from './clone';
-import { completeBuild, payWaiting } from './commands';
+import { cargoLoss, syncCargoArea } from './cargoArea';
+import { amountAt } from './stock';
+import { completeBuild } from './commands';
+import { payWaiting } from './queues';
 import { recompute, settle } from './economy';
 import { fleetArrives, fleetReturns } from './fleets';
 import { sample } from './history';
@@ -26,6 +30,9 @@ import { routeDepart } from './routes';
 import { collectionManifest, collectionPickup, updateReserve } from './collection';
 import { houseCheck } from './demands';
 import { interception } from './exports';
+import { pickupEvent } from './broker';
+import { physicalLoss } from './pickupStock';
+import { staged } from './cargoArea';
 import { campaignCheck, forcedSale } from './campaign';
 import { decisionDue, seamEvent } from './seamEvents';
 
@@ -46,6 +53,28 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
     case 'fleetReturn':
       fleetReturns(draft, event, content);
       return;
+    case 'pickup':
+      pickupEvent(draft, event, content);
+      return;
+    case 'cargoLoss': {
+      const planet = draft.planets[event.planetId];
+      if (!planet || planet.occupation) return;
+      const stock = planet.stocks[event.resource];
+      const loss = cargoLoss(
+        planet,
+        event.resource,
+        amountAt(stock, draft.time) + staged(draft, planet, event.resource),
+        content,
+      );
+      if (loss > 0) {
+        settle(planet, draft.time);
+        physicalLoss(draft, planet, event.resource, loss, content);
+        stock.cargoLost = (stock.cargoLost ?? 0) + loss;
+      }
+      syncCargoArea(draft, planet, content, event.resource);
+      if (loss > 0) recompute(draft, planet, content);
+      return;
+    }
     case 'energyStoreEmpty':
     case 'fuelDepleted': {
       const planet = draft.planets[event.planetId];
@@ -113,6 +142,14 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
     case 'guaranteeDeadline':
       // campaignCheck expires unanswered offers at this instant.
       return;
+    case 'earthArrive':
+    case 'earthReturn':
+    case 'driveInspection':
+    case 'distress':
+    case 'rescueDeadline':
+    case 'passageArrive':
+      earthEvent(draft, event.kind, content);
+      return;
     case 'crewAnswer':
       crewAnswer(draft, content);
       return;
@@ -132,6 +169,9 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
     }
     case 'baseRespawn':
       respawnBase(draft, event, content);
+      return;
+    case 'mineSalvage':
+      workMineField(draft, event.target, content);
       return;
     case 'breakerSalvageArrive':
       breakerSalvageArrives(draft, event.runId, content);
@@ -163,19 +203,29 @@ function handle(draft: GameState, event: ScheduledEvent, content: Content): void
     case 'quenchAnswer':
       quenchAnswer(draft, event, content);
       return;
+    default:
+      event satisfies never;
+      throw new Error('Unknown scheduled event');
   }
 }
 
 /**
  * Processes every event at or before t in (time, seq) order and returns the new state at time t.
  * advance(advance(s, t1), t2) equals advance(s, t2). While paused, game time is frozen and the
- * state is returned unchanged.
+ * state is returned unchanged. The app can opt into a read-only snapshot for idle ticks.
+ * Callers running mutable trials need the default independent draft even between events.
  */
-export function advance(state: GameState, t: GameTime, content: Content): GameState {
+export function advance(
+  state: GameState,
+  t: GameTime,
+  content: Content,
+  mode: 'copy' | 'snapshot' = 'copy',
+): GameState {
   if (!Number.isInteger(t)) throw new RangeError(`game time must be an integer, got ${String(t)}`);
   if (t < state.time)
     throw new RangeError(`cannot advance backwards from ${String(state.time)} to ${String(t)}`);
   if (state.settings.paused) return state;
+  if (mode === 'snapshot' && (state.events[0]?.time ?? Infinity) > t) return { ...state, time: t };
 
   const draft = cloneState(state);
   advanceDraft(draft, t, content);
@@ -192,6 +242,7 @@ export function advanceDraft(draft: GameState, t: GameTime, content: Content): v
     draft.events.shift();
     draft.time = event.time;
     handle(draft, event, content);
+    if (draft.campaign.ending?.kind === 'returned') return;
     // Pure observation (including hourly samples) must not rewrite production segments.
     if (
       event.kind !== 'sample' &&

@@ -5,7 +5,7 @@ import { formatAmounts, formatMoment, formatNumber, formatUnits } from '../forma
 import { IntelSummary } from './IntelSummary';
 import { dispatchFor, isUrgent } from './dispatch';
 import { content, t, unitName } from '../i18n';
-import { planetName, reportText } from './reportText';
+import { houseName, planetName, reportText } from './reportText';
 import { ShipNames } from './ShipNames';
 import { Icon } from './Icon';
 import { SalvageLink } from './SalvageLink';
@@ -15,11 +15,13 @@ import { dispatchArt, senderMark } from './storyArt';
 function BattleDetail({ report }: { report: Extract<Report, { kind: 'battle' }> }) {
   const reading = readBattle(report, content);
   const side = (label: string, s: typeof report.attacker) => {
+    const source =
+      s === report.attacker ? (report.strikeBy ?? report.interception?.house) : undefined;
     const ids = Object.keys(s.start).filter((id) => (s.start[id] ?? 0) > 0);
     return (
       <div className="battle-side">
         <h4>
-          {label}: {t(`battle.${s.owner}`)}
+          {label}: {source ? houseName(source) : t(`battle.${s.owner}`)}
           <span className="level"> · {t('battle.tech', { level: s.research })}</span>
         </h4>
         <ul className="battle-units" aria-label={t('battle.columns')}>
@@ -133,7 +135,7 @@ export function ReportList({
         }
         const r = Array.isArray(row) ? (row[0] as Report) : row;
         const mark = senderMark(r);
-        const told = isUrgent(r) ? dispatchFor(r, state) : null;
+        const told = isUrgent(r) ? dispatchFor(r, state, 'archive') : null;
         // Letters and reports with a header picture open to show it (2026-12-14 art).
         const art = dispatchArt(r);
         const expandable =

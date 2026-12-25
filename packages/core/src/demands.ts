@@ -1,18 +1,16 @@
-import { pactsOnFuelSale } from './pacts';
+import type { GameState, Planet, Demand, HostileFleet, EventOf } from './state';
 import type { Content } from '@slow-matter/content';
-import { markMilestone } from './campaign';
 import { difficultyOf } from './economy';
-import { schedule } from './events';
-import { floorToNumber, product } from './fraction';
-import { beginConquest, endlessWar } from './houses';
-import { sendLetter } from './letters';
-import { regionOf } from './map';
-import { createHostileArrival, empireDayValue, pirateCombatLevel } from './pirates';
-import { houseStrength } from './houses';
-import { compose } from './map';
-import type { Demand, EventOf, GameState, HostileFleet, Planet } from './state';
 import { rivalOf } from './territory';
-import { countsValue, defendingShips } from './units';
+import { beginConquest, houseStrength, withdrawHouse, endlessWar, lastStand } from './houses';
+import { gatheredValue, sightingLine } from './houseActivity';
+import { sendLetter } from './letters';
+import { pactsOnFuelSale } from './pacts';
+import { floorToNumber, product } from './fraction';
+import { compose, regionOf } from './map';
+import { markMilestone } from './milestones';
+import { createHostileArrival, pirateCombatLevel, defenceValue } from './pirates';
+import { schedule } from './events';
 
 /**
  * House demands and Fleet Sighting (GAME_DESIGN.md section 11.2, docs/story wave 5). Activity draws
@@ -28,17 +26,6 @@ import { countsValue, defendingShips } from './units';
 const HOUR = 3600;
 const DAY = 86_400;
 
-/** Armed ships based at a world, as value: what a scout counts. */
-export function gatheredValue(planet: Planet, content: Content): number {
-  return countsValue(defendingShips(planet), content, true);
-}
-
-/** The ships gathered at one port that make a House strike it, as value. */
-export function sightingLine(state: GameState, content: Content): number {
-  const s = content.houses.sighting;
-  return Math.max(s.lineMin, floorToNumber(product(empireDayValue(state, content), s.lineDays)));
-}
-
 function started(state: GameState, content: Content): boolean {
   return state.time >= difficultyOf(state, content).conquestStartDay * DAY;
 }
@@ -52,7 +39,7 @@ function outposts(state: GameState, house: string, content: Content): Planet[] {
 /** A House may begin: it is not resting after its last takeover, and none runs at this world. */
 function mayBegin(draft: GameState, house: string, planet: Planet, content: Content): boolean {
   const record = draft.houses.houses[house];
-  if (!record) return false;
+  if (!record || record.war?.ended || record.expedition === 'away') return false;
   const resting =
     record.lastConquestEnd !== null &&
     draft.time < record.lastConquestEnd + content.houses.pauseDays * DAY &&
@@ -110,6 +97,10 @@ function quenchCheck(draft: GameState, content: Content): void {
   for (const planet of outposts(draft, 'quench', content)) {
     const near = places.some((c) => Math.abs(c.system - planet.system) <= reach);
     const value = near ? gatheredValue(planet, content) : 0;
+    if (near && planet.ships.flagship && !draft.campaign.milestones.includes('earth:quench')) {
+      draft.campaign.milestones.push('earth:quench');
+      sendLetter(draft, content, 'quench', 'driveWitness', { planetId: planet.id }, false);
+    }
     if (activitySeen(draft, 'quench', planet, value, content))
       demand(draft, 'quench', planet, 'warships', value, content);
   }
@@ -117,38 +108,25 @@ function quenchCheck(draft: GameState, content: Content): void {
 
 /**
  * Vale: a fuel sale from an outpost in its zone with a Trade Port and a working Fuel Refinery. A
- * tank for the mine's own use is safe. Called by the exchange. Mutates.
+ * tank for the mine's own use is safe. Called at commercial handover. Mutates.
  */
 export function fuelSold(draft: GameState, planet: Planet, content: Content): void {
-  if (!started(draft, content) || planet.homeworld || planet.occupation) return;
+  if (
+    draft.houses.houses.vale?.war?.finalOutcome === 'exiled' ||
+    planet.homeworld ||
+    planet.occupation
+  )
+    return;
   if (rivalOf(planet.system, content) !== 'vale') return;
   if ((planet.buildings.tradePort ?? 0) < 1 || (planet.buildings.fuelRefinery ?? 0) < 1) return;
   const record = draft.houses.houses.vale;
   if (!record) return;
+  pactsOnFuelSale(draft, content);
+  if (!started(draft, content)) return;
   const basis = record.demands[planet.id];
   // Each sale after a settled demand is a restart.
   if (basis && !basis.stopped) return;
-  pactsOnFuelSale(draft, content);
   demand(draft, 'vale', planet, 'fuelSales', 1, content);
-}
-
-/** After a Vale demand is settled, the next sale starts it again. Mutates. */
-export function demandSettled(draft: GameState, hostile: HostileFleet): void {
-  if (!hostile.house || hostile.demand !== 'fuelSales') return;
-  const record = draft.houses.houses[hostile.house];
-  const basis = record?.demands[hostile.target];
-  if (record && basis) record.demands[hostile.target] = { ...basis, stopped: true };
-}
-
-/** Whether the activity behind a demand has stopped, so the House can stand down. */
-export function activityStopped(
-  state: GameState,
-  hostile: HostileFleet,
-  content: Content,
-): boolean {
-  const planet = state.planets[hostile.target];
-  if (!planet || hostile.demand !== 'warships') return false;
-  return gatheredValue(planet, content) === 0;
 }
 
 /**
@@ -245,15 +223,52 @@ function lambdaCheck(draft: GameState, content: Content): void {
  */
 function warCheck(draft: GameState, house: string, content: Content): void {
   const record = draft.houses.houses[house];
-  const war = record?.war;
-  if (!record || !war || war.ended) return;
-  if (draft.time < war.since + content.houses.retakeDays * DAY) return;
-  const rest = content.houses.war.restDays * DAY;
-  if (record.lastConquestEnd !== null && draft.time < record.lastConquestEnd + rest) return;
+  if (!record) return;
+  const lambda = house === content.houses.charterHouse;
+  const expelled =
+    !Object.values(draft.houses.colonies).some((c) => c.house === house) &&
+    !Object.values(draft.planets).some((p) => p.occupation?.house === house);
+  if (
+    lambda &&
+    !record.war &&
+    expelled &&
+    draft.charter.standing === 'broken' &&
+    Object.values(draft.planets).some((p) => p.takenFrom === house)
+  ) {
+    record.war = {
+      captured: Object.values(draft.planets).filter((p) => p.takenFrom === house).length,
+      taken: 0,
+      since: draft.time,
+      ended: false,
+    };
+  }
+  const war = record.war;
+  if (!war || war.ended) return;
+  if (expelled && record.expedition && record.expedition !== 'away') {
+    withdrawHouse(draft, house);
+    draft.inbox.push({
+      kind: 'houseWarEnded',
+      house,
+      taken: war.taken,
+      exile: true,
+      id: 'r' + String(draft.nextId++),
+      time: draft.time,
+    });
+    return;
+  }
+  if (lambda && !expelled) return;
   if (Object.values(draft.hostiles).some((h) => h.kind === 'conquest' && h.house === house)) return;
   const places = Object.values(draft.houses.colonies)
     .filter((c) => c.house === house)
     .map((c) => c.system);
+  const planets = Object.values(draft.planets);
+  const displaced =
+    !places.length && !war.finalOutcome && !planets.some((p) => p.occupation?.house === house);
+  if (!displaced) {
+    if (draft.time < war.since + content.houses.retakeDays * DAY) return;
+    const rest = content.houses.war.restDays * DAY;
+    if (record.lastConquestEnd !== null && draft.time < record.lastConquestEnd + rest) return;
+  }
   const reach = (p: Planet) =>
     places.length === 0 ? 0 : Math.min(...places.map((s) => Math.abs(s - p.system)));
   // A war without end takes the charter world too, last.
@@ -269,9 +284,30 @@ function warCheck(draft: GameState, house: string, content: Content): void {
       (a, b) =>
         Number(a.homeworld) - Number(b.homeworld) ||
         Number(b.takenFrom === house) - Number(a.takenFrom === house) ||
+        defenceValue(a, content) - defenceValue(b, content) ||
         reach(a) - reach(b) ||
         Number(a.id.slice(1)) - Number(b.id.slice(1)),
     );
+  if (displaced) {
+    const target = targets.find(
+      (p) =>
+        p.takenFrom === house &&
+        !Object.values(draft.hostiles).some((h) => h.kind === 'conquest' && h.target === p.id),
+    );
+    if (target) lastStand(draft, house, target, content);
+    else if (!planets.some((p) => p.takenFrom === house && !p.occupation)) {
+      withdrawHouse(draft, house);
+      draft.inbox.push({
+        kind: 'houseWarEnded',
+        house,
+        taken: war.taken,
+        exile: true,
+        id: 'r' + String(draft.nextId++),
+        time: draft.time,
+      });
+    }
+    return;
+  }
   for (const p of targets)
     if (beginConquest(draft, content, house, p.id, p.takenFrom === house ? 'retake' : 'war'))
       return;
@@ -285,8 +321,14 @@ export function houseCheck(draft: GameState, event: EventOf<'houseCheck'>, conte
     house: event.house,
   });
   // A war is declared by a capture, so it runs from then, before the usual start day too.
+  if (draft.houses.houses[event.house]?.war?.finalOutcome === 'exiled') return;
   warCheck(draft, event.house, content);
-  if (!started(draft, content)) return;
+  if (draft.houses.houses[event.house]?.war?.ended) return;
+  if (
+    !started(draft, content) ||
+    Object.values(draft.hostiles).some((h) => h.house === event.house && h.demand === 'lastStand')
+  )
+    return;
   if (event.house === 'quench') quenchCheck(draft, content);
   if (event.house === content.houses.charterHouse) {
     if (draft.charter.standing === 'broken') lambdaCheck(draft, content);
@@ -303,15 +345,4 @@ export function scheduleHouseChecks(draft: GameState, content: Content): void {
       time: draft.time + content.houses.checkHours * HOUR,
       house: h.id,
     });
-}
-
-/** A strike that answered a sighting is called off once the ships it counted have dispersed. */
-export function sightingDispersed(
-  state: GameState,
-  hostile: HostileFleet,
-  content: Content,
-): boolean {
-  if (hostile.sighting === undefined) return false;
-  const planet = state.planets[hostile.target];
-  return !planet || gatheredValue(planet, content) <= sightingLine(state, content);
 }

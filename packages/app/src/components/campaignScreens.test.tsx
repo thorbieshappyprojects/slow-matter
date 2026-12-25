@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactNode } from 'react';
 import {
+  CHOICES,
+  resourcesAt,
   newGame,
   advance,
   applyCommand,
@@ -20,11 +22,13 @@ import { Fleet } from '../screens/Fleet';
 import { Inbox } from '../screens/Inbox';
 import { NewGame } from '../screens/NewGame';
 import { Overview } from '../screens/Overview';
+import { Research } from '../screens/Research';
 import { Settings } from '../screens/Settings';
 import { System } from '../screens/System';
 import { Trade } from '../screens/Trade';
 import { FoundingPanel } from './FoundingPanel';
 import { Intro } from './Intro';
+import { Leads } from './StoryLists';
 import { CharterPanel } from './CharterPanel';
 import { CollectionAim } from './CollectionAim';
 import { ScoresPanel } from './ScoresPanel';
@@ -37,6 +41,7 @@ import { ReportList } from './ReportList';
 import { editablePlanetName, placeLabel, planetName, reportText } from './reportText';
 import { PlanetTitle } from './RenamePlanet';
 import { TradeRoutes } from './TradeRoutes';
+import { CargoArea, DeliveryRoom } from './CargoArea';
 
 function show(state: GameState, screen: ReactNode) {
   const files = new StorageSaveStore(new MemoryStorage());
@@ -83,6 +88,31 @@ function UnreadCounts() {
 }
 
 describe('campaign screens after loading from private storage', () => {
+  it('keeps Mara’s eleven fares separate from one personal fare and the freight fee', () => {
+    const s = newGame(22, content);
+    expect(show(s, <Leads />)).not.toContain('25,700');
+    s.campaign.milestones.push('lead:mara:meeting');
+    const leads = show(s, <Leads />);
+    expect(leads).toContain('25,700');
+    expect(leads).toContain('27,500');
+    expect(leads).toContain('18,000');
+    expect(leads).toContain('lot=18');
+    expect(show(s, <Fleet params={new URLSearchParams('mission=export&lot=18')} />)).toContain(
+      '18,000',
+    );
+    expect(show(s, <CharterPanel />)).not.toContain(t('fare.request'));
+    s.charter.arrears.loan.metal = s.charter.principal;
+    s.account.notes = s.charter.principal;
+    const paid = run(s, { type: 'payArrearsNotes' });
+    const panel = show(paid, <CharterPanel />);
+    expect(panel).toContain(t('fare.request'));
+    expect(panel).toContain(t('fare.receipt'));
+    const end = run(paid, { type: 'returnToEarth', confirmed: true });
+    const result = show(end, <Overview go={vi.fn()} />);
+    expect(result).toContain(t('fare.redeemed'));
+    expect(result).not.toContain(t('fare.request'));
+  });
+
   it('introduces slow matter before signing and opens the replay with the drive ring test', () => {
     const state = newGame(22, content);
     const start = show(state, <NewGame loadError={null} onStart={vi.fn()} />);
@@ -94,6 +124,38 @@ describe('campaign screens after loading from private storage', () => {
     expect(briefing).toMatch(/slow matter.*slow iron.*transit drive.*fuel.*Seam/);
     expect(briefing).toContain(t('intro.skip'));
     expect(briefing).toContain(t('intro.next'));
+  });
+
+  it('keeps the Earth drive explanation in Research once the design is complete', () => {
+    const s = newGame(20, content);
+    s.research.levels.keelCutting = 8;
+    expect(show(s, <Research />)).not.toContain('two complete sets');
+    s.research.levels.keelCutting = 9;
+    expect(show(s, <Research />)).toContain(t('research.keelCutting.crossing'));
+  });
+  it.each(Object.keys(CHOICES))('renders the %s alternatives and default after reload', (event) => {
+    const s = newGame(20, content);
+    s.decisions.d9 = {
+      id: 'd9',
+      event,
+      planetId: 'p1',
+      target: { system: 14, slot: 2 },
+      fleetId: null,
+      amount: 200,
+      offeredAt: 0,
+      deadline: 21600,
+      chosen: null,
+    };
+    const screen = show(s, <Decisions />);
+    expect(screen).toContain('id="decision-d9"');
+    expect(screen).toContain('Without a reply');
+    expect(screen.match(/aria-pressed=/g)).toHaveLength(CHOICES[event]?.length ?? 0);
+    if (event === 'flare') {
+      s.decisions.d9.chosen = 'workThrough';
+      const committed = show(s, <Decisions />);
+      expect(committed).toContain('Decision recorded');
+      expect(committed).not.toContain('<button');
+    }
   });
 
   it('pairs names with coordinates once and keeps them out of the rename field', () => {
@@ -141,6 +203,36 @@ describe('campaign screens after loading from private storage', () => {
     if (!reset.planets.p2) throw new Error('Missing second planet');
     reset.planets.p2.occupation = { house: 'vale', since: 0, original: {}, lost: {} };
     expect(show(reset, <EmpireTable />)).not.toContain('Rename Outpost 20:6');
+  });
+
+  it('shows the yard allowance and the projected loss before a manual delivery', () => {
+    const s = newGame(22, content);
+    const p = s.planets.p1;
+    if (!p) throw new Error('Missing start world');
+    p.buildings.shipyard = 2;
+    p.stocks.metal.amount = 0;
+    const cargo = { metal: 50_000, crystal: 0, fuel: 0 };
+    const output = show(
+      s,
+      <>
+        <CargoArea />
+        <DeliveryRoom planet={p} cargo={cargo} />
+      </>,
+    );
+    expect(output).toContain('Shipyard level 2');
+    expect(output).toContain('30,000');
+    expect(output).toContain('15,000 above the limit of 35,000');
+    expect(output).toContain('loss of 1,250');
+    p.stocks.metal.amount = 50_000;
+    s.events.push({
+      kind: 'cargoLoss',
+      planetId: p.id,
+      resource: 'metal',
+      time: 12 * 3600,
+      seq: s.nextEventSeq++,
+    });
+    s.events.sort((a, b) => a.time - b.time || a.seq - b.seq);
+    expect(show(s, <CargoArea />)).toContain('avoid losing 1,250');
   });
 
   it('offers editing for a flying route, including when its last available ship is away', () => {
@@ -317,8 +409,6 @@ describe('campaign screens after loading from private storage', () => {
       const arrived = advance(outbound, fleet.arriveAt, content);
       expect(arrived.discovered).toContain(yard.system);
       expect(flight(arrived)).toContain('translate(500.0 225.0)');
-      delete fleet.survey; // An older save with the same probe still outbound.
-      expect(flight(sent)).toContain('500.0,225.0" class="trajectory"');
       const reading = run(advance(arrived, fleet.arriveAt * 2, content), order);
       const atYard = flight(reading);
       expect(atYard).not.toContain('500.0,225.0" class="trajectory"');
@@ -394,7 +484,7 @@ describe('campaign screens after loading from private storage', () => {
     vi.stubGlobal('localStorage', storage);
     try {
       markSeen(state, 'reports');
-      expect(storage.getItem('slow-matter.inboxSeen')).toBe(
+      expect(storage.getItem('slow-matter.inboxSeen.campaign.g1')).toBe(
         JSON.stringify({ seed: state.seed, reports: 10, letters: 0 }),
       );
     } finally {
@@ -450,28 +540,79 @@ describe('campaign screens after loading from private storage', () => {
         <ScoresPanel />
       </>,
     );
-    expect(html).toContain('150k');
+    expect(html).toContain('150,000');
+    expect(html).toContain('You came alone from Earth');
+    expect(html).toContain('The fare covers you alone');
     expect(html).toContain('Publish scores');
     expect(html).not.toContain('Research queue empty');
   });
-  it('offers the precise fuel swap including travel and stages it without taking payment', () => {
+  it('renders matched pickups and both legs of a direct Earth sale from a saved campaign', () => {
+    const state = newGame(9, content);
+    const p = state.planets.p1;
+    if (!p) throw new Error('no port');
+    p.buildings.shipyard = 12;
+    p.ships.flagship = 1;
+    state.charter.standing = 'broken';
+    state.charter.fare = 'forfeited';
+    p.stocks.metal.amount = 40000;
+    p.stocks.fuel.amount = 50000;
+    const posted = run(state, {
+      type: 'postOffer',
+      planetId: p.id,
+      sell: 'metal',
+      amount: 1000,
+      buy: 'notes',
+    });
+    const matched = advance(posted, 3600, content);
+    expect(show(matched, <Trade />)).toContain(t('broker.accept'));
+    const fleet = <Fleet params={new URLSearchParams()} />;
+    expect(show(matched, fleet)).toContain(t('earth.launch'));
+    const out = run(matched, {
+      type: 'launchEarth',
+      kind: 'trade',
+      planetId: p.id,
+      metal: 1000,
+      crystal: 0,
+      bulk: false,
+      confirmed: true,
+    });
+    expect(show(out, fleet)).toContain(t('earth.phase.outbound'));
+    const homeward = advance(out, out.campaign.earth?.arrival ?? 0, content);
+    expect(show(homeward, fleet)).toContain(t('earth.phase.returning'));
+  });
+  it('quotes the visiting convoy’s exact swap at the port where the goods change hands', () => {
+    const s = advance(
+      newGame(20, content, { difficulty: 'standard', gameSpeed: 'x1' }),
+      18 * 3600,
+      content,
+    );
+    const swap = s.traders.convoy?.offers.find((o) => o.kind === 'swap');
+    if (!swap) throw new Error('expected a swap');
+    const screen = show(s, <Trade />);
+    expect(screen).toContain('Swap now at First Light');
+    expect(screen).toContain('Give 300 fuel for 600 crystal');
+    expect(screen).toContain('One Courier holds 6,000');
+    const before = s.planets.p1;
+    const paid = run(s, { type: 'acceptOffer', offerId: swap.id, amount: 300 });
+    const after = paid.planets.p1;
+    if (!before || !after) throw new Error('no port');
+    const old = resourcesAt(before, s.time);
+    expect(resourcesAt(after, paid.time)).toEqual({
+      ...old,
+      fuel: old.fuel - 300,
+      crystal: old.crystal + 600,
+    });
+    expect(paid.time).toBe(s.time);
+  });
+
+  it('requires flight fuel before signing without a special purchase', () => {
     const state = supply(10000);
     const plan = guaranteePlan(state, content);
-    if (!plan?.swap) throw new Error('Missing swap');
-    expect(plan.fuelGap).toBe(plan.route.fuel);
-    expect(plan.fuelGap).toBeGreaterThan(0);
-    expect(show(state, <FoundingPanel />)).toContain('#trade?stage=p1');
-    const html = show(state, <Trade params={new URLSearchParams('stage=p1')} />);
-    expect(html).toContain(`value="${String(plan.fuelGap)}"`);
-    const prepared = run(state, {
-      type: 'exchange',
-      planetId: 'p1',
-      sell: plan.swap.sell,
-      buy: 'fuel',
-      amount: plan.swap.amount,
+    expect(plan?.fuelGap).toBeGreaterThan(0);
+    expect(show(state, <FoundingPanel />)).toContain(t('founding.source'));
+    expect(applyCommand(state, { type: 'signGuarantee' }, content)).toMatchObject({
+      error: 'crewNotReady',
     });
-    expect(guaranteePlan(prepared, content)?.route.state).toBe('ready');
-    expect(prepared.account?.reserved).toBeUndefined();
   });
   it('carries a guaranteed run from signing to the receipt without advertising a zero reward', () => {
     const state = run(supply(150000), { type: 'signGuarantee' });
@@ -509,7 +650,7 @@ describe('campaign screens after loading from private storage', () => {
     const receipt = arrived.inbox.find((r) => r.kind === 'contractFulfilled');
     if (!receipt) throw new Error('Missing receipt');
     expect(reportText(receipt, arrived)).toContain('released your reserve');
-    expect(arrived.account?.reserved).toBe(0);
+    expect(arrived.account.reserved).toBe(0);
     expect(show(arrived, <FoundingPanel />)).toContain('71,000');
   });
 });

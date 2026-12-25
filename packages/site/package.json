@@ -8,6 +8,7 @@
     "build": "node --import tsx src/build.ts"
   },
   "dependencies": {
+    "@fontsource-variable/jost": "^5.3.0",
     "@slow-matter/content": "workspace:*"
   },
   "devDependencies": {

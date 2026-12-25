@@ -5,6 +5,7 @@ import {
   colonyLimit,
   buildOptions,
   buildingOutcome,
+  disassemblyPlan,
   planetEconomy,
   resourcesAt,
   type BuildOption,
@@ -169,6 +170,16 @@ function Outcome({ building }: { building: string }) {
         next: formatNumber(o.protectedAfter.metal),
       }),
     );
+  if (building === 'shipyard') {
+    const level = planet.buildings.shipyard ?? 0;
+    const step = content.economy.cargoArea.perShipyardLevel;
+    lines.push(
+      t('outcome.cargoArea', {
+        now: formatNumber(level * step),
+        next: formatNumber((level + 1) * step),
+      }),
+    );
+  }
   if (o.fasterPercent > 0)
     lines.push(t(`outcome.faster.${building}`, { percent: o.fasterPercent }));
   lines.push(t('outcome.fields', { left: formatNumber(Math.max(0, o.fieldsLeftAfter)) }));
@@ -222,6 +233,97 @@ function Opens({ building, level }: { building: string; level: number }) {
   const all = [...units, ...buildings, ...research];
   if (all.length === 0) return null;
   return <p className="hint">{t('planet.opens', { level, list: all.join('; ') })}</p>;
+}
+
+function Disassemble({ building, level }: { building: string; level: number }) {
+  const { state, planet, store } = useGame();
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<CommandErrorCode | null>(null);
+  const name = buildingName(building);
+  if (!open)
+    return (
+      <button
+        type="button"
+        className="quiet"
+        aria-label={t('planet.disassembleLabel', { building: name, level })}
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        {t('planet.disassemble')}
+      </button>
+    );
+
+  const plan = disassemblyPlan(state, planet, building, content);
+  if (!plan) return null;
+  const reason = plan.blocker ?? error;
+  return (
+    <div
+      className="disassembly"
+      role="group"
+      aria-label={t('planet.disassembleLabel', { building: name, level })}
+    >
+      <strong>
+        {t(level === 1 ? 'planet.disassembleRemove' : 'planet.disassembleLower', {
+          building: name,
+          level,
+          next: level - 1,
+        })}
+      </strong>
+      <p>
+        {t('planet.disassembleFee', { fee: formatAmounts(plan.fee), percent: plan.feePercent })}
+      </p>
+      <p>
+        {plan.recoveryPercent === 0
+          ? t('planet.disassembleNone')
+          : t('planet.disassembleRecovery', {
+              amount: formatAmounts(plan.recovery),
+              percent: plan.recoveryPercent,
+            })}
+      </p>
+      {plan.freeFields >= 0 && (
+        <p className="hint">{t('planet.disassembleFields', { free: plan.freeFields })}</p>
+      )}
+      {plan.chargeLost > 0 && (
+        <p className="warning">
+          {t('planet.disassembleCharge', { amount: formatNumber(plan.chargeLost) })}
+        </p>
+      )}
+      {reason && (
+        <p role="alert" className="warning">
+          {t(`error.${reason}`)}
+        </p>
+      )}
+      <div className="actions">
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(false);
+            setError(null);
+          }}
+        >
+          {t('queue.keep')}
+        </button>
+        <button
+          type="button"
+          className="danger"
+          disabled={plan.blocker !== null}
+          onClick={() => {
+            const result = store.dispatch({
+              type: 'disassembleBuilding',
+              planetId: planet.id,
+              building,
+              level,
+            });
+            setError(result);
+            if (!result) setOpen(false);
+          }}
+        >
+          {t('planet.disassembleConfirm')}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: string) => void }) {
@@ -282,6 +384,13 @@ function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: 
             {locked && <Icon name="ui/locked" />}
             {blocked}
           </p>
+        )}
+        {option.level > 0 && !planet.occupation && (
+          <Disassemble
+            key={`${planet.id}-${String(option.level)}`}
+            building={building.id}
+            level={option.level}
+          />
         )}
       </div>
     </li>

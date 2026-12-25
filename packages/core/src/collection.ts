@@ -1,22 +1,34 @@
-import { readAccount, settleNotes } from './account';
-import type { Content, Ratio } from '@slow-matter/content';
-import { takeLoot } from './battle';
-import { cloneState } from './clone';
-import { fail, type CommandResult } from './errors';
-import { schedule, unschedule } from './events';
-import { launchRecovery } from './houses';
-import { reservedAt, amountAt } from './stock';
-import { difficultyOf, recompute, resourcesAt, settle, scheduleAffordable } from './economy';
+import {
+  type Pair,
+  pair,
+  add,
+  isZero,
+  packSavings,
+  sub,
+  pledged,
+  ORE,
+  savings,
+} from './collectionPad';
+import type { Ratio, Content } from '@slow-matter/content';
 import { floorToNumber, product } from './fraction';
+import type { GameState, CharterState, Planet, CollectionLine, EventOf, PlanetId } from './state';
+import { difficultyOf, settle, resourcesAt, recompute, scheduleAffordable } from './economy';
+import { schedule, unschedule } from './events';
+import { readAccount, settleNotes } from './account';
+import { creditLoan } from './passage';
+import { leadsOnPickup } from './leads';
 import { sendLetter } from './letters';
 import { recordsOf } from './records';
-import { leadsOnPickup } from './leads';
-import type { CharterState, CollectionLine, EventOf, GameState, Planet, PlanetId } from './state';
+import { launchRecovery } from './houses';
+import { type CommandResult, fail } from './errors';
+import { cloneState } from './clone';
+import { amountAt, reservedAt } from './stock';
+import { syncCargoArea } from './cargoArea';
 
 /**
  * The weekly collection (GAME_DESIGN.md section 11.6, docs/story wave 4). Each world counts what it
- * mines. A day before each pickup the manifest sets aside the royalty and the loan share on that
- * world's pad, as far as its stock allows. At pickup the collection ship takes the pads, and the
+ * mines. A day before pickup the manifest combines dues at the selected port and packs local
+ * ore. The
  * receipt credits the royalty first, then the loan. A shortfall rolls forward once; what is still
  * short after that is arrears, paid only by a make-up delivery. Two short pickups in a row bring
  * the clerk's demand, and Lambda stops guarding the pads until the arrears are paid.
@@ -26,22 +38,10 @@ import type { CharterState, CollectionLine, EventOf, GameState, Planet, PlanetId
 const HOUR = 3600;
 const DAY = 86_400;
 const CLERK = 'clerk';
-
-type Pair = { metal: number; crystal: number };
-const pair = (p: Partial<Pair> = {}): Pair => ({ metal: p.metal ?? 0, crystal: p.crystal ?? 0 });
-const add = (a: Pair, b: Pair): Pair => ({
-  metal: a.metal + b.metal,
-  crystal: a.crystal + b.crystal,
-});
-const sub = (a: Pair, b: Pair): Pair => ({
-  metal: a.metal - b.metal,
-  crystal: a.crystal - b.crystal,
-});
 const min = (a: Pair, b: Pair): Pair => ({
   metal: Math.min(a.metal, b.metal),
   crystal: Math.min(a.crystal, b.crystal),
 });
-const isZero = (a: Pair) => a.metal <= 0 && a.crystal <= 0;
 const scale = (a: Pair, r: Ratio): Pair => ({
   metal: floorToNumber(product(a.metal, r)),
   crystal: floorToNumber(product(a.crystal, r)),
@@ -76,6 +76,7 @@ export function pairValue(a: Pair, content: Content): number {
 export function initialCharter(content: Content): CharterState {
   return {
     standing: 'good',
+    fare: 'conditional',
     principal: content.charter.loanPrincipal,
     period: 0,
     manifest: null,
@@ -196,6 +197,23 @@ function assess(draft: GameState, content: Content, cutoff: number, commit: bool
   // Notes first, at face value (2.1): royalty, then loan. They leave the account now.
   const billRoyalty = dues.reduce((n, d) => n + pairValue(d.royalty, content), 0);
   const billLoan = dues.reduce((n, d) => n + pairValue(d.loan, content), 0);
+  // Keep the original mining assessments and loan cap, but collect from one port.
+  // Limit each merged pair to the sum of its separately rounded signing values.
+  const selected = draft.charter.pickupPlanet && draft.planets[draft.charter.pickupPlanet];
+  const port = selected && !selected.occupation ? selected : home;
+  if (port && dues.length) {
+    const royalty = within(
+      dues.reduce((sum, d) => add(sum, d.royalty), pair()),
+      billRoyalty,
+      content,
+    );
+    const loan = within(
+      dues.reduce((sum, d) => add(sum, d.loan), pair()),
+      billLoan,
+      content,
+    );
+    dues.splice(0, dues.length, { planet: port, royalty, loan });
+  }
   const notes = { royalty: 0, loan: 0 };
   if (!draft.charter.refusePickup && draft.charter.payFromNotes !== false) {
     const have = Math.max(0, readAccount(draft).notes);
@@ -230,8 +248,7 @@ function assess(draft: GameState, content: Content, cutoff: number, commit: bool
 }
 
 /**
- * The manifest, a day before pickup: each producing world's due is set aside on its pad as far as
- * its stock allows. What rolled forward from the last pickup is due at the charter world. Mutates.
+ * Fix the bill and the single pickup location one day before collection. Mutates.
  */
 export function collectionManifest(
   draft: GameState,
@@ -239,8 +256,7 @@ export function collectionManifest(
   content: Content,
 ): void {
   if (draft.charter.standing === 'broken') return;
-  reconcileLoan(draft, content);
-  releaseReserves(draft);
+  releaseReserves(draft, content);
   const { lines, notes } = assess(draft, content, draft.time, true);
   const credit = oreCredit(draft, content);
   const pickupAt = (draft.charter.period + 1) * content.charter.periodDays * DAY;
@@ -283,7 +299,7 @@ function within(amount: Pair, room: number, content: Content): Pair {
 
 function committed(ch: CharterState, content: Content): number {
   const m = ch.manifest;
-  // Carried debt is already included on the charter world's open line.
+  // Carried debt is included in the open manifest.
   return m
     ? m.lines.reduce((n, l) => n + pairValue(l.loan, content), m.notes?.loan ?? 0)
     : pairValue(ch.carried.loan, content);
@@ -292,40 +308,14 @@ function pendingLoanValue(state: GameState, content: Content): number {
   return committed(state.charter, content) + pairValue(state.charter.arrears.loan, content);
 }
 
-/** Repair overlapping claims in saves written before loan arrears counted against the cap. */
-export function reconcileLoan(draft: GameState, content: Content): void {
-  const ch = draft.charter;
-  if (ch.standing === 'broken') return;
-  let room = ch.principal;
-  if (ch.manifest) {
-    const notes = ch.manifest.notes;
-    if (notes) {
-      if (notes.loan > room)
-        settleNotes(draft, content, { kind: 'released', notes: notes.loan - room });
-      notes.loan = Math.min(room, notes.loan);
-      room -= notes.loan;
-    }
-    for (const line of ch.manifest.lines) {
-      const adjusted = within(line.loan, room, content);
-      room -= pairValue(adjusted, content);
-      if (pairValue(adjusted, content) === pairValue(line.loan, content)) continue;
-      line.loan = adjusted;
-      const p = draft.planets[line.planetId];
-      if (!p?.pad) continue;
-      const keep = min(p.pad, scaleUp(add(line.royalty, adjusted), oreCredit(draft, content)));
-      const excess = sub(p.pad, keep);
-      settle(p, draft.time);
-      p.stocks.metal.amount += excess.metal;
-      p.stocks.crystal.amount += excess.crystal;
-      p.pad = keep;
-      line.loaded = keep;
-      recompute(draft, p, content);
-    }
-  } else {
-    ch.carried.loan = within(ch.carried.loan, room, content);
-    room -= pairValue(ch.carried.loan, content);
-  }
-  ch.arrears.loan = within(ch.arrears.loan, room, content);
+// Separately rounded crystal debts can gain a note when merged at pickup.
+function capRollover(ch: CharterState, content: Content): void {
+  ch.carried.loan = within(ch.carried.loan, ch.principal, content);
+  ch.arrears.loan = within(
+    ch.arrears.loan,
+    ch.principal - pairValue(ch.carried.loan, content),
+    content,
+  );
   if (ch.standing === 'suspended' && !arrearsValue(ch, content)) {
     ch.standing = 'good';
     ch.shortStreak = 0;
@@ -343,7 +333,6 @@ export function collectionPickup(
 ): void {
   const ch = draft.charter;
   if (ch.standing === 'broken') return;
-  reconcileLoan(draft, content);
   const manifest = ch.manifest;
   ch.period += 1;
   scheduleCollection(draft, content);
@@ -371,8 +360,8 @@ export function collectionPickup(
     loanValue += pairValue(loanPaid, content);
     let royaltyShort = sub(line.royalty, royaltyPaid);
     let loanShort = sub(line.loan, loanPaid);
-    // The part that had rolled forward already, at the charter world, is now arrears.
-    if (home && line.planetId === home.id) {
+    // The part carried from the previous period is now overdue at the selected port.
+    {
       const oldR = min(royaltyShort, carriedBefore.royalty);
       const oldL = min(loanShort, carriedBefore.loan);
       arrearsRoyalty = add(arrearsRoyalty, oldR);
@@ -396,9 +385,8 @@ export function collectionPickup(
     loan: add(ch.arrears.loan, arrearsLoan),
   };
   ch.delivered.royalty += royaltyValue;
-  ch.delivered.loan += loanValue;
-  ch.principal = Math.max(0, ch.principal - loanValue);
-  reconcileLoan(draft, content);
+  creditLoan(draft, loanValue, content);
+  capRollover(ch, content);
   leadsOnPickup(draft);
   const billed =
     (manifest.notes?.royalty ?? 0) +
@@ -429,6 +417,16 @@ export function collectionPickup(
     carried: pairValue(add(rollRoyalty, rollLoan), content),
     arrears: arrearsValue(ch, content),
   });
+  if (short && !recovery && ch.shortStreak === 1) {
+    sendLetter(
+      draft,
+      content,
+      CLERK,
+      'shortPayment',
+      { period: ch.period, figure: paid, figure2: billed },
+      false,
+    );
+  }
   if (recovery && home && !home.occupation && !draft.campaign.ending) {
     sendLetter(
       draft,
@@ -487,7 +485,6 @@ export function makeUpDelivery(
     packSavings(draft, p);
     delete draft.charter.refusePickup;
   }
-  reconcileLoan(draft, content);
   const d = draft.charter;
   settle(p, draft.time);
   const have = resourcesAt(p, draft.time);
@@ -521,8 +518,7 @@ export function makeUpDelivery(
     };
     d.delivered.royalty += pairValue(royaltyPaid, content);
     const loanValue = pairValue(loanPaid, content);
-    d.delivered.loan += loanValue;
-    d.principal = Math.max(0, d.principal - loanValue);
+    creditLoan(draft, loanValue, content);
     recompute(draft, p, content);
   }
   if (isZero(add(d.arrears.royalty, d.arrears.loan)) && d.standing === 'suspended') {
@@ -530,25 +526,6 @@ export function makeUpDelivery(
     d.shortStreak = 0;
   }
   return { ok: true, state: draft };
-}
-
-/**
- * Breakers take a share of a pad only while Lambda does not guard it: after two short pickups, or
- * after the break. Returns what was taken. Mutates.
- */
-export function lootPad(
-  draft: GameState,
-  planet: Planet,
-  share: Ratio,
-  cargo: number,
-): { metal: number; crystal: number; fuel: number } {
-  if (draft.charter.standing === 'good' || cargo <= 0) return { metal: 0, crystal: 0, fuel: 0 };
-  if (draft.charter.manifest) packSavings(draft, planet);
-  const pad = planet.pad ?? pair();
-  if (isZero(pad)) return { metal: 0, crystal: 0, fuel: 0 };
-  const taken = takeLoot({ ...pad, fuel: 0 }, share, cargo);
-  planet.pad = sub(pad, taken);
-  return taken;
 }
 
 /** The charter at a glance, for Home. */
@@ -632,7 +609,6 @@ export function payArrearsNotes(
   const have = readAccount(state).notes;
   if (have <= 0) return fail('insufficientNotes');
   const draft = cloneState(state);
-  reconcileLoan(draft, content);
   const d = draft.charter;
   let budget = have;
   const payPart = (part: Pair) => {
@@ -650,24 +626,13 @@ export function payArrearsNotes(
   if (spent <= 0) return fail('insufficientNotes');
   d.arrears = { royalty: r.rest, loan: l.rest };
   d.delivered.royalty += r.value;
-  d.delivered.loan += l.value;
-  d.principal = Math.max(0, d.principal - l.value);
+  creditLoan(draft, l.value, content);
   settleNotes(draft, content, { kind: 'collection', notes: -spent });
   if (isZero(add(d.arrears.royalty, d.arrears.loan)) && d.standing === 'suspended') {
     d.standing = 'good';
     d.shortStreak = 0;
   }
   return { ok: true, state: draft };
-}
-
-const ORE = ['metal', 'crystal'] as const;
-
-function savings(p: Planet, now: number): Pair {
-  return { metal: reservedAt(p.stocks.metal, now), crystal: reservedAt(p.stocks.crystal, now) };
-}
-
-function pledged(p: Planet | undefined, now: number): Pair {
-  return p && !p.occupation ? add(p.pad ?? pair(), savings(p, now)) : pair();
 }
 
 /** Full production until billing is a ceiling. Stopped mines and full stores can lower the bill. */
@@ -699,7 +664,7 @@ function forecastMining(
 }
 
 /** Release unpledged ore once before billing or if the charter ends. */
-export function releaseReserves(draft: GameState): void {
+export function releaseReserves(draft: GameState, content: Content): void {
   for (const p of Object.values(draft.planets)) {
     settle(p, draft.time);
     let changed = false;
@@ -710,20 +675,12 @@ export function releaseReserves(draft: GameState): void {
       delete s.reserve;
       changed = true;
     }
-    if (changed) scheduleAffordable(draft, p);
+    if (changed) {
+      syncCargoArea(draft, p, content);
+      scheduleAffordable(draft, p);
+    }
   }
   unschedule(draft, (e) => e.kind === 'collectionWarning');
-}
-
-/** A deposit made after the bill goes straight to the pad, even on an offline advance. */
-function packSavings(draft: GameState, world?: Planet): void {
-  for (const p of world ? [world] : Object.values(draft.planets)) {
-    if (!ORE.some((r) => p.stocks[r].reserve)) continue;
-    settle(p, draft.time);
-    if (!p.occupation) p.pad = pledged(p, draft.time);
-    for (const r of ORE) delete p.stocks[r].reserve;
-    scheduleAffordable(draft, p);
-  }
 }
 
 export function safeReservePercent(state: GameState, content: Content): number {
@@ -794,16 +751,30 @@ export function collectionReserve(state: GameState, content: Content) {
     if (!isZero(required))
       rows.push({ planetId: p.id, required, saved, gap, latest, withoutStores, onTrack });
   }
-  return { rows, safe, percent, pickupAt, bill, notes, secured };
+  const selected = ch.pickupPlanet && state.planets[ch.pickupPlanet];
+  const port =
+    ch.manifest?.lines[0]?.planetId ??
+    (selected && !selected.occupation ? selected.id : charterWorld(state)?.id);
+  return { rows, safe, percent, pickupAt, bill, notes, secured, port };
 }
 
 export type ReserveOrder =
+  | { type: 'setPickupPlanet'; planetId: PlanetId }
   | { type: 'setReserve'; percent: number | null }
   | { type: 'fillReserve' }
   | { type: 'refusePickup'; refuse: boolean };
 
 export function reserveOrder(state: GameState, order: ReserveOrder): CommandResult {
   if (state.charter.standing === 'broken') return fail('nothingToMakeUp');
+  if (order.type === 'setPickupPlanet') {
+    const p = state.planets[order.planetId];
+    if (!p) return fail('unknownPlanet');
+    if (p.occupation) return fail('planetOccupied');
+    if (state.charter.manifest) return fail('nothingToMakeUp');
+    const draft = cloneState(state);
+    draft.charter.pickupPlanet = p.id;
+    return { ok: true, state: draft };
+  }
   if (order.type === 'refusePickup' && state.charter.manifest) return fail('nothingToMakeUp');
   if (
     order.type === 'setReserve' &&
@@ -860,7 +831,10 @@ export function updateReserve(draft: GameState, content: Content): void {
         };
       else delete s.reserve;
     }
-    if (changed) scheduleAffordable(draft, p);
+    if (changed) {
+      syncCargoArea(draft, p, content);
+      scheduleAffordable(draft, p);
+    }
   }
   reserveReminder(draft, content, plan);
 }

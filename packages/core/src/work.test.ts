@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { licenceArrives } from './account';
 import { advance } from './advance';
 import { buildSeconds, planetEconomy, recompute, settle } from './economy';
-import { restoreGame } from './restoreGame';
 import { worldEventCounter } from './rng';
 import { decodeSave, encodeSave, SaveError } from './save';
 import type { GameState } from './state';
@@ -144,7 +142,6 @@ describe('emergency power', () => {
   it('round trips a working queue and rejects a corrupt work rate', () => {
     const s = advance(orders(world(0)), 115, content);
     const loaded = decodeSave(encodeSave({ format: 'slow-matter-save', state: s })).state;
-    restoreGame(loaded, content);
     expect(advance(loaded, 720, content)).toEqual(advance(s, 720, content));
     const work = loaded.research.queue[0]?.work;
     if (!work) throw new Error('Missing clock');
@@ -153,31 +150,18 @@ describe('emergency power', () => {
       SaveError,
     );
   });
+});
 
-  it('preserves progress in older saves and applies a licence to the original work', () => {
-    const first = world();
-    first.account = { notes: 100000, earned: 100000, receipts: [], licences: {}, evidence: [] };
-    const s = advance(
-      orders(must(first, { type: 'buyLicence', research: 'energySystems' })),
-      40,
-      content,
+it('matches lab and shipyard clocks to exactly one completion after a power change', () => {
+  const s = advance(orders(world()), 88, content);
+  power(s, 0);
+  const load = (state: GameState) =>
+    decodeSave(encodeSave({ format: 'slow-matter-save', state })).state;
+  expect(load(s)).toEqual(s);
+  for (const kind of ['researchComplete', 'unitBuilt']) {
+    expect(() => load({ ...s, events: s.events.filter((e) => e.kind !== kind) })).toThrow(
+      SaveError,
     );
-    const lab = s.research.queue[0],
-      yard = home(s).shipyard[0];
-    if (!lab || !yard) throw new Error('Missing queues');
-    delete lab.work;
-    delete yard.work;
-    home(s).buildings.solarArray = 0;
-    restoreGame(s, content);
-    restoreGame(s, content);
-    expect(lab.endsAt).toBe(350);
-    expect(yard.nextAt).toBe(350);
-    const next = advance(s, 90, content);
-    licenceArrives(next, 'energySystems', content);
-    // 40 normal + 40 emergency seconds done, 64 of the licensed 144 remain.
-    expect(next.research.queue[0]?.endsAt).toBe(170);
-    power(next, 1);
-    expect(next.research.queue[0]?.endsAt).toBe(154);
-    expect(home(next).shipyard[0]?.nextAt).toBe(298);
-  });
+  }
+  expect(load(advance(s, 1000, content))).toEqual(advance(s, 1000, content));
 });

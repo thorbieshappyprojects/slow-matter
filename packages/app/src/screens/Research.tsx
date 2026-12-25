@@ -23,7 +23,7 @@ import { ResearchQueue } from '../components/ResearchQueue';
 import { researchIcon } from '../components/researchIcon';
 import { useGame } from '../game/hooks';
 import { planetName } from '../components/reportText';
-import { formatDuration, formatNumber } from '../format';
+import { formatDuration, formatExact, formatNumber } from '../format';
 import { buildingName, content, t } from '../i18n';
 import { PaymentLine } from '../components/PaymentLine';
 
@@ -94,10 +94,11 @@ function LicenceLine({
         <Icon name="resource/notes" />
         {t('licence.offer', {
           house,
-          notes: formatNumber(offer.price),
+          notes: formatExact(offer.price),
           hours: content.notes.licence.deliveryHours,
           level: offer.level,
-        })}
+        })}{' '}
+        {offer.saving > 0 && t('licence.neri', { saved: formatExact(offer.saving) })}
       </p>
       <button
         type="button"
@@ -110,7 +111,7 @@ function LicenceLine({
         {t('licence.buy')}
       </button>
       {offer.blocker === 'insufficientNotes' && (
-        <p className="hint">{t('licence.short', { notes: formatNumber(offer.price) })}</p>
+        <p className="hint">{t('licence.short', { notes: formatExact(offer.price) })}</p>
       )}
     </div>
   );
@@ -198,6 +199,9 @@ export function Research() {
                   </span>
                 </div>
                 <p className="description">{t(`research.${o.research}.description`)}</p>
+                {o.research === 'keelCutting' && o.level === research.maxLevel && (
+                  <p className="hint">{t('research.keelCutting.crossing')}</p>
+                )}
                 {o.blocker !== 'maxLevel' && (
                   <ul className="outcome">
                     {researchOutcome(state, o.research, content).map((line) => (

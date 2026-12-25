@@ -3,7 +3,7 @@
  * from games.ts so screens can use it without the phone's file access.
  */
 
-export const ACTIVE_KEY = 'slow-matter.activeGame';
+export const ACTIVE_KEY = 'slow-matter.campaign.activeGame';
 
 /** The open game. Game 1 until another is chosen. */
 export function activeGame(): string {
@@ -15,9 +15,9 @@ export function activeGame(): string {
   }
 }
 
-/** A game's browser key: the first game keeps the plain key it had before the Games list. */
+/** Every campaign slot has its own browser keys. */
 export function keyOf(base: string, id: string): string {
-  return id === '1' ? base : `${base}.g${id}`;
+  return `${base}.campaign.g${id}`;
 }
 
 /** A browser key for something the open game keeps outside its save. */

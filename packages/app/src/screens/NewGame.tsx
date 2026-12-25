@@ -3,7 +3,9 @@ import { gameIds, openGame, activeGame, savedGames, gameLabel } from '../game/ga
 import type { NewGameOptions } from '@slow-matter/core';
 import { charterTerms } from '../format';
 import { Icon } from '../components/Icon';
-import { offeredSpeeds, readAdmin } from '../admin';
+import { KitChoice } from '../components/KitGuide';
+import { preferredGuidance, rememberGuidance } from '../components/kitLessons';
+import { offeredSpeeds, readAdmin, selectedSpeed } from '../admin';
 import { content, t } from '../i18n';
 import { useClockRate } from '../game/hooks';
 import heroTall from '../assets/hero_tall.jpg';
@@ -20,7 +22,9 @@ export function NewGame({ loadError, onStart, onBack }: Props) {
   const offered = offeredSpeeds(content, readAdmin());
   const speeds = settings.gameSpeeds.filter((s) => offered.includes(s.id));
   const [difficulty, setDifficulty] = useState(settings.defaultDifficulty);
-  const [gameSpeed, setGameSpeed] = useState(settings.defaultGameSpeed);
+  const [guidance, setGuidance] = useState(preferredGuidance);
+  const [selection, setGameSpeed] = useState(settings.defaultGameSpeed);
+  const gameSpeed = selectedSpeed(offered, selection, settings.defaultGameSpeed);
   const clockRate = useClockRate();
   const [slots, setSlots] = useState<string[]>([]);
   useEffect(() => {
@@ -101,6 +105,7 @@ export function NewGame({ loadError, onStart, onBack }: Props) {
               </div>
             </fieldset>
 
+            <KitChoice value={guidance} change={setGuidance} />
             <fieldset>
               <legend>{t('newGame.speed')}</legend>
               <div
@@ -141,7 +146,8 @@ export function NewGame({ loadError, onStart, onBack }: Props) {
                 type="button"
                 className="primary"
                 onClick={() => {
-                  onStart({ difficulty, gameSpeed });
+                  rememberGuidance(guidance);
+                  onStart({ difficulty, gameSpeed, guidance });
                 }}
               >
                 {t('newGame.start')}

@@ -7,7 +7,7 @@ import { floorToNumber, product } from './fraction';
 import { houseStrength } from './houses';
 import { sendLetter } from './letters';
 import { compose } from './map';
-import { empireDayValue } from './pirates';
+import { empireDayValue } from './empireValue';
 import type { Fleet, GameState, Pact, UnitCounts } from './state';
 import { addCounts, cleanCounts } from './units';
 
@@ -34,11 +34,10 @@ const HOUR = 3600;
 const DAY = 86_400;
 
 export function pactsOf(state: GameState): Record<string, Pact> {
-  return state.campaign.pacts ?? {};
+  return state.campaign.pacts;
 }
 
 function draftPacts(draft: GameState): Record<string, Pact> {
-  draft.campaign.pacts ??= {};
   return draft.campaign.pacts;
 }
 
@@ -64,7 +63,7 @@ export function pactsOnBreak(draft: GameState, content: Content): void {
 function offerKind(state: GameState, house: string): { kind: Pact['kind']; evidence?: string } {
   const war = state.houses.houses[house]?.war;
   if (war && !war.ended) return { kind: 'ceasefire' };
-  const known = (state.account?.evidence ?? [])
+  const known = state.account.evidence
     .filter((e) => e.house === house && e.action !== 'siteCaptured')
     .sort((a, b) => b.time - a.time)[0];
   return known ? { kind: 'pact', evidence: known.action } : { kind: 'job' };
@@ -75,6 +74,7 @@ export function pactCourier(draft: GameState, content: Content): void {
   const pacts = draftPacts(draft);
   const deadline = draft.time + content.houses.pacts.answerDays * DAY;
   for (const house of PACT_HOUSES) {
+    if (draft.houses.houses[house]?.war?.finalOutcome === 'exiled') continue;
     if (pacts[house]) continue;
     const { kind, evidence } = offerKind(draft, house);
     const price =
@@ -120,6 +120,12 @@ export interface AnswerPact {
 export function answerPact(state: GameState, cmd: AnswerPact, content: Content): CommandResult {
   const p = pactsOf(state)[cmd.house];
   if (p?.status !== 'offered' || state.time >= p.deadline) return fail('unknownPact');
+  if (
+    cmd.accept &&
+    p.kind !== 'ceasefire' &&
+    Object.values(state.hostiles).some((h) => h.house === cmd.house && h.demand === 'lastStand')
+  )
+    return fail('unknownPact');
   if (cmd.accept && (offerKind(state, cmd.house).kind === 'ceasefire') !== (p.kind === 'ceasefire'))
     return fail('unknownPact');
   if (cmd.accept && p.kind === 'ceasefire' && readAccount(state).notes < (p.price ?? 0))
@@ -136,6 +142,8 @@ export function answerPact(state: GameState, cmd: AnswerPact, content: Content):
     settleNotes(draft, content, { kind: 'service', notes: -(mine.price ?? 0), party: cmd.house });
     const war = draft.houses.houses[cmd.house]?.war;
     if (war) war.ended = true;
+    const record = draft.houses.houses[cmd.house];
+    if (record?.expedition === 'away') record.expedition = 'recalled';
     // Any takeover the House has under way stands down with the terms.
     for (const h of Object.values(draft.hostiles))
       if (h.kind === 'conquest' && h.house === cmd.house)
@@ -306,6 +314,15 @@ export function pactsOnDelivery(
 export function pactBreaches(draft: GameState, content: Content): void {
   for (const house of PACT_HOUSES) {
     const p = pactsOf(draft)[house];
+    if (
+      p &&
+      (draft.houses.houses[house]?.war?.finalOutcome === 'exiled' ||
+        (p.kind !== 'ceasefire' &&
+          Object.values(draft.hostiles).some((h) => h.demand === 'lastStand' && h.house === house)))
+    ) {
+      if (p.status === 'offered' || p.status === 'active') p.status = 'expired';
+      continue;
+    }
     if (
       p?.status === 'offered' &&
       (offerKind(draft, house).kind === 'ceasefire') !== (p.kind === 'ceasefire')

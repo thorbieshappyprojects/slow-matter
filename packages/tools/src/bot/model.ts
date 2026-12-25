@@ -5,6 +5,7 @@
  * It plays through applyCommand and advance only and reads the same view functions as the app. It
  * acts only on what it knows: surveyed systems and its own probe reports.
  */
+import { collectionShortage, manageCollections } from './collections';
 import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
 import {
   advance,
@@ -12,7 +13,12 @@ import {
   fleetSpeed,
   readRecords,
   pactsOf,
-  exchangeFor,
+  offerLimit,
+  brokerQuote,
+  campaignOver,
+  canPayFirst,
+  collectionReserve,
+  charterView,
   contractView,
   guaranteePlan,
   planFleet,
@@ -34,6 +40,7 @@ import {
   planetResearch,
   readAccount,
   researchOptions,
+  researchRequires,
   researchStreams,
   resourcesAt,
   systemView,
@@ -54,7 +61,7 @@ import {
 const HOUR = 3600;
 const DAY = 24 * HOUR;
 /** Session times as offsets into the day, with the game started at 07:00. */
-const SESSIONS = [0, 5 * HOUR, 10.5 * HOUR, 15 * HOUR];
+export const SESSIONS = [0, 5 * HOUR, 10.5 * HOUR, 15 * HOUR];
 const INTEL_STALE = 12 * HOUR;
 
 /** Research in the order the model player wants it; after the list, the cheapest next level. */
@@ -125,12 +132,16 @@ const FREIGHT = ['freighter', 'courier'];
  * of a day's production at day 14, 0.7 at day 28), and ships put in flight when a strike comes.
  * freight (2.1 balance pass): as model, and it also exports surplus ore from the homeworld to
  * Lambda's buyers, pays collections in notes and buys research licences with the notes left.
+ * expansion: Freight with the first outpost prioritised over optional research and waiting orders.
+ * fleet: Expansion followed by a mobile force built before discretionary spending.
  */
 export const POLICIES = [
   'turtle',
   'raider',
   'model',
   'freight',
+  'expansion',
+  'fleet',
   'exportsOnly',
   'licencesOnly',
   'treaty',
@@ -150,6 +161,13 @@ export interface DayRow {
   stockValue: number;
   /** Armed ships and defences, as value. */
   militaryValue: number;
+  /** Commandable mobile and fixed forces. All three are zero after defeat. */
+  fleetValue: number;
+  defenceValue: number;
+  playable: boolean;
+  collectionDefaults: number;
+  collectionPaid: number;
+  collectionArrears: number;
   raidsSuffered: number;
   raidsLost: number;
   /** Stock and units lost to hostile attacks, as value. */
@@ -179,7 +197,9 @@ export interface DayRow {
 export interface RunResult {
   seed: number;
   policy: Policy;
-  outcome: 'unfinished' | 'independent' | 'charterWorldLost' | 'forcedSale' | 'founded';
+  activeCollections: boolean;
+  outcome:
+    'unfinished' | 'independent' | 'charterWorldLost' | 'forcedSale' | 'returned' | 'founded';
   threats: Record<string, number>;
   difficulty: string;
   days: DayRow[];
@@ -217,6 +237,8 @@ export class Bot {
   rejected: Record<string, number> = {};
   commands = 0;
   private seen = new Set<string>();
+  private collectionDefaults = 0;
+  private collectionPaid = 0;
   readonly threats: Record<string, number> = {};
   readonly campaignTimes: Record<string, number> = {};
   tally: Tally = {
@@ -243,6 +265,9 @@ export class Bot {
     readonly policy: Policy = 'turtle',
     /** Keep the ships home when a strike is warned, to measure the battles (point 70). */
     readonly stand = false,
+    readonly activeCollections = policy === 'expansion' ||
+      policy === 'freight' ||
+      policy === 'fleet',
   ) {
     this.state = newGame(seed, content, { difficulty });
   }
@@ -339,10 +364,96 @@ export class Bot {
     }
   }
 
+  private collectionAtRisk = false;
+
+  private coverCollection() {
+    manageCollections(
+      () => this.state,
+      this.content,
+      (command) => this.apply(command),
+    );
+    const gap = collectionShortage(this.state, this.content);
+    this.collectionAtRisk = !!gap;
+    if (!gap) return;
+    const target = { system: gap.port.system, slot: gap.port.slot };
+    for (const origin of this.planets()) {
+      if (this.freeSlots() <= 0 || gap.metal + gap.crystal === 0) break;
+      if (origin.id === gap.port.id) continue;
+      const ships = Object.fromEntries(
+        Object.entries(this.freightAt(origin)).filter(([, n]) => n > 0),
+      );
+      const space = this.cargoOf(ships);
+      if (!space) continue;
+      const stock = this.stock(origin);
+      const ore = Math.min(stock.metal, gap.metal),
+        crystal = Math.min(stock.crystal, gap.crystal);
+      if (!ore && !crystal) continue;
+      const scale = Math.min(1, space / (ore + crystal));
+      const cargo = {
+        metal: Math.floor(ore * scale),
+        crystal: Math.floor(crystal * scale),
+        fuel: 0,
+      };
+      const route = planFleet(this.state, this.content, origin, {
+        mission: 'transport',
+        ships,
+        target,
+        cargo,
+        throttle: 100,
+      });
+      if (
+        route.seconds <= 0 ||
+        this.state.time + route.seconds >= gap.deadline ||
+        route.fuel > stock.fuel
+      )
+        continue;
+      if (this.send(origin, 'transport', target, ships, cargo)) {
+        gap.metal -= cargo.metal;
+        gap.crystal -= cargo.crystal;
+      }
+    }
+    this.collectionAtRisk = gap.metal + gap.crystal > 0;
+  }
+
+  /** Buy a batch from free stock before new builds, buying half the affordable
+   * hulls (at least one) to leave room for the economy. Count ships on order toward the goal. */
+  private buildFleet() {
+    if (this.policy !== 'fleet' || this.tally.firstColonyAt === null || this.collectionAtRisk)
+      return;
+    let budget = Math.floor(this.productionPerDay() / 2) - this.fleetValue();
+    for (const p of this.planets())
+      for (const o of p.shipyard)
+        if (WARSHIPS.includes(o.unit))
+          budget -= (o.total - o.built) * unitValue(this.content, o.unit);
+    for (const p of this.planets()) {
+      if (budget <= 0) break;
+      if (!p.buildings.shipyard || p.shipyard.some((o) => o.kind === 'ship')) continue;
+      const options = unitOptions(this.state, p, this.content, 'ship');
+      for (const unit of WARSHIPS) {
+        const o = options.find((opt) => opt.unit === unit);
+        if (!o || o.blocker || o.max < 1) continue;
+        const each = unitValue(this.content, unit);
+        const count = Math.min(Math.max(1, Math.floor(o.max / 2)), Math.floor(budget / each));
+        if (!count || !this.apply({ type: 'orderUnits', unit, planetId: p.id, count })) continue;
+        const job = this.state.planets[p.id]?.shipyard.find((item) => item.unit === unit);
+        if (job && !job.paid && canPayFirst(this.state, 'shipyard', p.id, job.id))
+          this.apply({ type: 'payFirst', queue: 'shipyard', planetId: p.id, itemId: job.id });
+        budget -= each * count;
+        break;
+      }
+    }
+  }
+
   session(): void {
+    if (campaignOver(this.state)) return;
+    for (const o of this.state.traders.pickups)
+      if (o.status === 'matched' && o.voyage)
+        this.apply({ type: 'acceptPickup', order: o.id, voyage: o.voyage.id });
     this.answerSurveys();
     this.scanInbox();
+    if (this.activeCollections) this.coverCollection();
     this.answerHostiles();
+    this.buildFleet();
     if (this.policy === 'treaty' || this.policy === 'conquest') this.campaign(this.policy);
     const short: { planet: Planet; need: ResourceAmounts }[] = [];
     for (const p of this.planets()) {
@@ -355,8 +466,10 @@ export class Bot {
     // Defence comes before buildings when the homeworld shares its stock.
     short.unshift(...this.units());
     this.fleets(short);
-    if (this.policy === 'freight' || this.policy === 'exportsOnly') this.exportSurplus();
-    if (this.policy === 'freight' || this.policy === 'licencesOnly') this.buyLicences();
+    const trading =
+      this.policy === 'freight' || this.policy === 'expansion' || this.policy === 'fleet';
+    if (trading || this.policy === 'exportsOnly') this.exportSurplus();
+    if (trading || this.policy === 'licencesOnly') this.buyLicences();
   }
 
   /** Probe from the published seats outwards, then use only discovered targets and ordinary orders. */
@@ -426,8 +539,16 @@ export class Bot {
         const p = this.home();
         const need = route.fuel - this.stock(p).fuel;
         if (need <= 0) break;
-        const amount = exchangeFor(this.state, p, sell, 'fuel', need, c);
-        if (amount) this.apply({ type: 'exchange', planetId: p.id, sell, buy: 'fuel', amount });
+        if (this.state.time < this.state.traders.convoysStoppedUntil) break;
+        let amount = offerLimit(this.state, p, sell, 'fuel', c);
+        let low = 1;
+        while (low < amount) {
+          const mid = Math.floor((amount + low) / 2);
+          if (brokerQuote(this.state, p, sell, 'fuel', mid, c).receive >= need) amount = mid;
+          else low = mid + 1;
+        }
+        if (amount && !this.state.traders.pickups.some((o) => o.planetId === p.id && !o.completed))
+          this.apply({ type: 'postOffer', planetId: p.id, sell, buy: 'fuel', amount });
       }
       if (this.stock(this.home()).fuel < route.fuel) return;
       this.apply({
@@ -453,22 +574,13 @@ export class Bot {
     if (f?.stage === 'founded' || f?.stage === 'charterSent') return;
     const supply = guaranteePlan(this.state, c);
     if (supply && !supply.signed && supply.gap === 0) {
-      // Stage the ships before buying fuel. The Exchange can cover the
-      // flight as well as the load, at the same origin as the proposed run.
+      // Stage the full load and its flight fuel at one port.
       if (supply.spaceGap > 0) {
         const queued = home.shipyard
           .filter((order) => order.unit === 'freighter')
           .reduce((n, order) => n + order.total - order.built, 0);
         const more = (supply.freighters ?? 0) - queued;
         if (more > 0) this.order(home, 'freighter', more, 'ship');
-      } else if (supply.route.bestPlanet && supply.swap) {
-        this.apply({
-          type: 'exchange',
-          planetId: supply.route.bestPlanet,
-          sell: supply.swap.sell,
-          buy: 'fuel',
-          amount: supply.swap.amount,
-        });
       }
       const refreshed = guaranteePlan(this.state, c);
       if (refreshed?.route.state === 'ready' && !this.targeted(refreshed.contract.target))
@@ -568,7 +680,16 @@ export class Bot {
       if (q.startedAt !== null) continue;
       const offer = licenceOffer(this.state, q.research, this.content);
       if (!offer || offer.blocker !== null) continue;
-      if (offer.price * 2 > readAccount(this.state).notes) continue;
+      const notes = readAccount(this.state).notes;
+      if (offer.price * 2 > notes) continue;
+      if (
+        this.activeCollections &&
+        this.state.charter.standing !== 'broken' &&
+        (this.collectionAtRisk ||
+          (!this.state.charter.manifest &&
+            notes - offer.price < collectionReserve(this.state, this.content).bill))
+      )
+        continue;
       if (this.apply({ type: 'buyLicence', research: q.research })) this.tally.licences += 1;
     }
   }
@@ -731,7 +852,27 @@ export class Bot {
     for (const p of labs) this.researchAt(p);
   }
 
+  private get expanding(): boolean {
+    return (
+      (this.policy === 'expansion' || this.policy === 'fleet') && this.tally.firstColonyAt === null
+    );
+  }
+
   private researchAt(p: Planet): void {
+    // Don't fill the gap before the next lab with an unrelated unpaid tech.
+    if (this.expanding && p.homeworld) {
+      const levels = this.state.research.levels;
+      const drive = levels.keelCutting ?? 1;
+      const needed = researchRequires(this.content, 'anchorTheory', 1);
+      const target = needed.research.keelCutting ?? 0;
+      if (drive >= target - 1 && (levels.sensors ?? 0) >= (needed.research.sensors ?? 0)) {
+        const lab =
+          drive < target
+            ? researchRequires(this.content, 'keelCutting', target).labLevel
+            : needed.labLevel;
+        if ((p.buildings.researchLab ?? 0) < lab) return;
+      }
+    }
     const own = () => planetResearch(this.state, p.id);
     const stuck = own().find((q) => !q.paid && !fitsStorage(p, q.cost, this.state.time));
     if (stuck) this.apply({ type: 'cancelResearch', itemId: stuck.id });
@@ -770,10 +911,18 @@ export class Bot {
     wait = false,
   ): boolean {
     const o = unitOptions(this.state, p, this.content, kind).find((u) => u.unit === unit);
-    if (!o || o.blocker !== null || o.behindUnpaid) return false;
+    // The first ship can join the payment line and use Pay first below.
+    const prioritise = this.expanding && unit === 'colonyShip' && wait;
+    if (!o || o.blocker !== null || (o.behindUnpaid && !prioritise)) return false;
     const n = Math.min(count, wait ? count : o.max, o.allowed ?? count);
     if (n <= 0) return false;
-    return this.apply({ type: 'orderUnits', planetId: p.id, unit, count: n });
+    return this.apply({
+      type: 'orderUnits',
+      planetId: p.id,
+      unit,
+      count: n,
+      breakCharter: unit === 'flagship',
+    });
   }
 
   /** Orders ships and defences. Returns what colonies lack for the defence they need. */
@@ -787,12 +936,16 @@ export class Bot {
       this.order(home, 'probe', probes - this.owned('probe'), 'ship');
     // A Colony Ship is ordered as soon as one is allowed, paid when the stock covers it; no
     // warships from surplus meanwhile.
-    if (limit.colonies + limit.underway < limit.allowed && this.owned('colonyShip') === 0)
+    if (
+      !this.collectionAtRisk &&
+      limit.colonies + limit.underway < limit.allowed &&
+      this.owned('colonyShip') === 0
+    )
       this.order(home, 'colonyShip', 1, 'ship', true);
     // An Outpost Ship waiting for payment goes first in the line: a new world beats any
     // building the stock is saving for.
     const waiting = home.shipyard.find((o) => o.unit === 'colonyShip' && !o.paid);
-    if (waiting)
+    if (waiting && canPayFirst(this.state, 'shipyard', home.id, waiting.id))
       this.apply({ type: 'payFirst', queue: 'shipyard', planetId: home.id, itemId: waiting.id });
     const saving = home.shipyard.some((o) => !o.paid);
     const freighters = this.owned('freighter');
@@ -892,6 +1045,7 @@ export class Bot {
 
   /** Sells a resource piling up beyond its share of the stock's value for the scarcest one. */
   private rebalance(p: Planet): void {
+    if (this.state.time < this.state.traders.convoysStoppedUntil || !p.buildings.shipyard) return;
     const c = this.content;
     const share: Record<ResourceId, number> = { metal: 50, crystal: 30, fuel: 20 };
     const have = this.stock(p);
@@ -914,10 +1068,12 @@ export class Bot {
     ];
     const keep = Math.max(0, ...unpaid.map((cost) => cost[high]));
     const amount = Math.min(
+      offerLimit(this.state, p, high, low, c),
       Math.floor((have[high] * surplus) / value[high]),
       Math.max(0, have[high] - keep),
     );
-    if (amount > 0) this.apply({ type: 'exchange', planetId: p.id, sell: high, buy: low, amount });
+    if (amount > 0 && !this.state.traders.pickups.some((o) => o.planetId === p.id && !o.completed))
+      this.apply({ type: 'postOffer', planetId: p.id, sell: high, buy: low, amount });
   }
 
   // ---- fleets -------------------------------------------------------------------------------
@@ -970,6 +1126,20 @@ export class Bot {
         ([id, n]) => n > 0 && this.content.shipsById[id]?.armed && id !== 'garrisonShip',
       ),
     );
+  }
+
+  // Leave half of each class at the charter world for the next arrival.
+  private deployable(p: Planet): UnitCounts {
+    const ships = this.armedAt(p);
+    if (this.policy === 'fleet' && p.homeworld) {
+      for (const [unit, n] of Object.entries(ships)) {
+        const away = Object.values(this.state.fleets)
+          .filter((f) => f.origin === p.id)
+          .reduce((sum, f) => sum + (f.ships[unit] ?? 0), 0);
+        ships[unit] = Math.max(0, Math.floor((n - away) / 2));
+      }
+    }
+    return ships;
   }
 
   /** Breaker yards and house holdings in surveyed systems. */
@@ -1110,7 +1280,7 @@ export class Bot {
         continue;
       }
       if (struck) continue;
-      const armed = this.armedAt(home());
+      const armed = this.deployable(home());
       const value = countsValue(armed, c);
       if (value === 0) break;
       const forecast = battleForecast(this.state, armed, target, c);
@@ -1162,7 +1332,7 @@ export class Bot {
       if (!p || p.homeworld || p.occupation) continue;
       threatened.add(p.id);
       if (h.kind !== 'conquest' || h.stage !== 'launched') continue;
-      const armed = this.armedAt(this.home());
+      const armed = this.deployable(this.home());
       const ours =
         countsValue(armed, c) + countsValue(p.ships, c, true) + countsValue(p.defences, c, true);
       if (ours < countsValue(h.ships, c, true)) continue;
@@ -1200,6 +1370,12 @@ export class Bot {
 
   private count(r: Report, c: Content): void {
     switch (r.kind) {
+      case 'letter':
+        if (r.letter === 'collectionDefault') this.collectionDefaults++;
+        break;
+      case 'collectionReceipt':
+        this.collectionPaid += r.royaltyValue + r.loanValue;
+        break;
       case 'houseFounded':
         this.campaignTimes.houseFounded = r.time / DAY;
         break;
@@ -1252,6 +1428,8 @@ export class Bot {
         this.tally.contractsMissed++;
         break;
       case 'colonyFounded':
+        if (this.tally.firstColonyAt !== null && this.campaignTimes.secondColony === undefined)
+          this.campaignTimes.secondColony = r.time / DAY;
         this.tally.firstColonyAt ??= r.time;
         break;
       default:
@@ -1292,7 +1470,8 @@ export class Bot {
 
   row(day: number): DayRow {
     const c = this.content;
-    const planets = this.planets();
+    const playable = !campaignOver(this.state);
+    const planets = playable ? this.planets() : [];
     const rate = { metal: 0, crystal: 0, fuel: 0 };
     let stockValue = 0;
     const held = { metal: 0, crystal: 0, fuel: 0 };
@@ -1307,6 +1486,8 @@ export class Bot {
     }
     let cargo = 0;
     for (const id of FREIGHT) cargo += this.owned(id) * (c.shipsById[id]?.cargo ?? 0);
+    const militaryValue = playable ? this.militaryValue() : 0;
+    const fleetValue = playable ? this.fleetValue() : 0;
     const open = [...this.state.traders.contracts].sort((a, b) => b.amount - a.amount)[0];
     return {
       day,
@@ -1315,9 +1496,15 @@ export class Bot {
       metalPerHour: rate.metal,
       crystalPerHour: rate.crystal,
       fuelPerHour: rate.fuel,
-      productionPerDay: this.productionPerDay(),
+      productionPerDay: playable ? this.productionPerDay() : 0,
       stockValue,
-      militaryValue: this.militaryValue(),
+      militaryValue,
+      fleetValue,
+      defenceValue: militaryValue - fleetValue,
+      playable,
+      collectionDefaults: this.collectionDefaults,
+      collectionPaid: this.collectionPaid,
+      collectionArrears: charterView(this.state, c).arrears,
       raidsSuffered: this.tally.raidsSuffered,
       raidsLost: this.tally.raidsLost,
       lostValue: this.tally.lostValue,
@@ -1371,12 +1558,30 @@ function amountsMap(f: (r: ResourceId) => number): ResourceAmounts {
 /** Plays `days` days and returns one row per day, taken at the start of each day. */
 export function runBot(
   content: Content,
-  options: { seed: number; difficulty: string; days: number; policy?: Policy; stand?: boolean },
+  options: {
+    seed: number;
+    difficulty: string;
+    days: number;
+    policy?: Policy;
+    stand?: boolean;
+    activeCollections?: boolean;
+  },
 ): RunResult {
-  const bot = new Bot(options.seed, options.difficulty, content, options.policy, options.stand);
+  const bot = new Bot(
+    options.seed,
+    options.difficulty,
+    content,
+    options.policy,
+    options.stand,
+    options.activeCollections,
+  );
   const rows: DayRow[] = [];
   const milestones: Record<string, number> = {};
   for (let day = 0; day < options.days; day++) {
+    if (campaignOver(bot.state)) {
+      rows.push(bot.row(day + 1));
+      continue;
+    }
     for (const offset of SESSIONS) {
       const t = day * DAY + offset;
       bot.advanceTo(t);
@@ -1398,6 +1603,7 @@ export function runBot(
   return {
     seed: options.seed,
     policy: bot.policy,
+    activeCollections: bot.activeCollections,
     threats: bot.threats,
     outcome: bot.state.campaign.houseName
       ? 'founded'
@@ -1416,6 +1622,13 @@ function readMilestones(state: GameState, content: Content, into: Record<string,
   const day = Math.round((state.time / DAY) * 10) / 10;
   const home = Object.values(state.planets).find((p) => p.homeworld);
   if (!home) return;
+  if (into.outpostOrdered === undefined && home.shipyard.some((o) => o.unit === 'colonyShip'))
+    into.outpostOrdered = day;
+  if (
+    into.outpostLaunched === undefined &&
+    Object.values(state.fleets).some((f) => f.mission === 'colonise')
+  )
+    into.outpostLaunched = day;
   // The day each Outpost Logistics level is reached: what paces the number of outposts.
   const outposts = state.research.levels.anchorTheory ?? 0;
   if (outposts > 0 && into[`anchorTheory:${String(outposts)}`] === undefined)

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { advance } from './advance';
+import { schedule } from './events';
 import { newGame } from './newGame';
 import { alertsAhead } from './forecast';
 import { cloneState } from './clone';
@@ -7,10 +8,16 @@ import { regionOf } from './map';
 import { eventsOnSurvey } from './seamEvents';
 import { raidWarningSeconds } from './raidSignals';
 import { collateralChance, createHostileArrival, pirateCheck, pirateStrength } from './pirates';
-import { attentionList, hostileViews, planetMark, planetThreat, raidAssessment } from './views';
+import {
+  colonySites,
+  attentionList,
+  hostileViews,
+  planetMark,
+  planetThreat,
+  raidAssessment,
+} from './views';
 import { content, home, must, peaceful, withBuildings } from './testing';
 import { encodeSave, decodeSave } from './save';
-import { restoreGame } from './restoreGame';
 import type { GameState } from './state';
 
 const hour = 3600;
@@ -85,7 +92,6 @@ describe('Breaker detection', () => {
       const before = advance(s, when - 1, content);
       expect(hostileViews(before, content)).toEqual([]);
       const restored = decodeSave(encodeSave({ format: 'slow-matter-save', state: before })).state;
-      restoreGame(restored, content);
       const seen = advance(restored, when, content);
       const details = {
         band: level >= 1 ? 'medium' : null,
@@ -130,6 +136,111 @@ describe('Breaker detection', () => {
     raid(s, 'quench', 100000);
     expect(hostileViews(s, content)).toHaveLength(1);
     expect(s.inbox.at(-1)).toMatchObject({ kind: 'raidWarning', house: 'quench', time: 0 });
+  });
+});
+
+describe('opening Breaker recovery', () => {
+  function opening(difficulty = 'brutal') {
+    const s = peaceful(
+      withBuildings({ solarArray: 26, metalMine: 20, crystalMine: 18 }, 400000, {
+        difficulty,
+        research: { anchorTheory: 2 },
+      }),
+    );
+    home(s).ships = {};
+    return advance(s, 20 * day, content);
+  }
+
+  function lose(s: GameState, house: string | null = null) {
+    const h = raid(s, house);
+    const end = advance(s, h.arriveAt, content);
+    expect(
+      end.inbox.some(
+        (r) => r.kind === 'battle' && r.hostileId === h.id && r.outcome === 'attacker',
+      ),
+    ).toBe(true);
+    return end;
+  }
+
+  function launches(s: GameState, afterHours: number) {
+    const t = advance(s, s.time + afterHours * hour, content);
+    const region = regionOf(home(t).system, content);
+    pirateCheck(t, { kind: 'pirateCheck', seq: 0, time: t.time, region }, content);
+    return Object.values(t.hostiles).some((h) => h.kind === 'pirateRaid');
+  }
+
+  it.each([
+    ['calm', 36],
+    ['standard', 20],
+    ['hard', 12],
+    ['brutal', 16],
+  ] as const)('waits %s’s configured interval after the second loss', (difficulty, hours) => {
+    const s = lose(lose(opening(difficulty)));
+    expect(launches(s, hours - 1)).toBe(false);
+    expect(launches(s, hours)).toBe(true);
+  });
+
+  it('uses the base pause after one loss, then refreshes without stacking across a save', () => {
+    const first = lose(opening());
+    expect(launches(first, 8)).toBe(true);
+    const second = lose(decodeSave(encodeSave({ format: 'slow-matter-save', state: first })).state);
+    expect(launches(second, 8)).toBe(false);
+    const third = lose(advance(second, second.time + 16 * hour, content));
+    expect(launches(third, 15)).toBe(false);
+    expect(launches(third, 16)).toBe(true);
+  });
+
+  it('applies the same launch deadline during uninterrupted offline catch-up', () => {
+    const first = lose(opening());
+    const second = raid(first);
+    const start = second.arriveAt + 8 * hour;
+    schedule(first, { kind: 'pirateCheck', time: start, region: second.region });
+    const deadline = second.arriveAt + 16 * hour;
+    const before = advance(first, deadline - 1, content);
+    expect(Object.keys(before.hostiles)).toHaveLength(0);
+    const offline = advance(first, deadline, content);
+    expect(Object.values(offline.hostiles)).toMatchObject([{ launchedAt: deadline }]);
+    expect(advance(before, deadline, content)).toEqual(offline);
+  });
+
+  it.each(['defender', 'draw'] as const)('resets the streak on a %s result', (outcome) => {
+    const s = lose(lose(opening()));
+    const battle = s.inbox.findLast((r) => r.kind === 'battle');
+    if (!battle) throw new Error('Missing battle');
+    battle.outcome = outcome;
+    expect(launches(lose(s), 8)).toBe(true);
+  });
+
+  it('ignores a House reprisal and a recalled raid between ordinary losses', () => {
+    const s = lose(lose(opening()), 'quench');
+    expect(launches(s, 8)).toBe(true);
+    const recalled = raid(s);
+    recalled.launchStockValue = 1_000_000_000;
+    const end = advance(s, recalled.arriveAt, content);
+    expect(launches(end, 8)).toBe(true);
+    expect(launches(lose(end), 8)).toBe(false);
+  });
+
+  it('ends recovery at the first successful landing, preserving the ordinary pause', () => {
+    const s = lose(lose(opening()));
+    home(s).ships.colonyShip = 1;
+    const site = colonySites(s, home(s), content).sort((a, b) => a.seconds - b.seconds)[0];
+    if (!site) throw new Error('Missing outpost site');
+    const sent = must(s, {
+      type: 'sendFleet',
+      mission: 'colonise',
+      origin: 'p1',
+      target: site.target,
+      ships: { colonyShip: 1 },
+      cargo: { metal: 0, crystal: 0, fuel: 0 },
+      throttle: 100,
+    });
+    expect(site.seconds).toBeLessThan(7 * hour);
+    expect(launches(sent, 7)).toBe(false);
+    expect(launches(sent, 8)).toBe(true);
+    const founded = advance(sent, sent.time + site.seconds, content);
+    expect(founded.inbox.some((r) => r.kind === 'colonyFounded')).toBe(true);
+    expect(launches(lose(lose(founded)), 8)).toBe(true);
   });
 });
 

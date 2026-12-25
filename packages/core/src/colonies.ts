@@ -3,7 +3,7 @@ import { recompute, dayValue, planetEconomy } from './economy';
 import { floorToNumber, product } from './fraction';
 import { houseColonyAt, mapSlot, planetAt } from './map';
 import { coloniesAllowed } from './modifiers';
-import { empireDayValue } from './pirates';
+import { empireDayValue } from './empireValue';
 import { randomUint32 } from './rng';
 import type {
   Coordinates,

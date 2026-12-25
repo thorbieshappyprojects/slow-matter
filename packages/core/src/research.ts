@@ -1,32 +1,26 @@
-import { scheduleDetection } from './raidSignals';
-import { licensedSeconds } from './account';
-import { startWork, syncWork, workSeconds } from './work';
-import { RESOURCES, type Content } from '@slow-matter/content';
-import { leadsOnResearch } from './leads';
-import { cloneState } from './clone';
-import { fail, type CommandErrorCode, type CommandResult } from './errors';
-import { schedule, unschedule } from './events';
-import { ONE, floorToNumber, power, product } from './fraction';
+import { type GameState, type ResearchItem, type Planet, isUnpaid, type EventOf } from './state';
+import { type Content, RESOURCES } from '@slow-matter/content';
+import { researchNetworkLevel, researchLevel } from './modifiers';
+import { type CommandErrorCode, type CommandResult, fail } from './errors';
+import { nextResearchLevel, researchRequires, researchCost } from './researchCosts';
 import {
   planetEconomy,
-  recomputeAll,
-  researchSeconds,
   resourcesAt,
   scheduleAffordable,
   settle,
   recompute,
+  researchSeconds,
+  recomputeAll,
 } from './economy';
-import { researchLevel, researchNetworkLevel } from './modifiers';
-import { hasReadyWaiting, isNextToPay, queuedSeq, researchIndex } from './payments';
-import { payWaiting } from './commands';
-import {
-  isUnpaid,
-  type EventOf,
-  type GameState,
-  type Planet,
-  type ResearchItem,
-  type ResourceAmounts,
-} from './state';
+import { hasReadyWaiting, researchIndex, queuedSeq, isNextToPay } from './payments';
+import { licensedSeconds } from './account';
+import { startWork, workSeconds, syncWork } from './work';
+import { schedule, unschedule } from './events';
+import { scheduleDetection } from './raidSignals';
+import { leadsOnResearch } from './leads';
+import { sendKitNote } from './letters';
+import { cloneState } from './clone';
+import { ONE, floorToNumber, product } from './fraction';
 
 /**
  * Research (GAME_DESIGN.md section 6). Every planet with a lab keeps its own research queue, at its
@@ -49,32 +43,6 @@ export function researchStreams(state: GameState, content: Content): number {
 /** How many research items are under way now. */
 export function researchRunning(state: GameState): number {
   return state.research.queue.filter((q) => q.startedAt !== null).length;
-}
-
-/** What a level of a field needs: its own entry for a field with levels, else the field's. */
-export function researchRequires(content: Content, id: string, level: number) {
-  const r = content.researchById[id];
-  if (!r) throw new Error(`unknown research "${id}"`);
-  return r.levels?.[level - 1]?.requires ?? r.requires;
-}
-
-export function researchCost(content: Content, id: string, level: number): ResourceAmounts {
-  const r = content.researchById[id];
-  if (!r) throw new Error(`unknown research "${id}"`);
-  const own = r.levels?.[level - 1];
-  if (own) return { ...own.cost };
-  const g = power(r.growth, level - 1);
-  return {
-    metal: floorToNumber(product(r.cost.metal, g)),
-    crystal: floorToNumber(product(r.cost.crystal, g)),
-    fuel: floorToNumber(product(r.cost.fuel, g)),
-  };
-}
-
-export function nextResearchLevel(state: GameState, id: string): number {
-  return (
-    researchLevel(state, id) + state.research.queue.filter((q) => q.research === id).length + 1
-  );
 }
 
 export function researchBlocker(
@@ -210,6 +178,26 @@ export function completeResearch(
     for (const h of Object.values(draft.hostiles)) scheduleDetection(draft, h, content);
   }
   leadsOnResearch(draft, head.research, head.level);
+  const maxDrive = content.researchById.keelCutting?.maxLevel;
+  if (head.research === 'keelCutting' && maxDrive && head.level === Math.ceil(maxDrive / 2))
+    sendKitNote(draft, content, 'driveCrossing');
+  if (
+    head.research === 'keelCutting' &&
+    head.level === maxDrive &&
+    draft.charter.standing !== 'broken'
+  ) {
+    const inspection = draft.time + content.notes.earth.inspectionHours * 3600;
+    const scout = Object.values(draft.houses.colonies).find(
+      (h) => h.house === content.houses.charterHouse,
+    );
+    draft.campaign.testSite = {
+      planetId: head.planetId,
+      at: draft.time,
+      inspection,
+      ...(scout ? { source: scout.id } : {}),
+    };
+    if (scout) schedule(draft, { kind: 'driveInspection', time: inspection });
+  }
   recomputeAll(draft, content);
   draft.inbox.push({
     kind: 'researchComplete',
@@ -219,43 +207,6 @@ export function completeResearch(
     level: head.level,
   });
   startNextResearch(draft, content);
-}
-
-export function queueResearch(
-  state: GameState,
-  planetId: string,
-  id: string,
-  content: Content,
-): CommandResult {
-  const planet = state.planets[planetId];
-  if (!planet) return fail('unknownPlanet');
-  const blocker = researchBlocker(state, planet, id, content);
-  if (blocker) return fail(blocker);
-  const draft = cloneState(state);
-  const p = draft.planets[planetId] as Planet;
-  // Anything waiting on this planet that has become affordable goes first, so it pays in order.
-  payWaiting(draft, p, content);
-  const level = nextResearchLevel(draft, id);
-  const free = draft.settings.testInstant === true;
-  const cost = free ? { metal: 0, crystal: 0, fuel: 0 } : researchCost(content, id, level);
-  const paid = free || researchPaysNow(draft, p, id, content);
-  if (paid) {
-    settle(p, draft.time);
-    for (const r of RESOURCES) p.stocks[r].amount -= cost[r];
-  }
-  draft.research.queue.push({
-    id: `s${String(draft.nextId++)}`,
-    research: id,
-    level,
-    cost,
-    planetId,
-    paid,
-    startedAt: null,
-    endsAt: null,
-  });
-  recompute(draft, p, content);
-  startNextResearch(draft, content);
-  return { ok: true, state: draft };
 }
 
 export function cancelResearch(state: GameState, itemId: string, content: Content): CommandResult {

@@ -6,6 +6,7 @@ import {
   type Ratio,
 } from '@slow-matter/content';
 import { schedule, unschedule } from './events';
+import { staged, syncCargoArea } from './cargoArea';
 import { ONE, floorToNumber, invert, power, product, type Fraction } from './fraction';
 import { fusionBonusPercent, productionBonusPercent, solarBonusPercent } from './modifiers';
 import { valueOf } from './units';
@@ -425,6 +426,7 @@ export function settle(planet: Planet, t: GameTime): void {
 export function recompute(draft: GameState, planet: Planet, content: Content): void {
   unschedule(draft, (e) => e.kind === 'queueAffordable' && e.planetId === planet.id);
   if (planet.occupation) {
+    syncCargoArea(draft, planet, content);
     // The anchor is dark: nothing is produced until the planet is retaken.
     planet.fusionThrottle = null;
     for (const r of RESOURCES) planet.stocks[r].ratePerHour = 0;
@@ -450,6 +452,7 @@ export function recompute(draft: GameState, planet: Planet, content: Content): v
     planet.stocks[r].capacity = econ.capacity[r];
   }
   unschedule(draft, (e) => e.kind === 'fuelDepleted' && e.planetId === planet.id);
+  syncCargoArea(draft, planet, content);
   storeAfter(draft, planet, econ);
   syncWork(draft, planet, econ.workRatePermille, content);
   const fuel = planet.stocks.fuel;
@@ -528,9 +531,9 @@ export function unprotectedAt(
 ): ResourceAmounts {
   const have = resourcesAt(planet, t);
   return {
-    metal: Math.max(0, have.metal - safe.metal),
-    crystal: Math.max(0, have.crystal - safe.crystal),
-    fuel: Math.max(0, have.fuel - safe.fuel),
+    metal: Math.max(0, have.metal + staged(state, planet, 'metal') - safe.metal),
+    crystal: Math.max(0, have.crystal + staged(state, planet, 'crystal') - safe.crystal),
+    fuel: Math.max(0, have.fuel + staged(state, planet, 'fuel') - safe.fuel),
   };
 }
 

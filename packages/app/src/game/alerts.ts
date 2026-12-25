@@ -34,25 +34,38 @@ export function onAlertsChange(listener: () => void): () => void {
 export const alertsChanged = (): void => {
   for (const listener of changeListeners) listener();
 };
-const changed = alertsChanged;
 
 export const alertsSupported = (): boolean =>
   native !== null || (typeof window !== 'undefined' && 'Notification' in window);
 
+type Choice = 'on' | 'off';
+let unsaved: Choice | null = null;
+let requestRevision = 0;
+export const alertPreferenceUnsaved = () => unsaved !== null;
+
 function stored(): string | null {
+  if (unsaved !== null) return unsaved;
   try {
     return localStorage.getItem(KEY);
   } catch {
-    return null;
+    // Permission alone cannot override an opt-out we cannot read.
+    return 'off';
   }
 }
 
-function store(value: 'on' | 'off'): void {
+function store(value: Choice): void {
+  unsaved = value;
   try {
     localStorage.setItem(KEY, value);
+    unsaved = null;
   } catch {
-    // Storage off: the choice lasts until the page closes.
+    // Keep the new choice for this session and offer a retry in Settings.
   }
+  alertsChanged();
+}
+
+export function retryAlertPreference(): void {
+  if (unsaved !== null) store(unsaved);
 }
 
 export type AlertState = 'unsupported' | 'denied' | 'on' | 'off' | 'unasked';
@@ -73,10 +86,12 @@ export function alertState(): AlertState {
 
 /** Asks the browser, from a click. Resolves to the state afterwards. */
 export async function enableAlerts(): Promise<AlertState> {
+  const revision = ++requestRevision;
   if (native) {
     const permission = native.permission === 'prompt' ? await native.request() : native.permission;
+    if (revision !== requestRevision) return alertState();
     if (permission === 'granted') store('on');
-    changed();
+    else alertsChanged();
     return alertState();
   }
   if (!alertsSupported()) return 'unsupported';
@@ -84,13 +99,15 @@ export async function enableAlerts(): Promise<AlertState> {
     Notification.permission === 'default'
       ? await Notification.requestPermission()
       : Notification.permission;
+  if (revision !== requestRevision) return alertState();
   if (permission === 'granted') store('on');
+  else alertsChanged();
   return alertState();
 }
 
 export function disableAlerts(): void {
+  requestRevision++;
   store('off');
-  changed();
 }
 
 /** Shows an alert if the player wants them and is looking elsewhere. */

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { advance } from './advance';
 import { applyCommand, queueBlocker } from './commands';
 import { researchBlocker } from './research';
-import { restoreGame } from './restoreGame';
 import { newGame } from './newGame';
 import { cloneState } from './clone';
 import { levelCost, planetEconomy, recompute, resourcesAt } from './economy';
@@ -19,7 +18,7 @@ describe('new game', () => {
     const p = home(s);
     expect(p.homeworld).toBe(true);
     expect(p.slot).toBe(5);
-    expect(p.fields).toBe(155);
+    expect(p.fields).toBe(163);
     expect(p.system).toBeGreaterThanOrEqual(17);
     expect(p.system).toBeLessThanOrEqual(24);
     expect(p.buildings).toEqual({ anchorStation: 1 });
@@ -420,20 +419,6 @@ describe('unaffordable items in the queue', () => {
     const paid = home(advance(s, s.time, content));
     expect(paid.queue[0]).toMatchObject({ paid: true, startedAt: s.time });
     expect(resourcesAt(paid, s.time)).toMatchObject({ metal: 0, crystal: 0 });
-  });
-
-  it('resumes a payable build from a save made before the storage fix', () => {
-    const s = queue(peaceful(withBuildings({ metalMine: 21 }, 0)), 'metalMine');
-    home(s).stocks.metal.amount = 10351;
-    home(s).stocks.crystal.amount = 3450;
-    expect(s.events.some((e) => e.kind === 'queueAffordable')).toBe(false);
-    restoreGame(s, content);
-    restoreGame(s, content);
-    expect(s.events.filter((e) => e.kind === 'queueAffordable')).toHaveLength(1);
-    expect(home(advance(s, s.time, content)).queue[0]).toMatchObject({
-      paid: true,
-      startedAt: s.time,
-    });
   });
 
   it('stay queued with storage too small, until capacity grows', () => {

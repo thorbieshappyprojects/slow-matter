@@ -372,6 +372,56 @@
         "keelCutting": 9
       }
     },
-    "perEmpire": 1
+    "perEmpire": 1,
+    "crossing": true
+  },
+  {
+    "id": "bulkCarrier",
+    "art": "freighter",
+    "requiresHouse": true,
+    "perEmpire": 1,
+    "armed": false,
+    "cost": {
+      "metal": 450000,
+      "crystal": 250000,
+      "fuel": 60000
+    },
+    "speed": 90,
+    "cargo": 350000,
+    "fuelUse": 600,
+    "heatOutput": 0,
+    "heatCapacity": 48000,
+    "cooling": 1200,
+    "bonus": {},
+    "requires": {
+      "buildings": {
+        "shipyard": 12,
+        "nanoforge": 1
+      },
+      "research": {
+        "keelCutting": 9
+      }
+    },
+    "class": "capital"
+  },
+  {
+    "id": "earthCarrier",
+    "art": "dreadnought",
+    "houseOnly": true,
+    "crossing": true,
+    "armed": true,
+    "cost": {
+      "metal": 450000,
+      "crystal": 300000,
+      "fuel": 100000
+    },
+    "speed": 120,
+    "cargo": 100000,
+    "fuelUse": 850,
+    "heatOutput": 34500,
+    "heatCapacity": 225000,
+    "cooling": 14500,
+    "bonus": {},
+    "class": "capital"
   }
 ]

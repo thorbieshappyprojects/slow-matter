@@ -133,6 +133,10 @@ const LETTER_ART: Record<string, string> = {
 
 /** The ending card, full screen: a tall picture for phones, a wide one for wider screens. */
 export function endingArt(ending: Ending): { tall: string; wide: string } {
+  if (ending === 'returned') {
+    const art = storyImage('orrelConvoySailing') ?? '';
+    return { tall: art, wide: art };
+  }
   const name =
     ending === 'independent'
       ? 'independentCharter'

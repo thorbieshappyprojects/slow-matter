@@ -17,5 +17,8 @@ export function catchUp(clocked: Clocked, wallNow: number, content: Content): Cl
   if (state.settings.paused || wallNow < anchor) return { state, anchor: wallNow };
   const seconds = Math.floor((wallNow - anchor) / 1000);
   if (seconds === 0) return clocked;
-  return { state: advance(state, state.time + seconds, content), anchor: anchor + seconds * 1000 };
+  return {
+    state: advance(state, state.time + seconds, content, 'snapshot'),
+    anchor: anchor + seconds * 1000,
+  };
 }

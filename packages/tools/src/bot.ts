@@ -1,11 +1,12 @@
 /**
  * Balance bot (ARCHITECTURE.md section 16): runs the model player and prints metrics.
  *
- *   pnpm bot [--days 30] [--seed 1] [--runs 1] [--difficulty standard] [--policy turtle|raider|model|freight|exportsOnly|licencesOnly|treaty|conquest] [--stand]
+ *   pnpm bot [--days 30] [--seed 1] [--runs 1] [--difficulty standard] [--policy turtle|raider|model|freight|expansion|fleet|exportsOnly|licencesOnly|treaty|conquest] [--stand] [--collections active|passive]
  *            [--json | --csv]
  *
  * The table shows the first run; --runs N adds a summary line per key metric across seeds.
  */
+import { progression } from './bot/progression';
 import { parseArgs } from 'node:util';
 import { loadContent } from '@slow-matter/content';
 import { POLICIES, runBot, type DayRow, type Policy, type RunResult } from './bot/model';
@@ -20,9 +21,12 @@ const { values } = parseArgs({
     json: { type: 'boolean', default: false },
     csv: { type: 'boolean', default: false },
     stand: { type: 'boolean', default: false },
+    collections: { type: 'string' },
   },
 });
 
+if (values.collections !== undefined && !['active', 'passive'].includes(values.collections))
+  throw new Error('Expected --collections active or passive');
 const content = loadContent();
 if (!(POLICIES as readonly string[]).includes(values.policy))
   throw new Error(`policy must be one of ${POLICIES.join(', ')}`);
@@ -39,6 +43,8 @@ for (let i = 0; i < Number(values.runs); i++)
       days,
       policy,
       stand: values.stand,
+      activeCollections:
+        values.collections === undefined ? undefined : values.collections === 'active',
     }),
   );
 const seconds = (performance.now() - started) / 1000;
@@ -56,6 +62,11 @@ const COLUMNS: [string, (r: DayRow) => string | number][] = [
   ['prod/day', (r) => short(r.productionPerDay)],
   ['stock', (r) => short(r.stockValue)],
   ['military', (r) => short(r.militaryValue)],
+  ['fleet', (r) => short(r.fleetValue)],
+  ['fixed', (r) => short(r.defenceValue)],
+  ['defaults', (r) => r.collectionDefaults],
+  ['arrears', (r) => short(r.collectionArrears)],
+  ['playable', (r) => (r.playable ? 'yes' : 'no')],
   ['raids', (r) => `${String(r.raidsSuffered)}/${String(r.raidsLost)}`],
   ['lost', (r) => short(r.lostValue)],
   ['yards', (r) => r.yardsBroken],
@@ -111,7 +122,7 @@ if (values.json) {
   if (runs.length > 1) {
     const at = (run: RunResult, d: number) => run.days[d - 1];
     console.log('');
-    console.log(`across ${String(runs.length)} seeds (min / median / max):`);
+    console.log(`across ${String(runs.length)} seeds:`);
     const spread = (label: string, f: (run: RunResult) => number | undefined) => {
       const xs = runs
         .map(f)
@@ -123,9 +134,25 @@ if (values.json) {
         `  ${label}: ${short(xs[0] ?? 0)} / ${short(mid)} / ${short(xs[xs.length - 1] ?? 0)}`,
       );
     };
-    spread('first colony day', (r) => r.firstColonyDay ?? undefined);
-    for (const d of [7, 14, 21, 28].filter((x) => x <= days)) {
+    const result = progression(runs);
+    const dayLabel = (n: number | null) => (n === null ? '>' + String(days) : n.toFixed(2));
+    console.log(
+      `  first outpost median ${dayLabel(result.median)}, p90 ${dayLabel(result.p90)}, unfinished ${String(result.unfinished)}/${String(runs.length)}`,
+    );
+    console.log(
+      '  furthest outpost stage ' +
+        Object.entries(result.stages)
+          .map(([stage, n]) => stage + ' ' + String(n))
+          .join(', '),
+    );
+    console.log('  other metrics (min / median / max)');
+    for (const d of [...new Set([7, 14, 21, 28, 35, days])].filter((x) => x <= days)) {
+      console.log(
+        `  day ${String(d)} playable ${String(runs.filter((r) => at(r, d)?.playable).length)}/${String(runs.length)}`,
+      );
       spread(`day ${String(d)} planets`, (r) => at(r, d)?.planets);
+      spread(`day ${String(d)} armed ships (value)`, (r) => at(r, d)?.fleetValue);
+      spread(`day ${String(d)} fixed defences (value)`, (r) => at(r, d)?.defenceValue);
       spread(`day ${String(d)} production/day`, (r) => at(r, d)?.productionPerDay);
     }
     spread('holdings won', (r) => r.days[r.days.length - 1]?.holdingsWon);

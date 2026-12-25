@@ -25,9 +25,8 @@ function withSeat(s: GameState, id: string, name: string, system: number): void 
 }
 
 describe('records and achievements', () => {
-  it('reads a save from before records as a fresh start', () => {
+  it('starts each campaign with fresh records', () => {
     const s = cloneState(newGame(3, content));
-    Reflect.deleteProperty(s.campaign, 'records');
     expect(readRecords(s).earned).toEqual({});
     expect(boardValues(s).worlds).toBe(1);
   });

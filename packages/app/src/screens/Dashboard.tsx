@@ -6,6 +6,7 @@ import {
   planetList,
   resourcesAt,
   storageForecast,
+  reachesStock,
   type GameState,
   type PlanetSample,
   type Triple,
@@ -245,7 +246,7 @@ export function Dashboard() {
                         have >= s.capacity
                           ? 0
                           : s.ratePerHour > 0
-                            ? Math.ceil(((s.capacity - have) * 3600) / s.ratePerHour)
+                            ? reachesStock(s, s.capacity) - state.time
                             : null,
                     };
                   })

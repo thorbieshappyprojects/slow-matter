@@ -4,7 +4,8 @@ import { applyCommand } from './commands';
 import { cloneState } from './clone';
 import { resourcesAt, unprotectedAt } from './economy';
 import { forecast, notificationPlan } from './forecast';
-import { baseStock, defenceValue, empireDayValue, pirateStrength } from './pirates';
+import { baseStock, defenceValue, pirateStrength } from './pirates';
+import { empireDayValue } from './empireValue';
 import { content, home, must, peaceful, withBuildings } from './testing';
 import { attentionList, battleForecast, hostileViews, lootForecast, planetThreat } from './views';
 import type { GameState, Report } from './state';
@@ -56,6 +57,8 @@ describe('pirate raids on the player', () => {
     expect(warning.time).toBeGreaterThan(3 * DAY);
     const buildings = { ...home(s).buildings };
 
+    // Resolve any scheduled cargo losses between the warning and the attack.
+    s = advance(s, warning.arriveAt - 1, content);
     const before = advance(s, warning.arriveAt, content);
     // Stock just before the battle: same instant, so production is identical.
     const unprotected = unprotectedAt(s, home(s), content, warning.arriveAt);

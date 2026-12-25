@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { advance } from './advance';
 import { cloneState } from './clone';
 import { resourcesAt } from './economy';
-import { alertsAhead, type Alert } from './forecast';
+import { schedule } from './events';
+import { alertsAhead, alertSteps, forecast, type Alert } from './forecast';
 import { newGame } from './newGame';
-import { content, home, must, peaceful } from './testing';
+import { content, deepFreeze, home, must, peaceful, queue } from './testing';
 
 const DAY = 86_400;
 
@@ -51,4 +52,54 @@ describe('alerts ahead', () => {
     s.settings.paused = true;
     expect(alertsAhead(s, 14 * DAY, content)).toEqual([]);
   });
+});
+
+it('finishes simultaneous events together and keeps report, full and idle order at the horizon', () => {
+  const s = queue(peaceful(newGame(4, content)), 'metalMine');
+  const end = home(s).queue[0]?.endsAt;
+  if (!end) throw new Error('expected work');
+  schedule(s, { kind: 'convoyArrive', time: end });
+  const stock = home(s).stocks.crystal;
+  stock.amount = stock.capacity - end;
+  stock.ratePerHour = 3600;
+  deepFreeze(s);
+  const steps = alertSteps(s, end, content);
+  expect(steps.next().done).toBe(false);
+  const last = steps.next();
+  if (!last.done) throw new Error('split simultaneous events');
+  const reports = forecast(s, end, content).map((event) => ({ kind: 'report', ...event }));
+  expect(reports.map((a) => a.report.kind)).toContain('convoyArrived');
+  expect(last.value).toEqual([
+    ...reports,
+    { kind: 'full', time: end, planetId: 'p1', resource: 'crystal' },
+    { kind: 'idle', time: end, planetId: 'p1', queue: 'build' },
+  ]);
+  expect(alertsAhead(s, end - 1, content)).toEqual([]);
+});
+
+it('shares untouched state between events and isolates later commands and completions', () => {
+  const start = deepFreeze(queue(peaceful(newGame(4, content)), 'metalMine'));
+  const time = home(start).queue[0]?.endsAt;
+  if (!time) throw new Error('expected work');
+  const trial = advance(start, time - 1, content);
+  expect(trial.planets).not.toBe(start.planets);
+  expect(trial.events).not.toBe(start.events);
+  const tick = deepFreeze(advance(start, time - 1, content, 'snapshot'));
+  expect(tick).toEqual(trial);
+  expect(tick.time).toBe(time - 1);
+  expect(tick.planets).toBe(start.planets);
+  expect(tick.events).toBe(start.events);
+  expect(tick.inbox).toBe(start.inbox);
+  expect(home(queue(tick, 'metalMine')).queue).toHaveLength(2);
+  expect(advance(tick, time, content, 'snapshot')).toEqual(advance(start, time, content));
+  expect(home(tick).queue).toHaveLength(1);
+  expect(start.time).toBe(0);
+});
+
+it('matches a full simulation across a fortnight without mutating the saved campaign', () => {
+  const s = deepFreeze(queue(newGame(5, content), 'metalMine'));
+  const reports = alertsAhead(s, 14 * DAY, content).filter((a) => a.kind === 'report');
+  expect(reports).toEqual(
+    forecast(s, 14 * DAY, content).map((event) => ({ kind: 'report', ...event })),
+  );
 });

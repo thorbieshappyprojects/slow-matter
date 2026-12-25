@@ -85,19 +85,6 @@ describe('war on the convoy route', () => {
     }
   });
 
-  it('creates a field when a pending notice from an older save expires', () => {
-    const { s, decision } = notice();
-    decision.target = null;
-    decision.amount = 0;
-    s.debris = {};
-    s.traders.unchartedWrecks = [];
-    const after = advance(s, decision.deadline, content);
-    const report = after.inbox.find((r) => r.kind === 'warWreck');
-    if (!report) throw new Error('missing coordinates');
-    expect(after.debris[coordKey(report.target)]).toEqual(report.debris);
-    expect(after.traders.unchartedWrecks).toHaveLength(1);
-  });
-
   it('rejects a saved chart with a missing field or invalid charge', () => {
     const { saved, chart } = returningConvoy();
     const load = () => decodeSave(encodeSave({ format: 'slow-matter-save', state: saved }));
@@ -120,8 +107,8 @@ describe('war on the convoy route', () => {
     expect(applyCommand(saved, buy, content)).toEqual({ ok: false, error: 'insufficientNotes' });
     accountOf(saved).notes = chart.notes;
     const paid = must(saved, buy);
-    expect(paid.account?.notes).toBe(0);
-    expect(paid.account?.receipts[0]?.notes).toBe(-chart.notes);
+    expect(paid.account.notes).toBe(0);
+    expect(paid.account.receipts[0]?.notes).toBe(-chart.notes);
     expect(paid.discovered).toContain(target.system);
     expect(paid.inbox).toContainEqual(
       expect.objectContaining({ kind: 'warWreck', target, debris }),
@@ -142,7 +129,7 @@ describe('war on the convoy route', () => {
     accountOf(saved).notes = chart.notes;
     const probed = fly(saved, { system: target.system, slot: 1 }, 'probe');
     expect(probed.debris[coordKey(target)]).toEqual(debris);
-    expect(probed.account?.notes).toBe(chart.notes);
+    expect(probed.account.notes).toBe(chart.notes);
     expect(applyCommand(probed, buy, content)).toEqual({ ok: false, error: 'unknownOffer' });
     const finds = (s: GameState) => openDecisions(s).map((d) => d.event);
     expect(finds(probed)).toEqual(finds(must(saved, buy)));

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { Report } from '@slow-matter/core';
+import { campaignOver, type Report } from '@slow-matter/core';
 import { ReportList } from '../components/ReportList';
 import { ReportPlanetFilter } from '../components/ReportPlanetFilter';
 import { Leads } from '../components/StoryLists';
-import { planetName, placeLabel } from '../components/reportText';
+import { planetName, placeLabel, threatText } from '../components/reportText';
 import { useGame } from '../game/hooks';
 import { reportGroup } from '../game/reportGroup';
 import { markSeen, reportSeq, useUnread } from '../game/unread';
@@ -12,7 +12,7 @@ import { t } from '../i18n';
 import { hashFor } from './screens';
 import { ShipNames } from '../components/ShipNames';
 
-const FILTERS = ['all', 'combat', 'fleet', 'trade', 'correspondence', 'leads'] as const;
+const FILTERS = ['all', 'combat', 'fleet', 'trade', 'correspondence', 'kit', 'leads'] as const;
 type Filter = (typeof FILTERS)[number];
 
 const CATEGORY: Partial<Record<Report['kind'], Filter>> = {
@@ -64,6 +64,7 @@ function planetOf(r: Report): string | null {
 /** Open items with a deadline, each with a countdown and one way to act (USABILITY_PLAN.md 1.6). */
 function Pinned() {
   const { state } = useGame();
+  if (campaignOver(state)) return null;
   const rows: { key: string; text: string; href: string; action: string }[] = [];
   for (const h of Object.values(state.hostiles)) {
     if (h.undetected) continue;
@@ -72,15 +73,19 @@ function Pinned() {
       key: h.id,
       text:
         h.kind === 'conquest'
-          ? t(h.demand === 'collectionDefault' ? 'pinned.collectionDefault' : 'pinned.conquest', {
-              planet: planetName(state, h.target),
-              when,
-              tribute: h.tribute ? formatAmounts(h.tribute) : '',
-            })
-          : t('pinned.raid', {
-              planet: planetName(state, h.target),
-              when,
-            }),
+          ? t(
+              h.demand === 'lastStand'
+                ? 'pinned.lastStand'
+                : h.demand === 'collectionDefault'
+                  ? 'pinned.collectionDefault'
+                  : 'pinned.conquest',
+              {
+                planet: planetName(state, h.target),
+                when,
+                tribute: h.tribute ? formatAmounts(h.tribute) : '',
+              },
+            )
+          : threatText(state, h.id, h.target, when),
       href: '#overview',
       action: t(h.kind === 'conquest' && h.tribute ? 'pinned.openTribute' : 'pinned.openDefence'),
     });
@@ -142,7 +147,12 @@ export function Inbox() {
     .filter((r) => {
       if (reportGroup(r) === 'history') return false;
       const category = CATEGORY[r.kind] ?? 'fleet';
-      if (filter !== 'all' && category !== filter) return false;
+      if (
+        filter === 'kit'
+          ? r.kind !== 'letter' || r.sender !== 'kit'
+          : filter !== 'all' && category !== filter
+      )
+        return false;
       return planetId === '' || planetOf(r) === planetId;
     })
     .reverse();

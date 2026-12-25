@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { campaignCheck } from './campaign';
 import { advance } from './advance';
 import { cloneState } from './clone';
 import { planetEconomy } from './economy';
-import { CHOICES, eventsOnSurvey, openDecisions, seamEvent } from './seamEvents';
+import { spendableRate, reachesStock, amountAt } from './stock';
+import { CHOICES, decisionEffect, eventsOnSurvey, openDecisions, seamEvent } from './seamEvents';
 import type { Decision, GameState } from './state';
 import { content, home, must, withBuildings } from './testing';
 
@@ -69,6 +71,137 @@ describe('events in the Seam', () => {
       .sort();
     expect(events).toEqual(['exposedVein', 'pumpingMine']);
     expect(offered(s, 'pumpingMine').target).not.toBeNull();
+  });
+
+  it('accounts for the reserve until the target is filled, then stops at capacity', () => {
+    const s = {
+      amount: 0,
+      capacity: 130,
+      since: 0,
+      ratePerHour: 100,
+      reserve: { saved: 0, fraction: 0, percent: 50, target: 30 },
+    };
+    expect(spendableRate(s, 0)).toBe(50);
+    expect(spendableRate(s, 3600)).toBe(100);
+    const full = reachesStock(s, s.capacity);
+    expect(amountAt(s, full - 1)).toBe(129);
+    expect(spendableRate(s, full)).toBe(0);
+  });
+
+  it.each(
+    Object.entries(CHOICES).flatMap(([event, choices]) =>
+      choices.map((choice) => [event, choice] as const),
+    ),
+  )('records %s / %s with its site, timing and quoted effect', (event, choice) => {
+    const s = quiet();
+    const d: Decision = {
+      id: 'd1',
+      event,
+      planetId: 'p1',
+      target: { system: 14, slot: 3 },
+      fleetId: null,
+      amount: 400,
+      offeredAt: s.time,
+      deadline: s.time + 3600,
+      chosen: null,
+    };
+    if (event === 'debrisCrossing') {
+      d.fleetId = 'f1';
+      s.fleets.f1 = {
+        id: 'f1',
+        origin: 'p1',
+        mission: 'transport',
+        target: { system: 14, slot: 3 },
+        ships: { courier: 12 },
+        cargo: { metal: 0, crystal: 0, fuel: 0 },
+        phase: 'outbound',
+        departAt: s.time,
+        arriveAt: s.time + 7200,
+        throttle: 100,
+        returnAt: null,
+      };
+    }
+    s.decisions.d1 = d;
+    s.events.push({ kind: 'decisionDue', time: d.deadline, seq: 0, decisionId: d.id });
+    const effect = decisionEffect(s, d, choice, content);
+    let result = must(s, { type: 'decide', decisionId: d.id, choice });
+    if (event === 'flare') result = advance(result, d.deadline, content);
+    const receipt = result.inbox.find((r) => r.kind === 'decisionMade');
+    expect(receipt).toMatchObject({
+      event,
+      choice,
+      automatic: false,
+      planetId: 'p1',
+      target: d.target,
+      deadline: d.deadline,
+      effect,
+    });
+    expect(result.decisions.d1).toBeUndefined();
+  });
+
+  it('removes expired fleet, settled site and lost port orders along with their defaults', () => {
+    const s = quiet();
+    const p = home(s);
+    for (const event of [
+      'debrisCrossing',
+      'pumpingMine',
+      'exposedVein',
+      'coolantLeak',
+      'discountedCargo',
+      'evacuationConvoy',
+    ]) {
+      const deadline = s.time + 60;
+      s.decisions[event] = {
+        event,
+        id: event,
+        fleetId: 'gone',
+        planetId: 'gone',
+        target: { system: p.system, slot: p.slot },
+        amount: 400,
+        offeredAt: s.time,
+        deadline,
+        chosen: null,
+      };
+      s.events.push({
+        kind: 'decisionDue',
+        decisionId: event,
+        time: deadline,
+        seq: s.nextEventSeq++,
+      });
+    }
+    campaignCheck(s, content);
+    expect(openDecisions(s)).toEqual([]);
+    expect(s.events.some((e) => e.kind === 'decisionDue')).toBe(false);
+  });
+
+  it.each([
+    ['discountedCargo', 'buy'],
+    ['evacuationConvoy', 'carry'],
+    ['coolantLeak', 'repair'],
+    ['warClosesRoute', 'localBuyer'],
+  ] as const)('records zero stock at %s without inventing a transfer', (event, choice) => {
+    const s = quiet();
+    const p = home(s);
+    for (const stock of Object.values(p.stocks)) {
+      stock.amount = 0;
+      stock.since = s.time;
+    }
+    const d: Decision = {
+      event,
+      id: 'd',
+      fleetId: null,
+      planetId: p.id,
+      target: null,
+      amount: 400,
+      offeredAt: s.time,
+      deadline: s.time + 60,
+      chosen: null,
+    };
+    s.decisions.d = d;
+    const effect = decisionEffect(s, d, choice, content);
+    expect(effect.transfer?.amounts).toEqual({ metal: 0, crystal: 0, fuel: 0 });
+    const result = must(s, { type: 'decide', decisionId: d.id, choice });
+    expect(result.inbox.find((r) => r.kind === 'decisionMade')).toMatchObject({ effect });
   });
 
   it('refuses a choice the event does not have', () => {

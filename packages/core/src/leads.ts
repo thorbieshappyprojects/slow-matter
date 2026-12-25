@@ -1,6 +1,6 @@
 import { accountOf, licenceLevel } from './account';
 import type { Content } from '@slow-matter/content';
-import { markMilestone } from './campaign';
+import { markMilestone } from './milestones';
 import { discover } from './map';
 import type { Coordinates, GameState, PlanetId } from './state';
 
@@ -10,6 +10,12 @@ import type { Coordinates, GameState, PlanetId } from './state';
  * whoever could know it: the instruments, Kit, the Assay, or Mara herself. Nothing here gates play;
  * the one action it offers is carrying Mara's lot eighteen on an export.
  */
+
+export function maraLedger(content: Content) {
+  const { crew, fare, cash } = content.leads.mara;
+  const total = crew * fare;
+  return { cash, total, due: total - cash };
+}
 
 export type LeadStep = { lead: string; step: string; sender: string };
 
@@ -22,7 +28,7 @@ export function findLead(
   lead: string,
   step: string,
   sender: string,
-  where: { planetId?: PlanetId; target?: Coordinates } = {},
+  where: { planetId?: PlanetId; target?: Coordinates; figure?: number } = {},
 ): void {
   if (has(draft, lead, step)) return;
   markMilestone(draft, `lead:${lead}:${step}`);
@@ -35,7 +41,7 @@ export function findLead(
     planetId: where.planetId ?? null,
     target: where.target ? { ...where.target } : null,
     period: null,
-    figure: null,
+    figure: where.figure ?? null,
     extra: null,
   });
 }
@@ -131,8 +137,8 @@ export function leadsOnConvoy(draft: GameState): void {
 }
 
 /** Lot eighteen delivered with an export: Kit closes the ticket. Mutates. */
-export function leadsOnLot(draft: GameState): void {
-  findLead(draft, 'mara', 'lot', 'kit');
+export function leadsOnLot(draft: GameState, fee: number): void {
+  findLead(draft, 'mara', 'lot', 'kit', { figure: fee });
 }
 
 /** Seam Studies: one finding per level up to eight, read by Kit against the old records. Mutates. */

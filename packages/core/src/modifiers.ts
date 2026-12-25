@@ -37,6 +37,10 @@ export const cargoBonusPercent = (s: GameState, c: Content) =>
 export const debrisBonusPercent = (s: GameState, c: Content) =>
   sum(s, c, 'debris', (e) => e.percentPerLevel);
 export const sensorsLevel = (s: GameState, c: Content) => sum(s, c, 'sensors', () => 1);
+export const automatedRoutes = (s: GameState, c: Content) =>
+  researchLevel(s, 'logistics') >= c.travel.automatedRoutesLevel;
+export const usedFleetSlots = (s: GameState, c: Content) =>
+  Object.values(s.fleets).filter((f) => !f.route || !automatedRoutes(s, c)).length;
 export const fleetSlots = (s: GameState, c: Content) =>
   c.travel.baseFleetSlots + sum(s, c, 'fleetSlots', (e) => e.perLevel);
 export const coloniesAllowed = (s: GameState, c: Content) =>
@@ -48,12 +52,19 @@ export const researchNetworkLevel = (s: GameState, c: Content) =>
 export const speedPercent = (s: GameState, c: Content) =>
   sum(s, c, 'speed', (e) => e.percentPerLevel);
 
-/** Fleet fuel reduction in percent, capped. */
-export function fuelReductionPercent(state: GameState, content: Content): number {
+export const fuelReductionPercent = (s: GameState, c: Content) => cappedPercent(s, c, 'fleetFuel');
+export const disassemblyRecoveryPercent = (s: GameState, c: Content) =>
+  cappedPercent(s, c, 'disassemblyRecovery');
+
+function cappedPercent(
+  state: GameState,
+  content: Content,
+  type: 'fleetFuel' | 'disassemblyRecovery',
+): number {
   let total = 0;
   for (const r of content.research) {
     for (const e of r.effects) {
-      if (e.type === 'fleetFuel')
+      if (e.type === type)
         total = Math.min(e.maxPercent, total + e.percentPerLevel * researchLevel(state, r.id));
     }
   }

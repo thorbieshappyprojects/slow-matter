@@ -1,7 +1,9 @@
+import { RescuePanel } from './EarthDesk';
 import { useState } from 'react';
 import { planetName } from './reportText';
 import {
   guaranteePlan,
+  ownsFlagship,
   readAccount,
   HOUSE_NAME_MAX,
   charterCost,
@@ -10,7 +12,6 @@ import {
 } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { DeliveryLink } from './DeliveryLink';
-import { hashFor } from '../screens/screens';
 import { formatExact, formatCoords, formatMoment, formatNumber } from '../format';
 import { content, t } from '../i18n';
 import { storyImage } from './storyArt';
@@ -50,21 +51,7 @@ export function FoundingPanel() {
       </p>
       {plan.spaceGap === 0 && plan.fuelGap > 0 && (
         <p>
-          {t('founding.consolidate')}{' '}
-          {plan.swap && (
-            <a
-              href={hashFor('trade', { stage: world })}
-              onClick={() => {
-                store.selectPlanet(world);
-              }}
-            >
-              {t('founding.swap', {
-                amount: formatExact(plan.swap.amount),
-                resource: t(`resource.${plan.swap.sell}`).toLowerCase(),
-                fuel: formatExact(plan.fuelGap),
-              })}
-            </a>
-          )}
+          {t('founding.consolidate')} {t('founding.source')}
         </p>
       )}
     </div>
@@ -78,6 +65,12 @@ export function FoundingPanel() {
   return (
     <section className="founding-panel">
       <h2 className="section-title">{t('founding.title')}</h2>
+      <p className="hint">
+        {t('founding.count', {
+          done: state.campaign.independentExports,
+          need: c.qualifyingExports,
+        })}
+      </p>
       <img className="story-art panel-art" src={storyImage(art) ?? ''} alt="" />
       {f &&
         (f.stage === 'guaranteeOffered' ||
@@ -94,7 +87,10 @@ export function FoundingPanel() {
           </p>
         )}
       {house ? (
-        <p>{t('founding.founded', { house, royalty: formatNumber(c.royaltyPerWeek) })}</p>
+        <>
+          <p>{t('founding.founded', { house })}</p>
+          <RescuePanel />
+        </>
       ) : !f ? (
         <p className="hint">{t('founding.waiting', { count: c.qualifyingExports })}</p>
       ) : f.stage === 'guaranteeOffered' ? (
@@ -119,7 +115,9 @@ export function FoundingPanel() {
           {staging}
           <button
             type="button"
-            disabled={!plan || plan.gap > 0}
+            disabled={
+              !plan || plan.gap > 0 || plan.route.state !== 'ready' || state.settings.paused
+            }
             onClick={() => {
               setError(store.dispatch({ type: 'signGuarantee' }));
             }}
@@ -152,9 +150,9 @@ export function FoundingPanel() {
         >
           <p>
             {t('founding.charter', {
-              advance: formatNumber(cost.advance),
-              reserve: formatNumber(cost.reserve),
-              fee: formatNumber(cost.fee),
+              advance: formatExact(cost.advance),
+              reserve: formatExact(cost.reserve),
+              fee: formatExact(cost.fee),
             })}
           </p>
           <p>
@@ -163,6 +161,18 @@ export function FoundingPanel() {
               have: formatExact(available),
             })}
           </p>
+          <dl className="facts">
+            <dt>{t('founding.yourTerms')}</dt>
+            <dd>{t('founding.lambdaTerms')}</dd>
+            <dt>{t('founding.crewTerms')}</dt>
+            <dd>
+              {t('founding.compare', {
+                royalty: formatExact(c.royaltyPerWeek),
+                hours: c.crewAnswerHours,
+              })}
+            </dd>
+          </dl>
+          {!ownsFlagship(state) && <p className="warning">{t('founding.drive')}</p>}
           <label className="field">
             <span>{t('founding.houseName')}</span>
             <input
@@ -176,7 +186,12 @@ export function FoundingPanel() {
           </label>
           <button
             type="submit"
-            disabled={name.trim() === '' || available < cost.advance + cost.reserve + cost.fee}
+            disabled={
+              !ownsFlagship(state) ||
+              state.settings.paused ||
+              name.trim() === '' ||
+              available < cost.advance + cost.reserve + cost.fee
+            }
           >
             {t('founding.send')}
           </button>

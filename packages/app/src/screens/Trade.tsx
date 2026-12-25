@@ -1,16 +1,17 @@
+import { AssayBoard } from '../components/AssayBoard';
 import { useState } from 'react';
 import { RESOURCES, type ResourceId } from '@slow-matter/content';
 import {
+  campaignOver,
   convoyRaidForecast,
+  convoySwapAmount,
   countsValue,
   valueOf,
   contractView,
-  guaranteePlan,
   deliveryUnderway,
-  exchangeFor,
-  exchangeQuote,
   exportProceeds,
-  feePercent,
+  exportQuote,
+  valeRisk,
   forgeAt,
   houseSells,
   importPrice,
@@ -19,7 +20,6 @@ import {
   shipPrice,
   waitingOf,
   resourcesAt,
-  shiftAt,
   type ConvoyOffer,
   type WarWreck,
   type Contract,
@@ -35,7 +35,6 @@ import {
   formatExact,
   formatCoords,
   formatDuration,
-  formatNumber,
   formatUnits,
   formatWhen,
 } from '../format';
@@ -61,193 +60,16 @@ function Feasibility({ contract, v }: { contract: Contract; v: ReturnType<typeof
             planet: planetName(state, v.bestPlanet),
             percent: Math.floor((v.held * 100) / Math.max(1, contract.amount)),
             resource,
-            space: formatNumber(v.cargoSpace),
+            space: formatExact(v.cargoSpace),
             oneWay: v.oneWaySeconds === null ? '-' : formatDuration(v.oneWaySeconds),
           })
         : ''}{' '}
       {v.paysPercentOfExchange !== null &&
         t('trade.pays', { times: (v.paysPercentOfExchange / 100).toFixed(1) })}{' '}
-      {t('trade.travelFuel', { fuel: formatNumber(v.fuel) })} {v.blocker && t(`error.${v.blocker}`)}{' '}
+      {t('trade.travelFuel', { fuel: formatExact(v.fuel) })} {v.blocker && t(`error.${v.blocker}`)}{' '}
       {v.held < contract.amount && v.heldEmpire >= contract.amount && t('trade.consolidate')}{' '}
       {t('trade.wholeOnly')}
     </span>
-  );
-}
-
-/**
- * A goods trade at the Assay: there is no money, so the player names what they want first, then
- * what they give for it. What has to be given follows from the rates and the fee.
- */
-function Exchange({ stage }: { stage?: string }) {
-  const { state, planet, store } = useGame();
-  const [supply] = useState(() => {
-    if (!stage || stage !== planet.id) return null;
-    const plan = guaranteePlan(state, content);
-    return plan?.route.bestPlanet === stage && !plan.flight && plan.swap
-      ? { sell: plan.swap.sell, fuel: plan.fuelGap }
-      : null;
-  });
-  const [buy, setBuy] = useState<ResourceId>(supply ? 'fuel' : 'crystal');
-  const [want, setWant] = useState(supply?.fuel ?? 1000);
-  const [sell, setSell] = useState<ResourceId>(supply?.sell ?? 'metal');
-  const [message, setMessage] = useState<string | null>(null);
-  const have = resourcesAt(planet, state.time);
-  // What the player gives for it: never the resource they want.
-  const give: ResourceId = sell === buy ? (RESOURCES.find((r) => r !== buy) ?? sell) : sell;
-  const cost = want > 0 ? exchangeFor(state, planet, give, buy, want, content) : null;
-  const quote =
-    cost !== null && cost > 0 ? exchangeQuote(state, planet, give, buy, cost, content) : null;
-  // The most the whole stock of the given resource buys here, for the shortcut and the refusal.
-  const most =
-    have[give] >= 1 ? exchangeQuote(state, planet, give, buy, have[give], content).receive : 0;
-  // The rate in words: what a round thousand given buys, fee included.
-  const rate = exchangeQuote(state, planet, give, buy, 1000, content);
-  const name = (r: ResourceId) => resourceName(r).toLowerCase();
-
-  return (
-    <section className="panel">
-      <h3>{t('trade.exchange')}</h3>
-      <p className="hint">
-        {t('trade.fee', { percent: feePercent(state, planet, content) })}
-        {state.time < state.traders.feeRaisedUntil &&
-          ` ${t('trade.feeRaised', { time: formatDuration(state.traders.feeRaisedUntil - state.time) })}`}
-      </p>
-      <dl className="threat">
-        {RESOURCES.map((r) => (
-          <div key={r}>
-            <dt>
-              <Icon name={`resource/${r}`} /> {resourceName(r)}
-            </dt>
-            <dd>
-              {t('trade.price', {
-                percent: (1000 + shiftAt(state.traders.shifts[r], state.time, content)) / 10,
-              })}
-            </dd>
-          </div>
-        ))}
-      </dl>
-
-      <h4 className="trade-step">{t('trade.want')}</h4>
-      <div className="inline-fields">
-        <label>
-          {t('trade.resource')}
-          <select
-            value={buy}
-            onChange={(e) => {
-              setBuy(e.target.value as ResourceId);
-            }}
-          >
-            {RESOURCES.map((r) => (
-              <option key={r} value={r}>
-                {resourceName(r)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t('trade.howMuch')}
-          <NumberInput value={want} onValue={setWant} />
-        </label>
-      </div>
-
-      <h4 className="trade-step">{t('trade.give')}</h4>
-      <div className="inline-fields">
-        <label>
-          {t('trade.resource')}
-          <select
-            value={give}
-            onChange={(e) => {
-              setSell(e.target.value as ResourceId);
-            }}
-          >
-            {RESOURCES.filter((r) => r !== buy).map((r) => (
-              <option key={r} value={r}>
-                {resourceName(r)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {most > 0 && (
-        <div className="chips">
-          <button
-            type="button"
-            className="quiet"
-            onClick={() => {
-              setWant(most);
-            }}
-          >
-            {t('trade.most', { amount: formatNumber(most), want: name(buy) })}
-          </button>
-        </div>
-      )}
-      {want > 0 &&
-        (cost === null ? (
-          <p className="blocked">
-            {t('trade.cannotAfford', {
-              have: formatNumber(have[give]),
-              give: name(give),
-              amount: formatNumber(want),
-              want: name(buy),
-              most: formatNumber(most),
-            })}
-          </p>
-        ) : (
-          <p>
-            {t('trade.cost', {
-              cost: formatNumber(cost),
-              give: name(give),
-              have: formatNumber(have[give]),
-            })}
-          </p>
-        ))}
-      {rate.receive > 0 && (
-        <p className="hint">
-          {t('trade.rate', {
-            buys: formatNumber(rate.receive),
-            buy: name(buy),
-            sell: name(give),
-            fee: rate.feePercent,
-          })}
-        </p>
-      )}
-      {quote && cost !== null && (
-        <p className="hint">
-          {t('trade.after', {
-            left: formatNumber(Math.max(0, have[give] - cost)),
-            sell: name(give),
-            sellPrice: (1000 + quote.shiftsAfter[give]) / 10,
-            buyPrice: (1000 + quote.shiftsAfter[buy]) / 10,
-            buy: name(buy),
-          })}
-        </p>
-      )}
-      {message && <p className="blocked">{message}</p>}
-      <button
-        type="button"
-        className="primary"
-        disabled={!quote || cost === null || cost < 1}
-        onClick={() => {
-          if (cost === null) return;
-          const error = store.dispatch({
-            type: 'exchange',
-            planetId: planet.id,
-            sell: give,
-            buy,
-            amount: cost,
-          });
-          setMessage(error ? t(`error.${error}`) : null);
-        }}
-      >
-        <Icon name="nav/trade" />
-        {quote && cost !== null
-          ? t('trade.confirmTrade', {
-              give: `${formatNumber(cost)} ${name(give)}`,
-              get: `${formatNumber(quote.receive)} ${name(buy)}`,
-            })
-          : t('trade.confirm')}
-      </button>
-    </section>
   );
 }
 
@@ -292,11 +114,17 @@ function Offer({ offer, onChart }: { offer: ConvoyOffer; onChart: (wreck: WarWre
       {offer.kind === 'swap' && (
         <>
           <h4>{t('trade.offer.swap')}</h4>
+          {offer.sell === 'fuel' && valeRisk(state, planet, content) && (
+            <p className="warning">{t('broker.vale')}</p>
+          )}
           <p className="description">
             {t('trade.offer.swapText', {
+              planet: planetName(state, planet.id),
+              give: formatExact(amount),
+              receive: formatExact(convoySwapAmount(offer, amount, content)),
               sell: resourceName(offer.sell).toLowerCase(),
               buy: resourceName(offer.buy).toLowerCase(),
-              max: formatNumber(offer.max),
+              max: formatExact(offer.max),
             })}
           </p>
           <label className="inline-fields">
@@ -320,7 +148,8 @@ function Offer({ offer, onChart }: { offer: ConvoyOffer; onChart: (wreck: WarWre
           <h4>{t('trade.offer.batch')}</h4>
           <p className="description">
             {t('trade.offer.batchText', {
-              count: formatNumber(offer.count),
+              planet: planetName(state, planet.id),
+              count: formatExact(offer.count),
               unit: unitName(offer.unit, offer.count),
             })}
           </p>
@@ -332,6 +161,7 @@ function Offer({ offer, onChart }: { offer: ConvoyOffer; onChart: (wreck: WarWre
           <h4>{t('trade.offer.mercenaries')}</h4>
           <p className="description">
             {t('trade.offer.mercenariesText', {
+              planet: planetName(state, planet.id),
               ships: formatUnits(offer.ships),
               hours: content.traders.mercenaryHours,
             })}
@@ -357,7 +187,7 @@ function Offer({ offer, onChart }: { offer: ConvoyOffer; onChart: (wreck: WarWre
             accept(true);
           }}
         >
-          {t('trade.acceptNotes', { notes: formatNumber(notes) })}
+          {t('trade.acceptNotes', { notes: formatExact(notes) })}
         </button>
       )}
     </li>
@@ -427,8 +257,8 @@ function ConvoyPanel() {
           {forecast
             ? t('fleet.forecastResult', {
                 outcome: t(`outcome.${forecast.outcome}`),
-                ours: formatNumber(countsValue(forecast.attackerLost, content)),
-                theirs: formatNumber(countsValue(forecast.defenderLost, content)),
+                ours: formatExact(countsValue(forecast.attackerLost, content)),
+                theirs: formatExact(countsValue(forecast.defenderLost, content)),
               })
             : t('trade.raidNoShips', { planet: planetName(state, convoy.planetId) })}
         </p>
@@ -452,6 +282,7 @@ function ConvoyPanel() {
 
 function Contracts() {
   const { state } = useGame();
+  if (campaignOver(state)) return null;
   const contracts = state.traders.contracts;
   if (contracts.length === 0) return <p className="empty">{t('trade.noContracts')}</p>;
   return (
@@ -467,10 +298,11 @@ function Contracts() {
                     target: formatCoords(c.target),
                   })
                 : t('trade.contract', {
-                    amount: formatNumber(c.amount),
+                    settlement: t(c.reward.inNotes ? 'trade.paidOnDelivery' : 'trade.paidOnReturn'),
+                    amount: formatExact(c.amount),
                     resource: resourceName(c.resource).toLowerCase(),
                     target: formatCoords(c.target),
-                    reward: formatNumber(c.reward.amount),
+                    reward: formatExact(c.reward.amount),
                     rewardResource: c.reward.inNotes
                       ? t('notes.word')
                       : resourceName(c.reward.resource).toLowerCase(),
@@ -497,9 +329,18 @@ const SAMPLE = 10_000;
  * metal, what is on account, and a way into the Export mission. The mission itself is on Fleet.
  */
 function Exports() {
-  const { state } = useGame();
+  const { state, planet } = useGame();
   const broken = state.charter.standing === 'broken';
   const cargo = { metal: SAMPLE, crystal: 0, fuel: 0 };
+  const hold = content.shipsById.courier?.cargo ?? 0;
+  const quote = exportQuote(
+    state,
+    planet,
+    cargo,
+    'independent',
+    { passage: true, lot: false, capacity: hold, fuel: 0 },
+    content,
+  );
   const lambda = exportProceeds(state, cargo, 'lambda', content);
   const independent = exportProceeds(state, cargo, 'independent', content);
   return (
@@ -510,17 +351,29 @@ function Exports() {
         {!broken && (
           <>
             <dt>{t('trade.exports.lambda')}</dt>
-            <dd>{t('trade.exports.notes', { notes: formatNumber(lambda) })}</dd>
+            <dd>{t('trade.exports.notes', { notes: formatExact(lambda) })}</dd>
           </>
         )}
         <dt>{t('trade.exports.independent')}</dt>
-        <dd>{t('trade.exports.notes', { notes: formatNumber(independent) })}</dd>
+        <dd>{t('trade.exports.notes', { notes: formatExact(independent) })}</dd>
         <dt>{t('notes.available')}</dt>
-        <dd>{t('trade.exports.notes', { notes: formatNumber(readAccount(state).notes) })}</dd>
+        <dd>{t('trade.exports.notes', { notes: formatExact(readAccount(state).notes) })}</dd>
       </dl>
       <p className="hint">
-        {t('trade.exports.sample', { amount: formatNumber(SAMPLE) })}{' '}
+        {t('trade.exports.sample', {
+          hold: formatExact(content.shipsById.courier?.cargo ?? 0),
+          amount: formatExact(SAMPLE),
+        })}{' '}
         {t(broken ? 'trade.exports.riskBroken' : 'trade.exports.risk')}
+      </p>
+      <p>
+        {t('trade.exports.compare', {
+          passage: formatExact(quote.passage),
+          quench: formatExact(quote.quench),
+          vale: formatExact(quote.vale),
+          net: formatExact(quote.net),
+          hold: formatExact(quote.room),
+        })}
       </p>
       {state.campaign.milestones.includes('lead:lambda:standard') && (
         <p className="hint">{t('trade.exports.standard')}</p>
@@ -583,7 +436,7 @@ function Imports() {
             setMessage(error ? t(`error.${error}`) : t('trade.imports.bought'));
           }}
         >
-          {t('trade.imports.buy', { notes: formatNumber(price) })}
+          {t('trade.imports.buy', { notes: formatExact(price) })}
         </button>
       </div>
       {waits && (
@@ -630,7 +483,7 @@ function QuenchYards() {
                     setMessage(error ? t(`error.${error}`) : t('trade.quench.bought'));
                   }}
                 >
-                  {t('trade.quench.buy', { notes: formatNumber(price) })}
+                  {t('trade.quench.buy', { notes: formatExact(price) })}
                 </button>
               </li>
             );
@@ -648,15 +501,16 @@ function QuenchYards() {
   );
 }
 
-export function Trade({ params }: { params?: URLSearchParams }) {
+export function Trade() {
   const { state, planet } = useGame();
+  if (campaignOver(state)) return <p>{t('error.campaignOver')}</p>;
   return (
     <div className="screen">
       <header className="screen-header">
         <h2>{t('trade.title')}</h2>
         <p className="stats">{planetName(state, planet.id)}</p>
       </header>
-      <Exchange key={planet.id} stage={params?.get('stage') ?? ''} />
+      <AssayBoard key={planet.id} />
       <Exports />
       <Imports />
       <QuenchYards />

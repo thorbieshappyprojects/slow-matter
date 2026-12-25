@@ -48,6 +48,12 @@ export interface Route {
 }
 
 /** Called after Home mounts, or directly when the same link is followed again. */
+export function focusDecision(id: string) {
+  const panel = document.getElementById('decision-' + id);
+  panel?.focus({ preventScroll: true });
+  panel?.scrollIntoView({ block: 'center' });
+}
+
 export function focusCharter() {
   const panel = document.getElementById('charter');
   panel?.focus({ preventScroll: true });

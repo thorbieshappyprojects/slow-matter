@@ -1,0 +1,1031 @@
+{
+  "format": "slow-matter-save",
+  "state": {
+    "schemaVersion": 102,
+    "seed": 5,
+    "mapVersion": 2,
+    "time": 216,
+    "nextEventSeq": 18,
+    "nextId": 5,
+    "events": [
+      {
+        "kind": "buildComplete",
+        "time": 421,
+        "planetId": "p1",
+        "itemId": "q2",
+        "seq": 17
+      },
+      {
+        "kind": "sample",
+        "time": 3600,
+        "seq": 11
+      },
+      {
+        "kind": "contractOffer",
+        "time": 43200,
+        "seq": 6
+      },
+      {
+        "kind": "houseCheck",
+        "time": 43200,
+        "house": "lambda",
+        "seq": 7
+      },
+      {
+        "kind": "houseCheck",
+        "time": 43200,
+        "house": "orrel",
+        "seq": 8
+      },
+      {
+        "kind": "houseCheck",
+        "time": 43200,
+        "house": "vale",
+        "seq": 9
+      },
+      {
+        "kind": "houseCheck",
+        "time": 43200,
+        "house": "quench",
+        "seq": 10
+      },
+      {
+        "kind": "convoyArrive",
+        "time": 64800,
+        "seq": 5
+      },
+      {
+        "kind": "seamEvent",
+        "time": 172800,
+        "seq": 15
+      },
+      {
+        "kind": "pirateCheck",
+        "time": 259200,
+        "region": 1,
+        "seq": 0
+      },
+      {
+        "kind": "pirateCheck",
+        "time": 259200,
+        "region": 2,
+        "seq": 1
+      },
+      {
+        "kind": "pirateCheck",
+        "time": 259200,
+        "region": 3,
+        "seq": 2
+      },
+      {
+        "kind": "pirateCheck",
+        "time": 259200,
+        "region": 4,
+        "seq": 3
+      },
+      {
+        "kind": "pirateCheck",
+        "time": 259200,
+        "region": 5,
+        "seq": 4
+      },
+      {
+        "kind": "collectionManifest",
+        "time": 518400,
+        "seq": 13
+      },
+      {
+        "kind": "collectionPickup",
+        "time": 604800,
+        "seq": 14
+      },
+      {
+        "kind": "solarFlare",
+        "time": 686652,
+        "seq": 12
+      }
+    ],
+    "rngCounters": {
+      "pirates": 38,
+      "houses": 18
+    },
+    "planets": {
+      "p1": {
+        "id": "p1",
+        "homeworld": true,
+        "name": null,
+        "nameKey": "planet.homeworld",
+        "system": 20,
+        "slot": 5,
+        "fields": 163,
+        "trait": null,
+        "buildings": {
+          "anchorStation": 1,
+          "metalMine": 1
+        },
+        "stocks": {
+          "metal": {
+            "amount": 7113,
+            "since": 216,
+            "ratePerHour": 60,
+            "capacity": 10000,
+            "reserve": {
+              "saved": 0,
+              "target": 1111,
+              "percent": 28,
+              "fraction": 84
+            }
+          },
+          "crystal": {
+            "amount": 4306,
+            "since": 216,
+            "ratePerHour": 30,
+            "capacity": 10000,
+            "reserve": {
+              "saved": 0,
+              "target": 1194,
+              "percent": 28,
+              "fraction": 28
+            }
+          },
+          "fuel": {
+            "amount": 1500,
+            "since": 216,
+            "ratePerHour": 15,
+            "capacity": 10000
+          }
+        },
+        "queue": [
+          {
+            "id": "q2",
+            "building": "crystalMine",
+            "level": 1,
+            "cost": {
+              "metal": 165,
+              "crystal": 120,
+              "fuel": 0
+            },
+            "paid": true,
+            "startedAt": 216,
+            "endsAt": 421
+          }
+        ],
+        "ships": {
+          "courier": 1
+        },
+        "defences": {},
+        "shipyard": [],
+        "fusionThrottle": null,
+        "mercenaries": [],
+        "foundedAt": 0,
+        "occupation": null,
+        "mined": {
+          "metal": 3,
+          "crystal": 1
+        }
+      }
+    },
+    "research": {
+      "levels": {
+        "keelCutting": 1
+      },
+      "queue": []
+    },
+    "inbox": [
+      {
+        "kind": "buildComplete",
+        "id": "r3",
+        "time": 216,
+        "planetId": "p1",
+        "building": "metalMine",
+        "level": 1
+      },
+      {
+        "id": "r4",
+        "time": 216,
+        "kind": "letter",
+        "sender": "log",
+        "letter": "mara.scales",
+        "planetId": "p1",
+        "target": null,
+        "period": null,
+        "figure": null,
+        "extra": null
+      }
+    ],
+    "settings": {
+      "difficulty": "standard",
+      "gameSpeed": "x1",
+      "paused": false,
+      "guidance": "high",
+      "lessons": {}
+    },
+    "fleets": {},
+    "hostiles": {},
+    "discovered": [20],
+    "pirates": {
+      "salvage": {},
+      "bases": {
+        "b1": {
+          "id": "b1",
+          "region": 1,
+          "system": 2,
+          "slot": 5,
+          "tier": 3,
+          "generation": 1,
+          "ships": {
+            "salvager": 2
+          },
+          "defences": {
+            "lanceTurret": 13,
+            "heavyLance": 4,
+            "thermalSink": 2
+          },
+          "stock": {
+            "metal": 36000,
+            "crystal": 14400,
+            "fuel": 4800
+          },
+          "destroyedAt": null
+        },
+        "b2": {
+          "id": "b2",
+          "region": 1,
+          "system": 6,
+          "slot": 5,
+          "tier": 3,
+          "generation": 1,
+          "ships": {
+            "salvager": 2
+          },
+          "defences": {
+            "lanceTurret": 13,
+            "heavyLance": 4,
+            "thermalSink": 2
+          },
+          "stock": {
+            "metal": 36000,
+            "crystal": 14400,
+            "fuel": 4800
+          },
+          "destroyedAt": null
+        },
+        "b3": {
+          "id": "b3",
+          "region": 2,
+          "system": 10,
+          "slot": 9,
+          "tier": 3,
+          "generation": 1,
+          "ships": {
+            "salvager": 2
+          },
+          "defences": {
+            "lanceTurret": 13,
+            "heavyLance": 4,
+            "thermalSink": 2
+          },
+          "stock": {
+            "metal": 36000,
+            "crystal": 14400,
+            "fuel": 4800
+          },
+          "destroyedAt": null
+        },
+        "b4": {
+          "id": "b4",
+          "region": 2,
+          "system": 9,
+          "slot": 1,
+          "tier": 3,
+          "generation": 1,
+          "ships": {
+            "salvager": 2
+          },
+          "defences": {
+            "lanceTurret": 13,
+            "heavyLance": 4,
+            "thermalSink": 2
+          },
+          "stock": {
+            "metal": 36000,
+            "crystal": 14400,
+            "fuel": 4800
+          },
+          "destroyedAt": null
+        },
+        "b5": {
+          "id": "b5",
+          "region": 3,
+          "system": 17,
+          "slot": 1,
+          "tier": 1,
+          "generation": 1,
+          "ships": {
+            "interceptor": 1,
+            "salvager": 1
+          },
+          "defences": {
+            "flakBattery": 4,
+            "lanceTurret": 3
+          },
+          "stock": {
+            "metal": 6000,
+            "crystal": 2400,
+            "fuel": 800
+          },
+          "destroyedAt": null
+        },
+        "b6": {
+          "id": "b6",
+          "region": 3,
+          "system": 19,
+          "slot": 2,
+          "tier": 1,
+          "generation": 1,
+          "ships": {
+            "interceptor": 1,
+            "salvager": 1
+          },
+          "defences": {
+            "flakBattery": 4,
+            "lanceTurret": 3
+          },
+          "stock": {
+            "metal": 6000,
+            "crystal": 2400,
+            "fuel": 800
+          },
+          "destroyedAt": null
+        },
+        "b7": {
+          "id": "b7",
+          "region": 4,
+          "system": 27,
+          "slot": 9,
+          "tier": 2,
+          "generation": 1,
+          "ships": {
+            "interceptor": 1,
+            "salvager": 1
+          },
+          "defences": {
+            "flakBattery": 6,
+            "lanceTurret": 7,
+            "heavyLance": 1
+          },
+          "stock": {
+            "metal": 15000,
+            "crystal": 6000,
+            "fuel": 2000
+          },
+          "destroyedAt": null
+        },
+        "b8": {
+          "id": "b8",
+          "region": 4,
+          "system": 27,
+          "slot": 6,
+          "tier": 1,
+          "generation": 1,
+          "ships": {
+            "interceptor": 1,
+            "salvager": 1
+          },
+          "defences": {
+            "flakBattery": 4,
+            "lanceTurret": 3
+          },
+          "stock": {
+            "metal": 6000,
+            "crystal": 2400,
+            "fuel": 800
+          },
+          "destroyedAt": null
+        },
+        "b9": {
+          "id": "b9",
+          "region": 5,
+          "system": 35,
+          "slot": 6,
+          "tier": 3,
+          "generation": 1,
+          "ships": {
+            "salvager": 2
+          },
+          "defences": {
+            "lanceTurret": 13,
+            "heavyLance": 4,
+            "thermalSink": 2
+          },
+          "stock": {
+            "metal": 36000,
+            "crystal": 14400,
+            "fuel": 4800
+          },
+          "destroyedAt": null
+        },
+        "b10": {
+          "id": "b10",
+          "region": 5,
+          "system": 36,
+          "slot": 4,
+          "tier": 4,
+          "generation": 1,
+          "ships": {
+            "salvager": 2
+          },
+          "defences": {
+            "heavyLance": 10,
+            "thermalSink": 3,
+            "railBattery": 2
+          },
+          "stock": {
+            "metal": 93000,
+            "crystal": 37200,
+            "fuel": 12400
+          },
+          "destroyedAt": null
+        }
+      },
+      "lastRaid": {},
+      "destroyed": []
+    },
+    "debris": {},
+    "intel": {},
+    "traders": {
+      "pickups": [],
+      "shifts": {
+        "metal": {
+          "permille": 0,
+          "since": 0
+        },
+        "crystal": {
+          "permille": 0,
+          "since": 0
+        },
+        "fuel": {
+          "permille": 0,
+          "since": 0
+        }
+      },
+      "convoy": null,
+      "contracts": [],
+      "feeRaisedUntil": 0,
+      "convoysStoppedUntil": 0
+    },
+    "houses": {
+      "houses": {
+        "lambda": {
+          "id": "lambda",
+          "demands": {},
+          "lastSightingAt": null,
+          "lastConquestEnd": null,
+          "hostileUntil": 0,
+          "safeUntil": {}
+        },
+        "orrel": {
+          "id": "orrel",
+          "demands": {},
+          "lastSightingAt": null,
+          "lastConquestEnd": null,
+          "hostileUntil": 0,
+          "safeUntil": {}
+        },
+        "vale": {
+          "id": "vale",
+          "demands": {},
+          "lastSightingAt": null,
+          "lastConquestEnd": null,
+          "hostileUntil": 0,
+          "safeUntil": {}
+        },
+        "quench": {
+          "id": "quench",
+          "demands": {},
+          "lastSightingAt": null,
+          "lastConquestEnd": null,
+          "hostileUntil": 0,
+          "safeUntil": {}
+        }
+      },
+      "colonies": {
+        "hc1": {
+          "id": "hc1",
+          "house": "lambda",
+          "level": 9,
+          "nameKey": "houseColony.registry",
+          "system": 1,
+          "slot": 4,
+          "ships": {
+            "cruiser": 16,
+            "battleship": 15,
+            "lancer": 3,
+            "siegeShip": 3,
+            "dreadnought": 2
+          },
+          "defences": {
+            "plasmaBattery": 14,
+            "railBattery": 51,
+            "thermalSink": 123
+          },
+          "stock": {
+            "metal": 2550000,
+            "crystal": 1020000,
+            "fuel": 340000
+          },
+          "raidedAt": null
+        },
+        "hc2": {
+          "id": "hc2",
+          "house": "lambda",
+          "level": 1,
+          "nameKey": "houseColony.tally",
+          "system": 2,
+          "slot": 3,
+          "ships": {},
+          "defences": {
+            "heavyLance": 5,
+            "lanceTurret": 11,
+            "thermalSink": 1,
+            "flakBattery": 13
+          },
+          "stock": {
+            "metal": 45000,
+            "crystal": 18000,
+            "fuel": 6000
+          },
+          "raidedAt": null
+        },
+        "hc3": {
+          "id": "hc3",
+          "house": "lambda",
+          "level": 3,
+          "nameKey": "houseColony.proof",
+          "system": 3,
+          "slot": 3,
+          "ships": {},
+          "defences": {
+            "heavyLance": 16,
+            "lanceTurret": 36,
+            "thermalSink": 5,
+            "flakBattery": 43
+          },
+          "stock": {
+            "metal": 147000,
+            "crystal": 58800,
+            "fuel": 19600
+          },
+          "raidedAt": null
+        },
+        "hc4": {
+          "id": "hc4",
+          "house": "lambda",
+          "level": 5,
+          "nameKey": "houseColony.seal",
+          "system": 4,
+          "slot": 9,
+          "ships": {
+            "cruiser": 2,
+            "battleship": 2
+          },
+          "defences": {
+            "railBattery": 8,
+            "heavyLance": 29,
+            "thermalSink": 16,
+            "lanceTurret": 103
+          },
+          "stock": {
+            "metal": 420000,
+            "crystal": 168000,
+            "fuel": 56000
+          },
+          "raidedAt": null
+        },
+        "hc5": {
+          "id": "hc5",
+          "house": "lambda",
+          "level": 7,
+          "nameKey": "houseColony.standard",
+          "system": 5,
+          "slot": 2,
+          "ships": {
+            "cruiser": 6,
+            "battleship": 6,
+            "lancer": 1,
+            "siegeShip": 1
+          },
+          "defences": {
+            "plasmaBattery": 5,
+            "railBattery": 20,
+            "thermalSink": 49
+          },
+          "stock": {
+            "metal": 1020000,
+            "crystal": 408000,
+            "fuel": 136000
+          },
+          "raidedAt": null
+        },
+        "hc6": {
+          "id": "hc6",
+          "house": "orrel",
+          "level": 8,
+          "nameKey": "houseColony.mailstop",
+          "system": 7,
+          "slot": 2,
+          "ships": {
+            "cruiser": 10,
+            "battleship": 9,
+            "lancer": 2,
+            "siegeShip": 2,
+            "dreadnought": 1
+          },
+          "defences": {
+            "plasmaBattery": 8,
+            "railBattery": 31,
+            "thermalSink": 75
+          },
+          "stock": {
+            "metal": 1560000,
+            "crystal": 624000,
+            "fuel": 208000
+          },
+          "raidedAt": null
+        },
+        "hc7": {
+          "id": "hc7",
+          "house": "orrel",
+          "level": 6,
+          "nameKey": "houseColony.junction",
+          "system": 10,
+          "slot": 1,
+          "ships": {
+            "cruiser": 4,
+            "battleship": 3
+          },
+          "defences": {
+            "railBattery": 13,
+            "heavyLance": 45,
+            "thermalSink": 25,
+            "lanceTurret": 162
+          },
+          "stock": {
+            "metal": 660000,
+            "crystal": 264000,
+            "fuel": 88000
+          },
+          "raidedAt": null
+        },
+        "hc8": {
+          "id": "hc8",
+          "house": "orrel",
+          "level": 4,
+          "nameKey": "houseColony.longHaul",
+          "system": 13,
+          "slot": 7,
+          "ships": {
+            "cruiser": 1,
+            "battleship": 1
+          },
+          "defences": {
+            "railBattery": 5,
+            "heavyLance": 18,
+            "thermalSink": 10,
+            "lanceTurret": 64
+          },
+          "stock": {
+            "metal": 261000,
+            "crystal": 104400,
+            "fuel": 34800
+          },
+          "raidedAt": null
+        },
+        "hc9": {
+          "id": "hc9",
+          "house": "orrel",
+          "level": 2,
+          "nameKey": "houseColony.terminus",
+          "system": 16,
+          "slot": 1,
+          "ships": {},
+          "defences": {
+            "heavyLance": 9,
+            "lanceTurret": 20,
+            "thermalSink": 3,
+            "flakBattery": 24
+          },
+          "stock": {
+            "metal": 81000,
+            "crystal": 32400,
+            "fuel": 10800
+          },
+          "raidedAt": null
+        },
+        "hc10": {
+          "id": "hc10",
+          "house": "vale",
+          "level": 1,
+          "nameKey": "houseColony.reserve",
+          "system": 22,
+          "slot": 1,
+          "ships": {},
+          "defences": {
+            "heavyLance": 5,
+            "lanceTurret": 11,
+            "thermalSink": 1,
+            "flakBattery": 13
+          },
+          "stock": {
+            "metal": 45000,
+            "crystal": 18000,
+            "fuel": 6000
+          },
+          "raidedAt": null
+        },
+        "hc11": {
+          "id": "hc11",
+          "house": "vale",
+          "level": 3,
+          "nameKey": "houseColony.tankFarm",
+          "system": 25,
+          "slot": 3,
+          "ships": {},
+          "defences": {
+            "heavyLance": 16,
+            "lanceTurret": 36,
+            "thermalSink": 5,
+            "flakBattery": 43
+          },
+          "stock": {
+            "metal": 147000,
+            "crystal": 58800,
+            "fuel": 19600
+          },
+          "raidedAt": null
+        },
+        "hc12": {
+          "id": "hc12",
+          "house": "vale",
+          "level": 5,
+          "nameKey": "houseColony.pumpStation",
+          "system": 27,
+          "slot": 2,
+          "ships": {
+            "cruiser": 2,
+            "battleship": 2
+          },
+          "defences": {
+            "railBattery": 8,
+            "heavyLance": 29,
+            "thermalSink": 16,
+            "lanceTurret": 103
+          },
+          "stock": {
+            "metal": 420000,
+            "crystal": 168000,
+            "fuel": 56000
+          },
+          "raidedAt": null
+        },
+        "hc13": {
+          "id": "hc13",
+          "house": "vale",
+          "level": 7,
+          "nameKey": "houseColony.lastStop",
+          "system": 30,
+          "slot": 1,
+          "ships": {
+            "cruiser": 6,
+            "battleship": 6,
+            "lancer": 1,
+            "siegeShip": 1
+          },
+          "defences": {
+            "plasmaBattery": 5,
+            "railBattery": 20,
+            "thermalSink": 49
+          },
+          "stock": {
+            "metal": 1020000,
+            "crystal": 408000,
+            "fuel": 136000
+          },
+          "raidedAt": null
+        },
+        "hc14": {
+          "id": "hc14",
+          "house": "quench",
+          "level": 2,
+          "nameKey": "houseColony.scale",
+          "system": 32,
+          "slot": 5,
+          "ships": {},
+          "defences": {
+            "heavyLance": 9,
+            "lanceTurret": 20,
+            "thermalSink": 3,
+            "flakBattery": 24
+          },
+          "stock": {
+            "metal": 81000,
+            "crystal": 32400,
+            "fuel": 10800
+          },
+          "raidedAt": null
+        },
+        "hc15": {
+          "id": "hc15",
+          "house": "quench",
+          "level": 4,
+          "nameKey": "houseColony.brine",
+          "system": 34,
+          "slot": 7,
+          "ships": {
+            "cruiser": 1,
+            "battleship": 1
+          },
+          "defences": {
+            "railBattery": 5,
+            "heavyLance": 18,
+            "thermalSink": 10,
+            "lanceTurret": 64
+          },
+          "stock": {
+            "metal": 261000,
+            "crystal": 104400,
+            "fuel": 34800
+          },
+          "raidedAt": null
+        },
+        "hc16": {
+          "id": "hc16",
+          "house": "quench",
+          "level": 6,
+          "nameKey": "houseColony.temper",
+          "system": 36,
+          "slot": 6,
+          "ships": {
+            "cruiser": 4,
+            "battleship": 3
+          },
+          "defences": {
+            "railBattery": 13,
+            "heavyLance": 45,
+            "thermalSink": 25,
+            "lanceTurret": 162
+          },
+          "stock": {
+            "metal": 660000,
+            "crystal": 264000,
+            "fuel": 88000
+          },
+          "raidedAt": null
+        },
+        "hc17": {
+          "id": "hc17",
+          "house": "quench",
+          "level": 8,
+          "nameKey": "houseColony.anneal",
+          "system": 38,
+          "slot": 4,
+          "ships": {
+            "cruiser": 10,
+            "battleship": 9,
+            "lancer": 2,
+            "siegeShip": 2,
+            "dreadnought": 1
+          },
+          "defences": {
+            "plasmaBattery": 8,
+            "railBattery": 31,
+            "thermalSink": 75
+          },
+          "stock": {
+            "metal": 1560000,
+            "crystal": 624000,
+            "fuel": 208000
+          },
+          "raidedAt": null
+        },
+        "hc18": {
+          "id": "hc18",
+          "house": "quench",
+          "level": 10,
+          "nameKey": "houseColony.forge",
+          "system": 40,
+          "slot": 7,
+          "ships": {
+            "cruiser": 25,
+            "battleship": 22,
+            "lancer": 5,
+            "siegeShip": 5,
+            "dreadnought": 3
+          },
+          "defences": {
+            "plasmaBattery": 21,
+            "railBattery": 78,
+            "thermalSink": 188
+          },
+          "stock": {
+            "metal": 3900000,
+            "crystal": 1560000,
+            "fuel": 520000
+          },
+          "raidedAt": null
+        }
+      }
+    },
+    "correspondence": {
+      "lastSent": {},
+      "occasions": []
+    },
+    "account": {
+      "notes": 0,
+      "earned": 0,
+      "receipts": [],
+      "licences": {},
+      "evidence": []
+    },
+    "charter": {
+      "standing": "good",
+      "fare": "conditional",
+      "principal": 150000,
+      "period": 0,
+      "manifest": null,
+      "carried": {
+        "royalty": {
+          "metal": 0,
+          "crystal": 0
+        },
+        "loan": {
+          "metal": 0,
+          "crystal": 0
+        }
+      },
+      "arrears": {
+        "royalty": {
+          "metal": 0,
+          "crystal": 0
+        },
+        "loan": {
+          "metal": 0,
+          "crystal": 0
+        }
+      },
+      "shortStreak": 0,
+      "delivered": {
+        "royalty": 0,
+        "loan": 0
+      },
+      "claimed": {}
+    },
+    "campaign": {
+      "pacts": {},
+      "records": {
+        "flagshipAt": null,
+        "maxWorlds": 1,
+        "maxOutputPerDay": 2520,
+        "largestExport": 0,
+        "raidsBeaten": 0,
+        "takeoversBeaten": 0,
+        "passageDelivered": false,
+        "shortEarly": false,
+        "earned": {}
+      },
+      "brokeAt": null,
+      "exports": 0,
+      "independentExports": 0,
+      "milestones": ["aim:mineOnline", "lead:mara:scales"],
+      "hadShipyard": false,
+      "saleDueAt": null,
+      "ending": null
+    },
+    "colonyNamesUsed": [],
+    "decisions": {},
+    "history": [
+      {
+        "time": 0,
+        "planets": {
+          "p1": {
+            "stock": [7500, 4500, 1500],
+            "rate": [60, 30, 15],
+            "potential": [60, 30, 15],
+            "capacity": [10000, 10000, 10000],
+            "energy": [0, 0]
+          }
+        }
+      }
+    ]
+  },
+  "wall": {
+    "anchor": 1700000000000,
+    "marks": [
+      {
+        "time": 216,
+        "real": 1700000000000,
+        "rate": 1
+      }
+    ]
+  }
+}

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { RESOURCES } from '@slow-matter/content';
 import {
   reachesStock,
+  spendableRate,
+  cargoLimits,
   reservedAt,
   planetEconomy,
   readAccount,
@@ -13,6 +15,7 @@ import { formatCompact, formatDuration, formatExact, formatNumber } from '../for
 import { content, t } from '../i18n';
 import { AccountSheet } from './AccountSheet';
 import { Icon } from './Icon';
+import { CargoWarning } from './CargoArea';
 import { planetName } from './reportText';
 
 /** An hourly rate in a narrow tile: five figures as "12.3k". */
@@ -37,6 +40,7 @@ export function ResourceBar() {
   const routeFuel = routeFuelPerHour(state, planet.id, content);
   // The detail of a tapped tile: one line under the tiles, so a tile never grows the top bar.
   const shown = RESOURCES.find((r) => r === open);
+  const limits = shown ? cargoLimits(planet, shown, content) : null;
   const shownFull = shown !== undefined && have[shown] >= econ.capacity[shown];
   return (
     <>
@@ -47,11 +51,7 @@ export function ResourceBar() {
         {RESOURCES.map((r) => {
           const full = have[r] >= econ.capacity[r];
           const stock = planet.stocks[r];
-          const shareSaved =
-            stock.reserve && reservedAt(stock, state.time) < stock.reserve.target
-              ? stock.reserve.percent
-              : 0;
-          const freeRate = Math.round((econ.ratePerHour[r] * (100 - shareSaved)) / 100);
+          const freeRate = spendableRate(stock, state.time);
           const share = econ.capacity[r] > 0 ? Math.min(1, have[r] / econ.capacity[r]) : 0;
           return (
             <div
@@ -77,7 +77,7 @@ export function ResourceBar() {
                   <span className="capacity"> / {formatCompact(econ.capacity[r])}</span>
                 </span>
                 <span className="rate">
-                  {econ.ratePerHour[r] >= 0 ? '+' : ''}
+                  {freeRate >= 0 ? '+' : ''}
                   {formatRate(freeRate)}/h
                   {r === 'fuel' && routeFuel > 0 && (
                     <span
@@ -147,7 +147,6 @@ export function ResourceBar() {
       </button>
       {(open === 'energy' || (shortage && !econ.storeCovering) || slowWork) && (
         <p className={`gauge-detail${shortage || slowWork ? ' warning' : ''}`} role="status">
-          <Icon name="resource/energy" label={t('resource.energy')} />
           {shortage
             ? econ.storeCovering
               ? t('energy.barCovered', { stored: formatCompact(econ.energyStored) })
@@ -182,11 +181,19 @@ export function ResourceBar() {
             t('reserve.resource', {
               amount: formatExact(reservedAt(planet.stocks[shown], state.time)),
               percent: planet.stocks[shown].reserve.percent,
-              gross: formatNumber(econ.ratePerHour[shown]),
+              gross: formatExact(econ.ratePerHour[shown]),
+              free: formatExact(spendableRate(planet.stocks[shown], state.time)),
             })}{' '}
           · {t('resourceBar.protected', { amount: formatNumber(econ.protected[shown]) })}
+          {limits &&
+            ' · ' +
+              t('cargoArea.tile', {
+                receiving: formatExact(limits.receiving),
+                safe: formatExact(limits.safe),
+              })}
         </p>
       )}
+      {shown && <CargoWarning resource={shown} />}
     </>
   );
 }

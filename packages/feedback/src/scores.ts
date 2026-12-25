@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { rename, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, rename, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { cleanName } from './scoreName.ts';
+
+export { cleanName };
 
 /**
  * Public high scores and achievements (docs/WEBSITE.md). Opt in: the app posts only when the
@@ -115,19 +118,10 @@ const short = (v: unknown, max: number): v is string => typeof v === 'string' &&
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/**
- * The public name: trimmed, runs of spaces collapsed, 3 to 24 characters of letters, digits,
- * space and . ' - _, with at least one letter or digit. Null when it does not qualify.
- */
-export function cleanName(raw: unknown): string | null {
-  if (typeof raw !== 'string' || raw.length > 200) return null;
-  const name = raw.normalize('NFC').replace(/\s+/g, ' ').trim();
-  const length = Array.from(name).length;
-  if (length < 3 || length > 24) return null;
-  if (!/^[\p{L}\p{M}\p{Nd} .'\-_]+$/u.test(name)) return null;
-  if (!/[\p{L}\p{Nd}]/u.test(name)) return null;
-  return name;
-}
+const playerId = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{32}$/.test(v);
+const gameId = (v: unknown): v is string => short(v, 10) && /^[1-9]\d*$/.test(v);
+const scoreValue = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= MAX_VALUE;
 
 /** The submission, or why it is refused. Unknown boards and achievements are ignored. */
 export function parseSubmission(body: unknown): ScoreSubmission | string {
@@ -136,19 +130,18 @@ export function parseSubmission(body: unknown): ScoreSubmission | string {
   if (r.format !== 'slow-matter-scores') return 'not a score submission';
   const { player, app, game } = r;
   if (!isObject(player)) return 'no player';
-  if (typeof player.id !== 'string' || !/^[0-9a-f]{32}$/.test(player.id)) return 'bad player id';
+  if (!playerId(player.id)) return 'bad player id';
   const name = cleanName(player.name);
   if (name === null) return 'bad name';
   if (!isObject(app) || !short(app.version, 20) || !short(app.build, 20)) return 'no build';
-  if (!isObject(game) || !short(game.id, 10)) return 'no game';
+  if (!isObject(game) || !gameId(game.id)) return 'no game';
   if (!has(SCORES.difficulties, game.difficulty)) return 'bad difficulty';
   if (!has(SCORES.speeds, game.speed)) return 'bad speed';
   if (!isObject(r.records)) return 'bad records';
   const records: Partial<Record<BoardId, number>> = {};
   for (const [key, value] of Object.entries(r.records)) {
     if (!has(SCORES.boards, key)) continue;
-    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > MAX_VALUE)
-      return `bad record ${key}`;
+    if (!scoreValue(value)) return `bad record ${key}`;
     records[key] = value;
   }
   if (!Array.isArray(r.achievements) || r.achievements.length > 200) return 'bad achievements';
@@ -193,6 +186,49 @@ export const SCORES_FILE = 'scores.json';
 export const boardKey = (board: BoardId, difficulty: Difficulty, speed: Speed) =>
   `${board}|${difficulty}|${speed}`;
 
+const boardKeys = new Set(
+  BOARD_IDS.flatMap((id) =>
+    DIFFICULTIES.flatMap((difficulty) => SPEEDS.map((speed) => boardKey(id, difficulty, speed))),
+  ),
+);
+
+function timestamp(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString() === value;
+}
+
+/** Reject the whole file if any entry is damaged. A partial load would lose players on the next write. */
+function validScoreFile(file: unknown): file is ScoreFile {
+  if (!isObject(file) || file.format !== 'slow-matter-scores-store' || !isObject(file.players))
+    return false;
+  for (const [id, player] of Object.entries(file.players)) {
+    if (
+      !playerId(id) ||
+      !isObject(player) ||
+      cleanName(player.name) === null ||
+      !timestamp(player.updatedAt) ||
+      !isObject(player.best) ||
+      !isObject(player.achievements)
+    )
+      return false;
+    for (const [key, best] of Object.entries(player.best)) {
+      if (
+        !boardKeys.has(key) ||
+        !isObject(best) ||
+        !scoreValue(best.value) ||
+        !gameId(best.gameId) ||
+        !timestamp(best.at)
+      )
+        return false;
+    }
+    for (const [key, when] of Object.entries(player.achievements)) {
+      if (!has(SCORES.achievements, key) || !timestamp(when)) return false;
+    }
+  }
+  return true;
+}
+
 const better = (board: BoardId, a: number, b: number) =>
   SCORES.boards[board].direction === 'lower' ? a < b : a > b;
 
@@ -213,7 +249,7 @@ export interface Standings {
 
 /**
  * All scores, in memory and in one JSON file in the inbox folder. Writes go to a temporary file and
- * are renamed into place, one at a time; submissions that arrive during a write share the next.
+ * are renamed into place one at a time. Readers only see the last successful rename.
  */
 export class ScoreBook {
   readonly path: string;
@@ -222,7 +258,7 @@ export class ScoreBook {
   readonly broken: boolean;
   private data: ScoreFile;
   private writing: Promise<void> = Promise.resolve();
-  private queued: Promise<void> | null = null;
+  private writeFailed = false;
   private cache = new Map<string, Standings>();
 
   constructor(dir: string, maxPlayers: number) {
@@ -231,13 +267,12 @@ export class ScoreBook {
     this.data = { format: 'slow-matter-scores-store', players: {} };
     let broken = false;
     try {
-      const loaded = JSON.parse(readFileSync(this.path, 'utf8')) as Partial<ScoreFile>;
-      if (loaded.format !== 'slow-matter-scores-store' || typeof loaded.players !== 'object')
-        throw new Error('not a score file');
-      this.data = { format: 'slow-matter-scores-store', players: loaded.players };
+      const loaded: unknown = JSON.parse(readFileSync(this.path, 'utf8'));
+      if (!validScoreFile(loaded)) throw new Error('invalid score file');
+      this.data = loaded;
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
-        console.error(`scores: ${this.path} unreadable, scores are read only`, err);
+        console.error(`scores: ${this.path} unreadable, scores unavailable`, err);
         broken = true;
       }
     }
@@ -253,20 +288,35 @@ export class ScoreBook {
     return this.data.players[id];
   }
 
-  /**
-   * Merges a submission in memory: the name, the better value per board, and the first time of
-   * each achievement. False when the book is full and the player is new.
-   */
-  merge(s: ScoreSubmission, at: number): boolean {
+  /** A failed write leaves reads available and allows a later submission to retry. */
+  get ready(): boolean {
+    return !this.broken && !this.writeFailed;
+  }
+
+  /** Queue the entire update, including the capacity check and the choice of personal bests. */
+  submit(s: ScoreSubmission, at: number): Promise<boolean> {
+    if (this.broken) return Promise.reject(new Error('score file unreadable'));
+    const next = this.writing.then(() => this.commit(s, at));
+    this.writing = next.then(
+      () => undefined,
+      () => {
+        this.writeFailed = true;
+      },
+    );
+    return next;
+  }
+
+  private async commit(s: ScoreSubmission, at: number): Promise<boolean> {
+    const previous = this.data.players[s.player.id];
+    if (!previous && this.players >= this.maxPlayers) return false;
     const when = new Date(at).toISOString();
-    let entry = this.data.players[s.player.id];
-    if (!entry) {
-      if (this.players >= this.maxPlayers) return false;
-      entry = { name: s.player.name, updatedAt: when, best: {}, achievements: {} };
-      this.data.players[s.player.id] = entry;
-    }
-    entry.name = s.player.name;
-    entry.updatedAt = when;
+    // Other players and existing bests are immutable. Copy the two maps we update.
+    const entry: PlayerEntry = {
+      name: s.player.name,
+      updatedAt: when,
+      best: { ...previous?.best },
+      achievements: { ...previous?.achievements },
+    };
     for (const board of BOARD_IDS) {
       const value = s.records[board];
       if (value === undefined) continue;
@@ -276,27 +326,19 @@ export class ScoreBook {
         entry.best[key] = { value, gameId: s.game.id, at: when };
     }
     for (const id of s.achievements) entry.achievements[id] ??= when;
-    this.cache.clear();
-    return true;
-  }
-
-  /** Writes the book to disk. Calls during a write are folded into one following write. */
-  save(): Promise<void> {
-    if (this.broken) return Promise.reject(new Error('score file unreadable'));
-    if (this.queued) return this.queued;
-    const next = this.writing.then(() => {
-      this.queued = null;
-      return this.write();
-    });
-    this.queued = next;
-    this.writing = next.catch(() => undefined);
-    return next;
-  }
-
-  private async write(): Promise<void> {
-    const temp = join(this.path, '..', `.${SCORES_FILE}.tmp`);
-    await writeFile(temp, `${JSON.stringify(this.data)}\n`);
+    const candidate: ScoreFile = {
+      format: this.data.format,
+      players: { ...this.data.players, [s.player.id]: entry },
+    };
+    const dir = dirname(this.path);
+    const temp = join(dir, `.${SCORES_FILE}.tmp`);
+    await mkdir(dir, { recursive: true });
+    await writeFile(temp, `${JSON.stringify(candidate)}\n`);
     await rename(temp, this.path);
+    this.data = candidate;
+    this.cache.clear();
+    this.writeFailed = false;
+    return true;
   }
 
   /** The top entries of every board at one difficulty and speed, and achievement counts. */

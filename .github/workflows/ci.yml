@@ -21,5 +21,30 @@ jobs:
       - run: pnpm format:check
       - run: pnpm test
       - run: pnpm content:check
-      - run: pnpm build
-      - run: pnpm release:check
+      - run: bash scripts/check-images.sh
+      - run: pnpm native:release
+      - name: Compile Android and merge release assets
+        working-directory: packages/app/android
+        run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew --warning-mode fail :app:compileReleaseJavaWithJavac :app:mergeReleaseAssets :app:processReleaseMainManifest
+      - name: Check merged Android permissions
+        run: |
+          export ANDROID_MERGED_MANIFEST="$PWD/packages/app/android/app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml"
+          pnpm --filter @slow-matter/tools release:check --native
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm native:release
+      - name: Compile iOS without signing
+        working-directory: packages/app/ios
+        run: |
+          xcodebuild -project App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -onlyUsePackageVersionsFromResolvedFile \
+            CODE_SIGNING_ALLOWED=NO build

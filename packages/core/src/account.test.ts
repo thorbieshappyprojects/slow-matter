@@ -28,11 +28,11 @@ describe('research licences', () => {
     // 75% of the value of 800 crystal and 200 fuel: (1,200 + 600) x 0.75.
     expect(offer?.price).toBe(1_350);
     const bought = must(s, { type: 'buyLicence', research: 'energySystems' });
-    expect(bought.account?.notes).toBe(100_000 - 1_350);
-    expect(bought.account?.receipts[0]).toMatchObject({ kind: 'licence', notes: -1_350 });
+    expect(bought.account.notes).toBe(100_000 - 1_350);
+    expect(bought.account.receipts[0]).toMatchObject({ kind: 'licence', notes: -1_350 });
     expect(licenceOffer(bought, 'energySystems', content)?.blocker).toBe('licenceHeld');
     const arrived = advance(bought, bought.time + 12 * HOUR, content);
-    expect(arrived.account?.licences.energySystems?.arrivesAt).toBeNull();
+    expect(arrived.account.licences.energySystems?.arrivesAt).toBeNull();
     expect(arrived.inbox.some((r) => r.kind === 'licenceArrived')).toBe(true);
   });
 
@@ -46,7 +46,7 @@ describe('research licences', () => {
     s = advance(s, s.time + 12 * HOUR, content);
     s = must(s, { type: 'queueResearch', planetId: 'p1', research: 'energySystems' });
     expect(startedSeconds(s)).toBe(Math.floor(startedSeconds(plain) / 2));
-    expect(s.account?.licences.energySystems).toBeUndefined();
+    expect(s.account.licences.energySystems).toBeUndefined();
   });
 
   it('shorten a level already under way when they arrive', () => {
@@ -59,11 +59,11 @@ describe('research licences', () => {
     const running = s.research.queue.find((q) => q.id === item?.id);
     if (running) {
       expect((running.endsAt ?? 0) - (item?.startedAt ?? 0)).toBe(Math.floor(full / 2));
-      expect(s.account?.licences.energySystems).toBeUndefined();
+      expect(s.account.licences.energySystems).toBeUndefined();
     } else {
       // Level 1 finished first: the designs serve level 2 instead.
       expect(s.research.levels.energySystems).toBe(1);
-      expect(s.account?.licences.energySystems).toMatchObject({ level: 2, arrivesAt: null });
+      expect(s.account.licences.energySystems).toMatchObject({ level: 2, arrivesAt: null });
     }
   });
 

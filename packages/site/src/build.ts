@@ -1,7 +1,7 @@
 /**
  * Builds the static site for playslowmatter.com into packages/site/dist (docs/WEBSITE.md).
- * Game text, the glossary and the numbers come from @slow-matter/content; pictures and the font
- * from the app. The legal pages read the operator's details from site.env (see legal.ts).
+ * Game text, the glossary and the numbers come from @slow-matter/content; the app supplies the pictures.
+ * The legal pages read the operator's details from site.env (see legal.ts).
  *
  *   pnpm --filter @slow-matter/site build
  */
@@ -90,7 +90,7 @@ ${body}
 </main>
 <footer>
 <p>${esc(FOOTER)}</p>
-<nav>${LEGAL_NAV.map(link).join('')}</nav>
+<nav>${LEGAL_NAV.map(link).join('')}<a href="/fonts/OFL.txt">${esc(t('website.fontLicense'))}</a></nav>
 </footer>
 </body>
 </html>
@@ -238,7 +238,8 @@ for (const art of ['scores'])
 for (const icon of ['icon-192.png', 'apple-touch-icon.png'])
   copyFileSync(join(app, 'public', icon), join(out, icon));
 const jost = join(
-  app,
+  here,
+  '..',
   'node_modules',
   '@fontsource-variable',
   'jost',
@@ -246,6 +247,7 @@ const jost = join(
   'jost-latin-wght-normal.woff2',
 );
 copyFileSync(jost, join(out, 'fonts', 'jost.woff2'));
+copyFileSync(join(dirname(jost), '..', 'LICENSE'), join(out, 'fonts', 'OFL.txt'));
 writeFileSync(
   join(out, 'robots.txt'),
   `User-agent: *\nAllow: /\nSitemap: ${SITE.url}/sitemap.xml\n`,

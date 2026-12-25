@@ -7,7 +7,7 @@ import {
   publishScores,
   scorePrefs,
   setScorePrefs,
-  NAME_MAX,
+  RAW_NAME_MAX,
 } from '../game/scores';
 import { Icon } from './Icon';
 import { storyImage } from './storyArt';
@@ -76,7 +76,7 @@ export function ScoresPanel() {
         <input
           type="text"
           value={name}
-          maxLength={NAME_MAX}
+          maxLength={RAW_NAME_MAX}
           autoComplete="off"
           onChange={(e) => {
             setName(e.target.value);

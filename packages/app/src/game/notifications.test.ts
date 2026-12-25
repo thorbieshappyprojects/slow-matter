@@ -1,12 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { loadContent } from '@slow-matter/content';
 import { applyCommand, newGame, type GameState } from '@slow-matter/core';
+import { formatWallMoment } from '../format';
 import { GameStore } from './gameStore';
 import { MemoryStorage, StorageSaveStore } from './saveStore';
 import {
   LIMIT,
   NotificationScheduler,
   forecastNotifications,
+  forecastWhileOpen,
   planNotifications,
   type Scheduled,
 } from './notifications';
@@ -26,6 +28,17 @@ function building(): GameState {
 }
 
 describe('phone notifications', () => {
+  it('dates the incoming fleet from this save’s anchor and stops at terminal defeat', () => {
+    const s = newGame(20, content, { difficulty: 'standard', gameSpeed: 'x1' });
+    const refusal = applyCommand(s, { type: 'refusePickup', refuse: true }, content);
+    if (!refusal.ok) throw new Error(refusal.error);
+    const alerts = forecastNotifications(refusal.state, ANCHOR, content, ANCHOR, 'Other game');
+    const end = ANCHOR + 192 * 3600 * 1000;
+    const warning = alerts.find((a) => a.body.includes('No payment will delay'));
+    expect(warning?.body).toContain(formatWallMoment(end));
+    expect(alerts.filter((a) => a.time >= end)).toHaveLength(1);
+    expect(alerts.at(-1)?.time).toBe(end);
+  });
   it('are planned at wall times from the anchor, under the limit, in time order', () => {
     const s = building();
     const list = planNotifications(s, ANCHOR, content, ANCHOR);
@@ -121,4 +134,77 @@ it('clears queued reminders if alerts were disabled during scheduling', async ()
   enabled = false;
   await pending;
   expect(replaced).toEqual([[]]);
+});
+
+it('yields the foreground between event groups and keeps the same named notifications', async () => {
+  const s = building();
+  const expected = forecastNotifications(s, ANCHOR, content, ANCHOR, 'Game 2');
+  vi.useFakeTimers();
+  const now = vi.spyOn(performance, 'now').mockReturnValueOnce(0).mockReturnValue(50);
+  try {
+    const current = vi.fn(() => true);
+    const pending = forecastWhileOpen(s, ANCHOR, content, ANCHOR, current, 'Game 2');
+    expect(vi.getTimerCount()).toBe(1);
+    await vi.runAllTimersAsync();
+    expect(await pending).toEqual(expected);
+    expect(current).toHaveBeenCalledTimes(2);
+  } finally {
+    now.mockRestore();
+    vi.useRealTimers();
+  }
+});
+
+it('a background save supersedes a suspended forecast without waiting for its timer', async () => {
+  const s = building();
+  const replaced: Scheduled[][] = [];
+  let active = s;
+  const scheduler = new NotificationScheduler(
+    { replace: (list) => (replaced.push([...list]), Promise.resolve()) },
+    content,
+    () => ({ state: active, anchor: ANCHOR }),
+    () => true,
+    () => ANCHOR,
+  );
+  vi.useFakeTimers();
+  const now = vi.spyOn(performance, 'now').mockReturnValueOnce(0).mockReturnValue(50);
+  try {
+    const pending = scheduler.run();
+    expect(vi.getTimerCount()).toBe(1);
+    const pause = applyCommand(s, { type: 'pause' }, content);
+    if (!pause.ok) throw new Error(pause.error);
+    active = pause.state;
+    await scheduler.run(true);
+    expect(replaced).toEqual([[]]);
+    await vi.runAllTimersAsync();
+    await pending;
+    expect(replaced).toEqual([[]]);
+  } finally {
+    now.mockRestore();
+    vi.useRealTimers();
+  }
+});
+
+it('merges later slots without forecasting the active slot again and drops elapsed alerts', async () => {
+  let now = ANCHOR;
+  const s = building();
+  const source = vi.fn(() => ({ state: s, anchor: ANCHOR }));
+  const others = forecastNotifications(s, ANCHOR, content, now, 'Game 2');
+  const replaced: Scheduled[][] = [];
+  let loaded = false;
+  const scheduler = new NotificationScheduler(
+    { replace: (list) => (replaced.push([...list]), Promise.resolve()) },
+    content,
+    source,
+    () => true,
+    () => now,
+    0,
+    () => (loaded ? others : []),
+  );
+  await scheduler.run();
+  now = replaced[0]?.[0]?.at ?? ANCHOR;
+  loaded = true;
+  await scheduler.othersChanged();
+  expect(source).toHaveBeenCalledTimes(1);
+  expect(replaced[1]).toEqual(planNotifications(s, ANCHOR, content, now, others));
+  expect(replaced[1]?.some((item) => item.title.startsWith('Game 2: '))).toBe(true);
 });

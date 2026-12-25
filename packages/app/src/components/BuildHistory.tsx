@@ -7,7 +7,7 @@ import { ReportPlanetFilter } from './ReportPlanetFilter';
 
 const PAGE_SIZE = 20;
 
-/** Reuse the saved reports, including completions from before history had its own view. */
+/** Reuse the saved reports. */
 export function BuildHistory() {
   const { state } = useGame();
   const [planetId, setPlanetId] = useState('');

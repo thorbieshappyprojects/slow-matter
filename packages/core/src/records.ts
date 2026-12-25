@@ -60,15 +60,12 @@ export function initialRecords(): RecordsState {
   };
 }
 
-/** The records of a game, also of one saved before they existed. Mutates to add them. */
 export function recordsOf(draft: GameState): RecordsState {
-  draft.campaign.records ??= initialRecords();
   return draft.campaign.records;
 }
 
-/** The records for reading; a save from before them reads as a fresh start. */
 export function readRecords(state: GameState): RecordsState {
-  return state.campaign.records ?? initialRecords();
+  return state.campaign.records;
 }
 
 const held = (state: GameState) => Object.values(state.planets).filter((p) => !p.occupation);
@@ -136,7 +133,7 @@ export function recordsCheck(draft: GameState, content: Content): void {
   const r = recordsOf(draft);
   const worlds = held(draft);
   if (draft.campaign.ending?.kind === 'independent')
-    r.bestFortune = Math.max(r.bestFortune ?? 0, draft.account?.earned ?? 0);
+    r.bestFortune = Math.max(r.bestFortune ?? 0, draft.account.earned);
   r.maxWorlds = Math.max(r.maxWorlds, worlds.length);
   let perHour = 0;
   for (const p of worlds)
@@ -166,10 +163,11 @@ export function boardValues(state: GameState): Partial<Record<BoardId, number>> 
   };
   if (r.largestExport > 0) out.largestExport = r.largestExport;
   if (r.flagshipAt !== null) out.flagshipDays = days(r.flagshipAt);
-  if (ending?.kind === 'independent') {
-    out.independentCharterDays = days(ending.at);
+  const independentAt = ending?.kind === 'independent' ? ending.at : ending?.independentAt;
+  if (independentAt !== undefined) {
+    out.independentCharterDays = days(independentAt);
     // The Fortune opens with independence: lifetime earnings in notes, imports netted (2.1).
-    out.fortune = Math.max(r.bestFortune ?? 0, state.account?.earned ?? 0);
+    out.fortune = Math.max(r.bestFortune ?? 0, state.account.earned);
   }
   return out;
 }

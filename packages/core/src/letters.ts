@@ -66,6 +66,19 @@ export function sendLetter(
   return true;
 }
 
+/** Research explanations and requested guidance must not postpone other mail from Kit. */
+export function sendKitNote(
+  draft: GameState,
+  content: Content,
+  letter: string,
+  detail: LetterDetail = {},
+): void {
+  const last = draft.correspondence.lastSent.kit;
+  sendLetter(draft, content, 'kit', letter, detail, false);
+  if (last === undefined) Reflect.deleteProperty(draft.correspondence.lastSent, 'kit');
+  else draft.correspondence.lastSent.kit = last;
+}
+
 /** A letter for an occasion that happens once per game, such as the first colony. Mutates. */
 export function sendOnce(
   draft: GameState,

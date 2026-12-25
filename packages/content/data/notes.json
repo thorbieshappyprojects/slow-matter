@@ -32,5 +32,15 @@
     "passageReserve": 20000,
     "crewAnswerHours": 24,
     "royaltyPerWeek": 2500
+  },
+  "earth": {
+    "oneWayHours": 36,
+    "fuel": 3200,
+    "bulkFuel": 16000,
+    "tradePercent": 105,
+    "inspectionHours": 12,
+    "distressDays": 14,
+    "deadlineHours": 96,
+    "rescueHours": 12
   }
 }

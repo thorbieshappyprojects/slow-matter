@@ -22,6 +22,7 @@ import {
   SUB_TABS,
   destinationOf,
   focusCharter,
+  focusDecision,
   hashFor,
   routeFromHash,
   type Route,
@@ -32,13 +33,14 @@ import { Settings } from './screens/Settings';
 import { System } from './screens/System';
 import { Admin } from './screens/Admin';
 import { setClockRate } from './game/timeRate';
-import { activeGame, markImported, openGame, returnGame } from './game/games';
+import { activeGame, openGame, returnGame } from './game/games';
 import { publishScores } from './game/scores';
 import { Changes } from './screens/Changes';
 import { Trade } from './screens/Trade';
 import { Sites } from './screens/Sites';
 import { planetName } from './components/reportText';
-import { currentAim, planetList, planetMark } from '@slow-matter/core';
+import { sortedPlanets, usePlanetOrder } from './game/planetOrder';
+import { campaignOver, currentAim, planetMark } from '@slow-matter/core';
 import { content } from './i18n';
 import { useUnread } from './game/unread';
 import { ConvoyBadge } from './components/ConvoyBadge';
@@ -71,6 +73,8 @@ function useRoute(): [Route, (screen: ScreenId) => void] {
   const [route, setRoute] = useState(() => routeFromHash(window.location.hash));
   useEffect(() => {
     if (route.screen === 'home' && route.params.get('section') === 'charter') focusCharter();
+    const decision = route.params.get('decision');
+    if (route.screen === 'home' && decision) focusDecision(decision);
   }, [route]);
   useEffect(() => {
     const onHash = () => {
@@ -125,7 +129,7 @@ function ClockRateMark() {
 
 function PlanetSwitcher() {
   const { state, planet, store } = useGame();
-  const planets = planetList(state).filter((p) => !p.occupation);
+  const planets = sortedPlanets(state, usePlanetOrder());
   if (planets.length < 2) return null;
   return (
     <label className="planet-switcher">
@@ -138,6 +142,7 @@ function PlanetSwitcher() {
       >
         {planets.map((p) => (
           <option key={p.id} value={p.id}>
+            {p.holding && t('planet.annexMark') + ' '}
             {planetName(state, p.id)}
             {(() => {
               const mark = planetMark(state, p, content);
@@ -181,7 +186,7 @@ function Shell({ onIntro }: { onIntro: () => void }) {
         <ResourceBar />
         <HostileBanner />
         <ConvoyBadge />
-        {state.settings.paused && (
+        {state.settings.paused && state.campaign.ending?.kind !== 'returned' && (
           <div className="paused-banner" role="status">
             <Icon name="ui/vacation" />
             <span className="paused-text">{t('paused.banner')}</span>
@@ -204,7 +209,7 @@ function Shell({ onIntro }: { onIntro: () => void }) {
           {screen === 'shipyard' && <Shipyard />}
           {screen === 'fleet' && <Fleet key={window.location.hash} params={params} />}
           {screen === 'galaxy' && <Galaxy key={window.location.hash} params={params} />}
-          {screen === 'trade' && <Trade params={params} />}
+          {screen === 'trade' && <Trade />}
           {screen === 'sites' && <Sites />}
           {screen === 'inbox' && <Inbox />}
           {screen === 'settings' && <Settings onIntro={onIntro} />}
@@ -304,6 +309,7 @@ export function App() {
   const { state, loadError, away, saveFailed, recovered } = useSnapshot();
   const [intro, setIntro] = useState(false);
 
+  const showAway = away !== null && state !== null && !campaignOver(state);
   // An empty game (games.ts): a new charter, or back to the game the player came from.
   if (state === null) {
     const back = returnGame();
@@ -313,7 +319,6 @@ export function App() {
         onStart={(options) => {
           // A new game runs at the speed chosen for it: the test clock rate goes back to x1.
           setClockRate(1);
-          markImported(activeGame(), false);
           store.newGame(options);
           setIntro(true);
           window.location.hash = 'system';
@@ -353,9 +358,9 @@ export function App() {
           setIntro(true);
         }}
       />
-      {!intro && <AwaySummary />}
-      {/* Keyed by seed: a new game or an imported save starts from its own inbox. */}
-      <Dispatches key={state.seed} blocked={intro || away !== null} />
+      {!intro && showAway && <AwaySummary />}
+      {/* Keyed by seed: a new game starts from its own inbox. */}
+      <Dispatches key={state.seed} blocked={intro || showAway} />
       {intro && (
         <Intro
           onDone={() => {

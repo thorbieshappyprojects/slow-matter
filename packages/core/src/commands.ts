@@ -1,62 +1,68 @@
-import { offerCharter, signGuarantee, type OfferCharter, type SignGuarantee } from './founding';
-import { answerPact, type AnswerPact } from './pacts';
-import { buyImport, buyShips } from './markets';
-import { buyLicence } from './account';
-import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
-import { cloneState } from './clone';
-import { schedule, unschedule } from './events';
-import { ONE, floorToNumber, product } from './fraction';
+import { type Guidance, type GameState, type Planet, type EventOf, isUnpaid } from './state';
+import { type SendFleet, sendFleet, recallFleet } from './fleets';
+import { type StartRoute, type UpdateRoute, startRoute, updateRoute, endRoute } from './routes';
+import { type MoveQueueItem, type PayFirst, moveQueueItem, payFirst } from './reorder';
 import {
-  buildSeconds,
-  difficultyOf,
-  levelCost,
-  levelOf,
-  planetEconomy,
-  recompute,
-  recomputeAll,
-  resourcesAt,
-  scheduleAffordable,
-  settle,
-} from './economy';
-import { COMMAND_ERROR_CODES, fail, type CommandErrorCode, type CommandResult } from './errors';
-import { recallFleet, sendFleet, type SendFleet } from './fleets';
-import { cancelResearch, nextResearchLevel, queueResearch } from './research';
-import { cancelOrder, orderUnits } from './shipyard';
-import { acceptOffer, exchange, raidConvoy } from './traders';
-import { payTribute } from './houses';
-import { isUnpaid, type EventOf, type GameState, type Planet, type ResourceAmounts } from './state';
-import { buildIndex, hasReadyWaiting, isNextToPay, nextToPay, toFront } from './payments';
-import { startNextResearch } from './research';
-import { startNextOrder } from './shipyard';
-import { endRoute, startRoute, updateRoute, type StartRoute, type UpdateRoute } from './routes';
-import { moveQueueItem, payFirst, type MoveQueueItem, type PayFirst } from './reorder';
-import {
-  makeUpDelivery,
-  reserveOrder,
-  updateReserve,
   type ReserveOrder,
-  payArrearsNotes,
-  setCollectionPayment,
   type MakeUpDelivery,
-  type PayArrearsNotes,
   type SetCollectionPayment,
+  type PayArrearsNotes,
+  updateReserve,
+  reserveOrder,
+  makeUpDelivery,
+  setCollectionPayment,
+  payArrearsNotes,
 } from './collection';
-import { payPassage, type PayPassage } from './exports';
-import { campaignCheck, campaignOver } from './campaign';
+import { type PayPassage, payPassage } from './exports';
+import { type Decide, decide } from './seamEvents';
+import { type EarthCommand, earthCommand } from './earth';
+import { type BrokerCommand, brokerCommand } from './broker';
+import { type AnswerPact, answerPact } from './pacts';
+import { type SignGuarantee, signGuarantee } from './guaranteePlan';
+import { type OfferCharter, offerCharter } from './founding';
+import { type ResourceId, type Content, RESOURCES } from '@slow-matter/content';
+import { COMMAND_ERROR_CODES, type CommandErrorCode, type CommandResult, fail } from './errors';
+import { nextResearchLevel } from './researchCosts';
+import { queueResearch, startNextIfIdle, payWaiting, canAfford, orderUnits } from './queues';
+import {
+  levelOf,
+  difficultyOf,
+  planetEconomy,
+  settle,
+  recompute,
+  levelCost,
+  recomputeAll,
+} from './economy';
 import { leadsOnBuild } from './leads';
-import { decide, type Decide } from './seamEvents';
+import { cloneState } from './clone';
+import { hasReadyWaiting } from './payments';
+import { ONE, floorToNumber, product } from './fraction';
+import { unschedule } from './events';
+import { disassemblyPlan } from './disassembly';
 import { coloniesPlanned } from './colonies';
 import { coloniesAllowed } from './modifiers';
+import { campaignOver, campaignCheck } from './campaign';
+import { returnToEarth } from './passage';
+import { cancelResearch } from './research';
+import { cancelOrder } from './shipyard';
+import { acceptOffer, raidConvoy } from './traders';
+import { payTribute } from './houses';
+import { buyLicence } from './account';
+import { buyImport, buyShips } from './markets';
 
 export type Command =
+  | { type: 'guidance'; level: Guidance; resetLessons?: boolean }
+  | { type: 'lesson'; topic: string; status: 'seen' | 'skipped' | 'done' | 'replay' }
   | { type: 'queueBuilding'; planetId: string; building: string }
   | { type: 'cancelBuilding'; planetId: string; itemId: string }
+  | { type: 'disassembleBuilding'; planetId: string; building: string; level: number }
   | { type: 'queueResearch'; planetId: string; research: string }
   | { type: 'cancelResearch'; itemId: string }
   /** Queues levels up to `level`, as many as fit; refused only if not even one does. */
   | { type: 'queueBuildingTo'; planetId: string; building: string; level: number }
   | { type: 'queueResearchTo'; planetId: string; research: string; level: number }
-  | { type: 'orderUnits'; planetId: string; unit: string; count: number }
+  | { type: 'returnToEarth'; confirmed: boolean }
+  | { type: 'orderUnits'; planetId: string; unit: string; count: number; breakCharter?: boolean }
   | { type: 'cancelOrder'; planetId: string; orderId: string }
   | SendFleet
   | { type: 'recallFleet'; fleetId: string }
@@ -72,7 +78,8 @@ export type Command =
   | PayArrearsNotes
   | PayPassage
   | Decide
-  | { type: 'exchange'; planetId: string; sell: ResourceId; buy: ResourceId; amount: number }
+  | EarthCommand
+  | BrokerCommand
   | { type: 'acceptOffer'; offerId: string; amount: number; inNotes?: boolean }
   | { type: 'raidConvoy' }
   | { type: 'payTribute'; hostileId: string; inNotes?: boolean }
@@ -180,66 +187,6 @@ export function queueBlocker(
   return null;
 }
 
-/** Whether the planet's stock covers a cost right now. */
-export function canAfford(planet: Planet, cost: ResourceAmounts, t: number): boolean {
-  const have = resourcesAt(planet, t);
-  return RESOURCES.every((r) => have[r] >= cost[r]);
-}
-
-/**
- * Starts the head of the queue if nothing is under construction. An unpaid head is paid first, or
- * waits until the stock covers it; recompute schedules the moment. Mutates the draft.
- */
-export function startNextIfIdle(draft: GameState, planet: Planet, content: Content): void {
-  // An item the storage can never hold is passed over: the next one that fits moves up.
-  const index = buildIndex(planet, draft.time);
-  if (index < 0) return;
-  toFront(planet.queue, index);
-  const head = planet.queue[0];
-  if (!head) return;
-  if (isUnpaid(head)) {
-    // Not yet: something queued earlier pays first, or the stock does not cover it. Recompute has
-    // scheduled queueAffordable for the moment it does.
-    if (!isNextToPay(draft, planet.id, head.id) || !canAfford(planet, head.cost, draft.time)) {
-      // The head may have just changed: the alarm is set for whatever the planet pays next.
-      scheduleAffordable(draft, planet);
-      return;
-    }
-    settle(planet, draft.time);
-    for (const r of RESOURCES) planet.stocks[r].amount -= head.cost[r];
-    head.paid = true;
-    recompute(draft, planet, content);
-  }
-  head.startedAt = draft.time;
-  head.endsAt = draft.time + buildSeconds(draft, planet, head.cost, content);
-  schedule(draft, {
-    kind: 'buildComplete',
-    time: head.endsAt,
-    planetId: planet.id,
-    itemId: head.id,
-  });
-}
-
-/**
- * Pays and starts what this planet has waiting, in queue order, for as long as the stock covers the
- * next item. Mutates the draft.
- */
-export function payWaiting(draft: GameState, planet: Planet, content: Content): void {
-  for (;;) {
-    const next = nextToPay(draft, planet);
-    if (!next || !canAfford(planet, next.cost, draft.time)) {
-      // Waiting again: what comes next may not be what the alarm was set for, so set it anew.
-      scheduleAffordable(draft, planet);
-      return;
-    }
-    if (next.kind === 'building') startNextIfIdle(draft, planet, content);
-    else if (next.kind === 'research') startNextResearch(draft, content);
-    else startNextOrder(draft, planet, content);
-    // Each pass pays one item or stops: nothing is paid twice and the loop ends.
-    if (isUnpaid(next.item)) return;
-  }
-}
-
 /** Event handler. Mutates the draft. */
 export function completeBuild(
   draft: GameState,
@@ -338,6 +285,30 @@ function cancelBuilding(
   return { ok: true, state: draft };
 }
 
+function disassembleBuilding(
+  state: GameState,
+  command: Extract<Command, { type: 'disassembleBuilding' }>,
+  content: Content,
+): CommandResult {
+  const { planetId, building, level } = command;
+  const planet = state.planets[planetId];
+  if (!planet) return fail('unknownPlanet');
+  if (!Object.hasOwn(content.buildingsById, building)) return fail('unknownBuilding');
+  const plan = disassemblyPlan(state, planet, building, content);
+  // A raid or completed upgrade may have changed the level since confirmation opened.
+  if (!plan || plan.level !== level) return fail('buildingLevelChanged');
+  if (plan.blocker) return fail(plan.blocker);
+
+  const draft = cloneState(state);
+  const p = draft.planets[planetId] as Planet;
+  settle(p, draft.time);
+  for (const r of RESOURCES) p.stocks[r].amount += plan.recovery[r] - plan.fee[r];
+  p.buildings[building] = level - 1;
+  recompute(draft, p, content);
+  payWaiting(draft, p, content);
+  return { ok: true, state: draft };
+}
+
 export const PLANET_NAME_MAX = 24;
 
 /** Orders that build at a planet: a holding takes none of them until it is made an outpost. */
@@ -372,6 +343,13 @@ function renamePlanet(state: GameState, planetId: string, name: string | null): 
 /** The cost of anything ordered while test mode's instant building is on. */
 const FREE = { metal: 0, crystal: 0, fuel: 0 };
 
+/** Device-side assistance is permanent for this campaign, including after a rate reset. */
+export function markAssisted(state: GameState): GameState {
+  return state.settings.assisted
+    ? state
+    : { ...state, settings: { ...state.settings, assisted: true } };
+}
+
 /** Test builds: turns instant, free building on or off for this game. */
 function setTestInstant(state: GameState, on: boolean): CommandResult {
   const draft = cloneState(state);
@@ -387,12 +365,33 @@ function setTestInstant(state: GameState, on: boolean): CommandResult {
  * Never mutates its input and never throws for a rule violation.
  */
 export function applyCommand(state: GameState, command: Command, content: Content): CommandResult {
+  if (state.campaign.ending?.kind === 'returned') return fail('campaignOver');
+  // Presentation only. Never run campaign hooks, allocate report IDs or change sender cooldowns.
+  if (command.type === 'guidance' || command.type === 'lesson') {
+    const draft = cloneState(state);
+    if (command.type === 'guidance') {
+      if (!['low', 'medium', 'high'].includes(command.level)) return fail('invalidTarget');
+      draft.settings.guidance = command.level;
+      if (command.resetLessons) draft.settings.lessons = {};
+    } else {
+      if (
+        !['seen', 'skipped', 'done', 'replay'].includes(command.status) ||
+        !/^[a-zA-Z0-9:-]{1,80}$/.test(command.topic)
+      )
+        return fail('invalidTarget');
+      if (command.status === 'replay')
+        Reflect.deleteProperty(draft.settings.lessons, command.topic);
+      else draft.settings.lessons[command.topic] = command.status;
+    }
+    return { ok: true, state: draft };
+  }
   if (state.settings.paused && command.type !== 'unpause') {
     return fail(command.type === 'pause' ? 'alreadyPaused' : 'paused');
   }
   // After a forced sale nothing the founder orders reaches anyone; pause still works.
   if (campaignOver(state) && command.type !== 'pause' && command.type !== 'unpause')
     return fail('campaignOver');
+  if (command.type === 'returnToEarth') return returnToEarth(state, command.confirmed);
   // An occupied planet cannot be commanded until retaken.
   const planetId = 'planetId' in command ? command.planetId : undefined;
   if (planetId !== undefined && state.planets[planetId]?.occupation) return fail('planetOccupied');
@@ -415,10 +414,16 @@ export function applyCommand(state: GameState, command: Command, content: Conten
   return result;
 }
 
-function dispatch(state: GameState, command: Command, content: Content): CommandResult {
+function dispatch(
+  state: GameState,
+  command: Exclude<Command, { type: 'lesson' | 'guidance' | 'returnToEarth' }>,
+  content: Content,
+): CommandResult {
   switch (command.type) {
     case 'queueBuilding':
       return queueBuilding(state, command.planetId, command.building, content);
+    case 'disassembleBuilding':
+      return disassembleBuilding(state, command, content);
     case 'cancelBuilding':
       return cancelBuilding(state, command.planetId, command.itemId, content);
     case 'queueResearch':
@@ -433,7 +438,14 @@ function dispatch(state: GameState, command: Command, content: Content): Command
         : { ok: true, state: plan.state };
     }
     case 'orderUnits':
-      return orderUnits(state, command.planetId, command.unit, command.count, content);
+      return orderUnits(
+        state,
+        command.planetId,
+        command.unit,
+        command.count,
+        content,
+        command.breakCharter === true,
+      );
     case 'cancelOrder':
       return cancelOrder(state, command.planetId, command.orderId, content);
     case 'sendFleet':
@@ -447,9 +459,10 @@ function dispatch(state: GameState, command: Command, content: Content): Command
     case 'endRoute':
       return endRoute(state, command.fleetId, content);
     case 'moveQueueItem':
-      return moveQueueItem(state, command, content, startNextIfIdle);
+      return moveQueueItem(state, command, content);
     case 'payFirst':
-      return payFirst(state, command, content, startNextIfIdle);
+      return payFirst(state, command, content);
+    case 'setPickupPlanet':
     case 'refusePickup':
     case 'fillReserve':
     case 'setReserve':
@@ -464,8 +477,10 @@ function dispatch(state: GameState, command: Command, content: Content): Command
       return payPassage(state, command, content);
     case 'decide':
       return decide(state, command, content);
-    case 'exchange':
-      return exchange(state, command.planetId, command.sell, command.buy, command.amount, content);
+    case 'postOffer':
+    case 'cancelOffer':
+    case 'acceptPickup':
+      return brokerCommand(state, command, content);
     case 'acceptOffer':
       return acceptOffer(state, command.offerId, command.amount, content, command.inNotes === true);
     case 'raidConvoy':
@@ -482,6 +497,9 @@ function dispatch(state: GameState, command: Command, content: Content): Command
       return answerPact(state, command, content);
     case 'signGuarantee':
       return signGuarantee(state, content);
+    case 'launchEarth':
+    case 'rescueCrew':
+      return earthCommand(state, command, content);
     case 'offerCharter':
       return offerCharter(state, command, content);
     case 'buyImport':

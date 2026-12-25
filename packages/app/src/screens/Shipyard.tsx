@@ -1,3 +1,4 @@
+import { BreakConsequence } from '../components/EarthPassage';
 import { useState } from 'react';
 import { RESOURCES, type Defence, type Ship } from '@slow-matter/content';
 import {
@@ -11,6 +12,7 @@ import {
 } from '@slow-matter/core';
 import { Cost } from '../components/Cost';
 import { Icon } from '../components/Icon';
+import { outpostGuide } from '../components/outpostGuide';
 import { ShipyardQueue } from '../components/ShipyardQueue';
 import { UnitImage } from '../components/UnitImage';
 import { waitText } from '../components/waitText';
@@ -118,15 +120,41 @@ function requirementText(
   return t('planet.requires', { list: unmet.join(', ') });
 }
 
+function OutpostPlan() {
+  const { state, planet } = useGame();
+  const guide = outpostGuide(state, planet);
+  if (!guide) return null;
+  return (
+    <div className="hint outpost-plan">
+      <p>
+        {guide.href === '#shipyard' ? guide.need : <a href={guide.href}>{guide.need}</a>}{' '}
+        {guide.funds}
+      </p>
+      {guide.payment && (
+        <p>
+          {guide.payerHref === '#shipyard' ? (
+            guide.payment
+          ) : (
+            <a href={guide.payerHref}>{guide.payment}</a>
+          )}
+        </p>
+      )}
+      {guide.advice && <p>{guide.advice}</p>}
+    </div>
+  );
+}
+
 function UnitCard({
   option,
   onOrder,
 }: {
   option: UnitOption;
-  onOrder: (unit: string, count: number) => void;
+  onOrder: (unit: string, count: number, confirmed: boolean) => void;
 }) {
   const { state, planet } = useGame();
   const [count, setCount] = useState(1);
+  const [confirmed, setConfirmed] = useState(false);
+  const breaks = option.unit === 'flagship' && state.charter.standing !== 'broken';
   const unit =
     option.kind === 'ship' ? content.shipsById[option.unit] : content.defencesById[option.unit];
   if (!unit) return null;
@@ -160,6 +188,7 @@ function UnitCard({
           </span>
         </div>
         <p className="description">{t(`unit.${option.unit}.description`)}</p>
+        {option.unit === 'colonyShip' && <OutpostPlan />}
         <Role unit={unit} />
         <details className="unit-figures">
           <summary>{t('shipyard.figures')}</summary>
@@ -193,6 +222,22 @@ function UnitCard({
         )}
         {option.blocker === null ? (
           <>
+            {breaks && (
+              <div className="impound-notice">
+                <p>{t('flagship.trigger')}</p>
+                <BreakConsequence />
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={confirmed}
+                    onChange={(e) => {
+                      setConfirmed(e.target.checked);
+                    }}
+                  />{' '}
+                  {t('flagship.confirm')}
+                </label>
+              </div>
+            )}
             <div className="order-row">
               <label className="quantity">
                 <span className="visually-hidden">{t('shipyard.quantity')}</span>
@@ -211,9 +256,12 @@ function UnitCard({
               <button
                 type="button"
                 className={affordable ? 'primary' : undefined}
-                disabled={option.allowed !== null && count > option.allowed}
+                disabled={
+                  (breaks && !confirmed) || (option.allowed !== null && count > option.allowed)
+                }
                 onClick={() => {
-                  onOrder(option.unit, count);
+                  onOrder(option.unit, count, confirmed);
+                  setConfirmed(false);
                 }}
               >
                 <Icon name={affordable ? 'ui/confirm' : 'ui/queue'} />
@@ -255,6 +303,7 @@ function LockedRow({ option }: { option: UnitOption }) {
           <Icon name="ui/locked" />
           {requirementText(option, unit, planet.buildings, state.research.levels)}
         </p>
+        {option.unit === 'colonyShip' && <OutpostPlan />}
       </div>
     </li>
   );
@@ -307,10 +356,18 @@ export function Shipyard() {
       <ul className="buildings">
         {now.map((o) => (
           <UnitCard
-            key={o.unit}
+            key={planet.id + o.unit}
             option={o}
-            onOrder={(unit, count) => {
-              setError(store.dispatch({ type: 'orderUnits', planetId: planet.id, unit, count }));
+            onOrder={(unit, count, confirmed) => {
+              setError(
+                store.dispatch({
+                  type: 'orderUnits',
+                  planetId: planet.id,
+                  unit,
+                  count,
+                  breakCharter: confirmed,
+                }),
+              );
             }}
           />
         ))}

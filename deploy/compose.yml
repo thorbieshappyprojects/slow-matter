@@ -7,7 +7,7 @@ name: slow-matter
 
 services:
   web:
-    image: caddy:2
+    image: caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     restart: unless-stopped
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
@@ -22,7 +22,7 @@ services:
     networks: [internal]
 
   feedback:
-    image: node:24-alpine
+    image: node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
     restart: unless-stopped
     # Plain Node runs the TypeScript source directly (type stripping): no build, no dependencies.
     command: node /app/main.ts
@@ -43,7 +43,7 @@ services:
     networks: [internal]
 
   tunnel:
-    image: cloudflare/cloudflared:2026.10.7
+    image: cloudflare/cloudflared:2026.10.7@sha256:4955524aeaa379e154023d5a027c250f7b35041a2e7e950cf13f144bc9b9c5ba
     restart: unless-stopped
     command: tunnel --no-autoupdate run
     env_file: .env # TUNNEL_TOKEN=... (chmod 600, never committed)

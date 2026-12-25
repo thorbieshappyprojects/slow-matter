@@ -1,4 +1,6 @@
-import { leadsView } from '@slow-matter/core';
+import { hashFor } from '../screens/screens';
+import { formatExact } from '../format';
+import { campaignOver, leadsView, lotReady, freightFee, maraLedger } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { leadArt } from './storyArt';
 import { content, t } from '../i18n';
@@ -35,6 +37,7 @@ export function Glossary() {
 export function Leads() {
   const { state } = useGame();
   const leads = leadsView(state, content);
+  const ledger = maraLedger(content);
   if (leads.length === 0) return <p className="empty">{t('leads.empty')}</p>;
   return (
     <dl className="terms leads">
@@ -59,6 +62,35 @@ export function Leads() {
               </dd>
             );
           })}
+          {l.lead === 'mara' && l.steps.includes('meeting') && (
+            <dd>
+              <p>
+                {t('lead.mara.ledger', {
+                  cash: formatExact(ledger.cash),
+                  total: formatExact(ledger.total),
+                  due: formatExact(ledger.due),
+                })}
+              </p>
+              <p>
+                {t(
+                  campaignOver(state) && state.charter.fare !== 'redeemed'
+                    ? 'fare.closed'
+                    : `lead.mara.fare.${state.charter.fare}`,
+                )}
+              </p>
+              {lotReady(state) && !campaignOver(state) && (
+                <a
+                  className="button quiet"
+                  href={hashFor('fleet', { mission: 'export', lot: '18' })}
+                >
+                  {t('lead.mara.export', {
+                    amount: formatExact(content.leads.lotMetal),
+                    fee: formatExact(freightFee(content)),
+                  })}
+                </a>
+              )}
+            </dd>
+          )}
         </div>
       ))}
     </dl>

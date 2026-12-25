@@ -1,19 +1,21 @@
+import { chartMineFields } from './breakerSalvage';
 import { trimExport } from './exports';
 import { recordEvidence } from './account';
 import { addDebris } from './battle';
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { cloneState } from './clone';
-import { markMilestone } from './campaign';
+import { markMilestone } from './milestones';
 import { levelOf, recompute, resourcesAt, settle } from './economy';
 import { fail, type CommandResult } from './errors';
 import { schedule, unschedule } from './events';
 import { floorToNumber, product } from './fraction';
-import { houseColonyAt, mapSlot, planetAt } from './map';
-import { empireDayValue } from './pirates';
+import { baseAt, houseColonyAt, mapSlot, planetAt } from './map';
+import { empireDayValue } from './empireValue';
 import { drawInt, randomUint32, worldEventCounter } from './rng';
 import type {
   Coordinates,
   Decision,
+  DecisionEffect,
   EventOf,
   GameState,
   Planet,
@@ -283,11 +285,12 @@ export function offerFlare(draft: GameState, planet: Planet, content: Content): 
 
 /** A survey turns up a site: a pumping mine at an abandoned mine, a fresh vein at ruins. Once each. */
 export function eventsOnSurvey(draft: GameState, system: number, content: Content): void {
+  chartMineFields(draft, system, content);
   for (let slot = 1; slot <= content.planets.slotsPerSystem; slot++) {
     const c = { system, slot };
     const site = mapSlot(draft, content, c);
     if (site.kind !== 'planet') continue;
-    if (planetAt(draft, c) || houseColonyAt(draft, c)) continue;
+    if (planetAt(draft, c) || houseColonyAt(draft, c) || baseAt(draft, c)) continue;
     const m = draft.campaign.milestones;
     if (site.trait === 'lapsedWorks' && !m.includes('event:pumpingMine')) {
       markMilestone(draft, 'event:pumpingMine');
@@ -308,17 +311,94 @@ export function eventsOnSalvage(draft: GameState, target: Coordinates, content: 
 
 // --- Resolution ---------------------------------------------------------------------------------
 
+/** Preview and settlement use the same quantities. Never charge more than the local stock. */
+export function decisionEffect(
+  state: GameState,
+  d: Decision,
+  choice: string,
+  content: Content,
+): DecisionEffect {
+  const e = content.events;
+  const p = d.planetId ? state.planets[d.planetId] : undefined;
+  const stock = p ? resourcesAt(p, state.time) : null;
+  if (d.event === 'debrisCrossing' && d.fleetId) {
+    const f = state.fleets[d.fleetId];
+    if (!f || f.phase !== 'outbound') return {};
+    if (choice === 'risk') {
+      const lost: Record<string, number> = {};
+      for (const [id, n] of Object.entries(f.ships))
+        lost[id] = floorToNumber(product(n, e.debrisLossShare));
+      return { lost };
+    }
+    const delay =
+      choice === 'wait'
+        ? e.debrisWaitHours * HOUR
+        : floorToNumber(product(f.arriveAt - f.departAt, e.debrisDelayShare));
+    return { delay, arrival: f.arriveAt + delay };
+  }
+  if (choice === 'ignore' && d.event === 'cargoAudit')
+    return { charge: floorToNumber(product(empireDayValue(state, content), e.auditDays)) };
+  if (choice === 'investigate') {
+    const found = daysOfValue(state, e.findDays, content);
+    return { debris: { metal: found.metal * 2, crystal: found.crystal * 2 } };
+  }
+  if (['passOn', 'viaAssay', 'sellSurvey', 'followSurvivor'].includes(choice)) {
+    const sites = sorted(state);
+    const home = sites.find((p) => p.homeworld) ?? sites[0];
+    const days =
+      choice === 'sellSurvey' ? e.surveyDays : choice === 'followSurvivor' ? e.findDays : e.feeDays;
+    return home
+      ? { transfer: { planetId: home.id, amounts: daysOfValue(state, days, content) } }
+      : {};
+  }
+  if (!p || !stock) return {};
+  const w = content.economy.valueWeights;
+  const amounts = { metal: 0, crystal: 0, fuel: 0 };
+  switch (choice) {
+    case 'localBuyer':
+      amounts.metal = 0 - floorToNumber(product(stock.metal, e.localBuyerShare));
+      amounts.fuel = floorToNumber(
+        product(-amounts.metal, e.localBuyerPrice, { num: w.fuel.den, den: w.fuel.num }),
+      );
+      break;
+    case 'buy':
+      amounts.metal = 0 - Math.min(d.amount, stock.metal);
+      amounts.crystal = floorToNumber(
+        product(-amounts.metal, w.metal, { num: w.crystal.den, den: w.crystal.num }),
+      );
+      break;
+    case 'repair': {
+      const cost = daysOfValue(state, e.leakRepairDays, content);
+      amounts.metal = 0 - Math.min(stock.metal, cost.metal + cost.crystal);
+      break;
+    }
+    case 'carry': {
+      const fuel = daysOfValue(state, e.evacuationFuelDays, content);
+      amounts.fuel = 0 - Math.min(stock.fuel, fuel.metal + fuel.crystal + fuel.fuel);
+      break;
+    }
+    default:
+      return {};
+  }
+  return { transfer: { planetId: p.id, amounts } };
+}
+
 /** Applies a choice. Mutates. */
 function resolve(draft: GameState, d: Decision, choice: string, content: Content): void {
   const e = content.events;
   const planet = d.planetId ? draft.planets[d.planetId] : undefined;
-  const home = sorted(draft).find((p) => p.homeworld) ?? sorted(draft)[0];
+  const effect = decisionEffect(draft, d, choice, content);
+  if (effect.transfer) {
+    const site = draft.planets[effect.transfer.planetId];
+    if (site) addStock(draft, site, effect.transfer.amounts, content);
+  }
   switch (d.event) {
     case 'flare': {
       if (!planet) break;
       settle(planet, draft.time);
       planet.flareUntil = draft.time + content.settings.solarFlare.hours * HOUR;
       planet.flareShelter = choice === 'shelter';
+      const previousLevel = levelOf(planet, 'solarArray');
       // Working through the storm keeps half the arrays' output and burns out one level of them.
       if (choice === 'workThrough' && levelOf(planet, 'solarArray') > 0)
         planet.buildings.solarArray = levelOf(planet, 'solarArray') - 1;
@@ -330,6 +410,13 @@ function resolve(draft: GameState, d: Decision, choice: string, content: Content
         kind: 'solarFlare',
         planetId: planet.id,
         until: planet.flareUntil,
+        sheltered: planet.flareShelter,
+        arrayLevel: levelOf(planet, 'solarArray'),
+        levelLost: previousLevel > levelOf(planet, 'solarArray'),
+        solarPercent:
+          planet.flareShelter || !levelOf(planet, 'solarArray')
+            ? 0
+            : content.settings.solarFlare.solarPercent,
       });
       break;
     }
@@ -339,14 +426,11 @@ function resolve(draft: GameState, d: Decision, choice: string, content: Content
       if (choice === 'risk') {
         // Grit through the radiators: a share of every stack is lost.
         for (const [id, n] of Object.entries(fleet.ships))
-          fleet.ships[id] = n - floorToNumber(product(n, e.debrisLossShare));
+          fleet.ships[id] = n - (effect.lost?.[id] ?? 0);
         trimExport(draft, fleet, content);
         break;
       }
-      const delay =
-        choice === 'wait'
-          ? e.debrisWaitHours * HOUR
-          : floorToNumber(product(fleet.arriveAt - fleet.departAt, e.debrisDelayShare));
+      const delay = effect.delay ?? 0;
       unschedule(draft, (x) => x.kind === 'fleetArrive' && x.fleetId === fleet.id);
       // Shift only outstanding stops. Already passed or paid stops stay cleared.
       for (const stop of draft.events)
@@ -358,39 +442,14 @@ function resolve(draft: GameState, d: Decision, choice: string, content: Content
     }
     case 'distressCall': {
       if (!d.target) break;
-      if (choice === 'investigate') {
-        // The wreck is real, and so is what keeps station beyond it: a field to salvage, guarded.
-        const found = daysOfValue(draft, e.findDays, content);
-        addDebris(draft, d.target, { metal: found.metal * 2, crystal: found.crystal * 2 });
-      } else if (home) addStock(draft, home, daysOfValue(draft, e.feeDays, content), content);
+      if (effect.debris) addDebris(draft, d.target, effect.debris);
       break;
     }
     case 'warClosesRoute': {
-      // Older saves can have an unanswered notice without a site.
-      if (!d.target && planet) {
-        const wreck = routeWreck(draft, planet, content);
-        draft.inbox.push({
-          id: `r${String(draft.nextId++)}`,
-          time: draft.time,
-          kind: 'warWreck',
-          ...wreck,
-        });
-      }
       draft.traders.convoysStoppedUntil = Math.max(
         draft.traders.convoysStoppedUntil,
         draft.time + e.convoysStopHours * HOUR,
       );
-      if (choice === 'localBuyer' && planet) {
-        // A local buyer takes a share of the metal at a poor price, paid in fuel.
-        const metal = floorToNumber(
-          product(resourcesAt(planet, draft.time).metal, e.localBuyerShare),
-        );
-        const w = content.economy.valueWeights;
-        const fuel = floorToNumber(
-          product(metal, e.localBuyerPrice, { num: w.fuel.den, den: w.fuel.num }),
-        );
-        addStock(draft, planet, { metal: -metal, crystal: 0, fuel }, content);
-      }
       break;
     }
     case 'pumpingMine':
@@ -399,40 +458,12 @@ function resolve(draft: GameState, d: Decision, choice: string, content: Content
       // Kept powered or reopened, the site pays more when settled; sold, it pays now.
       if (d.target)
         markMilestone(draft, `site:${String(d.target.system)}:${String(d.target.slot)}:${choice}`);
-      if (home && (choice === 'sellSurvey' || choice === 'viaAssay'))
-        addStock(
-          draft,
-          home,
-          daysOfValue(draft, choice === 'sellSurvey' ? e.surveyDays : e.feeDays, content),
-          content,
-        );
-      if (home && choice === 'followSurvivor')
-        addStock(draft, home, daysOfValue(draft, e.findDays, content), content);
       break;
     }
-    case 'discountedCargo': {
-      if (choice !== 'buy' || !planet) break;
-      // Metal for crystal at the plain value weights, no fee, up to the cap.
-      const metal = Math.min(d.amount, resourcesAt(planet, draft.time).metal);
-      const w = content.economy.valueWeights;
-      const crystal = floorToNumber(
-        product(metal, w.metal, { num: w.crystal.den, den: w.crystal.num }),
-      );
-      addStock(draft, planet, { metal: -metal, crystal, fuel: 0 }, content);
+    case 'discountedCargo':
       break;
-    }
     case 'coolantLeak': {
-      if (!planet) break;
-      if (choice === 'repair') {
-        const cost = daysOfValue(draft, e.leakRepairDays, content);
-        addStock(
-          draft,
-          planet,
-          { metal: -cost.metal - cost.crystal, crystal: 0, fuel: 0 },
-          content,
-        );
-        break;
-      }
+      if (!planet || choice === 'repair') break;
       settle(planet, draft.time);
       planet.leakUntil = draft.time + e.leakHours * HOUR;
       recompute(draft, planet, content);
@@ -443,13 +474,6 @@ function resolve(draft: GameState, d: Decision, choice: string, content: Content
       if (choice !== 'carry' || !planet) break;
       // Pact evidence: Orrel's harbourmaster remembers who fuelled the evacuation.
       recordEvidence(draft, { house: 'orrel', action: 'evacuationAided' });
-      const fuel = daysOfValue(draft, e.evacuationFuelDays, content);
-      addStock(
-        draft,
-        planet,
-        { metal: 0, crystal: 0, fuel: -(fuel.metal + fuel.crystal + fuel.fuel) },
-        content,
-      );
       settle(planet, draft.time);
       planet.boostUntil = draft.time + e.boostDays * DAY;
       recompute(draft, planet, content);
@@ -459,8 +483,7 @@ function resolve(draft: GameState, d: Decision, choice: string, content: Content
     case 'cargoAudit': {
       // Unanswered, the clerk adds the disputed line to what is carried to the next collection.
       if (choice === 'ignore') {
-        const value = floorToNumber(product(empireDayValue(draft, content), e.auditDays));
-        draft.charter.carried.royalty.metal += value;
+        draft.charter.carried.royalty.metal += effect.charge ?? 0;
       }
       break;
     }
@@ -469,6 +492,13 @@ function resolve(draft: GameState, d: Decision, choice: string, content: Content
     id: `r${String(draft.nextId++)}`,
     time: draft.time,
     kind: 'decisionMade',
+    effect,
+    decisionId: d.id,
+    target: d.target,
+    fleetId: d.fleetId,
+    amount: d.amount,
+    deadline: d.deadline,
+    automatic: d.chosen === null && draft.time >= d.deadline,
     event: d.event,
     choice,
     planetId: d.planetId,

@@ -7,18 +7,20 @@ export interface SaveFiles {
   rename(from: string, to: string): Promise<void>;
 }
 
-/** One game's three files. The first game keeps the names from before the Games list. */
+/** One game's three files. */
 export interface SaveNames {
   main: string;
   backup: string;
   temp: string;
 }
 
-export const FIRST_GAME_FILES: SaveNames = {
-  main: 'save.json',
-  backup: 'save.bak.json',
-  temp: 'save.tmp.json',
-};
+export function saveFilesOf(id: string): SaveNames {
+  return {
+    main: `campaign-g${id}.json`,
+    backup: `campaign-g${id}.bak.json`,
+    temp: `campaign-g${id}.tmp.json`,
+  };
+}
 
 /**
  * Saves as files on the device (ARCHITECTURE.md section 14). Both files are read once at start, so
@@ -48,7 +50,7 @@ export class FileSaveStore implements SaveStore {
   static async open(
     files: SaveFiles,
     onError: (error: unknown) => void = () => undefined,
-    names: SaveNames = FIRST_GAME_FILES,
+    names: SaveNames = saveFilesOf('1'),
   ): Promise<FileSaveStore> {
     const [current, backup] = await Promise.all([files.read(names.main), files.read(names.backup)]);
     // A first-ever save may have reached disk just before the app was killed.

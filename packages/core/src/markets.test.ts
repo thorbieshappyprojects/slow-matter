@@ -3,7 +3,7 @@ import { advance } from './advance';
 import { applyCommand } from './commands';
 import { cloneState } from './clone';
 import { exportProceeds } from './exports';
-import { deliverArrives } from './traders';
+import { deliverArrives } from './contracts';
 import { exitAt, forgeAt, importPrice, shipPrice, waitingOf } from './markets';
 import { boardValues, recordsCheck } from './records';
 import type { GameState } from './state';
@@ -39,8 +39,8 @@ describe('markets for notes', () => {
       exportProceeds(ready(0), { metal: 30_000, crystal: 0, fuel: 0 }, 'lambda', content),
     ).toBeLessThan(37_500);
     let s = must(ready(50_000), { type: 'buyImport', resource: 'fuel', amount: 10_000 });
-    expect(s.account?.notes).toBe(12_500);
-    expect(s.account?.earned).toBe(12_500);
+    expect(s.account.notes).toBe(12_500);
+    expect(s.account.earned).toBe(12_500);
     expect(waitingOf(s).imports.fuel).toBe(10_000);
     s = collect(s);
     const fleet = Object.values(s.fleets)[0];
@@ -73,7 +73,7 @@ describe('markets for notes', () => {
     const forge = forgeAt(s);
     expect(forge).not.toBeNull();
     const bought = must(s, { type: 'buyShips', unit: 'freighter', count: 1 });
-    expect(bought.account?.notes).toBe(1_000_000 - shipPrice('freighter', 1, content));
+    expect(bought.account.notes).toBe(1_000_000 - shipPrice('freighter', 1, content));
     expect(waitingOf(bought).ships.freighter).toBe(1);
     expect(applyCommand(s, { type: 'buyShips', unit: 'dreadnought', count: 1 }, content)).toEqual({
       ok: false,
@@ -116,8 +116,8 @@ describe('markets for notes', () => {
       phase: 'outbound' as const,
     };
     deliverArrives(s, fleet, content);
-    expect(s.account?.notes).toBe(1_200);
-    expect(s.account?.earned).toBe(1_200);
+    expect(s.account.notes).toBe(1_200);
+    expect(s.account.earned).toBe(1_200);
     expect(fleet.cargo).toEqual({ metal: 0, crystal: 0, fuel: 0 });
   });
 });
@@ -127,6 +127,6 @@ it('keeps the best independent Fortune when an import reduces current net earnin
   s.campaign.ending = { kind: 'independent', at: s.time };
   recordsCheck(s, content);
   const bought = must(s, { type: 'buyImport', resource: 'metal', amount: 10_000 });
-  expect(bought.account?.earned).toBe(27_500);
+  expect(bought.account.earned).toBe(27_500);
   expect(boardValues(bought).fortune).toBe(40_000);
 });

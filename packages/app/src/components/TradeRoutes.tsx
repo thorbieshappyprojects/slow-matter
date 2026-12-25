@@ -1,18 +1,23 @@
 import { useState } from 'react';
 import { RESOURCES } from '@slow-matter/content';
 import {
+  automatedRoutes,
   planetList,
+  cargoLimits,
+  receivingRoom,
   planRoute,
   routeBlocker,
+  type Planet,
   type Fleet,
   type RouteSettings,
   type StartRoute,
   type UnitCounts,
 } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { formatAmounts, formatDuration, formatNumber } from '../format';
+import { formatAmounts, formatDuration, formatNumber, formatWhen } from '../format';
 import { content, t, unitName } from '../i18n';
 import { Icon } from './Icon';
+import { DeliveryRoom } from './CargoArea';
 import { NumberInput } from './NumberInput';
 import { planetName } from './reportText';
 
@@ -31,12 +36,17 @@ function RouteFields({
   value: RouteSettings;
   onChange: (value: RouteSettings) => void;
   plan: ReturnType<typeof planRoute> | null;
-  origin: string;
+  origin: Planet;
 }) {
   const { carry, reserve, throttle } = value;
+  const { state } = useGame();
+
   return (
     <>
-      <p className="hint">{t('fleet.route.carry', { origin })}</p>
+      <p className="hint">{t('fleet.route.carry', { origin: planetName(state, origin.id) })}</p>
+      {carry.some((r) => reserve[r] > cargoLimits(origin, r, content).safe) && (
+        <p className="warning">{t('cargoArea.reserve')}</p>
+      )}
       <div className="route-carry">
         {RESOURCES.map((r) => (
           <div key={r}>
@@ -96,7 +106,7 @@ function RouteFields({
   );
 }
 
-function RouteRow({ fleet }: { fleet: Fleet }) {
+function RouteRow({ fleet, onEnd }: { fleet: Fleet; onEnd: (message: string) => void }) {
   const { state, store } = useGame();
   const [draft, setDraft] = useState<RouteSettings | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -108,13 +118,26 @@ function RouteRow({ fleet }: { fleet: Fleet }) {
     planRoute(state, content, origin, destination, fleet.ships, speed);
   const plan = estimate(fleet.throttle);
   const wait = state.events.find((e) => e.kind === 'routeDepart' && e.fleetId === fleet.id);
-  const status = route.stopping
-    ? t('fleet.route.ending')
-    : fleet.phase === 'docked'
-      ? t('fleet.route.docked', {
+  const homeAt = fleet.returnAt ?? fleet.arriveAt + (fleet.arriveAt - fleet.departAt);
+  const returnMessage =
+    fleet.phase === 'docked'
+      ? t('fleet.route.alreadyHome', { origin: planetName(state, origin.id) })
+      : t('fleet.route.homeAt', {
           origin: planetName(state, origin.id),
-          time: formatDuration(Math.max(0, (wait?.time ?? state.time) - state.time)),
-        })
+          when: formatWhen(state, homeAt - state.time),
+        });
+  const status = route.stopping
+    ? returnMessage
+    : fleet.phase === 'docked'
+      ? t(
+          route.carry.every((r) => receivingRoom(state, destination, r, content) === 0)
+            ? 'cargoArea.docked'
+            : 'fleet.route.docked',
+          {
+            origin: planetName(state, origin.id),
+            time: formatDuration(Math.max(0, (wait?.time ?? state.time) - state.time)),
+          },
+        )
       : fleet.phase === 'outbound'
         ? t('fleet.route.outbound', { time: formatDuration(fleet.arriveAt - state.time) })
         : t('fleet.route.returning', {
@@ -185,7 +208,7 @@ function RouteRow({ fleet }: { fleet: Fleet }) {
                 setDraft(v);
                 setMessage(null);
               }}
-              origin={planetName(state, origin.id)}
+              origin={origin}
               plan={estimate(draft.throttle)}
             />
             {draft.carry.length === 0 && (
@@ -230,7 +253,11 @@ function RouteRow({ fleet }: { fleet: Fleet }) {
             <button
               type="button"
               className="quiet"
-              onClick={() => store.dispatch({ type: 'endRoute', fleetId: fleet.id })}
+              disabled={state.settings.paused}
+              onClick={() => {
+                const err = store.dispatch({ type: 'endRoute', fleetId: fleet.id });
+                onEnd(err ? t(`error.${err}`) : fleet.phase === 'docked' ? returnMessage : '');
+              }}
             >
               <Icon name="ui/cancel" />
               {t('fleet.route.end')}
@@ -285,6 +312,7 @@ function NewRoute() {
           </button>
         ))}
       </div>
+      <DeliveryRoom planet={to} />
       <ul className="ship-picker">
         {carriers.length === 0 && <li className="empty">{t('fleet.route.noCarriers')}</li>}
         {carriers.map(([id, n]) => (
@@ -311,12 +339,7 @@ function NewRoute() {
           </li>
         ))}
       </ul>
-      <RouteFields
-        value={settings}
-        onChange={setSettings}
-        plan={plan}
-        origin={planetName(state, planet.id)}
-      />
+      <RouteFields value={settings} onChange={setSettings} plan={plan} origin={planet} />
       <div className="launch-row">
         <div className="launch-summary">
           {blocker && chosen && <p className="blocked">{t(`error.${blocker}`)}</p>}
@@ -347,16 +370,23 @@ function NewRoute() {
 /** Standing shuttles between own planets, and a form to start one from this planet. */
 export function TradeRoutes() {
   const { state } = useGame();
+  const [ended, setEnded] = useState('');
   const routes = Object.values(state.fleets).filter((f) => f.route);
   return (
     <section className="panel trade-routes">
       <h3>{t('fleet.routes')}</h3>
+      {ended && <p role="status">{ended}</p>}
+      <p className="hint">
+        {automatedRoutes(state, content)
+          ? t('fleet.route.auto')
+          : t('fleet.route.autoAt', { level: content.travel.automatedRoutesLevel })}
+      </p>
       {routes.length === 0 ? (
         <p className="empty">{t('fleet.routes.none')}</p>
       ) : (
         <ol className="queue">
           {routes.map((f) => (
-            <RouteRow key={f.id} fleet={f} />
+            <RouteRow key={f.id} fleet={f} onEnd={setEnded} />
           ))}
         </ol>
       )}

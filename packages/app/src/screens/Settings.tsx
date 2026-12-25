@@ -1,4 +1,10 @@
-import { useState } from 'react';
+import { orders, setPlanetOrder, usePlanetOrder } from '../game/planetOrder';
+import packageNotices from '../notices/packages.txt?raw';
+import nativeNotices from '../notices/native.txt?raw';
+import { SaveExport } from '../components/SaveExport';
+import { useState, useSyncExternalStore } from 'react';
+import { KitChoice } from '../components/KitGuide';
+import { rememberGuidance } from '../components/kitLessons';
 import { TEST_MODE } from '../testMode';
 import { BuildHistory } from '../components/BuildHistory';
 import { GamesPanel } from '../components/GamesPanel';
@@ -13,7 +19,9 @@ import {
   disableAlerts,
   enableAlerts,
   isNativeAlerts,
-  type AlertState,
+  alertPreferenceUnsaved,
+  onAlertsChange,
+  retryAlertPreference,
 } from '../game/alerts';
 
 export function Settings({ onIntro }: { onIntro: () => void }) {
@@ -21,8 +29,14 @@ export function Settings({ onIntro }: { onIntro: () => void }) {
   const { saveFailed, savedAt } = useSnapshot();
   const clock = (ms: number) =>
     new Date(ms).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  const order = usePlanetOrder();
   const paused = state.settings.paused;
-  const [alerts, setAlerts] = useState<AlertState>(alertState);
+  const alerts = useSyncExternalStore(onAlertsChange, alertState, alertState);
+  const unsavedAlerts = useSyncExternalStore(
+    onAlertsChange,
+    alertPreferenceUnsaved,
+    alertPreferenceUnsaved,
+  );
   // The clock rate and the admin link are hidden in a release build: a few taps on "Game time" show
   // them. Once the rate is above x1 it stays in view.
   const rate = useClockRate();
@@ -52,20 +66,68 @@ export function Settings({ onIntro }: { onIntro: () => void }) {
           </a>
         </div>
       </header>
-
-      <section className="panel">
-        <h3>{t('settings.pause.title')}</h3>
-        <p>{t('settings.pause.body')}</p>
+      <details className="panel licenses">
+        <summary>{t('settings.licenses')}</summary>
+        <pre tabIndex={0}>
+          {packageNotices}
+          {'\n'}
+          {nativeNotices}
+        </pre>
+      </details>
+      <KitChoice
+        value={state.settings.guidance}
+        change={(level) => {
+          if (!store.dispatch({ type: 'guidance', level })) rememberGuidance(level);
+        }}
+      />
+      {Object.keys(state.settings.lessons).length > 0 && (
         <button
           type="button"
-          className={paused ? 'primary' : undefined}
+          className="quiet"
           onClick={() => {
-            store.dispatch({ type: paused ? 'unpause' : 'pause' });
+            store.dispatch({
+              type: 'guidance',
+              level: state.settings.guidance,
+              resetLessons: true,
+            });
           }}
         >
-          {t(paused ? 'settings.resume.action' : 'settings.pause.action')}
+          {t('kit.reset')}
         </button>
+      )}
+      <section className="panel">
+        <label>
+          {t('settings.planetOrder')}{' '}
+          <select
+            value={order}
+            onChange={(e) => {
+              setPlanetOrder(e.target.value);
+            }}
+          >
+            {orders.map((o) => (
+              <option key={o} value={o}>
+                {t(`settings.planetOrder.${o}`)}
+              </option>
+            ))}
+          </select>
+        </label>
       </section>
+
+      {state.campaign.ending?.kind !== 'returned' && (
+        <section className="panel">
+          <h3>{t('settings.pause.title')}</h3>
+          <p>{t('settings.pause.body')}</p>
+          <button
+            type="button"
+            className={paused ? 'primary' : undefined}
+            onClick={() => {
+              store.dispatch({ type: paused ? 'unpause' : 'pause' });
+            }}
+          >
+            {t(paused ? 'settings.resume.action' : 'settings.pause.action')}
+          </button>
+        </section>
+      )}
 
       <section className="panel">
         <h3>{t(isNativeAlerts() ? 'settings.alerts.title.native' : 'settings.alerts.title')}</h3>
@@ -84,14 +146,20 @@ export function Settings({ onIntro }: { onIntro: () => void }) {
             <button
               type="button"
               onClick={() => {
-                if (alerts === 'on') {
-                  disableAlerts();
-                  setAlerts(alertState());
-                } else void enableAlerts().then(setAlerts);
+                if (alerts === 'on') disableAlerts();
+                else void enableAlerts();
               }}
             >
               {t(alerts === 'on' ? 'settings.alerts.disable' : 'settings.alerts.enable')}
             </button>
+            {unsavedAlerts && (
+              <div role="alert">
+                <p>{t('settings.alerts.unsaved')}</p>
+                <button type="button" onClick={retryAlertPreference}>
+                  {t('settings.saves.retry')}
+                </button>
+              </div>
+            )}
           </>
         )}
       </section>
@@ -156,6 +224,7 @@ export function Settings({ onIntro }: { onIntro: () => void }) {
       <section className="panel">
         <h3>{t('settings.saves.title')}</h3>
         <p>{t('settings.saves.body')}</p>
+        <SaveExport />
         <p className="hint">
           {savedAt !== null &&
             t('settings.saves.savedAt', { time: clock(toRealTime(savedAt)) })}{' '}

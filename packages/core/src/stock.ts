@@ -12,6 +12,16 @@ export function reservedAt(stock: Stock, t: GameTime): number {
   return (stock.reserve?.saved ?? 0) + diverted(stock, produced);
 }
 
+/** Current spendable rate, before any future change in the reserve or storage limit. */
+export function spendableRate(stock: Stock, now: GameTime): number {
+  const have = amountAt(stock, now);
+  if (stock.ratePerHour <= 0) return have === 0 ? 0 : stock.ratePerHour;
+  if (have >= stock.capacity) return 0;
+  const b = stock.reserve;
+  if (!b || reservedAt(stock, now) >= b.target) return stock.ratePerHour;
+  return Math.round((stock.ratePerHour * (100 - b.percent)) / 100);
+}
+
 /** Invert the same split used by amountAt. Even at 100%, free output resumes at the cap. */
 export function reachesStock(stock: Stock, need: number): number {
   const free = need - stock.amount;

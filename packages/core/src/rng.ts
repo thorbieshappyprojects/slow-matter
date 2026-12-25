@@ -33,7 +33,7 @@ export function randomUint32(seed: number, stream: string, counter: number): num
 /**
  * Flares and Seam events historically use the next object id as their counter.
  * Each one-off guidance letter takes one id. Ignore those ids so adding a tutorial
- * preserves existing saves' event choices, even after the inbox is cleared.
+ * leaves the event sequence unchanged, even after the inbox is cleared.
  */
 export function worldEventCounter(state: GameState): number {
   const guidance = state.correspondence.occasions.filter((id) => id.startsWith('guidance:'));

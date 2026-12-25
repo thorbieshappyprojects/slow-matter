@@ -54,7 +54,7 @@ export function updateResearchEnd(draft: GameState, item: ResearchItem, end: num
   schedule(draft, { kind: 'researchComplete', time: end, itemId: item.id });
 }
 
-/** Adjust only unfinished work. Older saves have full-speed deadlines but no clocks. */
+/** Adjust only unfinished work. */
 export function syncWork(draft: GameState, planet: Planet, rate: number, content: Content): void {
   const now = draft.time;
   const order = planet.shipyard[0];
@@ -62,7 +62,7 @@ export function syncWork(draft: GameState, planet: Planet, rate: number, content
   const yardRunning = order && order.nextAt !== null && order.nextAt >= now;
   const labRunning = lab && lab.endsAt !== null && lab.endsAt > now;
   if (yardRunning && order.unitSeconds !== null && order.nextAt !== null) {
-    order.work ??= startWork(order.unitSeconds, FULL, order.nextAt - order.unitSeconds);
+    if (!order.work) throw new Error('Missing Shipyard work clock');
     if (order.work.rate !== rate) {
       const end = changeRate(order.work, now, rate);
       order.unitSeconds = workSeconds(order.work.baseSeconds, rate);
@@ -74,7 +74,7 @@ export function syncWork(draft: GameState, planet: Planet, rate: number, content
     }
   }
   if (labRunning && lab.startedAt !== null && lab.endsAt !== null) {
-    lab.work ??= startWork(lab.endsAt - lab.startedAt, FULL, lab.startedAt);
+    if (!lab.work) throw new Error('Missing research work clock');
     if (lab.work.rate !== rate) updateResearchEnd(draft, lab, changeRate(lab.work, now, rate));
   }
   if (rate < FULL && (yardRunning || labRunning))

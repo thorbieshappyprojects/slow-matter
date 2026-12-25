@@ -1,9 +1,10 @@
+import { loadContent } from '@slow-matter/content';
 import {
   SaveError,
   applyCommand,
+  markAssisted,
   decodeSave,
   NewerSaveError,
-  restoreGame,
   encodeSave,
   newGame,
   type Command,
@@ -23,6 +24,7 @@ import { drifted, realTimeAt, withMark } from './timeline';
 export interface RealClock {
   now: () => number;
   rate: () => number;
+  acceleratedSince?: (anchor: number) => boolean;
 }
 
 export interface Snapshot {
@@ -61,6 +63,7 @@ export class GameStore {
   private savedListener: ((clocked: Clocked, leaving: boolean) => void) | null = null;
   /** Fixed points between game time and real time (timeline.ts). Saved with the game. */
   private marks: WallMark[] = [];
+  private readonly customQueues: boolean;
 
   constructor(
     private readonly content: Content,
@@ -69,7 +72,13 @@ export class GameStore {
     private readonly randomSeed: () => number = () =>
       crypto.getRandomValues(new Uint32Array(1))[0] ?? 0,
     private readonly real: RealClock = { now: () => Date.now(), rate: () => 1 },
-  ) {}
+  ) {
+    // Compare effective rules. Merely changing the list of offered speeds grants no advantage.
+    const defaults = loadContent().economy;
+    this.customQueues =
+      content.economy.buildQueueBaseSlots !== defaults.buildQueueBaseSlots ||
+      content.economy.researchQueueSlots !== defaults.researchQueueSlots;
+  }
 
   /** The real time (ms) at which the game stands, stood, or will stand at `time`. */
   realTimeOf(time: number): number {
@@ -81,12 +90,9 @@ export class GameStore {
 
   /** The clock rate changed: from here the game runs at the new one. Saves. */
   clockRateChanged(): void {
-    if (this.clocked && this.real.rate() !== 1)
-      this.clocked.state = {
-        ...this.clocked.state,
-        settings: { ...this.clocked.state.settings, assisted: true },
-      };
     if (!this.clocked) return;
+    if (this.real.rate() > 1 && !this.clocked.state.settings.paused)
+      this.clocked.state = markAssisted(this.clocked.state);
     this.clocked = catchUp(this.clocked, this.wallNow(), this.content);
     this.mark();
     this.persist();
@@ -105,7 +111,7 @@ export class GameStore {
   }
 
   /**
-   * The timeline from a loaded save. Without marks (an older save, or another client), it starts
+   * The timeline from a loaded save. Without marks (a client without a timeline), it starts
    * at the save's anchor: the game stood at its time then, as far as this device can tell.
    */
   private loadMarks(file: {
@@ -153,18 +159,14 @@ export class GameStore {
     for (const [i, text] of versions.entries()) {
       if (text === null) continue;
       try {
-        const file = decodeSave(text);
-        if (
-          !this.content.settings.difficulties.some(
-            (d) => d.id === file.state.settings.difficulty,
-          ) ||
-          !this.content.settings.gameSpeeds.some((s) => s.id === file.state.settings.gameSpeed)
-        )
-          throw new SaveError('unknown game settings');
-        restoreGame(file.state, this.content);
-        if (this.real.rate() !== 1 || file.wall?.marks?.some((m) => m.rate > 1))
-          file.state.settings.assisted = true;
+        const file = decodeSave(text, this.content);
         const anchor = file.wall?.anchor ?? this.wallNow();
+        const accelerated =
+          !file.state.settings.paused &&
+          (this.real.rate() > 1 || this.real.acceleratedSince?.(anchor));
+        const recordOverrides = this.customQueues && !file.state.settings.assisted;
+        if (recordOverrides || accelerated || file.wall?.marks?.some((m) => m.rate > 1))
+          file.state = markAssisted(file.state);
         this.loadMarks(file);
         this.clocked = catchUp({ state: file.state, anchor }, this.wallNow(), this.content);
         if (i > 0) this.saves.recovered?.();
@@ -173,7 +175,8 @@ export class GameStore {
           ...(i > 0 ? { recovered: true } : {}),
           away: this.summarise(file.state, anchor),
         });
-        this.savedListener?.(this.clocked, false);
+        if (recordOverrides) this.persist();
+        else this.savedListener?.(this.clocked, false);
         return;
       } catch (err) {
         // Never replace a newer build's primary with an older recovery copy.
@@ -195,8 +198,9 @@ export class GameStore {
 
   newGame(options: NewGameOptions): void {
     this.snapshot = { ...this.snapshot, planetId: 'p1', away: null, recovered: false };
+    const state = newGame(this.randomSeed(), this.content, options);
     this.clocked = {
-      state: newGame(this.randomSeed(), this.content, options),
+      state: this.customQueues ? markAssisted(state) : state,
       anchor: this.wallNow(),
     };
     this.marks = [];
@@ -243,7 +247,7 @@ export class GameStore {
     if (!Number.isSafeInteger(extraMs)) return;
     const state = this.clocked.state;
     this.clocked = {
-      state: { ...state, settings: { ...state.settings, assisted: true } },
+      state: markAssisted(state),
       anchor: this.clocked.anchor - extraMs,
     };
     this.tick();
@@ -267,7 +271,11 @@ export class GameStore {
       return result.error;
     }
     // On unpause the anchor is already now (paused catch-up keeps it there), so paused time adds nothing.
-    this.clocked = { state: result.state, anchor: this.clocked.anchor };
+    const state =
+      command.type === 'unpause' && this.real.rate() > 1
+        ? markAssisted(result.state)
+        : result.state;
+    this.clocked = { state, anchor: this.clocked.anchor };
     if (command.type === 'pause' || command.type === 'unpause') this.mark();
     this.persist();
     this.emit();
@@ -316,13 +324,30 @@ export class GameStore {
     if (this.snapshot.saveFailed) throw new SaveError('Save failed');
   }
 
+  /** Snapshot this slot at tap time without writing or rotating its recovery copy. */
+  exportSave(): string {
+    if (!this.clocked) throw new SaveError('no game to export');
+    const now = catchUp(this.clocked, this.wallNow(), this.content);
+    return encodeSave(
+      {
+        format: 'slow-matter-save',
+        state: now.state,
+        wall: { anchor: now.anchor, marks: this.marks },
+      },
+      this.content,
+    );
+  }
+
   private serializedSave(): string {
     if (!this.clocked) throw new SaveError('no game to export');
-    return encodeSave({
-      format: 'slow-matter-save',
-      state: this.clocked.state,
-      wall: { anchor: this.clocked.anchor, marks: this.marks },
-    });
+    return encodeSave(
+      {
+        format: 'slow-matter-save',
+        state: this.clocked.state,
+        wall: { anchor: this.clocked.anchor, marks: this.marks },
+      },
+      this.content,
+    );
   }
 
   private emit(patch: Partial<Snapshot> = {}): void {

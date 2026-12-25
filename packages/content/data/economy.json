@@ -22,6 +22,14 @@
   "buildRatePerHour": 5000,
   "minBuildSeconds": 5,
   "cancelRefundStarted": "0.5",
+  "disassemblyFeePercent": 5,
+  "cargoArea": {
+    "perShipyardLevel": 10000,
+    "extraPercent": 50,
+    "graceHours": 12,
+    "lossPercent": 5,
+    "severeLossPercent": 10
+  },
   "valueWeights": {
     "metal": "1",
     "crystal": "1.5",

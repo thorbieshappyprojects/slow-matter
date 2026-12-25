@@ -41,10 +41,10 @@ echo "== site"
 rsync "${rsync_opts[@]}" --exclude .legal "$dist/" "$DEPLOY_HOST:$DEPLOY_DIR/site/"
 echo "== stack config"
 rsync "${rsync_opts[@]}" deploy/compose.yml deploy/Caddyfile "$DEPLOY_HOST:$DEPLOY_DIR/"
+source scripts/score-files.sh
 echo "== scores service"
 changed=$(rsync "${rsync_opts[@]}" --itemize-changes \
-  packages/feedback/src/server.ts packages/feedback/src/main.ts \
-  packages/feedback/src/scores.ts packages/feedback/src/scores-page.ts \
+  "${score_files[@]}" \
   "$DEPLOY_HOST:$DEPLOY_DIR/feedback-server/")
 echo "$changed"
 

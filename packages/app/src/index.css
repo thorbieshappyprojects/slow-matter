@@ -499,6 +499,17 @@ main {
   border-radius: var(--radius);
   background: var(--panel);
 }
+.licenses pre {
+  max-height: 55vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  line-height: 1.5;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 .panel h3 {
   font-size: 1.05rem;
   letter-spacing: 0.12em;
@@ -544,6 +555,24 @@ main {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.cargo-area {
+  margin: 0.8rem 0;
+}
+.cargo-area summary {
+  cursor: pointer;
+  font-size: 0.88rem;
+  color: var(--cyan);
+}
+.cargo-area .production thead th {
+  white-space: normal;
+  letter-spacing: 0.05em;
+}
+.cargo-area .production td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 
 .production {
@@ -758,6 +787,16 @@ main {
   align-items: center;
   gap: 5px;
   color: var(--text-muted);
+}
+.disassembly {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  border-left: 2px solid var(--sunlight);
+  background: rgb(244 194 139 / 5%);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
 }
 .building button {
   min-height: 38px;
@@ -3804,4 +3843,63 @@ p.licence .icon {
 .collection-reserve .hint,
 .collection-reserve .warning {
   margin: 0;
+}
+
+/* Keep mission labels and a dashed ring alongside the colours. */
+.body.annex .ring {
+  stroke: #f2bf75;
+  stroke-dasharray: 6 3;
+}
+.body.annex .body-label,
+.flights .raid .ship-mark,
+.flights .raid .flight-label {
+  fill: #f2bf75;
+}
+.slot-chips button.annex,
+.queue .active[data-mission='raid'] .queue-title > :first-child {
+  color: #f2bf75;
+}
+.flights .raid .trajectory.ahead {
+  stroke: #f2bf75;
+}
+.flights .occupy .trajectory.ahead {
+  stroke: #ee8e9f;
+}
+.flights .occupy .ship-mark,
+.flights .occupy .flight-label {
+  fill: #ee8e9f;
+}
+.queue .active[data-mission='occupy'] .queue-title > :first-child {
+  color: #ee8e9f;
+}
+.orbit-guide {
+  margin: 0.4rem 0;
+}
+
+.kit-guide {
+  display: grid;
+  grid-template-columns: 2rem 1fr auto;
+  gap: 0.65rem;
+  align-items: start;
+  padding: 0.8rem;
+  background: var(--deep-space);
+  border: 1px solid var(--cyan);
+  border-radius: 0.65rem;
+  margin: 0.6rem 0;
+  box-shadow: 0 0.4rem 1rem #0003;
+}
+.kit-guide .sender-mark {
+  width: 2rem;
+  height: 2rem;
+}
+.kit-guide strong {
+  color: var(--cyan);
+}
+.kit-guide p {
+  margin: 0.2rem 0;
+  line-height: 1.45;
+}
+.kit-guide .quiet {
+  font-size: 1.3rem;
+  padding: 0.1rem 0.5rem;
 }

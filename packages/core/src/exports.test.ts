@@ -56,8 +56,8 @@ describe('exports', () => {
     expect(sold?.proceeds).toBe(expected);
     expect(s.charter.standing).toBe('good');
     // Paid into the account at the exit; the ship comes home empty.
-    expect(s.account?.notes).toBe(expected);
-    expect(s.account?.receipts[0]?.kind).toBe('export');
+    expect(s.account.notes).toBe(expected);
+    expect(s.account.receipts[0]?.kind).toBe('export');
     // The founder's own freighters completed their first paying run: a note home.
     expect(s.inbox.some((r) => r.kind === 'letter' && r.letter === 'firstRun')).toBe(true);
     expect(s.fleets[fleet?.id ?? '']?.cargo).toEqual({ metal: 0, crystal: 0, fuel: 0 });
@@ -125,8 +125,8 @@ describe('exports', () => {
     expect(paid.events.some((e) => e.kind === 'interception' && e.house === 'orrel')).toBe(false);
     expect(paid.fleets[fleetId]?.cargo.metal).toBe(40_000);
     // 10% of 40,000 metal and 20,000 crystal at the value weights: 7,000 notes.
-    expect(paid.account?.notes).toBe(3_000);
-    expect(paid.account?.evidence.map((e) => e.action)).toEqual(['passagePaid']);
+    expect(paid.account.notes).toBe(3_000);
+    expect(paid.account.evidence.map((e) => e.action)).toEqual(['passagePaid']);
     const at = s.events.find((e) => e.kind === 'interception')?.time ?? 0;
     s = advance(s, at, content);
     const fight = reports(s, 'battle').at(-1);
@@ -176,7 +176,7 @@ it('reserves one lot until recall, then pays a single freight fee', () => {
   const retry = send(advance(recalled, recalled.time, content), extra);
   if (!retry.ok) throw new Error(retry.error);
   const done = advance(retry.state, retry.state.time + DAY, content);
-  expect(done.account?.receipts.filter((r) => r.kind === 'freight')).toHaveLength(1);
+  expect(done.account.receipts.filter((r) => r.kind === 'freight')).toHaveLength(1);
   expect(send(done, extra)).toMatchObject({ error: 'noLot' });
 });
 it('keeps unpassed patrols when waiting at debris and removes them on recall', () => {

@@ -1,36 +1,39 @@
-import { RESOURCES, type Content } from '@slow-matter/content';
-import { drawInt } from './rng';
-import { scheduleDetection } from './raidSignals';
-import { addDebris, fight, takeLoot } from './battle';
-import { sendBreakerSalvage } from './breakerSalvage';
-import { schedule, unschedule } from './events';
-import { floorToNumber, product } from './fraction';
-import { dayValue, difficultyOf, planetEconomy, recompute, settle, unprotectedAt } from './economy';
-import { sendLetter } from './letters';
-import { recordsOf } from './records';
-import { lootPad } from './collection';
-import { sightingDispersed } from './demands';
-import { compose, equipBase, regionOf, splitStockValue } from './map';
-import { averageCombatLevel, playerCombatResearch, uniformCombatResearch } from './modifiers';
 import type {
-  Demand,
+  GameState,
+  PirateBase,
   EventOf,
   ResourceAmounts,
-  GameState,
+  Planet,
   GameTime,
   HostileFleet,
-  PirateBase,
-  Planet,
   UnitCounts,
+  Demand,
 } from './state';
+import { type Content, RESOURCES } from '@slow-matter/content';
+import { difficultyOf, unprotectedAt, planetEconomy, settle, recompute } from './economy';
+import { schedule, unschedule } from './events';
+import { colonyCount } from './colonies';
+import { equipBase, splitStockValue, regionOf, compose } from './map';
+import { floorToNumber, product } from './fraction';
+import { empireDayValue, playerPlanets } from './empireValue';
 import {
-  applyShipLosses,
-  cleanCounts,
+  valueOf,
   countsValue,
   defendingShips,
+  cleanCounts,
+  applyShipLosses,
   subtractCounts,
-  valueOf,
 } from './units';
+import { playerCombatResearch, averageCombatLevel, uniformCombatResearch } from './modifiers';
+import { scheduleDetection } from './raidSignals';
+import { sightingDispersed } from './houseActivity';
+import { fight, addDebris, takeLoot } from './battle';
+import { drawInt } from './rng';
+import { recordsOf } from './records';
+import { physicalLoss } from './pickupStock';
+import { lootPad } from './collectionPad';
+import { sendBreakerSalvage } from './breakerSalvage';
+import { sendLetter } from './letters';
 
 /** Breakers, GAME_DESIGN.md section 11.1. */
 
@@ -75,21 +78,6 @@ export function respawnBase(
   base.generation += 1;
   equipBase(base, content);
   Reflect.deleteProperty(draft.intel, `${String(base.system)}:${String(base.slot)}`);
-}
-
-/** The player's planets in id order, without occupied ones: those produce nothing and hold nothing. */
-export function playerPlanets(state: GameState): Planet[] {
-  return Object.keys(state.planets)
-    .sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)))
-    .map((id) => state.planets[id] as Planet)
-    .filter((p) => p.occupation === null);
-}
-
-export function empireDayValue(state: GameState, content: Content): number {
-  return playerPlanets(state).reduce(
-    (sum, p) => sum + dayValue(planetEconomy(state, p, content).ratePerHour, content),
-    0,
-  );
 }
 
 /**
@@ -266,13 +254,13 @@ export function createHostileArrival(
     arriveAt: draft.time + notice,
   };
   draft.hostiles[hostile.id] = hostile;
-  if (arrival.demand === 'collectionDefault') {
+  if (arrival.demand === 'collectionDefault' || arrival.demand === 'lastStand') {
     // Already launched, with no delay fee or preliminary negotiation.
     hostile.stage = 'launched';
     draft.inbox.push({
       ...report(draft),
       kind: 'conquestLaunched',
-      recovery: true,
+      ...(arrival.demand === 'lastStand' ? { lastStand: true } : { recovery: true }),
       hostileId: hostile.id,
       house: arrival.house ?? '',
       planetId: hostile.target,
@@ -311,6 +299,44 @@ export function createHostileArrival(
   return hostile;
 }
 
+/**
+ * The battle log is append-only, including during offline catch-up. Only resolved
+ * ordinary Breaker raids count. A recall produces no battle, even if detected.
+ */
+export function openingRaidRecord(state: GameState) {
+  let losses = 0;
+  let triggers = 0;
+  let streak = 0;
+  let recovery: { at: GameTime; system: number } | null = null;
+  for (const r of state.inbox) {
+    if (r.kind === 'colonyFounded') {
+      recovery = null;
+      break;
+    }
+    if (
+      r.kind !== 'battle' ||
+      r.hostileId === undefined ||
+      r.planetId === null ||
+      r.attacker.owner !== 'pirates' ||
+      r.defender.owner !== 'player' ||
+      r.bondedBy !== undefined ||
+      r.strikeBy !== undefined
+    )
+      continue;
+    if (r.outcome !== 'attacker') {
+      streak = 0;
+      recovery = null;
+      continue;
+    }
+    losses++;
+    if (++streak >= 2) {
+      triggers++;
+      recovery = { at: r.time, system: r.location.system };
+    }
+  }
+  return { losses, triggers, recovery };
+}
+
 /** Every few hours, per region: pirates pick the richest planet they can beat, if any. */
 export function pirateCheck(
   draft: GameState,
@@ -328,8 +354,16 @@ export function pirateCheck(
   if (Object.values(draft.hostiles).some((h) => h.kind === 'pirateRaid' && h.region === region))
     return;
   const last = draft.pirates.lastRaid[String(region)];
-  const pause = d.raidPauseHours * HOUR;
-  if (last !== undefined && draft.time < last + pause) return;
+  if (last !== undefined) {
+    const next = last + d.raidPauseHours * HOUR;
+    if (draft.time < next) return;
+    // Inspect the opening only inside the extra window. The ordinary pause
+    // remains anchored to the last raid even if an outpost is founded meanwhile.
+    if (draft.time < next + d.openingRaidRecoveryHours * HOUR && colonyCount(draft) === 0) {
+      const { recovery } = openingRaidRecord(draft);
+      if (recovery?.at === last && regionOf(recovery.system, content) === region) return;
+    }
+  }
   const strength = pirateStrength(draft, region, content, draft.time);
   if (strength <= 0) return;
 
@@ -385,7 +419,7 @@ function endRaid(draft: GameState, hostile: HostileFleet): void {
   draft.pirates.lastRaid[String(hostile.region)] = draft.time;
 }
 
-/** An hour before arrival: pirates turn back if the stock is gone or the defence is too strong. */
+/** Ordinary loot raids may turn back. A House-funded reprisal stays committed. */
 export function hostileReview(
   draft: GameState,
   event: EventOf<'hostileReview'>,
@@ -400,9 +434,17 @@ export function hostileReview(
     unschedule(draft, (e) => e.kind === 'hostileArrive' && e.hostileId === hostile.id);
     endRaid(draft, hostile);
     if (!hostile.undetected)
-      draft.inbox.push({ ...report(draft), kind: 'raidCalledOff', planetId: hostile.target });
+      draft.inbox.push({
+        ...report(draft),
+        kind: 'raidCalledOff',
+        hostileId: hostile.id,
+        planetId: hostile.target,
+        ...(hostile.house ? { strikeBy: hostile.house } : {}),
+      });
     return;
   }
+  // A House paid for a reprisal. Its contract does not depend on the loot.
+  if (hostile.house && planet && !planet.occupation) return;
   const share = content.pirates.callOffStockShare;
   const stockGone =
     !planet ||
@@ -414,7 +456,12 @@ export function hostileReview(
   unschedule(draft, (e) => e.kind === 'hostileArrive' && e.hostileId === hostile.id);
   endRaid(draft, hostile);
   if (!hostile.undetected)
-    draft.inbox.push({ ...report(draft), kind: 'raidCalledOff', planetId: hostile.target });
+    draft.inbox.push({
+      ...report(draft),
+      kind: 'raidCalledOff',
+      hostileId: hostile.id,
+      planetId: hostile.target,
+    });
 }
 
 export interface PlanetBattle {
@@ -498,7 +545,7 @@ export function planetBattleReport(
   attacker: { owner: 'pirates' | 'house'; ships: UnitCounts; research: number },
   loot: ResourceAmounts,
   content: Content,
-  bondedBy?: string,
+  hostile: HostileFleet,
 ): void {
   const { outcome } = battle;
   const collateral =
@@ -509,7 +556,12 @@ export function planetBattleReport(
     ...(collateral ? { collateral } : {}),
     ...report(draft),
     kind: 'battle',
-    ...(bondedBy ? { bondedBy } : {}),
+    hostileId: hostile.id,
+    ...(hostile.house && hostile.kind !== 'conquest'
+      ? hostile.sighting !== undefined
+        ? { strikeBy: hostile.house }
+        : { bondedBy: hostile.house }
+      : {}),
     location: { system: planet.system, slot: planet.slot },
     planetId: planet.id,
     attacker: {
@@ -560,7 +612,7 @@ export function hostileArrives(draft: GameState, hostile: HostileFleet, content:
       difficultyOf(draft, content).lootShare,
       cargo,
     );
-    for (const r of RESOURCES) planet.stocks[r].amount -= loot[r];
+    for (const r of RESOURCES) physicalLoss(draft, planet, r, loot[r], content);
     // A pad Lambda no longer guards is taken too, in what cargo space is left.
     const fromPad = lootPad(
       draft,
@@ -571,7 +623,7 @@ export function hostileArrives(draft: GameState, hostile: HostileFleet, content:
     for (const r of RESOURCES) loot[r] += fromPad[r];
     recompute(draft, planet, content);
   }
-  planetBattleReport(draft, planet, battle, attacker, loot, content, hostile.house ?? undefined);
+  planetBattleReport(draft, planet, battle, attacker, loot, content, hostile);
   // Wrecks left in orbit draw the region's Salvagers, won or lost.
   sendBreakerSalvage(draft, hostile.region, planet, content);
   // A raid carried under a Chair's bond: the Chair thanks the founder afterwards (STORY_PLAN.md 10.1).
@@ -579,12 +631,7 @@ export function hostileArrives(draft: GameState, hostile: HostileFleet, content:
     sendLetter(draft, content, hostile.house, 'raidAnswered', { planetId: planet.id });
 }
 
-/**
- * The Quench Chair answers an attack on its holding (STORY_PLAN.md 10.1): a stock raid by the
- * breaker rules (size, warning, deterrence, calling off), through the single hostile-arrival
- * function, at the holding the attack came from. Never at the charter world: then the holding with
- * the most unprotected stock. Nothing if no holding qualifies. Mutates.
- */
+/** Rival Houses hire Breakers for reprisals. Prefer the launch port, except the charter world. */
 export function quenchAnswer(
   draft: GameState,
   event: EventOf<'quenchAnswer'>,
@@ -605,7 +652,7 @@ export function quenchAnswer(
   const region = regionOf(target.system, content);
   const strength = pirateStrength(draft, region, content, draft.time);
   const defence = raidDefenceValue(draft, target, content);
-  if (strength <= 0 || deters(defence, strength, content)) return;
+  if (strength <= 0) return;
   const p = content.pirates;
   const value = Math.min(strength, Math.max(p.fleetDefenceMultiplier * defence, p.minFleetValue));
   const composition = raidComposition(content, draft.time);

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import type { GameState, Report } from '@slow-matter/core';
-import { alert, alertState, enableAlerts, isNativeAlerts, type AlertState } from '../game/alerts';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { campaignOver, type GameState, type Report } from '@slow-matter/core';
+import { alert, alertState, enableAlerts, isNativeAlerts, onAlertsChange } from '../game/alerts';
 import { useGame } from '../game/hooks';
 import { dispatchArt, endingArt, houseFoundedArt } from './storyArt';
 import { formatMoment } from '../format';
@@ -9,6 +9,7 @@ import { dispatchFor, isAlertOnly, isUrgent, needsDispatch } from './dispatch';
 import { reportText } from './reportText';
 import { quoteShipNames } from './shipNameText';
 import { gameKey } from '../game/gameSlot';
+import { hashFor, focusDecision } from '../screens/screens';
 import { CollectionLink } from './CollectionAim';
 
 const SEEN_KEY = gameKey('slow-matter.dispatchSeen');
@@ -53,7 +54,7 @@ export function Dispatches({
 }) {
   const { state } = useGame();
   const [seen, setSeen] = useState(() => readSeen(state));
-  const [alerts, setAlerts] = useState<AlertState>(alertState);
+  const alerts = useSyncExternalStore(onAlertsChange, alertState, alertState);
   const alerted = useRef(seen);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -62,7 +63,7 @@ export function Dispatches({
   useEffect(() => {
     for (const r of state.inbox) {
       if (seq(r) <= alerted.current) continue;
-      if (isAlertOnly(r)) {
+      if (isAlertOnly(r) && !campaignOver(state)) {
         alerted.current = seq(r);
         alert(t(`alert.${r.kind}`), quoteShipNames(reportText(r, state)), r.id);
         continue;
@@ -79,7 +80,10 @@ export function Dispatches({
   const shown = waiting.filter(
     (r) =>
       recent.has(r) ||
-      (r.kind === 'letter' && r.letter.startsWith('collection')) ||
+      (r.kind === 'letter' &&
+        (r.letter.startsWith('collection') ||
+          r.letter === 'fareEarned' ||
+          r.letter.startsWith('flagship'))) ||
       (r.kind === 'conquestLaunched' && r.recovery) ||
       r.kind === 'campaignEnded' ||
       r.kind === 'houseFounded',
@@ -163,15 +167,32 @@ export function Dispatches({
             type="button"
             className="quiet"
             onClick={() => {
-              void enableAlerts().then(setAlerts);
+              void enableAlerts();
             }}
           >
             {t(isNativeAlerts() ? 'dispatch.alerts.offer.native' : 'dispatch.alerts.offer')}
           </button>
         )}
         <div className="intro-actions">
-          {current.kind === 'letter' &&
-          (current.letter === 'firstCollection' || current.letter.startsWith('collection')) ? (
+          {current.kind === 'decisionOffered' ? (
+            <a
+              className="button quiet"
+              href={hashFor('home', { decision: current.decisionId })}
+              onClick={() => {
+                acknowledge();
+                if (window.location.hash === hashFor('home', { decision: current.decisionId }))
+                  requestAnimationFrame(() => {
+                    focusDecision(current.decisionId);
+                  });
+              }}
+            >
+              {t('decisions.review')}
+            </a>
+          ) : current.kind === 'letter' &&
+            (current.letter === 'firstCollection' ||
+              current.letter.startsWith('collection') ||
+              current.letter === 'fareEarned' ||
+              current.letter.startsWith('flagship')) ? (
             <CollectionLink onFollow={acknowledge} />
           ) : (
             <a className="button quiet" href="#inbox" onClick={acknowledge}>

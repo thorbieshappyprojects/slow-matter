@@ -13,6 +13,7 @@ import { baseAt, discover, houseColonyAt, isValidCoordinates, mapSlot, planetAt 
 import {
   averageCombatLevel,
   coloniesAllowed,
+  usedFleetSlots,
   fleetSlots,
   playerCombatResearch,
   sensorsLevel,
@@ -20,7 +21,7 @@ import {
 } from './modifiers';
 import { colonySensors, garrisonAt, occupyArrives, raidHouseColony } from './houses';
 import { baseStock, respawnBaseLater } from './pirates';
-import { contractAt, deliverArrives } from './traders';
+import { contractAt, deliverArrives } from './contracts';
 import { routeArrives, routeReturns } from './routes';
 
 import {
@@ -33,7 +34,8 @@ import {
   paidPassage,
   scheduleInterceptions,
 } from './exports';
-import { markMilestone, seatsHeldNow } from './campaign';
+import { markMilestone } from './milestones';
+import { seatsHeldNow } from './campaign';
 import { leadsOnProbe, leadsOnSurvey, lotReady } from './leads';
 import { eventsOnSalvage, eventsOnSurvey } from './seamEvents';
 import {
@@ -195,6 +197,7 @@ export function targetBlocker(
 
 /** Why these ships cannot fly this mission, or null. */
 function shipBlocker(content: Content, cmd: SendFleet): CommandErrorCode | null {
+  if (cmd.ships.earthCarrier) return 'unknownUnit';
   const ships = Object.entries(cmd.ships).filter(([, n]) => n !== 0);
   const has = (pred: (id: string) => boolean) => ships.some(([id]) => pred(id));
   const cargo = (id: string) => (content.shipsById[id]?.cargo ?? 0) > 0;
@@ -314,6 +317,7 @@ export function fleetBlocker(
   content: Content,
   cmd: SendFleet,
 ): CommandErrorCode | null {
+  if (state.settings.paused) return 'paused';
   const origin = state.planets[cmd.origin];
   if (!origin) return 'unknownPlanet';
   if (origin.occupation) return 'planetOccupied';
@@ -339,7 +343,7 @@ export function fleetBlocker(
     if (!Number.isInteger(n) || n < 0) return 'invalidCount';
     if ((origin.ships[id] ?? 0) < n) return 'notEnoughShips';
   }
-  if (Object.keys(state.fleets).length >= fleetSlots(state, content)) return 'fleetSlotsFull';
+  if (usedFleetSlots(state, content) >= fleetSlots(state, content)) return 'fleetSlotsFull';
 
   // The order of the checks is the order the player meets them: some missions name the ships
   // first, others the target.
@@ -404,6 +408,7 @@ function exportBlocker(
     if (
       cmd.payPassage &&
       (buyer !== 'independent' ||
+        state.houses.houses.orrel?.war?.finalOutcome === 'exiled' ||
         !crossesOrrel(state.planets[cmd.origin], content) ||
         pactSupport(state, content).convoy)
     )
