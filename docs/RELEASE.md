@@ -64,6 +64,12 @@ Builds so far: 1.0 (1), 2026-12-02, playtest build with test speeds and the old 
 
 **2.1 (27) · Release candidate, 2026-12-25.** Includes the [Charter phone review](reviews/CHARTER_PHONE.md), Kit's collection guidance, pickup comparisons and editable supply flights. Schema 102 starts a fresh campaign list. Tell testers before installing. Check the first collection with Kit on High, change the pickup planet before billing and cover a shortfall after billing.
 
+**2.1.1 (28) · Uploaded to TestFlight, 2026-12-25.** Apple had already received build 27 and closed version 2.1 to new builds. Xcode confirmed upload and processing for 2.1.1 (28). The packaged game files match the local 2.1 (27) candidate.
+
+**What to test**
+
+> This update starts a fresh campaign list. You cannot continue campaigns from before the save reset. Start with Kit on High. In Home → Charter, try changing the pickup planet before billing. After billing, use local stock or send a Freighter to cover a shortfall. Check that the forecast counts the shipment once.
+
 ## Android
 
 Package `com.playslowmatter.slowmatter`, version name 2.1. Google Play takes an app bundle (`.aab`) signed with an upload key. Play App Signing holds the app signing key.
