@@ -5,6 +5,8 @@ import {
   planetEconomy,
   planetList,
   resourcesAt,
+  storageForecast,
+  reachesStock,
   type GameState,
   type PlanetSample,
   type Triple,
@@ -116,6 +118,55 @@ function Trend({ now, before }: { now: number; before: number | undefined }) {
   );
 }
 
+/** The active planet's stores over the next 24 hours, as a share of capacity (point 69). */
+function StorageForecastChart() {
+  const { state, planet } = useGame();
+  if (planet.occupation) return null;
+  const f = storageForecast(state, planet, 24);
+  const times = f.hours.map((h) => (h === 0 ? t('forecast.now') : `+${String(h)}h`));
+  const first = RESOURCES.map((r) => ({ r, at: f.fullIn[r] }))
+    .filter((x): x is { r: ResourceId; at: number } => x.at !== null)
+    .sort((a, b) => a.at - b.at)[0];
+  return (
+    <section>
+      <h2 className="section-title">
+        {t('forecast.title', { planet: planetName(state, planet.id) })}
+      </h2>
+      <p className="hint">
+        {first === undefined
+          ? t('forecast.never')
+          : first.at === 0
+            ? t('forecast.fullNow', { resource: t(`resource.${first.r}`) })
+            : t('forecast.firstFull', {
+                resource: t(`resource.${first.r}`),
+                time: formatDuration(first.at),
+              })}{' '}
+        {t('forecast.note')}
+      </p>
+      <LineChart
+        label={t('forecast.label', { planet: planetName(state, planet.id) })}
+        times={times}
+        format={(v) => `${String(Math.round(v))}%`}
+        series={[
+          ...RESOURCES.map((r): Series => ({
+            id: r,
+            label: t(`resource.${r}`),
+            color: COLOR[r],
+            values: f.percent[r],
+          })),
+          {
+            id: 'full',
+            label: t('forecast.full'),
+            color: '#8a94a6',
+            values: f.hours.map(() => 100),
+            dashed: true,
+          },
+        ]}
+      />
+    </section>
+  );
+}
+
 export function Dashboard() {
   const { state, planet } = useGame();
   const [scope, setScope] = useState<'empire' | 'planet'>('empire');
@@ -181,11 +232,34 @@ export function Dashboard() {
           const stock = last.stock[i] ?? 0;
           const cap = last.capacity[i] ?? 0;
           const fullIn = rate > 0 && stock < cap ? Math.ceil(((cap - stock) * 3600) / rate) : null;
+          // Storage fills per planet: in empire scope, the first planet to fill is what counts.
+          const first =
+            scope === 'empire'
+              ? planetList(state)
+                  .filter((p) => !p.occupation)
+                  .map((p) => {
+                    const s = p.stocks[r];
+                    const have = resourcesAt(p, state.time)[r];
+                    return {
+                      p,
+                      at:
+                        have >= s.capacity
+                          ? 0
+                          : s.ratePerHour > 0
+                            ? reachesStock(s, s.capacity) - state.time
+                            : null,
+                    };
+                  })
+                  .filter((x): x is { p: (typeof x)['p']; at: number } => x.at !== null)
+                  .sort((a, b) => a.at - b.at)[0]
+              : undefined;
           return (
             <div key={r} className="tile">
               <span className="tile-label">
                 <Icon name={`resource/${r}`} />
-                {t(`resource.${r}`)}
+                {scope === 'empire'
+                  ? t('dashboard.empireOf', { what: t(`resource.${r}`) })
+                  : t(`resource.${r}`)}
               </span>
               <span className="tile-value">
                 {formatNumber(rate)}
@@ -193,18 +267,25 @@ export function Dashboard() {
               </span>
               <Trend now={rate} before={dayAgo?.rate[i]} />
               <span className="tile-note">
-                {stock >= cap
-                  ? t('dashboard.full')
-                  : fullIn === null
-                    ? t('dashboard.stockOf', {
-                        stock: formatCompact(stock),
-                        cap: formatCompact(cap),
+                {first
+                  ? first.at === 0
+                    ? t('dashboard.planetFull', { planet: planetName(state, first.p.id) })
+                    : t('dashboard.firstFull', {
+                        planet: planetName(state, first.p.id),
+                        time: formatDuration(first.at),
                       })
-                    : t('dashboard.fullIn', {
-                        time: formatDuration(fullIn),
-                        stock: formatCompact(stock),
-                        cap: formatCompact(cap),
-                      })}
+                  : stock >= cap
+                    ? t('dashboard.full')
+                    : fullIn === null
+                      ? t('dashboard.stockOf', {
+                          stock: formatCompact(stock),
+                          cap: formatCompact(cap),
+                        })
+                      : t('dashboard.fullIn', {
+                          time: formatDuration(fullIn),
+                          stock: formatCompact(stock),
+                          cap: formatCompact(cap),
+                        })}
               </span>
             </div>
           );
@@ -212,7 +293,9 @@ export function Dashboard() {
         <div className={`tile ${shortage ? 'warning' : ''}`}>
           <span className="tile-label">
             <Icon name="resource/energy" />
-            {t('resource.energy')}
+            {scope === 'empire'
+              ? t('dashboard.empireOf', { what: t('resource.energy') })
+              : t('resource.energy')}
           </span>
           <span className="tile-value">
             {factor}
@@ -251,6 +334,8 @@ export function Dashboard() {
           <p className="hint">{t('dashboard.shortageFix')}</p>
         </section>
       )}
+
+      <StorageForecastChart />
 
       <section>
         <h2 className="section-title">{t('dashboard.production')}</h2>

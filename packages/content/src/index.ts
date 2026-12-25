@@ -13,6 +13,12 @@ import piratesJson from '../data/pirates.json';
 import tradersJson from '../data/traders.json';
 import housesJson from '../data/houses.json';
 import correspondenceJson from '../data/correspondence.json';
+import glossaryJson from '../data/glossary.json';
+import charterJson from '../data/charter.json';
+import exportsJson from '../data/exports.json';
+import notesJson from '../data/notes.json';
+import leadsJson from '../data/leads.json';
+import eventsJson from '../data/events.json';
 import {
   buildingSchema,
   combatSchema,
@@ -22,6 +28,12 @@ import {
   tradersSchema,
   housesSchema,
   correspondenceSchema,
+  glossarySchema,
+  charterSchema,
+  exportsSchema,
+  notesSchema,
+  leadsSchema,
+  eventsSchema,
   researchSchema,
   shipSchema,
   travelSchema,
@@ -36,6 +48,12 @@ import {
   type Traders,
   type Houses,
   type Correspondence,
+  type Glossary,
+  type Charter,
+  type Exports,
+  type Notes,
+  type Leads,
+  type Events,
   type Research,
   type Ship,
   type Travel,
@@ -68,6 +86,12 @@ export interface Content {
   readonly traders: Traders;
   readonly houses: Houses;
   readonly correspondence: Correspondence;
+  readonly glossary: Glossary;
+  readonly charter: Charter;
+  readonly exports: Exports;
+  readonly notes: Notes;
+  readonly leads: Leads;
+  readonly events: Events;
 }
 
 export interface RawContent {
@@ -85,6 +109,12 @@ export interface RawContent {
   traders: unknown;
   houses: unknown;
   correspondence: unknown;
+  glossary: unknown;
+  charter: unknown;
+  exports: unknown;
+  notes: unknown;
+  leads: unknown;
+  events: unknown;
 }
 
 export const bundledContent: RawContent = {
@@ -102,6 +132,12 @@ export const bundledContent: RawContent = {
   traders: tradersJson,
   houses: housesJson,
   correspondence: correspondenceJson,
+  glossary: glossaryJson,
+  charter: charterJson,
+  exports: exportsJson,
+  notes: notesJson,
+  leads: leadsJson,
+  events: eventsJson,
 };
 
 export class ContentError extends Error {
@@ -147,6 +183,12 @@ export function validateContent(raw: RawContent): Content {
     correspondenceSchema,
     raw.correspondence,
   );
+  const glossary = parse(problems, 'data/glossary.json', glossarySchema, raw.glossary);
+  const charter = parse(problems, 'data/charter.json', charterSchema, raw.charter);
+  const exportsData = parse(problems, 'data/exports.json', exportsSchema, raw.exports);
+  const notes = parse(problems, 'data/notes.json', notesSchema, raw.notes);
+  const leads = parse(problems, 'data/leads.json', leadsSchema, raw.leads);
+  const events = parse(problems, 'data/events.json', eventsSchema, raw.events);
   if (
     !locale ||
     !buildings ||
@@ -161,7 +203,13 @@ export function validateContent(raw: RawContent): Content {
     !pirates ||
     !traders ||
     !houses ||
-    !correspondence
+    !correspondence ||
+    !glossary ||
+    !charter ||
+    !exportsData ||
+    !notes ||
+    !leads ||
+    !events
   ) {
     throw new ContentError(problems);
   }
@@ -181,7 +229,6 @@ export function validateContent(raw: RawContent): Content {
   for (const id of Object.keys(shipsById)) {
     if (id in defencesById) problems.push(`data/ships.json: "${id}" is also a defence id`);
   }
-
   const checkRequirements = (
     file: string,
     ownerId: string,
@@ -197,8 +244,16 @@ export function validateContent(raw: RawContent): Content {
     }
   };
   for (const b of buildings) checkRequirements('data/buildings.json', b.id, b.requires);
+  checkRequirements('data/economy.json', 'startResearch', { research: economy.startResearch });
   for (const r of research) {
     checkRequirements('data/research.json', r.id, r.requires);
+    r.levels?.forEach((l, i) => {
+      checkRequirements('data/research.json', `${r.id} level ${String(i + 1)}`, l.requires);
+    });
+    if (r.levels && r.levels.length !== r.maxLevel)
+      problems.push(
+        `data/research.json: ${r.id} lists ${String(r.levels.length)} levels, max ${String(r.maxLevel ?? 0)}`,
+      );
     if (!(`research.${r.id}.name` in locale))
       problems.push(`locales/en.json: missing "research.${r.id}.name"`);
     if (!(`research.${r.id}.description` in locale))
@@ -235,7 +290,7 @@ export function validateContent(raw: RawContent): Content {
   for (const tier of houses.defenceTiers)
     for (const u of Object.keys(tier.defences))
       if (!(u in defencesById)) problems.push(`data/houses.json: unknown defence "${u}"`);
-  for (const b of houses.capturedBuildings)
+  for (const b of [...houses.capturedBuildings, ...houses.capturedStorage.buildings])
     if (!(b in buildingsById)) problems.push(`data/houses.json: unknown building "${b}"`);
   const maxLevel = houses.colonyLevels.length;
   if (houses.colonyLevels.some((l, i) => l.level !== i + 1))
@@ -249,13 +304,46 @@ export function validateContent(raw: RawContent): Content {
     if (!(`house.${h.id}.name` in locale))
       problems.push(`locales/en.json: missing "house.${h.id}.name"`);
   }
-  for (const n of planets.colonyNames)
+  for (const n of [...planets.colonyNames, ...planets.icyColonyNames])
     if (!(`colonyName.${n}` in locale)) problems.push(`locales/en.json: missing "colonyName.${n}"`);
   for (const n of traders.convoyNames)
     if (!(`convoy.${n}` in locale)) problems.push(`locales/en.json: missing "convoy.${n}"`);
   for (let r = 1; r <= planets.systems / Math.max(1, planets.systemsPerRegion); r++)
     if (!(`region.${String(r)}.name` in locale))
       problems.push(`locales/en.json: missing "region.${String(r)}.name"`);
+  for (const l of leads.order) {
+    if (!(`lead.${l.id}.name` in locale))
+      problems.push(`locales/en.json: missing "lead.${l.id}.name"`);
+    for (const step of l.steps)
+      if (!(`lead.${l.id}.${step}` in locale))
+        problems.push(`locales/en.json: missing "lead.${l.id}.${step}"`);
+  }
+  for (const term of glossary.terms)
+    if (!(`term.${term}.name` in locale) || !(`term.${term}.text` in locale))
+      problems.push(`locales/en.json: missing the term "${term}"`);
+  // The chart covers every system once, in order, and names known Houses.
+  let nextSystem = 1;
+  for (const run of houses.territory) {
+    if (run.from !== nextSystem || run.to < run.from)
+      problems.push(
+        `data/houses.json: territory must cover systems in order from ${String(nextSystem)}`,
+      );
+    nextSystem = run.to + 1;
+    if (!houses.houses.some((h) => h.id === run.house))
+      problems.push(`data/houses.json: territory names unknown house "${run.house}"`);
+  }
+  if (nextSystem !== planets.systems + 1)
+    problems.push(`data/houses.json: territory must end at system ${String(planets.systems)}`);
+  for (const h of houses.houses) {
+    for (const c of h.colonies) {
+      if (c.system > planets.systems)
+        problems.push(`data/houses.json: ${c.name} lies beyond system ${String(planets.systems)}`);
+      if (!(`houseColony.${c.name}` in locale))
+        problems.push(`locales/en.json: missing "houseColony.${c.name}"`);
+    }
+    for (const key of [`house.${h.id}.name`, `letter.from.${h.id}`])
+      if (!(key in locale)) problems.push(`locales/en.json: missing "${key}"`);
+  }
   if (!houses.houses.some((h) => h.id === houses.charterHouse))
     problems.push(`data/houses.json: unknown charter house "${houses.charterHouse}"`);
   if (!('garrisonShip' in shipsById)) problems.push('data/ships.json: no garrisonShip');
@@ -294,7 +382,7 @@ export function validateContent(raw: RawContent): Content {
     settings,
     research,
     researchById,
-    ships,
+    ships: ships.filter((s) => !s.houseOnly),
     shipsById,
     defences,
     defencesById,
@@ -304,6 +392,12 @@ export function validateContent(raw: RawContent): Content {
     traders,
     houses,
     correspondence,
+    glossary,
+    charter,
+    exports: exportsData,
+    notes,
+    leads,
+    events,
   };
 }
 

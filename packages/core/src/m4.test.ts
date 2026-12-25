@@ -4,8 +4,15 @@ import { applyCommand, type Command } from './commands';
 import { cloneState } from './clone';
 import { planetEconomy, recompute, resourcesAt, settle } from './economy';
 import { baseAt } from './map';
-import { probePurpose } from './fleets';
-import { researchOptions, siteEffects, systemView, unitOptions } from './views';
+import { defaultTarget, missionAccepts, probePurpose, targetBlocker } from './fleets';
+import {
+  researchOptions,
+  researchOutcome,
+  siteEffects,
+  systemView,
+  unitMatchups,
+  unitOptions,
+} from './views';
 import { content, home, must, peaceful, withBuildings } from './testing';
 import { distance, fleetSpeed, fuelCost, isqrt, travelSeconds } from './travel';
 import type { GameState, Planet } from './state';
@@ -130,7 +137,7 @@ describe('shipyard', () => {
   it('pays the next order once the stock covers it, after the order before it finishes', () => {
     let s = peaceful(
       withBuildings({ shipyard: 1, metalMine: 10, solarArray: 12 }, 5000, {
-        research: { shallowDrive: 1 },
+        research: { keelCutting: 1 },
       }),
     );
     s = must(s, { type: 'orderUnits', planetId: 'p1', unit: 'interceptor', count: 2 });
@@ -138,17 +145,19 @@ describe('shipyard', () => {
     s = must(s, { type: 'orderUnits', planetId: 'p1', unit: 'interceptor', count: 1 });
     expect(home(s).shipyard[1]?.paid).toBe(false);
     s = advance(s, 6 * 3600, content);
-    expect(home(s).ships).toEqual({ interceptor: 3 });
+    expect(home(s).ships).toEqual({ courier: 1, interceptor: 3 });
     expect(home(s).shipyard).toEqual([]);
   });
 
   it('builds units one at a time and refunds the rest on cancel', () => {
-    let s = peaceful(withBuildings({ shipyard: 1 }, 100_000, { research: { shallowDrive: 1 } }));
+    let s = peaceful(
+      withBuildings({ shipyard: 1, solarArray: 1 }, 100_000, { research: { keelCutting: 1 } }),
+    );
     s = must(s, { type: 'orderUnits', planetId: 'p1', unit: 'interceptor', count: 3 });
     // 3600 x 3200 / (20000 x 2) = 288 s per unit.
     expect(home(s).shipyard[0]).toMatchObject({ unitSeconds: 288, nextAt: 288 });
     s = advance(s, 600, content);
-    expect(home(s).ships).toEqual({ interceptor: 2 });
+    expect(home(s).ships).toEqual({ courier: 1, interceptor: 2 });
     const order = home(s).shipyard[0];
     s = must(s, { type: 'cancelOrder', planetId: 'p1', orderId: order?.id ?? '' });
     // Paid 7,200 / 2,400 for three; the third was in progress: half back.
@@ -211,12 +220,22 @@ describe('travel', () => {
     }
   });
 
-  it('fuel scales with the square of the throttle and falls with Cryogenics', () => {
+  it('fuel scales with the square of the throttle and falls with Trim', () => {
     const s = withBuildings({});
     expect(fuelCost(s, content, { interceptor: 10 }, 400, 100)).toBe(40);
     expect(fuelCost(s, content, { interceptor: 10 }, 400, 50)).toBe(10);
-    const cold = withBuildings({}, 0, { research: { cryogenics: 5 } });
+    const cold = withBuildings({}, 0, { research: { trim: 5 } });
     expect(fuelCost(cold, content, { interceptor: 10 }, 400, 100)).toBe(34);
+  });
+
+  it('a ship held back by a slower one burns less, never below a quarter', () => {
+    const s = withBuildings({});
+    // Alone: Dreadnought 100 x 2 = 200, Interceptors 2 x 10 x 2 = 40.
+    expect(fuelCost(s, content, { dreadnought: 1 }, 400, 100)).toBe(200);
+    // Together at the Dreadnought's 180: the Interceptors run at 180 / 420, held at half: a quarter.
+    expect(fuelCost(s, content, { dreadnought: 1, interceptor: 10 }, 400, 100)).toBe(210);
+    // A Battleship (280) with a Dreadnought (180) runs at 64%: 45 x 2 x 0.4096 = 37.
+    expect(fuelCost(s, content, { dreadnought: 1, battleship: 1 }, 400, 100)).toBe(237);
   });
 });
 
@@ -247,7 +266,7 @@ describe('fleets', () => {
     );
     s = advance(s, fleet?.arriveAt ?? 0, content);
     expect(systemView(s, target.system, content).discovered).toBe(true);
-    expect(s.inbox.filter((r) => r.kind !== 'letter').at(-1)).toMatchObject({
+    expect(s.inbox.find((r) => r.kind === 'systemSurveyed')).toMatchObject({
       kind: 'systemSurveyed',
       system: target.system,
     });
@@ -267,7 +286,7 @@ describe('fleets', () => {
 
   it('a site shows what its distance from the star does to output', () => {
     expect(siteEffects(content, 1, null)).toEqual({ solar: 40, refinery: -40, trait: {} });
-    expect(siteEffects(content, 9, 'oreRich')?.trait).toEqual({ metal: 15 });
+    expect(siteEffects(content, 9, 'oreRich')?.trait).toEqual({ metal: 35 });
     expect(siteEffects(content, 5, null, true)).toEqual({ solar: 0, refinery: 0, trait: {} });
   });
 
@@ -323,7 +342,7 @@ describe('fleets', () => {
     // Delivered on top of the colony's base income during the flight.
     const delivered = resourcesAt(s.planets.p2 as Planet, s.time).metal;
     expect(delivered).toBeGreaterThanOrEqual(20_000);
-    expect(delivered - 20_000).toBeLessThanOrEqual(Math.ceil((40 * s.time) / 3600));
+    expect(delivered - 20_000).toBeLessThanOrEqual(Math.ceil((60 * s.time) / 3600));
     s = must(s, {
       type: 'sendFleet',
       origin: 'p1',
@@ -342,6 +361,49 @@ describe('fleets', () => {
     expect(s.planets.p2?.ships).toEqual({ interceptor: 2 });
     expect(home(s).ships).toEqual({ freighter: 1 });
     expect(station?.throttle).toBe(50);
+  });
+
+  it('names what a unit beats and loses to, from the matchup tables', () => {
+    expect(unitMatchups('interceptor', content)).toEqual({
+      strong: ['lancer', 'siegeShip'],
+      weak: ['cruiser', 'battleship', 'dreadnought'],
+    });
+    // Siege Ships break every defence but the Plasma Battery.
+    expect(unitMatchups('plasmaBattery', content).weak).toEqual([]);
+    expect(unitMatchups('flakBattery', content).weak).toEqual(['siegeShip']);
+  });
+
+  it('research cards state the effect now and after the next level', () => {
+    const s = withBuildings({}, 100_000, { research: { logistics: 2, energySystems: 3 } });
+    expect(researchOutcome(s, 'logistics', content)).toEqual([
+      { type: 'fleetSlots', detail: null, now: 5, next: 6 },
+    ]);
+    expect(researchOutcome(s, 'energySystems', content)).toMatchObject([
+      { type: 'fusionOutput', now: 9, next: 12 },
+      { type: 'solarOutput', now: 3, next: 4 },
+    ]);
+    expect(researchOutcome(s, 'depth', content)).toMatchObject([
+      { type: 'speed', detail: null, now: 0, next: 25 },
+    ]);
+  });
+
+  it('offers a valid default target per mission, and probes take probes only', () => {
+    const s = peaceful(withBuildings({}, 100_000));
+    const p = home(s);
+    const probe = defaultTarget(s, content, p, 'probe');
+    expect(probe).not.toBeNull();
+    if (probe) {
+      expect(s.discovered.includes(probe.system)).toBe(false);
+      expect(targetBlocker(s, content, p, 'probe', probe)).toBeNull();
+    }
+    const raid = defaultTarget(s, content, p, 'raid');
+    if (raid) expect(targetBlocker(s, content, p, 'raid', raid)).toBeNull();
+    // One planet: nowhere to transport to, nothing to salvage.
+    expect(defaultTarget(s, content, p, 'transport')).toBeNull();
+    expect(defaultTarget(s, content, p, 'salvage')).toBeNull();
+    expect(missionAccepts('probe', 'probe')).toBe(true);
+    expect(missionAccepts('probe', 'colonyShip')).toBe(false);
+    expect(missionAccepts('transport', 'colonyShip')).toBe(true);
   });
 
   it('validates missions, fleet slots, cargo, and fuel', () => {
@@ -378,15 +440,19 @@ describe('fleets', () => {
     expect(
       send(s, { mission: 'raid', target: at, ships: { interceptor: 1 }, throttle: 40 }),
     ).toEqual({ ok: false, error: 'invalidThrottle' });
-    const one = must(s, {
-      type: 'sendFleet',
-      origin: 'p1',
-      mission: 'raid',
-      target: at,
-      ships: { interceptor: 1 },
-      cargo: { metal: 0, crystal: 0, fuel: 0 },
-      throttle: 100,
-    });
+    // Three fleet slots before Logistics.
+    let one = s;
+    for (let i = 0; i < content.travel.baseFleetSlots; i++) {
+      one = must(one, {
+        type: 'sendFleet',
+        origin: 'p1',
+        mission: 'raid',
+        target: at,
+        ships: { interceptor: 1 },
+        cargo: { metal: 0, crystal: 0, fuel: 0 },
+        throttle: 100,
+      });
+    }
     expect(send(one, { mission: 'raid', target: at, ships: { interceptor: 1 } })).toEqual({
       ok: false,
       error: 'fleetSlotsFull',

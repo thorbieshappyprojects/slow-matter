@@ -1,0 +1,58 @@
+# Slow Matter stack on the netcup VPS, in /opt/slow-matter (docs/WEBSITE.md). Separate from every
+# other stack on that server: never touch those.
+# No ports are published: cloudflared dials out to Cloudflare and forwards to web:80. The site is
+# public (no Cloudflare Access); /api/* goes on to the scores service.
+#   cd /opt/slow-matter && docker compose up -d
+name: slow-matter
+
+services:
+  web:
+    image: caddy:2@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
+    restart: unless-stopped
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv:ro
+    read_only: true
+    tmpfs: [/data, /config]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE] # the caddy binary carries this file capability; without it exec fails
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    depends_on: [feedback]
+    networks: [internal]
+
+  feedback:
+    image: node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+    restart: unless-stopped
+    # Plain Node runs the TypeScript source directly (type stripping): no build, no dependencies.
+    command: node /app/main.ts
+    working_dir: /app
+    environment:
+      FEEDBACK_DIR: /data
+      PORT: '8080'
+    # The deploy user's ids (FEEDBACK_UID, FEEDBACK_GID in .env), so it can write ./feedback.
+    user: '${FEEDBACK_UID:-1000}:${FEEDBACK_GID:-1000}'
+    volumes:
+      - ./feedback-server:/app:ro
+      - ./feedback:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    networks: [internal]
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.10.7@sha256:4955524aeaa379e154023d5a027c250f7b35041a2e7e950cf13f144bc9b9c5ba
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    env_file: .env # TUNNEL_TOKEN=... (chmod 600, never committed)
+    depends_on: [web]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    networks: [internal]
+
+networks:
+  internal: {}

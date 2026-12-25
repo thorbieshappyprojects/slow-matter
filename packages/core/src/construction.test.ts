@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { advance } from './advance';
-import { applyCommand } from './commands';
+import { applyCommand, queueBlocker } from './commands';
+import { researchBlocker } from './research';
 import { newGame } from './newGame';
-import { decodeSave } from './save';
 import { cloneState } from './clone';
 import { levelCost, planetEconomy, recompute, resourcesAt } from './economy';
-import { affordableAt, buildOptions } from './views';
+import { affordableAt, buildOptions, buildingOutcome } from './views';
 import { content, home, must, peaceful, queue, withBuildings } from './testing';
 import type { Content } from '@slow-matter/content';
 import type { GameState } from './state';
@@ -18,12 +18,12 @@ describe('new game', () => {
     const p = home(s);
     expect(p.homeworld).toBe(true);
     expect(p.slot).toBe(5);
-    expect(p.fields).toBe(230);
+    expect(p.fields).toBe(163);
     expect(p.system).toBeGreaterThanOrEqual(17);
     expect(p.system).toBeLessThanOrEqual(24);
     expect(p.buildings).toEqual({ anchorStation: 1 });
-    expect(resourcesAt(p, 0)).toEqual({ metal: 2500, crystal: 1500, fuel: 500 });
-    expect(resourcesAt(p, 3600)).toEqual({ metal: 2540, crystal: 1520, fuel: 510 });
+    expect(resourcesAt(p, 0)).toEqual({ metal: 7500, crystal: 4500, fuel: 1500 });
+    expect(resourcesAt(p, 3600)).toEqual({ metal: 7560, crystal: 4530, fuel: 1515 });
     expect(planetEconomy(s, p, content).capacity).toEqual({
       metal: 10_000,
       crystal: 10_000,
@@ -31,36 +31,32 @@ describe('new game', () => {
     });
   });
 
-  it('places the homeworld by seed, the same way every time', () => {
-    expect(home(newGame(7, content)).system).toBe(home(newGame(7, content)).system);
-    const systems = new Set(
-      Array.from({ length: 50 }, (_, seed) => home(newGame(seed, content)).system),
-    );
-    expect(systems.size).toBeGreaterThan(4);
+  it('places the homeworld on the proven claim of the sector chart, whatever the seed', () => {
+    for (const seed of [1, 7, 42]) expect(home(newGame(seed, content)).system).toBe(20);
   });
 });
 
 describe('construction', () => {
   it('takes resources when queued and raises the level when the timer ends', () => {
     let s = queue(start(), 'metalMine');
-    expect(resourcesAt(home(s), 0)).toEqual({ metal: 2420, crystal: 1480, fuel: 500 });
+    expect(resourcesAt(home(s), 0)).toEqual({ metal: 7275, crystal: 4425, fuel: 1500 });
     expect(home(s).queue[0]).toMatchObject({
       building: 'metalMine',
       level: 1,
       startedAt: 0,
-      endsAt: 72,
+      endsAt: 216,
     });
 
-    s = advance(s, 71, content);
+    s = advance(s, 215, content);
     expect(home(s).buildings.metalMine).toBeUndefined();
-    s = advance(s, 72, content);
+    s = advance(s, 216, content);
     expect(home(s).buildings.metalMine).toBe(1);
     expect(home(s).queue).toEqual([]);
     expect(s.inbox.filter((r) => r.kind !== 'letter')).toEqual([
       {
         kind: 'buildComplete',
-        id: 'r3',
-        time: 72,
+        id: 'r2',
+        time: 216,
         planetId: 'p1',
         building: 'metalMine',
         level: 1,
@@ -69,11 +65,11 @@ describe('construction', () => {
   });
 
   it('a mine without energy produces nothing; with a Solar Array it runs at full rate', () => {
-    let s = advance(queue(start(), 'metalMine'), 72, content);
-    expect(home(s).stocks.metal.ratePerHour).toBe(40);
-    s = advance(queue(s, 'solarArray'), 72 + 93, content);
+    let s = advance(queue(start(), 'metalMine'), 216, content);
+    expect(home(s).stocks.metal.ratePerHour).toBe(60);
+    s = advance(queue(s, 'solarArray'), 216 + 291, content);
     expect(home(s).buildings.solarArray).toBe(1);
-    expect(home(s).stocks.metal.ratePerHour).toBe(40 + 66);
+    expect(home(s).stocks.metal.ratePerHour).toBe(60 + 80);
   });
 
   it('works through the queue one item at a time, timing each item when it starts', () => {
@@ -81,19 +77,19 @@ describe('construction', () => {
     expect(home(s).queue.map((q) => q.startedAt)).toEqual([0, null]);
     const assemblyDone = home(s).queue[0]?.endsAt ?? 0;
     s = advance(s, assemblyDone, content);
-    // Metal Mine 1 starts now, with Assembly Works 1: 3600 x 100 / (5000 x 2) = 36 s.
+    // Metal Mine 1 starts now, with Assembly Works 1: 3600 x 300 / (5000 x 2) = 108 s.
     expect(home(s).queue[0]).toMatchObject({
       building: 'metalMine',
       startedAt: assemblyDone,
-      endsAt: assemblyDone + 36,
+      endsAt: assemblyDone + 108,
     });
   });
 
   it('queues successive levels at rising cost', () => {
     const s = queue(queue(start(), 'metalMine'), 'metalMine');
     expect(home(s).queue.map((q) => [q.level, q.cost.metal])).toEqual([
-      [1, 80],
-      [2, 108],
+      [1, 225],
+      [2, 270],
     ]);
   });
 
@@ -116,6 +112,25 @@ describe('construction', () => {
     expect(tryQueue('fusionPlant')).toEqual({ ok: false, error: 'requirementsNotMet' });
     expect(tryQueue('nope')).toEqual({ ok: false, error: 'unknownBuilding' });
     expect(tryQueue('metalMine', 'p9')).toEqual({ ok: false, error: 'unknownPlanet' });
+  });
+
+  it('states what the next level changes: output, energy, payback, storage, speed, fields', () => {
+    const s = withBuildings({ solarArray: 10, metalMine: 8, assemblyWorks: 1 });
+    const p = home(s);
+    const mine = buildingOutcome(s, p, 'metalMine', content);
+    expect(mine.rateAfter.metal).toBeGreaterThan(mine.rateBefore.metal);
+    expect(mine.paybackHours).toBeGreaterThan(0);
+    // 20 levels built, and the next takes one more field.
+    expect(mine.fieldsLeftAfter).toBe(planetEconomy(s, p, content).fieldsTotal - 21);
+    const depot = buildingOutcome(s, p, 'metalDepot', content);
+    expect(depot.capacityAfter.metal).toBeGreaterThan(depot.capacityBefore.metal);
+    expect(depot.paybackHours).toBeNull();
+    // Assembly Works 1 to 2: factor 2 to 3, a third shorter.
+    expect(buildingOutcome(s, p, 'assemblyWorks', content).fasterPercent).toBe(33);
+    // Without energy to spare, a mine level can deepen the shortfall.
+    const short = withBuildings({ metalMine: 12 });
+    const deeper = buildingOutcome(short, home(short), 'metalMine', content);
+    expect(deeper.energyFactorAfter).toBeLessThanOrEqual(deeper.energyFactorBefore);
   });
 
   it('enforces maximum level and building fields', () => {
@@ -176,12 +191,12 @@ describe('construction', () => {
     if (!active || !waiting) throw new Error('expected two items');
 
     s = must(s, { type: 'cancelBuilding', planetId: 'p1', itemId: waiting.id });
-    expect(resourcesAt(home(s), 0)).toEqual({ metal: 2440, crystal: 1465, fuel: 500 });
+    expect(resourcesAt(home(s), 0)).toEqual({ metal: 7335, crystal: 4380, fuel: 1500 });
 
     s = advance(s, 10, content);
     s = must(s, { type: 'cancelBuilding', planetId: 'p1', itemId: active.id });
-    // 60 / 35 paid, 30 / 17 back, plus 10 seconds of base income (0 after rounding down).
-    expect(resourcesAt(home(s), 10)).toEqual({ metal: 2470, crystal: 1482, fuel: 500 });
+    // 165 / 120 paid, 82 / 60 back, plus 10 seconds of base income (0 after rounding down).
+    expect(resourcesAt(home(s), 10)).toEqual({ metal: 7417, crystal: 4440, fuel: 1500 });
     expect(home(s).queue).toEqual([]);
     expect(s.events).toEqual([]);
   });
@@ -198,9 +213,9 @@ describe('construction', () => {
     expect(home(s).queue[0]).toMatchObject({
       building: 'metalMine',
       startedAt: 30,
-      endsAt: 30 + 72,
+      endsAt: 30 + 216,
     });
-    expect(s.events.map((e) => e.time)).toEqual([102]);
+    expect(s.events.map((e) => e.time)).toEqual([246]);
   });
 
   it('only the highest queued level of a building can be cancelled', () => {
@@ -244,20 +259,20 @@ describe('construction', () => {
       building: 'metalMine',
       level: 0,
       nextLevel: 1,
-      cost: { metal: 80, crystal: 20, fuel: 0 },
-      seconds: 72,
+      cost: { metal: 225, crystal: 75, fuel: 0 },
+      seconds: 216,
       blocker: null,
       affordable: true,
       behindUnpaid: false,
-      // 12 x 1 x 1.1, rounded down.
-      energyDrawn: 13,
+      // 14 x 1 x (7 + 1) / 7, rounded down.
+      energyDrawn: 16,
       energySupplied: 0,
       fuelBurned: 0,
     });
-    // Solar Array 1: 28 x 1 x 1.1 at the homeworld's sun factor of 1.
+    // Solar Array 1: 33 x 1 x (7 + 1) / 7 at the homeworld's sun factor of 1.
     expect(options.find((o) => o.building === 'solarArray')).toMatchObject({
       energyDrawn: 0,
-      energySupplied: 30,
+      energySupplied: 37,
     });
     expect(options.find((o) => o.building === 'shipyard')?.blocker).toBe('requirementsNotMet');
   });
@@ -280,7 +295,7 @@ describe('pause', () => {
 
     s = must(s, { type: 'unpause' });
     expect(s.time).toBe(0);
-    expect(home(s).queue[0]?.endsAt).toBe(72);
+    expect(home(s).queue[0]?.endsAt).toBe(216);
     expect(applyCommand(s, { type: 'unpause' }, content)).toEqual({
       ok: false,
       error: 'notPaused',
@@ -310,23 +325,23 @@ describe('affordableAt', () => {
     // Anchor Station 2 costs 10,000 / 20,000 / 5,000: more crystal than capacity.
     const s = start();
     const p = home(s);
-    expect(affordableAt(p, { metal: 3000, crystal: 0, fuel: 0 }, 0)).toBe(
-      Math.ceil((500 * 3600) / 40),
+    expect(affordableAt(p, { metal: 8000, crystal: 0, fuel: 0 }, 0)).toBe(
+      Math.ceil((500 * 3600) / 60),
     );
     expect(affordableAt(p, { metal: 100, crystal: 100, fuel: 100 }, 0)).toBe(0);
     expect(affordableAt(p, { metal: 0, crystal: 20_000, fuel: 0 }, 0)).toBeNull();
   });
 
   it('is the moment an unpaid item starts', () => {
-    // Empty stock, base income only: 80 metal at 40/h takes 7,200 s, 20 crystal at 20/h takes 3,600 s.
+    // Empty stock, base income only: 225 metal at 60/h takes 13,500 s, 75 crystal at 30/h takes 9,000 s.
     const s = queue(peaceful(withBuildings({}, 0)), 'metalMine');
     const item = home(s).queue[0];
     expect(item).toMatchObject({ paid: false, startedAt: null });
-    expect(affordableAt(home(s), levelCost(content, 'metalMine', 1), 0)).toBe(7200);
-    expect(home(advance(s, 7199, content)).queue[0]?.startedAt).toBeNull();
-    const started = advance(s, 7200, content);
-    expect(home(started).queue[0]).toMatchObject({ paid: true, startedAt: 7200 });
-    expect(resourcesAt(home(started), 7200)).toEqual({ metal: 0, crystal: 20, fuel: 20 });
+    expect(affordableAt(home(s), levelCost(content, 'metalMine', 1), 0)).toBe(13_500);
+    expect(home(advance(s, 13_499, content)).queue[0]?.startedAt).toBeNull();
+    const started = advance(s, 13_500, content);
+    expect(home(started).queue[0]).toMatchObject({ paid: true, startedAt: 13_500 });
+    expect(resourcesAt(home(started), 13_500)).toEqual({ metal: 0, crystal: 37, fuel: 56 });
   });
 });
 
@@ -337,7 +352,7 @@ describe('unaffordable items in the queue', () => {
     s = queue(s, 'crystalMine');
     expect(home(s).queue.map((q) => q.paid)).toEqual([false, false]);
     // The second item waits for the first even once it is affordable on its own.
-    s = advance(s, 7200, content);
+    s = advance(s, 13_500, content);
     expect(home(s).queue.map((q) => q.startedAt !== null)).toEqual([true, false]);
   });
 
@@ -394,29 +409,16 @@ describe('unaffordable items in the queue', () => {
     ).toEqual([2, 3]);
   });
 
-  it('a save stuck behind such an item moves again when loaded', () => {
-    let s = queue(peaceful(withBuildings({}, 5000)), 'anchorStation');
-    s = queue(s, 'crystalDepot');
-    // Rebuild the old order: the oversized item first, nothing under way.
-    const old = cloneState(s) as GameState & { schemaVersion: number };
-    const p = home(old);
-    p.queue = [...p.queue].sort((a) => (a.building === 'anchorStation' ? -1 : 1));
-    for (const q of p.queue) {
-      if (q.building === 'crystalDepot') {
-        for (const r of ['metal', 'crystal', 'fuel'] as const) p.stocks[r].amount += q.cost[r];
-        q.paid = false;
-      }
-      q.startedAt = null;
-      q.endsAt = null;
-    }
-    old.events = old.events.filter((e) => e.kind !== 'buildComplete');
-    old.schemaVersion = 9;
-    const { state } = decodeSave(
-      JSON.stringify({ format: 'slow-matter-save', state: old }),
-      content,
-    );
-    expect(home(state).queue[0]).toMatchObject({ building: 'crystalDepot', paid: true });
-    expect(home(state).queue[0]?.startedAt).not.toBeNull();
+  it('spends a shipment above capacity on a previously blocked mine exactly once', () => {
+    const s = queue(peaceful(withBuildings({ metalMine: 21 }, 0)), 'metalMine');
+    const p = home(s);
+    expect(p.stocks.metal.capacity).toBe(10000);
+    p.stocks.metal.amount = 10351;
+    p.stocks.crystal.amount = 3450;
+    recompute(s, p, content);
+    const paid = home(advance(s, s.time, content));
+    expect(paid.queue[0]).toMatchObject({ paid: true, startedAt: s.time });
+    expect(resourcesAt(paid, s.time)).toMatchObject({ metal: 0, crystal: 0 });
   });
 
   it('stay queued with storage too small, until capacity grows', () => {
@@ -491,7 +493,7 @@ describe('energy research and fusion fuel', () => {
 
 describe('one payment order per planet', () => {
   const yard = () =>
-    peaceful(withBuildings({ shipyard: 2 }, 0, { research: { shallowDrive: 2, sensors: 2 } }));
+    peaceful(withBuildings({ shipyard: 2 }, 0, { research: { keelCutting: 2, sensors: 2 } }));
   const order = (s: GameState, count = 1) =>
     must(s, { type: 'orderUnits', planetId: 'p1', unit: 'probe', count });
   const give = (s: GameState, amounts: Partial<Record<'metal' | 'crystal' | 'fuel', number>>) => {
@@ -517,7 +519,7 @@ describe('one payment order per planet', () => {
     s = give(s, { crystal: 1000 });
     expect([home(s).queue[0]?.paid, home(s).shipyard[0]?.paid]).toEqual([false, false]);
     // The mine pays first; what is left no longer covers the probe.
-    s = give(s, { metal: 80 });
+    s = give(s, { metal: 230 });
     expect([home(s).queue[0]?.paid, home(s).shipyard[0]?.paid]).toEqual([true, false]);
     // Once the stock covers it, the probe pays and starts.
     s = give(s, { crystal: 5000 });
@@ -559,4 +561,27 @@ describe('admin: game speed', () => {
       error: 'unknownGameSpeed',
     });
   });
+});
+
+describe('last useful upgrade', () => {
+  it.each(['calm', 'standard', 'hard', 'brutal'])(
+    'allows the last benefit and blocks a redundant upgrade on %s',
+    (difficulty) => {
+      const cap = difficulty === 'calm' ? 9 : 10;
+      const s = withBuildings({ researchLab: 4, sensorArray: 3, tradePort: cap - 1 }, 10000, {
+        difficulty,
+        research: { sensors: 10 },
+      });
+      const p = home(s);
+      expect(queueBlocker(s, p, 'tradePort', content)).toBeNull();
+      expect(queueBlocker(s, p, 'sensorArray', content)).toBeNull();
+      expect(researchBlocker(s, p, 'sensors', content)).toBeNull();
+      p.buildings.tradePort = cap;
+      p.buildings.sensorArray = 4;
+      s.research.levels.sensors = 11;
+      expect(queueBlocker(s, p, 'tradePort', content)).toBe('maxLevel');
+      expect(queueBlocker(s, p, 'sensorArray', content)).toBe('maxLevel');
+      expect(researchBlocker(s, p, 'sensors', content)).toBe('maxLevel');
+    },
+  );
 });

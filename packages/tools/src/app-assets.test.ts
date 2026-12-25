@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { loadContent } from '@slow-matter/content';
-import { MISSIONS } from '@slow-matter/core';
+import { ACHIEVEMENTS, MISSIONS } from '@slow-matter/core';
 
 const visuals = fileURLToPath(new URL('../../../visuals/icons', import.meta.url));
 const appAssets = fileURLToPath(new URL('../../app/src/assets', import.meta.url));
@@ -38,7 +38,23 @@ it('the icons the app names exist', () => {
     'inbox',
     'settings',
   ].map((n) => `nav/${n}`);
-  names.push(...['metal', 'crystal', 'fuel', 'energy'].map((n) => `resource/${n}`));
+  names.push(...['metal', 'crystal', 'fuel', 'energy', 'notes'].map((n) => `resource/${n}`));
+  names.push(
+    ...[
+      'kit',
+      'instruments',
+      'assay',
+      'collections_clerk',
+      'house_lambda',
+      'house_quench',
+      'house_vale',
+      'house_orrel',
+      'mara',
+    ].map((n) => `senders/${n}`),
+  );
+  names.push('mission/export', 'mission/collect');
+  // Every achievement has a badge, earned and unearned (visuals/icons/achievements).
+  names.push(...ACHIEVEMENTS.flatMap((a) => [`achievements/${a}`, `achievements/${a}_unearned`]));
   names.push(
     ...[
       'timer',
@@ -81,7 +97,7 @@ it('the icons the app names exist', () => {
 it('every building, ship, and defence has app-sized art', () => {
   const missing = [
     ...content.buildings.map((b) => `buildings/${b.id}.jpg`),
-    ...content.ships.map((s) => `units/${s.id}.jpg`),
+    ...content.ships.map((s) => `units/${s.art ?? s.id}.jpg`),
     ...content.defences.map((d) => `units/${d.id}.jpg`),
   ].filter((f) => !existsSync(`${appAssets}/${f}`));
   expect(missing).toEqual([]);

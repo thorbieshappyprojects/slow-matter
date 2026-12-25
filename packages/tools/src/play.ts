@@ -45,7 +45,7 @@ const savePath = resolve(
 );
 
 function load(path: string): GameState {
-  return decodeSave(readFileSync(path, 'utf8'), content).state;
+  return decodeSave(readFileSync(path, 'utf8')).state;
 }
 
 /** Write to a temporary file and rename, keeping the previous save as a backup (ARCHITECTURE.md section 14). */

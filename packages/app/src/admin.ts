@@ -1,10 +1,10 @@
-import { bundledContent, validateContent, type Content } from '@slow-matter/content';
+import { bundledContent, loadContent, validateContent, type Content } from '@slow-matter/content';
 import { TEST_MODE } from './testMode';
 
 /**
  * Admin settings for playtesting: overrides applied on top of the bundled content data, kept in
- * this browser only. They change what the rules allow, not any saved game, and take effect after
- * a reload. Hidden from the navigation; reached through Settings or #admin.
+ * local storage. Queue overrides take effect after a reload and mark opened campaigns assisted.
+ * The overrides apply only in test mode.
  */
 export interface AdminConfig {
   buildQueueBaseSlots?: number;
@@ -24,6 +24,8 @@ function storage(): Storage | null {
 }
 
 export function readAdmin(): AdminConfig {
+  // Release builds ignore test overrides left in storage.
+  if (!TEST_MODE) return {};
   const text = storage()?.getItem(KEY);
   if (!text) return {};
   try {
@@ -44,6 +46,8 @@ export function clearAdmin(): void {
 
 /** The bundled content with the admin overrides, validated like the original. Falls back on error. */
 export function contentWith(config: AdminConfig): Content {
+  if (config.buildQueueBaseSlots === undefined && config.researchQueueSlots === undefined)
+    return loadContent();
   const economy = bundledContent.economy as Record<string, unknown>;
   try {
     return validateContent({
@@ -59,16 +63,29 @@ export function contentWith(config: AdminConfig): Content {
       },
     });
   } catch {
-    return validateContent(bundledContent);
+    return loadContent();
   }
 }
 
 /** The speeds the New Game screen offers. */
 export function offeredSpeeds(content: Content, config: AdminConfig): string[] {
-  const all = content.settings.gameSpeeds;
-  if (config.gameSpeeds) {
+  const all = content.settings.gameSpeeds.filter((s) => TEST_MODE || !s.test);
+  if (Array.isArray(config.gameSpeeds)) {
     const chosen = all.filter((s) => config.gameSpeeds?.includes(s.id)).map((s) => s.id);
     if (chosen.length > 0) return chosen;
   }
-  return all.filter((s) => TEST_MODE || !s.test).map((s) => s.id);
+  return all.map((s) => s.id);
+}
+
+/** A stale selection or hidden default must never be submitted by New Game. */
+export function selectedSpeed(
+  offered: readonly string[],
+  preferred: string,
+  fallback: string,
+): string {
+  if (offered.includes(preferred)) return preferred;
+  if (offered.includes(fallback)) return fallback;
+  const first = offered[0];
+  if (!first) throw new Error('No game speeds available');
+  return first;
 }

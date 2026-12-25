@@ -1,22 +1,12 @@
 import { planetList, waitingView, type Waiting } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { formatDuration, formatNumber } from '../format';
-import { buildingName, t } from '../i18n';
+import { formatDuration } from '../format';
+import { t } from '../i18n';
 import { Cost } from './Cost';
 import { Icon } from './Icon';
 import { planetName } from './reportText';
 import { researchIcon } from './researchIcon';
-
-function itemName(w: Waiting): string {
-  switch (w.kind) {
-    case 'building':
-      return `${buildingName(w.item.building)} ${String(w.item.level)}`;
-    case 'research':
-      return `${t(`research.${w.item.research}.name`)} ${String(w.item.level)}`;
-    case 'order':
-      return `${t(`unit.${w.item.unit}.name`)} × ${formatNumber(w.item.total - w.item.built)}`;
-  }
-}
+import { waitingName } from './waitText';
 
 const ICON: Record<Waiting['kind'], string> = {
   building: 'nav/planet',
@@ -50,7 +40,7 @@ export function WaitingList() {
                   <Icon
                     name={w.kind === 'research' ? researchIcon(w.item.research) : ICON[w.kind]}
                   />
-                  <span className="waiting-name">{itemName(w)}</span>
+                  <span className="waiting-name">{waitingName(w)}</span>
                   <Cost cost={w.cost} />
                   <span className="waiting-when">
                     {next

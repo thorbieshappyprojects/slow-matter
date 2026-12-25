@@ -1,25 +1,25 @@
-import { isUnpaid } from '@slow-matter/core';
+import { BreakConsequence } from './EarthPassage';
+import { canPayFirst, fitsStorage, isUnpaid, waitingView, workView } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { formatDuration } from '../format';
+import { formatWhen } from '../format';
 import { t } from '../i18n';
 import { Icon } from './Icon';
+import { MoveButtons } from './MoveButtons';
 import { UnitImage } from './UnitImage';
-import { unpaidText } from './waitText';
+import { unpaidReason, unpaidText, waitingName } from './waitText';
 
 export function ShipyardQueue() {
   const { state, planet, store } = useGame();
   const orders = planet.shipyard;
+  const { next, waiting } = waitingView(state, planet);
+  const payer = waiting.find((w) => w.item.id === next?.id);
   if (orders.length === 0) return <p className="empty">{t('shipyard.empty')}</p>;
   return (
     <ol className="queue">
       {orders.map((o) => {
-        const active = o.nextAt !== null && o.unitSeconds !== null;
-        const per = o.unitSeconds ?? 0;
-        // The unit in progress, then the ones after it: the whole order, not one unit at a time.
-        const unitLeft = active ? (o.nextAt ?? 0) - state.time : 0;
-        const left = active ? unitLeft + (o.total - o.built - 1) * per : 0;
-        const progress =
-          active && per > 0 ? Math.min(1, (o.built + (per - unitLeft) / per) / o.total) : 0;
+        const active = !!o.work;
+        const work = o.work && workView(o.work, state.time, o.total - o.built);
+        const progress = Math.min(1, (o.built + (work?.progress ?? 0)) / o.total);
         return (
           <li key={o.id} className={active ? 'active' : undefined}>
             <UnitImage id={o.unit} className="thumb" />
@@ -35,7 +35,7 @@ export function ShipyardQueue() {
                   {active ? (
                     <>
                       <Icon name="ui/timer" />
-                      {formatDuration(left)}
+                      {formatWhen(state, work?.seconds ?? 0)}
                     </>
                   ) : isUnpaid(o) ? (
                     unpaidText(state, planet, o.id)
@@ -44,12 +44,39 @@ export function ShipyardQueue() {
                   )}
                 </span>
               </div>
+              {o.unit === 'flagship' && !active && state.charter.standing !== 'broken' && (
+                <div className="impound-notice">
+                  <p>{t('flagship.trigger')}</p>
+                  <BreakConsequence />
+                </div>
+              )}
+              {!active &&
+                isUnpaid(o) &&
+                (() => {
+                  const reason = unpaidReason(state, planet, o.id);
+                  return reason && <p className="hint queue-why">{reason}</p>;
+                })()}
+              {payer &&
+                payer.item.id !== o.id &&
+                isUnpaid(o) &&
+                waiting.some(
+                  (w) => w.item.id === o.id && fitsStorage(planet, w.cost, state.time),
+                ) &&
+                canPayFirst(state, 'shipyard', planet.id, o.id) && (
+                  <p className="hint">
+                    {t('outpost.prioritise', {
+                      name: t(`unit.${o.unit}.name`),
+                      other: waitingName(payer),
+                    })}
+                  </p>
+                )}
               {active && (
                 <div className="progress">
                   <div style={{ width: `${String(progress * 100)}%` }} />
                 </div>
               )}
               <div className="queue-actions">
+                {!active && <MoveButtons queue="shipyard" planetId={planet.id} itemId={o.id} />}
                 <button
                   type="button"
                   className="quiet"

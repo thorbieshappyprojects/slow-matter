@@ -132,3 +132,8 @@ export function applyShipLosses(planet: Planet, lost: UnitCounts): void {
     if (left > 0) subtractCounts(planet.ships, { [id]: left });
   }
 }
+
+/** What one unit costs to order. */
+export function orderUnitCost(content: Content, id: string): ResourceAmounts {
+  return { ...unitOf(content, id).cost };
+}

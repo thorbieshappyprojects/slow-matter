@@ -1,0 +1,36 @@
+{
+  "southCutSystem": 18,
+  "lotMetal": 18000,
+  "mara": { "crew": 11, "fare": 2500, "cash": 1800 },
+  "order": [
+    {
+      "id": "mara",
+      "steps": ["scales", "pipe", "ticket", "tug", "meeting", "lot"]
+    },
+    {
+      "id": "southCut",
+      "steps": ["panel"]
+    },
+    {
+      "id": "neri",
+      "steps": ["receipt"]
+    },
+    {
+      "id": "anik",
+      "steps": ["orders"]
+    },
+    {
+      "id": "lambda",
+      "steps": ["tally", "proof", "seal", "standard"]
+    },
+    {
+      "id": "finding",
+      "steps": ["1", "2", "3", "4", "5", "6", "7", "8"]
+    }
+  ],
+  "rewards": {
+    "valeLicenceShare": "0.75",
+    "orrelPassageShare": "0.5",
+    "lambdaTributeShare": "0.5"
+  }
+}

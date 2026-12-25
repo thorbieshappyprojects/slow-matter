@@ -16,9 +16,13 @@ import { cleanCounts, unitOf } from './units';
 
 export interface BattleInput {
   location: Coordinates;
-  attacker: { owner: 'player' | 'pirates' | 'house'; ships: UnitCounts; research: CombatResearch };
+  attacker: {
+    owner: 'player' | 'pirates' | 'house' | 'vigil';
+    ships: UnitCounts;
+    research: CombatResearch;
+  };
   defender: {
-    owner: 'player' | 'pirates' | 'traders' | 'house';
+    owner: 'player' | 'pirates' | 'traders' | 'house' | 'vigil';
     ships: UnitCounts;
     defences: UnitCounts;
     research: CombatResearch;

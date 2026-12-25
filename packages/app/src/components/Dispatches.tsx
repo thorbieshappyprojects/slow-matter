@@ -1,12 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
-import type { GameState, Report } from '@slow-matter/core';
-import { alert, alertState, enableAlerts, type AlertState } from '../game/alerts';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { campaignOver, type GameState, type Report } from '@slow-matter/core';
+import { alert, alertState, enableAlerts, isNativeAlerts, onAlertsChange } from '../game/alerts';
 import { useGame } from '../game/hooks';
-import { formatClock } from '../format';
+import { dispatchArt, endingArt, houseFoundedArt } from './storyArt';
+import { formatMoment } from '../format';
 import { t } from '../i18n';
-import { dispatchFor, isUrgent } from './dispatch';
+import { dispatchFor, isAlertOnly, isUrgent, needsDispatch } from './dispatch';
+import { reportText } from './reportText';
+import { quoteShipNames } from './shipNameText';
+import { gameKey } from '../game/gameSlot';
+import { hashFor, focusDecision } from '../screens/screens';
+import { CollectionLink } from './CollectionAim';
 
-const SEEN_KEY = 'slow-matter.dispatchSeen';
+const SEEN_KEY = gameKey('slow-matter.dispatchSeen');
 /** At most this many dispatches are shown after a long absence; the rest wait in the inbox. */
 const SHOWN = 3;
 
@@ -21,7 +27,7 @@ function readSeen(state: GameState): number {
   } catch {
     // Unreadable: start from now.
   }
-  const latest = Math.max(0, ...state.inbox.map(seq));
+  const latest = state.inbox.reduce((n, r) => Math.max(n, seq(r)), 0);
   writeSeen(state, latest);
   return latest;
 }
@@ -38,32 +44,76 @@ function writeSeen(state: GameState, value: number): void {
  * Battles, raid warnings, and changes of hand arrive as dispatches: one at a time, in order, until
  * acknowledged. While the tab is hidden they also go out as browser alerts.
  */
-export function Dispatches({ blocked }: { blocked: boolean }) {
+export function Dispatches({
+  blocked,
+  onShowing,
+}: {
+  blocked: boolean;
+  /** Told whether a dispatch is on screen, so a chapter card can wait for it. */
+  onShowing?: (showing: boolean) => void;
+}) {
   const { state } = useGame();
   const [seen, setSeen] = useState(() => readSeen(state));
-  const [alerts, setAlerts] = useState<AlertState>(alertState);
+  const alerts = useSyncExternalStore(onAlertsChange, alertState, alertState);
   const alerted = useRef(seen);
   const button = useRef<HTMLButtonElement>(null);
 
-  const waiting = state.inbox.filter((r) => seq(r) > seen && isUrgent(r));
+  const waiting = state.inbox.filter((r) => seq(r) > seen && needsDispatch(r, state));
 
   useEffect(() => {
     for (const r of state.inbox) {
-      if (seq(r) <= alerted.current || !isUrgent(r)) continue;
+      if (seq(r) <= alerted.current) continue;
+      if (isAlertOnly(r) && !campaignOver(state)) {
+        alerted.current = seq(r);
+        alert(t(`alert.${r.kind}`), quoteShipNames(reportText(r, state)), r.id);
+        continue;
+      }
+      // Only time-critical collection advice warrants an alert outside the game.
+      if ((r.kind === 'letter' && !isUrgent(r)) || !needsDispatch(r, state)) continue;
       alerted.current = seq(r);
       const d = dispatchFor(r, state);
       if (d) alert(d.title, d.body, r.id);
     }
   }, [state]);
 
-  const shown = waiting.slice(-SHOWN);
+  const recent = new Set(waiting.slice(-SHOWN));
+  const shown = waiting.filter(
+    (r) =>
+      recent.has(r) ||
+      (r.kind === 'letter' &&
+        (r.letter.startsWith('collection') ||
+          r.letter === 'fareEarned' ||
+          r.letter.startsWith('flagship'))) ||
+      (r.kind === 'conquestLaunched' && r.recovery) ||
+      r.kind === 'campaignEnded' ||
+      r.kind === 'houseFounded',
+  );
   const earlier = waiting.length - shown.length;
   const current = shown[0];
   const dispatch = current ? dispatchFor(current, state) : null;
+  const art = current ? dispatchArt(current) : null;
+  // The story's end is told once, full screen, over its own card (N23, N24).
+  const ending =
+    current?.kind === 'campaignEnded'
+      ? endingArt(current.ending)
+      : current?.kind === 'houseFounded'
+        ? houseFoundedArt()
+        : null;
 
+  const currentId = dispatch ? current?.id : undefined;
   useEffect(() => {
-    if (!blocked && dispatch) button.current?.focus();
-  }, [blocked, dispatch]);
+    if (blocked || !currentId) return;
+    const previous = document.activeElement;
+    button.current?.focus();
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+    };
+  }, [blocked, currentId]);
+
+  const showing = !blocked && dispatch !== null && current !== undefined;
+  useEffect(() => {
+    onShowing?.(showing);
+  }, [showing, onShowing]);
 
   if (blocked || !current || !dispatch) return null;
 
@@ -76,33 +126,79 @@ export function Dispatches({ blocked }: { blocked: boolean }) {
 
   return (
     <div
-      className="away dispatch"
+      className={ending ? 'away dispatch ending' : 'away dispatch'}
       role="alertdialog"
+      onKeyDown={(e) => {
+        if (e.key !== 'Tab') return;
+        const controls = e.currentTarget.querySelectorAll<HTMLElement>(
+          'button:not(:disabled),a[href]',
+        );
+        const first = controls[0],
+          last = controls[controls.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }}
       aria-modal="true"
       aria-labelledby="dispatch-title"
     >
-      <article className="away-card dispatch-card">
+      {ending && (
+        <picture className="ending-art">
+          <source media="(min-aspect-ratio: 1/1)" srcSet={ending.wide} />
+          <img src={ending.tall} alt="" />
+        </picture>
+      )}
+      <article
+        className={ending ? 'away-card dispatch-card ending-card' : 'away-card dispatch-card'}
+      >
+        {art && <img className="story-art" src={art} alt="" />}
         <p className="intro-log away-log">
-          {t('dispatch.label')} · {formatClock(current.time)} · {dispatch.from}
+          {t('dispatch.label')} · {formatMoment(current.time)} · {dispatch.from}
         </p>
         <h2 id="dispatch-title">{dispatch.title}</h2>
         <p className="dispatch-body">{dispatch.body}</p>
         {earlier > 0 && <p className="hint">{t('dispatch.earlier', { count: earlier })}</p>}
-        {alerts === 'unasked' && (
+        {alerts === 'unasked' && current.kind !== 'letter' && (
           <button
             type="button"
             className="quiet"
             onClick={() => {
-              void enableAlerts().then(setAlerts);
+              void enableAlerts();
             }}
           >
-            {t('dispatch.alerts.offer')}
+            {t(isNativeAlerts() ? 'dispatch.alerts.offer.native' : 'dispatch.alerts.offer')}
           </button>
         )}
         <div className="intro-actions">
-          <a className="button quiet" href="#inbox" onClick={acknowledge}>
-            {t('dispatch.inbox')}
-          </a>
+          {current.kind === 'decisionOffered' ? (
+            <a
+              className="button quiet"
+              href={hashFor('home', { decision: current.decisionId })}
+              onClick={() => {
+                acknowledge();
+                if (window.location.hash === hashFor('home', { decision: current.decisionId }))
+                  requestAnimationFrame(() => {
+                    focusDecision(current.decisionId);
+                  });
+              }}
+            >
+              {t('decisions.review')}
+            </a>
+          ) : current.kind === 'letter' &&
+            (current.letter === 'firstCollection' ||
+              current.letter.startsWith('collection') ||
+              current.letter === 'fareEarned' ||
+              current.letter.startsWith('flagship')) ? (
+            <CollectionLink onFollow={acknowledge} />
+          ) : (
+            <a className="button quiet" href="#inbox" onClick={acknowledge}>
+              {t('dispatch.inbox')}
+            </a>
+          )}
           <button ref={button} type="button" className="primary" onClick={acknowledge}>
             {more > 0 ? t('dispatch.next', { count: more }) : t('dispatch.acknowledge')}
           </button>

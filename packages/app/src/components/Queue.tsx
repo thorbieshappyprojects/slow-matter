@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { isUnpaid } from '@slow-matter/core';
 import { ONE_HUNDRED_PERCENT, refundPercent } from '../refund';
 import { useGame } from '../game/hooks';
-import { formatDuration } from '../format';
+import { formatWhen } from '../format';
 import { buildingName, t } from '../i18n';
 import { BuildingImage } from './BuildingImage';
 import { Icon } from './Icon';
-import { unpaidText } from './waitText';
+import { MoveButtons } from './MoveButtons';
+import { unpaidReason, unpaidText } from './waitText';
 
 export function Queue() {
   const { state, planet, store } = useGame();
@@ -38,7 +39,7 @@ export function Queue() {
                   {active ? (
                     <>
                       <Icon name="ui/timer" />
-                      {formatDuration(left)}
+                      {formatWhen(state, left)}
                     </>
                   ) : isUnpaid(item) ? (
                     unpaidText(state, planet, item.id)
@@ -47,6 +48,12 @@ export function Queue() {
                   )}
                 </span>
               </div>
+              {!active &&
+                isUnpaid(item) &&
+                (() => {
+                  const reason = unpaidReason(state, planet, item.id);
+                  return reason && <p className="hint queue-why">{reason}</p>;
+                })()}
               {active && (
                 <div
                   className="progress"
@@ -60,6 +67,9 @@ export function Queue() {
               )}
               {
                 <div className="queue-actions">
+                  {!active && (
+                    <MoveButtons queue="building" planetId={planet.id} itemId={item.id} />
+                  )}
                   {confirming === item.id ? (
                     <>
                       <button
@@ -77,7 +87,9 @@ export function Queue() {
                       >
                         {later.length > 0
                           ? t('queue.confirmCancelLevels', { count: later.length + 1 })
-                          : t('queue.confirmCancel', { percent })}
+                          : isUnpaid(item)
+                            ? t('queue.confirmCancelUnpaid')
+                            : t('queue.confirmCancel', { percent })}
                       </button>
                       <button
                         type="button"

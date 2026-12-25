@@ -4,12 +4,15 @@ import { applyCommand } from './commands';
 import { cloneState } from './clone';
 import { ruinsFind } from './colonies';
 import { planetEconomy, resourcesAt } from './economy';
-import { mapSlot } from './map';
-import { defenceValue, empireDayValue } from './pirates';
+import { houseColonyAt, mapSlot } from './map';
+import { newGame } from './newGame';
+import { defenceValue } from './pirates';
+import { empireDayValue } from './empireValue';
 import { content, home, must, peaceful, withBuildings } from './testing';
-import { exchangeQuote, feePercent } from './traders';
+import { contractAmount, contractView, exchangeFor } from './traders';
+import { exchangeQuote, feePercent } from './exchange';
 import { applyShipLosses } from './units';
-import { colonyLimit, convoyRaidForecast, planetList } from './views';
+import { colonyLimit, colonySites, convoyRaidForecast, planetList } from './views';
 import type { Convoy, Coordinates, GameState, Planet, Report } from './state';
 
 const HOUR = 3600;
@@ -25,19 +28,20 @@ function freePlanets(s: GameState, system: number): Coordinates[] {
   const out: Coordinates[] = [];
   for (let slot = 1; slot <= content.planets.slotsPerSystem; slot++) {
     const c = { system, slot };
-    if (mapSlot(s.seed, content, c).kind !== 'planet') continue;
+    if (mapSlot(s, content, c).kind !== 'planet') continue;
     if (Object.values(s.planets).some((p) => p.system === system && p.slot === slot)) continue;
+    if (houseColonyAt(s, c)) continue;
     out.push(c);
   }
   return out;
 }
 
-/** A homeworld ready to colonise: Anchor Theory, a Colony Ship, fuel. Traders and pirates quiet. */
+/** A homeworld ready to colonise: Anchor Network, a Colony Ship, fuel. Traders and pirates quiet. */
 function colonyReady(anchorTheory = 1): GameState {
   const s = cloneState(
     peaceful(
       withBuildings({ shipyard: 4 }, 200_000, {
-        research: { anchorTheory, deepDrive: 2, logistics: 3 },
+        research: { anchorTheory, keelCutting: 4, logistics: 3 },
       }),
     ),
   );
@@ -56,7 +60,7 @@ function firstFree(s: GameState, pred: (c: Coordinates) => boolean = () => true)
 }
 
 function traitAt(s: GameState, c: Coordinates): string | null {
-  const site = mapSlot(s.seed, content, c);
+  const site = mapSlot(s, content, c);
   return site.kind === 'planet' ? site.trait : null;
 }
 
@@ -95,7 +99,7 @@ describe('colonisation', () => {
     if (!sent.ok) throw new Error(sent.error);
     const s = arrive(sent.state);
     const colony = s.planets.p2 as Planet;
-    const site = mapSlot(s.seed, content, target);
+    const site = mapSlot(s, content, target);
     if (site.kind !== 'planet') throw new Error('target is not a planet');
     expect(colony.homeworld).toBe(false);
     expect({ system: colony.system, slot: colony.slot }).toEqual(target);
@@ -155,7 +159,7 @@ describe('colonisation', () => {
     let empty: Coordinates | null = null;
     for (let slot = 1; slot <= 9 && !empty; slot++) {
       const c = { system: target.system, slot };
-      if (mapSlot(s0.seed, content, c).kind === 'empty') empty = c;
+      if (mapSlot(s0, content, c).kind === 'empty') empty = c;
     }
     if (empty) expect(colonise(s0, empty)).toEqual({ ok: false, error: 'notAPlanet' });
     expect(colonise(s0, target, none, { freighter: 1 })).toEqual({
@@ -184,6 +188,34 @@ describe('colonisation', () => {
     expect(fleet?.phase).toBe('returning');
     const back = advance(s, fleet?.returnAt ?? 0, content);
     expect(home(back).ships.colonyShip).toBe(2);
+  });
+
+  it('spends excess stock from a ruins landing and from a later freight delivery', () => {
+    for (const ruins of [true, false]) {
+      const s = colonyReady();
+      Object.assign(home(s).buildings, { metalMine: 26, solarArray: 27 });
+      const target = firstFree(s, (c) => traitAt(s, c) === (ruins ? 'ruins' : null));
+      const sent = colonise(s, target);
+      if (!sent.ok) throw new Error(sent.error);
+      let founded = arrive(sent.state);
+      founded = must(founded, { type: 'queueBuilding', planetId: 'p2', building: 'anchorStation' });
+      if (!ruins) {
+        expect(founded.planets.p2?.queue[0]?.paid).toBe(false);
+        founded = arrive(
+          must(founded, {
+            type: 'sendFleet',
+            origin: 'p1',
+            mission: 'transport',
+            target,
+            ships: { freighter: 2 },
+            cargo: { metal: 10000, crystal: 20000, fuel: 5000 },
+            throttle: 100,
+          }),
+        );
+      }
+      expect(founded.planets.p2?.stocks.crystal.capacity).toBe(10000);
+      expect(founded.planets.p2?.queue[0]).toMatchObject({ paid: true, startedAt: founded.time });
+    }
   });
 
   it('pays a one-time find on a Ruins planet', () => {
@@ -223,15 +255,17 @@ function trader(levels: Record<string, number> = {}): GameState {
   );
 }
 
-describe('exchange', () => {
+describe('Assay quotes', () => {
   it('trades at 3 metal = 2 crystal = 1 fuel less the fee', () => {
     const s = trader();
     expect(feePercent(s, home(s), content)).toBe(15);
     const q = exchangeQuote(s, home(s), 'metal', 'crystal', 3000, content);
     // 3,000 metal is worth 2,000 crystal; 15% fee.
     expect(q.receive).toBe(1700);
+    home(s).buildings.shipyard = 1;
+    home(s).stocks.crystal.amount = 0;
     const after = must(s, {
-      type: 'exchange',
+      type: 'postOffer',
       planetId: 'p1',
       sell: 'metal',
       buy: 'crystal',
@@ -240,13 +274,15 @@ describe('exchange', () => {
     const before = resourcesAt(home(s), s.time);
     const now = resourcesAt(home(after), after.time);
     expect(now.metal).toBe(before.metal - 3000);
-    expect(now.crystal).toBe(before.crystal + 1700);
+    expect(now.crystal).toBe(before.crystal);
   });
 
   it('moves rates against repeated trades, capped, and they recover over hours', () => {
-    let s = trader();
+    const s = trader();
     const big = 200_000;
-    s = must(s, { type: 'exchange', planetId: 'p1', sell: 'metal', buy: 'fuel', amount: big });
+    const quote = exchangeQuote(s, home(s), 'metal', 'fuel', big, content);
+    for (const r of ['metal', 'fuel'] as const)
+      s.traders.shifts[r] = { permille: quote.shiftsAfter[r], since: s.time };
     expect(s.traders.shifts.metal.permille).toBe(-300);
     expect(s.traders.shifts.fuel.permille).toBe(300);
     const worse = exchangeQuote(s, home(s), 'metal', 'fuel', 3000, content).receive;
@@ -277,8 +313,9 @@ describe('exchange', () => {
 
   it('rejects bad trades', () => {
     const s = trader();
+    home(s).buildings.shipyard = 1;
     const ex = (sell: 'metal' | 'fuel', buy: 'metal' | 'crystal', amount: number) =>
-      applyCommand(s, { type: 'exchange', planetId: 'p1', sell, buy, amount }, content);
+      applyCommand(s, { type: 'postOffer', planetId: 'p1', sell, buy, amount }, content);
     expect(ex('metal', 'metal', 100)).toEqual({ ok: false, error: 'sameResource' });
     expect(ex('metal', 'crystal', 0)).toEqual({ ok: false, error: 'invalidCount' });
     expect(ex('metal', 'crystal', 1)).toEqual({ ok: false, error: 'tradeTooSmall' });
@@ -295,7 +332,7 @@ function withTraders(): GameState {
     withBuildings(
       { solarArray: 12, metalMine: 10, crystalMine: 8, fuelRefinery: 6, shipyard: 3 },
       200_000,
-      { research: { shallowDrive: 3 } },
+      { research: { keelCutting: 3 } },
     ),
   );
   s.events = s.events.filter((e) => e.kind !== 'pirateCheck');
@@ -431,6 +468,27 @@ describe('convoys', () => {
 });
 
 describe('contracts', () => {
+  it('asks hours of the resource, capped by the freight the player can send', () => {
+    const s = cloneState(peaceful(newGame(1, content)));
+    const rate = planetEconomy(s, home(s), content).ratePerHour.metal;
+    const hours = content.traders.contractResourceHours;
+    const courier = content.shipsById.courier?.cargo ?? 0;
+    // No freight ships: one Courier's load.
+    home(s).ships = {};
+    expect(contractAmount(s, 'metal', content)).toBe(Math.min(rate * hours, courier));
+    // Plenty of freight: the production is the limit.
+    home(s).ships = { freighter: 100 };
+    expect(contractAmount(s, 'metal', content)).toBe(rate * hours);
+    // Production far beyond the fleet: the fleet is the limit.
+    home(s).buildings.metalMine = 30;
+    home(s).buildings.solarArray = 40;
+    home(s).ships = { freighter: 1, courier: 2, interceptor: 50 };
+    const carried = (content.shipsById.freighter?.cargo ?? 0) + 2 * courier;
+    expect(contractAmount(s, 'metal', content)).toBe(
+      Math.floor((carried * content.traders.contractCargoPercent) / 100),
+    );
+  });
+
   function withContract(): GameState {
     let s = withTraders();
     s.events = s.events.filter((e) => e.kind !== 'convoyArrive');
@@ -470,7 +528,7 @@ describe('contracts', () => {
     const ratio = (c.reward.amount * w[c.reward.resource]) / (c.amount * w[c.resource]);
     expect(ratio).toBeGreaterThanOrEqual(1.29);
     expect(ratio).toBeLessThanOrEqual(1.6);
-    expect(mapSlot(s.seed, content, c.target).kind).toBe('planet');
+    expect(mapSlot(s, content, c.target).kind).toBe('planet');
   });
 
   it('pay the reward when delivered in time; it rides home', () => {
@@ -526,4 +584,77 @@ describe('mercenaries in battle', () => {
     expect(p.mercenaries[0]?.ships).toEqual({});
     expect(p.ships).toEqual({ striker: 4 });
   });
+});
+
+describe('trade clarity', () => {
+  it('finds the least sale that buys an amount, and says whether a consignment can be met', () => {
+    const s = cloneState(peaceful(withBuildings({}, 200_000)));
+    const p = home(s);
+    const need = exchangeFor(s, p, 'metal', 'crystal', 10_000, content);
+    expect(need).not.toBeNull();
+    if (need !== null) {
+      expect(exchangeQuote(s, p, 'metal', 'crystal', need, content).receive).toBeGreaterThanOrEqual(
+        10_000,
+      );
+      expect(exchangeQuote(s, p, 'metal', 'crystal', need - 1, content).receive).toBeLessThan(
+        10_000,
+      );
+    }
+    expect(exchangeFor(s, p, 'metal', 'crystal', 10_000_000, content)).toBeNull();
+
+    const contract = {
+      id: 'k1',
+      resource: 'metal' as const,
+      amount: 50_000,
+      reward: { resource: 'crystal' as const, amount: 60_000 },
+      target: { system: p.system, slot: p.slot === 1 ? 2 : 1 },
+      offeredAt: s.time,
+      deadline: s.time + 24 * 3600,
+    };
+    // No cargo ships yet: the stock is there, the ships are not.
+    expect(contractView(s, contract, content)).toMatchObject({ state: 'needsMore', held: 200_000 });
+    p.ships = { freighter: 2 };
+    const ready = contractView(s, contract, content);
+    expect(ready.state).toBe('ready');
+    expect(ready.paysPercentOfExchange).toBeGreaterThan(100);
+  });
+});
+
+describe('colony sites', () => {
+  it('lists every free planet in surveyed systems with its travel time', () => {
+    const s = cloneState(peaceful(withBuildings({}, 100_000)));
+    const sites = colonySites(s, home(s), content);
+    expect(sites.length).toBeGreaterThan(0);
+    for (const site of sites) {
+      expect(s.discovered).toContain(site.target.system);
+      expect(mapSlot(s, content, site.target).kind).toBe('planet');
+      expect(site.seconds).toBeGreaterThan(0);
+    }
+    // The homeworld's own slot is not a site.
+    expect(
+      sites.some((x) => x.target.slot === home(s).slot && x.target.system === home(s).system),
+    ).toBe(false);
+  });
+});
+
+it('checks full voyage fuel, legal origin and strict deadline for a fuel consignment', () => {
+  const s = cloneState(peaceful(withBuildings({}, 10000)));
+  const p = home(s);
+  p.ships = { freighter: 1 };
+  const contract = {
+    id: 'k1',
+    resource: 'fuel' as const,
+    amount: 10000,
+    reward: { resource: 'metal' as const, amount: 1000 },
+    target: { system: p.system - 1, slot: 1 },
+    offeredAt: s.time,
+    deadline: s.time + 86400,
+  };
+  s.traders.contracts = [contract];
+  const plan = contractView(s, contract, content);
+  expect(plan).toMatchObject({ state: 'needsMore', blocker: 'insufficientFuel' });
+  p.stocks.fuel.amount += plan.fuel;
+  expect(contractView(s, contract, content).state).toBe('ready');
+  contract.deadline = s.time + (plan.oneWaySeconds ?? 0);
+  expect(contractView(s, contract, content).state).toBe('tooLate');
 });

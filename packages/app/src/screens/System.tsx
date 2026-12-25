@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   hostileViews,
   randomUint32,
@@ -6,17 +6,21 @@ import {
   systemView,
   type Fleet,
   type GameState,
+  type Planet,
   type SlotView,
 } from '@slow-matter/core';
+import { KitGuide } from '../components/KitGuide';
 import { Icon } from '../components/Icon';
 import { SlotActions, SlotHints } from '../components/SlotInfo';
 import { slotLabel } from '../components/slotLabel';
-import { globeUrl } from '../components/globes';
-import { planetName } from '../components/reportText';
+import { globeUrl, starUrl } from '../components/globes';
+import { placeLabel } from '../components/reportText';
 import { useGame } from '../game/hooks';
-import { formatDuration } from '../format';
+import { formatDuration, formatNumber } from '../format';
+import { stationedCounts } from '../components/stationed';
 import { content, t } from '../i18n';
 import { hashFor } from './screens';
+import { claimText } from '../components/claimText';
 
 /**
  * The opening view: one star system with its planets on their orbits. The motion is decorative,
@@ -162,10 +166,11 @@ interface Flight {
   elsewhere: number | null;
 }
 
-/** A transfer arc that bows away from the star, so no path runs through it. */
+/** Transfers bow away from the star. A survey flies straight towards it. */
 function arc(from: Point, to: Point): Point {
   const mx = (from.x + to.x) / 2;
   const my = (from.y + to.y) / 2;
+  if (to.x === CX && to.y === CY) return { x: mx, y: my };
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const len = Math.hypot(dx, dy) || 1;
@@ -194,6 +199,8 @@ const tangent = (a: Point, c: Point, b: Point, u: number): number =>
 function flights(state: GameState, system: number, time: number): Flight[] {
   const out: Flight[] = [];
   for (const f of Object.values(state.fleets)) {
+    // A trade route's shuttle waiting at home is not in flight.
+    if (f.phase === 'docked') continue;
     const origin = state.planets[f.origin];
     if (!origin) continue;
     const here = origin.system === system;
@@ -205,7 +212,11 @@ function flights(state: GameState, system: number, time: number): Flight[] {
       y: CY - 150,
     });
     const from = here ? slotPoint(state, system, origin.slot, time) : edge(origin.system);
-    const to = there ? slotPoint(state, system, f.target.slot, time) : edge(f.target.system);
+    const to = !there
+      ? edge(f.target.system)
+      : f.survey
+        ? { x: CX, y: CY }
+        : slotPoint(state, system, f.target.slot, time);
     out.push({
       fleet: f,
       from,
@@ -339,6 +350,24 @@ function SystemStrip({ current, onPick }: { current: number; onPick: (s: number)
   );
 }
 
+/**
+ * A small mark beside an own planet with ships stationed: the number of armed ships, or a dim mark
+ * with the count when only unarmed ships are there. The types are on the slot's info line.
+ */
+function FleetMark({ planet, x, y }: { planet: Planet | undefined; x: number; y: number }) {
+  if (!planet) return null;
+  const { armed, unarmed } = stationedCounts(planet);
+  if (armed + unarmed === 0) return null;
+  return (
+    <g className={`fleet-mark ${armed > 0 ? 'armed' : 'unarmed'}`} aria-hidden="true">
+      <path d={`M${String(x)},${String(y + 3)} l5,-6 l5,6`} />
+      <text x={x + 13} y={y + 3}>
+        {formatNumber(armed > 0 ? armed : unarmed)}
+      </text>
+    </g>
+  );
+}
+
 export function System({ params }: { params: URLSearchParams }) {
   const { state, planet, store } = useGame();
   const { planets } = content;
@@ -355,7 +384,7 @@ export function System({ params }: { params: URLSearchParams }) {
   const time = useOrbitClock(!reduced && !state.settings.paused);
   const view = systemView(state, system, content);
   const list = bodies(view, state, system, time);
-  const hostileTargets = new Set(hostileViews(state).map((h) => h.target));
+  const hostileTargets = new Set(hostileViews(state, content).map((h) => h.target));
   const contracts = new Set(
     state.traders.contracts.filter((c) => c.target.system === system).map((c) => c.target.slot),
   );
@@ -378,19 +407,39 @@ export function System({ params }: { params: URLSearchParams }) {
     };
   });
 
+  // A horizontal swipe on the scene goes to the next or previous system (phones, 2026-12-14). A
+  // tap or a mostly vertical drag (scrolling) does nothing here.
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t0 = e.touches[0];
+    swipe.current = e.touches.length === 1 && t0 ? { x: t0.clientX, y: t0.clientY } : null;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = swipe.current;
+    const t1 = e.changedTouches[0];
+    swipe.current = null;
+    if (!start || !t1) return;
+    const dx = t1.clientX - start.x;
+    const dy = t1.clientY - start.y;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    go(dx < 0 ? system + 1 : system - 1);
+  };
+
   const behind = list.filter((b) => b.y < CY).sort((a, b) => a.y - b.y);
   const front = list.filter((b) => b.y >= CY).sort((a, b) => a.y - b.y);
   const chosen = list.find((b) => b.slot.slot === selected);
+  const trait = chosen?.slot.content.kind === 'planet' ? chosen.slot.content.trait : null;
+  const subject =
+    chosen?.kind === 'yard'
+      ? 'breakers'
+      : chosen?.kind === 'planet' && (trait === 'ruins' || trait === 'lapsedWorks')
+        ? trait
+        : null;
 
   const drawBody = (b: Body) => {
     const s = b.slot;
     const isSelected = selected === s.slot;
-    const label =
-      b.kind === 'own' || b.kind === 'occupied'
-        ? planetName(state, s.planetId)
-        : b.kind === 'house' && s.houseColony
-          ? t(s.houseColony.nameKey)
-          : null;
+    const label = s.planetId || s.houseColony ? placeLabel(state, { system, slot: s.slot }) : null;
     const pick = () => {
       setSelected(isSelected ? null : s.slot);
     };
@@ -421,17 +470,19 @@ export function System({ params }: { params: URLSearchParams }) {
         </g>
       );
     }
-    const url = globeUrl(
-      s.slot,
-      s.planetId !== null && state.planets[s.planetId]?.homeworld === true,
-    );
+    const own = s.planetId !== null ? state.planets[s.planetId] : undefined;
+    const trait =
+      own?.trait ?? (view.discovered && s.content.kind === 'planet' ? s.content.trait : null);
+    const url = globeUrl(s.slot, own?.homeworld === true, trait);
     return (
       <g
         key={s.slot}
-        className={`body ${b.kind} ${isSelected ? 'selected' : ''}`}
+        className={`body ${b.kind} ${s.planetId && state.planets[s.planetId]?.holding ? 'annex' : ''} ${isSelected ? 'selected' : ''}`}
         onClick={pick}
         role="button"
-        aria-label={view.discovered || s.planetId ? slotLabel(s, state) : t('galaxy.unsurveyed')}
+        aria-label={
+          view.discovered || s.planetId ? slotLabel(s, state, system) : t('galaxy.unsurveyed')
+        }
       >
         <circle cx={b.x} cy={b.y} r={b.r + 10} className="hit" />
         {url && (
@@ -462,8 +513,16 @@ export function System({ params }: { params: URLSearchParams }) {
         {contracts.has(s.slot) && (
           <circle cx={b.x + b.r} cy={b.y - b.r} r={3.5} className="agent" />
         )}
+        {b.kind === 'own' && s.planetId && (
+          <FleetMark planet={state.planets[s.planetId]} x={b.x + b.r + 4} y={b.y - b.r} />
+        )}
         {label && (
-          <text x={b.x} y={b.y + b.r + 18} className="body-label" textAnchor="middle">
+          <text
+            x={b.x}
+            y={b.y + b.r + 18 > H - 6 ? b.y - b.r - 10 : b.y + b.r + 18}
+            className="body-label"
+            textAnchor={b.x < 160 ? 'start' : b.x > W - 160 ? 'end' : 'middle'}
+          >
             {label}
           </text>
         )}
@@ -478,6 +537,7 @@ export function System({ params }: { params: URLSearchParams }) {
           <h2>{t('galaxy.system', { system })}</h2>
           <p className="hint">
             {t('system.region', { region: t(`region.${String(region)}.name`) })}
+            {` · ${claimText(system)}`}
             {!view.discovered && ` · ${t('galaxy.unsurveyed')}`}
           </p>
         </div>
@@ -490,7 +550,7 @@ export function System({ params }: { params: URLSearchParams }) {
               go(system - 1);
             }}
           >
-            ‹
+            ‹ {t('system.prevShort')}
           </button>
           <button
             type="button"
@@ -509,12 +569,17 @@ export function System({ params }: { params: URLSearchParams }) {
               go(system + 1);
             }}
           >
-            ›
+            {t('system.nextShort')} ›
           </button>
         </div>
       </header>
+      <KitGuide key={system} topic={system} />
 
-      <div className={`orrery ${view.discovered ? '' : 'unsurveyed'}`}>
+      <div
+        className={`orrery ${view.discovered ? '' : 'unsurveyed'}`}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+      >
         <svg
           viewBox={`0 0 ${String(W)} ${String(H)}`}
           role="img"
@@ -530,6 +595,10 @@ export function System({ params }: { params: URLSearchParams }) {
             <clipPath id="globe-clip" clipPathUnits="objectBoundingBox">
               <circle cx="0.5" cy="0.5" r="0.5" />
             </clipPath>
+            {/* The star picture has a dark margin: crop to its disc. */}
+            <clipPath id="star-clip" clipPathUnits="objectBoundingBox">
+              <circle cx="0.5" cy="0.5" r="0.37" />
+            </clipPath>
             {/* Dark on the side away from the star. Rotated per planet towards the star. */}
             <linearGradient id="night-side" x1="1" y1="0" x2="0" y2="0">
               <stop offset="0%" stopColor="rgb(11 16 32 / 0%)" />
@@ -538,18 +607,35 @@ export function System({ params }: { params: URLSearchParams }) {
             </linearGradient>
           </defs>
           {view.slots.map((s) => (
-            <ellipse
-              key={s.slot}
-              cx={CX}
-              cy={CY}
-              rx={orbitRx(s.slot)}
-              ry={orbitRx(s.slot) * TILT}
-              className={`orbit ${selected === s.slot ? 'selected' : ''} ${s.content.kind === 'planet' || s.planetId ? 'held' : ''}`}
-            />
+            <g key={s.slot}>
+              {/* Every orbit is drawn: empty ones faint, unsurveyed ones as unknown (D13). */}
+              <ellipse
+                cx={CX}
+                cy={CY}
+                rx={orbitRx(s.slot)}
+                ry={orbitRx(s.slot) * TILT}
+                className={`orbit ${selected === s.slot ? 'selected' : ''} ${s.content.kind === 'planet' || s.planetId ? 'held' : ''} ${!view.discovered && !s.planetId ? 'unknown' : ''}`}
+              />
+              <text x={CX + orbitRx(s.slot) + 6} y={CY + 4} className="orbit-number">
+                {s.slot}
+              </text>
+            </g>
           ))}
           {behind.map(drawBody)}
           <circle cx={CX} cy={CY} r={110} fill="url(#star-glow)" className="star" />
-          <circle cx={CX} cy={CY} r={26} className="star-core" />
+          {starUrl ? (
+            <image
+              href={starUrl}
+              x={CX - 40}
+              y={CY - 40}
+              width={80}
+              height={80}
+              clipPath="url(#star-clip)"
+              className="star-image"
+            />
+          ) : (
+            <circle cx={CX} cy={CY} r={26} className="star-core" />
+          )}
           {front.map(drawBody)}
           <FlightPaths list={flights(state, system, time)} now={state.time} />
         </svg>
@@ -564,6 +650,9 @@ export function System({ params }: { params: URLSearchParams }) {
         )}
       </div>
 
+      {view.discovered && (
+        <p className="hint orbit-guide">{t('system.orbits', { count: planets.slotsPerSystem })}</p>
+      )}
       <ol className="slot-chips" aria-label={t('system.slots')}>
         {list
           .filter((b) => b.kind !== 'empty' || b.slot.debris)
@@ -571,7 +660,7 @@ export function System({ params }: { params: URLSearchParams }) {
             <li key={b.slot.slot}>
               <button
                 type="button"
-                className={`${b.kind} ${selected === b.slot.slot ? 'selected' : ''}`}
+                className={`${b.kind} ${b.slot.planetId && state.planets[b.slot.planetId]?.holding ? 'annex' : ''} ${selected === b.slot.slot ? 'selected' : ''}`}
                 aria-pressed={selected === b.slot.slot}
                 onClick={() => {
                   setSelected(selected === b.slot.slot ? null : b.slot.slot);
@@ -581,7 +670,7 @@ export function System({ params }: { params: URLSearchParams }) {
                 {b.kind === 'empty'
                   ? t('system.debrisField')
                   : view.discovered || b.slot.planetId
-                    ? slotLabel(b.slot, state)
+                    ? slotLabel(b.slot, state, system)
                     : t('galaxy.unsurveyed')}
               </button>
             </li>
@@ -593,10 +682,18 @@ export function System({ params }: { params: URLSearchParams }) {
           <h3>
             <span className="slot-number">{chosen.slot.slot}</span>
             {view.discovered || chosen.slot.planetId
-              ? slotLabel(chosen.slot, state)
+              ? slotLabel(chosen.slot, state, system)
               : t('galaxy.unsurveyed')}
           </h3>
           <div className="slot-body">
+            {(chosen.slot.houseColony || subject) && (
+              <p className="hint">
+                <Icon name="senders/kit" />{' '}
+                {chosen.slot.houseColony
+                  ? t(`kit.house.${chosen.slot.houseColony.house}`)
+                  : t(`kit.site.${subject ?? 'drive'}`)}
+              </p>
+            )}
             <SlotHints system={system} s={chosen.slot} />
           </div>
           <div className="slot-actions">

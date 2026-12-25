@@ -9,7 +9,7 @@
 
   --text: var(--starlight);
   --text-muted: rgb(255 236 217 / 62%);
-  --text-faint: rgb(255 236 217 / 40%);
+  --text-faint: rgb(255 236 217 / 68%);
   --panel: rgb(15 42 68 / 55%);
   --panel-solid: #0d1a2e;
   --line: rgb(108 183 201 / 16%);
@@ -19,6 +19,13 @@
   --radius: 10px;
   --gap: 16px;
   --nav-height: 64px;
+
+  /* Screen insets. Android WebViews before Chrome 140 report env() as zero, so Capacitor
+     injects --safe-area-inset-* there; elsewhere those stay unset and env() answers. */
+  --inset-top: var(--safe-area-inset-top, env(safe-area-inset-top));
+  --inset-right: var(--safe-area-inset-right, env(safe-area-inset-right));
+  --inset-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom));
+  --inset-left: var(--safe-area-inset-left, env(safe-area-inset-left));
 
   color-scheme: dark;
   background: var(--deep-space);
@@ -115,6 +122,7 @@ button:hover {
 }
 button:focus-visible,
 a:focus-visible,
+summary:focus-visible,
 label:focus-within {
   outline: 2px solid var(--cyan);
   outline-offset: 2px;
@@ -172,15 +180,15 @@ button.link {
 /* Shell */
 .shell {
   min-height: 100dvh;
-  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--nav-height) + var(--inset-bottom));
 }
 
 .top {
   position: sticky;
   top: 0;
   z-index: 10;
-  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px
-    max(16px, env(safe-area-inset-left));
+  padding: max(10px, var(--inset-top)) max(16px, var(--inset-right)) 10px
+    max(16px, var(--inset-left));
   background: rgb(11 16 32 / 88%);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line);
@@ -201,6 +209,13 @@ button.link {
   color: var(--text-muted);
   font-size: 0.85rem;
   letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+/* On a phone the planet picker, the name and the clock do not fit one line: the picker wins. */
+@media (max-width: 560px) {
+  .top-line:has(.planet-switcher) .brand {
+    display: none;
+  }
 }
 
 .resource-bar {
@@ -240,6 +255,84 @@ button.link {
   font-size: 0.72rem;
   white-space: nowrap;
 }
+/* Phones: four narrow tiles. The capacity is left to the gauge and the tap; the icon shrinks. */
+@media (max-width: 560px) {
+  .resource-bar {
+    gap: 4px;
+  }
+  .resource-bar > div {
+    gap: 5px;
+    padding: 5px 6px;
+  }
+  .resource-bar dt .icon {
+    width: 16px;
+    height: 16px;
+  }
+  .resource-bar .capacity {
+    display: none;
+  }
+  .resource-bar .amount {
+    font-size: 0.9rem;
+  }
+  .resource-bar .rate {
+    font-size: 0.78rem;
+  }
+}
+/* Energy: a bar across the top under the tiles, a few pixels high; a tap shows the figures. */
+.energy-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.energy-strip .icon {
+  width: 14px;
+  height: 14px;
+}
+.energy-strip .track {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.energy-strip .load {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 2px;
+  background: var(--cyan);
+  opacity: 0.85;
+}
+.energy-strip .store {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  height: 1px;
+  background: var(--starlight);
+  opacity: 0.6;
+}
+.energy-strip.covered .load {
+  background: var(--sunlight);
+  opacity: 0.6;
+}
+.energy-strip.short .load {
+  background: var(--sunlight);
+  opacity: 1;
+}
+.energy-strip.short .icon {
+  color: var(--sunlight);
+}
+.gauge-detail.warning {
+  color: var(--sunlight);
+}
 .resource-bar .full .amount,
 .resource-bar .full dt {
   color: var(--sunlight);
@@ -266,7 +359,7 @@ button.link {
 main {
   max-width: 760px;
   margin: 0 auto;
-  padding: 20px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left));
+  padding: 20px max(16px, var(--inset-right)) 32px max(16px, var(--inset-left));
 }
 
 .tabs {
@@ -275,8 +368,8 @@ main {
   z-index: 10;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  height: calc(var(--nav-height) + env(safe-area-inset-bottom));
-  padding-bottom: env(safe-area-inset-bottom);
+  height: calc(var(--nav-height) + var(--inset-bottom));
+  padding-bottom: var(--inset-bottom);
   background: rgb(11 16 32 / 94%);
   backdrop-filter: blur(14px);
   border-top: 1px solid var(--line);
@@ -406,6 +499,17 @@ main {
   border-radius: var(--radius);
   background: var(--panel);
 }
+.licenses pre {
+  max-height: 55vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  line-height: 1.5;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 .panel h3 {
   font-size: 1.05rem;
   letter-spacing: 0.12em;
@@ -451,6 +555,24 @@ main {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.cargo-area {
+  margin: 0.8rem 0;
+}
+.cargo-area summary {
+  cursor: pointer;
+  font-size: 0.88rem;
+  color: var(--cyan);
+}
+.cargo-area .production thead th {
+  white-space: normal;
+  letter-spacing: 0.05em;
+}
+.cargo-area .production td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 
 .production {
@@ -530,15 +652,19 @@ main {
 }
 .queue-title {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px;
+  gap: 2px 8px;
 }
+/* A short countdown stays on the title line; a long status ("waiting at ... for ...") wraps under
+   it instead of widening the whole list past the screen. */
 .queue-time {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   color: var(--text-muted);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .queue li.active .queue-time {
   color: var(--cyan);
@@ -553,6 +679,19 @@ main {
   min-height: 34px;
   padding: 0 10px;
   font-size: 0.85rem;
+}
+.move-buttons {
+  display: inline-flex;
+  gap: 2px;
+}
+.queue-actions .move-buttons button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.05rem;
+}
+.move-buttons button:disabled {
+  opacity: 0.3;
 }
 .level {
   color: var(--text-muted);
@@ -649,6 +788,16 @@ main {
   gap: 5px;
   color: var(--text-muted);
 }
+.disassembly {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  border-left: 2px solid var(--sunlight);
+  background: rgb(244 194 139 / 5%);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
 .building button {
   min-height: 38px;
   font-size: 0.9rem;
@@ -728,7 +877,7 @@ main {
   min-height: 100dvh;
   display: flex;
   justify-content: center;
-  padding: max(28px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+  padding: max(28px, var(--inset-top)) 16px max(28px, var(--inset-bottom));
 }
 .backdrop,
 .backdrop img {
@@ -847,6 +996,13 @@ legend {
   cursor: pointer;
   color: var(--text-muted);
 }
+.segmented.two-rows {
+  border-radius: 20px;
+  row-gap: 4px;
+}
+.segmented.five {
+  grid-template-columns: repeat(5, 1fr);
+}
 .segmented label.selected {
   background: rgb(108 183 201 / 18%);
   color: var(--starlight);
@@ -907,6 +1063,21 @@ legend {
 .hostile-text {
   display: flex;
   flex-direction: column;
+}
+.hostile-line {
+  padding: 5px 12px;
+  font-size: 0.88rem;
+}
+.hostile-line .icon {
+  width: 18px;
+  height: 18px;
+}
+.hostile-line.conquest {
+  border-color: rgb(244 194 139 / 80%);
+}
+.hostiles.incoming {
+  margin-top: 0;
+  margin-bottom: 16px;
 }
 .hostile-detail {
   color: rgb(244 194 139 / 75%);
@@ -1071,13 +1242,21 @@ button:disabled {
 }
 .ship-picker li {
   display: grid;
-  grid-template-columns: 1fr auto auto auto;
+  grid-template-columns: auto 1fr auto auto auto;
   align-items: center;
   gap: 10px;
 }
 .ship-picker button {
   min-height: 34px;
   padding: 0 10px;
+}
+/* A ship the mission does not take: listed, greyed, with the reason in place of the count. */
+.ship-picker li.not-taken > :not(.not-taken-why) {
+  opacity: 0.5;
+}
+.not-taken-why {
+  grid-column: span 2;
+  color: var(--text-muted);
 }
 
 .systems {
@@ -1245,6 +1424,41 @@ button:disabled {
   color: var(--text);
   font-weight: 400;
 }
+.battle-verdict {
+  margin: 0;
+  color: var(--text);
+}
+.battle-verdict strong {
+  color: var(--starlight);
+  font-weight: 500;
+}
+.battle-units {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reports .battle-units li,
+.battle-units li {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text);
+}
+.battle-units .count {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+.battle-units li.gone,
+.battle-units li.gone .count {
+  color: var(--text-faint);
+}
 a.button {
   display: inline-flex;
   align-items: center;
@@ -1276,7 +1490,9 @@ a.button:hover {
   }
 }
 
-.planet-switcher select {
+.planet-switcher select,
+.inbox-planet select,
+.inline-fields select {
   max-width: 46vw;
   padding: 4px 8px;
   border: 1px solid var(--line);
@@ -1318,9 +1534,72 @@ a.button:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  overflow-wrap: anywhere;
 }
-.planet-title input {
-  min-width: 12ch;
+.planet-title h2,
+.slot-panel h3,
+.slot-chips button,
+.slots .slot-body {
+  overflow-wrap: anywhere;
+}
+button.rename-planet {
+  min-height: 36px;
+  padding: 0 14px;
+  color: var(--cyan);
+  font-size: 0.85rem;
+}
+.empire-table button.rename-planet {
+  display: block;
+  padding: 0 10px;
+  font-weight: 400;
+  font-size: 0.78rem;
+}
+.slots .own .slot-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 42%;
+}
+.rename-dialog {
+  width: min(24rem, calc(100vw - 32px));
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--panel-solid);
+  color: var(--text);
+  padding: 22px;
+  box-shadow: 0 20px 70px rgb(0 0 0 / 45%);
+}
+.rename-dialog::backdrop {
+  background: rgb(4 9 19 / 78%);
+}
+.rename-dialog form {
+  display: grid;
+  gap: 16px;
+}
+.rename-dialog h2 {
+  font-size: 1.25rem;
+  letter-spacing: 0.06em;
+}
+.rename-dialog label {
+  display: grid;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.rename-dialog .rename-hint {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: -8px 0 0;
+  gap: 6px;
+}
+.rename-dialog .link {
+  justify-self: start;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.rename-dialog input {
+  width: 100%;
+  min-width: 0;
   padding: 6px 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -1337,6 +1616,7 @@ a.button:hover {
 }
 img.thumb,
 img.building-image {
+  clip-path: inset(1px);
   mix-blend-mode: lighten;
   -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent 100%);
   mask-image: radial-gradient(closest-side, #000 62%, transparent 100%);
@@ -1579,6 +1859,17 @@ img.thumb.small {
   min-width: 40px;
   font-size: 1rem;
 }
+.kit-notes {
+  margin-block: 12px;
+}
+.kit-notes summary {
+  cursor: pointer;
+  color: var(--cyan);
+}
+.kit-notes p {
+  margin: 0.65em 0 0;
+  line-height: 1.5;
+}
 .orrery {
   position: relative;
   margin: 0 -8px;
@@ -1634,6 +1925,7 @@ img.thumb.small {
   stroke-width: 2;
   stroke-dasharray: none;
 }
+
 .body .ring.hostile {
   stroke: #fbb315;
   stroke-width: 2;
@@ -1652,6 +1944,24 @@ img.thumb.small {
 }
 .body.own .body-label {
   fill: var(--starlight);
+}
+/* Ships stationed at an own planet (FleetMark): armed bright, unarmed only dim. */
+.fleet-mark path {
+  fill: none;
+  stroke: var(--cyan);
+  stroke-width: 1.6;
+}
+.fleet-mark text {
+  fill: var(--cyan);
+  font-size: 13px;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+.fleet-mark.unarmed path {
+  stroke: var(--text-faint);
+}
+.fleet-mark.unarmed text {
+  fill: var(--text-faint);
 }
 .yard-mark {
   fill: none;
@@ -1699,7 +2009,7 @@ img.thumb.small {
   display: block;
   margin-bottom: 4px;
   color: var(--text-faint);
-  font-size: 0.68rem;
+  font-size: 0.78rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -1871,24 +2181,39 @@ main:has(.system-screen) {
 }
 
 /* The briefing: a full-screen sequence over the Seam drawn as forty stars. */
+html:has(.intro) {
+  overflow: hidden;
+}
 .intro {
   position: fixed;
   z-index: 50;
   inset: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* The stars and the card as one group: centred when it fits, from the top when it scrolls. */
+  justify-content: safe center;
   overflow-y: auto;
-  padding: 72px 20px 40px;
-  background:
-    radial-gradient(ellipse at 50% 120%, rgb(30 92 128 / 35%), transparent 60%), var(--deep-space);
+  padding: calc(52px + var(--inset-top)) 20px max(32px, var(--inset-bottom));
+  /* Black from the first frame: no map before the briefing (STORY_PLAN.md 1.7). */
+  background-color: var(--deep-space);
+  background-image: radial-gradient(ellipse at 50% 120%, rgb(30 92 128 / 35%), transparent 60%);
+  transition: background-color 1.6s ease-in;
+}
+.intro > * {
   animation: intro-fade 0.8s ease-out both;
 }
+/* The last page: the charter world's map comes up behind it. */
+.intro.reveal {
+  background-color: rgb(11 16 32 / 72%);
+}
+/* The Seam sits right above the card, cropped to the band the stars are drawn in. */
 .intro-seam {
-  position: absolute;
-  inset: 4% 0 auto;
+  flex: none;
   width: 100%;
+  max-width: 1100px;
   height: auto;
-  max-height: 46vh;
+  max-height: 24vh;
   pointer-events: none;
 }
 .seam-star .core {
@@ -1922,11 +2247,19 @@ main:has(.system-screen) {
   opacity: 0.75;
 }
 .intro-seam.chairs .seam-star.lambda .core {
-  fill: var(--sunlight);
+  fill: var(--cyan);
   opacity: 0.95;
 }
 .intro-seam.chairs .seam-star.quench .core {
-  fill: #f18a59;
+  fill: #c96c6c;
+  opacity: 0.95;
+}
+.intro-seam.chairs .seam-star.vale .core {
+  fill: var(--sunlight);
+  opacity: 0.8;
+}
+.intro-seam.chairs .seam-star.orrel .core {
+  fill: #b08cc9;
   opacity: 0.95;
 }
 .intro-seam.dim .seam-star .core {
@@ -1935,13 +2268,24 @@ main:has(.system-screen) {
 .intro-seam.home .seam-star:not(.home) .core {
   opacity: 0.35;
 }
-.intro-progress {
+.intro-controls {
   position: fixed;
-  top: 22px;
-  left: 50%;
+  inset: 0 0 auto;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  background: var(--deep-space);
+  padding: calc(4px + var(--inset-top)) max(12px, var(--inset-right)) 4px
+    max(20px, var(--inset-left));
+}
+.intro-controls button {
+  justify-self: end;
+}
+.intro-progress {
+  grid-column: 2;
   display: flex;
   gap: 6px;
-  transform: translateX(-50%);
 }
 .intro-progress span {
   width: 26px;
@@ -1952,15 +2296,22 @@ main:has(.system-screen) {
 .intro-progress span.done {
   background: var(--cyan);
 }
-.intro-skip {
-  position: fixed;
-  top: 12px;
-  right: 16px;
+@media (max-width: 460px) {
+  .intro-controls {
+    grid-template-columns: 1fr auto;
+  }
+  .intro-progress {
+    grid-column: 1;
+  }
+  .intro-progress span {
+    width: min(6vw, 26px);
+  }
 }
 .intro-card {
   position: relative;
+  width: 100%;
   max-width: 620px;
-  margin-top: 18vh;
+  margin-top: 4px;
   padding: 28px 30px 24px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -1996,6 +2347,24 @@ main:has(.system-screen) {
   margin: 0;
   color: var(--text-muted);
   line-height: 1.6;
+}
+.intro-body p {
+  margin: 0;
+}
+.intro-body p + p {
+  margin-top: 0.75em;
+}
+/* A handover note: set apart from the instruments' voice, signed at the foot. */
+.intro-body.note {
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+  font-style: italic;
+}
+.intro-body .intro-sign {
+  margin-top: 1.1em;
+  text-align: right;
+  font-style: normal;
+  letter-spacing: 0.08em;
 }
 .intro-facts {
   display: grid;
@@ -2069,7 +2438,6 @@ main:has(.system-screen) {
 }
 @media (max-width: 640px) {
   .intro-card {
-    margin-top: 22vh;
     padding: 22px 18px 18px;
   }
   .intro-card h2 {
@@ -2330,4 +2698,1259 @@ button.launch:disabled {
 .changes-list code {
   color: var(--cyan);
   font-size: 0.9em;
+}
+
+/* Trade routes on the Fleet screen. */
+.trade-routes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.route-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.route-form h3,
+.trade-routes h3 {
+  margin: 0;
+}
+.route-carry {
+  container-type: inline-size;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.route-carry > div,
+.route-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.route-row {
+  overflow-wrap: anywhere;
+}
+.route-row:has(.route-form) > .thumb {
+  display: none;
+}
+.route-buttons button {
+  min-height: 44px;
+}
+.route-buttons .quiet:first-child {
+  color: var(--cyan);
+}
+.route-reserve {
+  margin-left: auto;
+}
+.route-carry label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.route-reserve input {
+  width: 90px;
+  width: clamp(76px, 100cqi - 162px, 120px);
+}
+.route-speed {
+  display: grid;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+.route-fuel {
+  color: var(--sunlight);
+}
+/* In a resource tile the route burn takes its own line, so it never runs past the tile. */
+.resource-bar .route-fuel {
+  display: block;
+  white-space: normal;
+}
+
+/* The breaker threat and exposure panels: one state, bars against a line, one sentence. */
+.threat-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.threat-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.05rem;
+}
+.threat-state.warning {
+  color: var(--sunlight);
+}
+.threat-bar {
+  display: grid;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.threat-track {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: rgb(108 183 201 / 12%);
+}
+.threat-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--cyan);
+}
+.threat-track.bad .threat-fill {
+  background: var(--sunlight);
+}
+.threat-mark {
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 2px;
+  height: 14px;
+  background: var(--starlight);
+}
+.threat-details summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+.threat-details summary::marker {
+  color: var(--cyan);
+}
+
+/* Labels beside icon figures: always visible, there is no hover on a phone. */
+.cost-label,
+.stat-label {
+  margin-left: 3px;
+  color: var(--text-faint);
+  font-size: 0.78em;
+}
+.stat-label {
+  margin: 0 3px 0 0;
+}
+.empire-stock {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.empire-stock > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* Expandable rows say so. */
+.report-toggle::before {
+  content: '›';
+  display: inline-block;
+  width: 1em;
+  color: var(--cyan);
+  transition: transform 0.15s;
+}
+.report-toggle[aria-expanded='true']::before {
+  transform: rotate(90deg);
+}
+
+/* What the next level changes. */
+.outcome {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+/* Status marks: unread counts, an empty queue, a convoy in orbit. */
+.count-badge {
+  display: inline-grid;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--sunlight);
+  color: var(--deep-space);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+.tabs a {
+  position: relative;
+}
+.tabs .count-badge {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  margin: 0;
+}
+.dot-badge {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sunlight);
+}
+.convoy-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--cyan);
+  font-size: 0.86rem;
+}
+.reports li.unread {
+  border-left: 2px solid var(--sunlight);
+  padding-left: 8px;
+}
+
+/* Inbox: open items pinned on top, filters above the log. */
+.pinned ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pinned li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+}
+.inbox-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 12px 0;
+}
+.reports li.grouped {
+  color: var(--text-faint);
+}
+
+/* Consignments: one state and one line on whether they can be met. */
+.feasibility {
+  display: block;
+  flex-basis: 100%;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+.tag.state-ready {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.tag.state-tooLate,
+.tag.state-needsMore {
+  border-color: var(--sunlight);
+  color: var(--sunlight);
+}
+.orbit.unknown {
+  stroke-dasharray: 3 6;
+}
+.orbit-number {
+  fill: rgb(255 236 217 / 28%);
+  font-size: 11px;
+}
+
+/* Wave 2: five destinations, sub-tabs, the gear, Home. */
+.gear {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  color: var(--text-muted);
+}
+.gear[aria-current='page'] {
+  color: var(--cyan);
+}
+.sub-tabs {
+  display: inline-flex;
+  margin: 0 0 16px;
+}
+.sub-tabs a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.attention ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.attention li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.attention li > span {
+  flex: 1;
+}
+.attention li.hostile {
+  border-color: var(--sunlight);
+  color: var(--sunlight);
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.empire-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+.empire-table th,
+.empire-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+.empire-table td .hint {
+  display: block;
+  font-size: 0.78rem;
+}
+.empire-table td.fleet-cell .hint {
+  white-space: normal;
+  min-width: 10rem;
+}
+.empire-table td.full,
+.empire-table td.warning {
+  color: var(--sunlight);
+}
+.empire-table tr.current th {
+  color: var(--cyan);
+}
+.trends summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* The Seam strip: forty systems in five regions, snapping per region on a phone. */
+.seam-strip {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 6px;
+}
+.seam-region {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+.seam-region-name {
+  display: block;
+  white-space: nowrap;
+  margin-bottom: 4px;
+  color: var(--text-faint);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.seam-systems {
+  display: grid;
+  grid-template-columns: repeat(8, 44px);
+  gap: 3px;
+}
+.seam-system {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  min-width: 44px;
+  min-height: 56px;
+  padding: 4px 2px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: rgb(108 183 201 / 6%);
+  color: var(--text);
+  font-size: 0.72rem;
+  letter-spacing: normal;
+}
+.seam-system.unknown {
+  opacity: 0.45;
+}
+.seam-system.selected {
+  border-color: var(--starlight);
+  background: rgb(108 183 201 / 16%);
+}
+.seam-marks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1px;
+}
+.seam-marks .icon {
+  width: 12px;
+  height: 12px;
+}
+.seam-yard {
+  display: inline-flex;
+  align-items: center;
+  color: var(--sunlight);
+  font-size: 0.66rem;
+}
+.seam-legend .icon {
+  width: 12px;
+  height: 12px;
+  vertical-align: -2px;
+}
+.travel-note {
+  margin: 4px 12px;
+}
+/* Sub-tabs are links styled as the segmented control. */
+.sub-tabs.segmented {
+  display: inline-flex;
+  gap: 2px;
+}
+.sub-tabs a {
+  padding: 0 16px;
+  border-radius: 999px;
+  color: var(--text-muted);
+  text-decoration: none;
+  letter-spacing: 0.06em;
+}
+.sub-tabs a.selected {
+  background: rgb(108 183 201 / 18%);
+  color: var(--starlight);
+}
+/* Four sub-tabs fit a phone only with less air around each label. */
+@media (max-width: 440px) {
+  .sub-tabs.segmented {
+    display: flex;
+    max-width: 100%;
+  }
+  .sub-tabs a {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 8px;
+    letter-spacing: 0;
+  }
+}
+
+/* The mission sheet: inline under the slot on desktop, a bottom sheet on a phone. */
+.mission-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-basis: 100%;
+  margin-top: 8px;
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--panel-solid);
+}
+.sheet-head,
+.sheet-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+@media (max-width: 600px) {
+  .mission-sheet {
+    position: fixed;
+    z-index: 40;
+    right: 0;
+    bottom: calc(var(--nav-height) + var(--inset-bottom));
+    left: 0;
+    max-height: 70vh;
+    overflow-y: auto;
+    margin: 0;
+    border-radius: 12px 12px 0 0;
+  }
+  /* The Fleet form's launch bar stays at the bottom of the screen. */
+  .mission-form .launch-row {
+    position: sticky;
+    z-index: 5;
+    bottom: calc(var(--nav-height) + var(--inset-bottom));
+    padding: 10px 0;
+    background: var(--panel-solid);
+  }
+}
+.unit-role p {
+  margin: 0 0 2px;
+}
+.unit-figures summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
+/* Resource gauges: a fill with the protected share marked; tap for the detail. */
+.resource-bar .fill.gauge {
+  position: relative;
+  height: 5px;
+  overflow: visible;
+}
+.resource-bar .fill.gauge > span {
+  border-radius: 2px;
+}
+.protected-mark {
+  position: absolute;
+  top: -2px;
+  width: 2px;
+  height: 9px;
+  background: var(--starlight);
+  opacity: 0.7;
+}
+.resource-bar > div[role='button'] {
+  cursor: pointer;
+}
+.gauge-detail {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+.gauge-detail .icon {
+  margin-right: 6px;
+  vertical-align: -0.15em;
+}
+
+/* Settings reference lists and Inbox leads. */
+.settings-reference details {
+  width: 100%;
+}
+.settings-reference details + details {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.settings-reference summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+}
+.settings-reference summary::-webkit-details-marker {
+  display: none;
+}
+.settings-reference summary span {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 380;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.settings-reference summary::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border: solid var(--cyan);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.settings-reference details[open] summary::after {
+  transform: rotate(225deg);
+}
+.settings-reference details[open] summary {
+  margin-bottom: 16px;
+}
+.settings-reference .terms {
+  gap: 16px;
+}
+.terms {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.terms dt {
+  color: var(--text);
+}
+.terms dd {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* Disposal of the Seam: three entries in a fixed order, none marked (CAMPAIGN.md section 9). */
+.disposal {
+  display: block;
+  max-width: 720px;
+}
+.disposal h2 {
+  letter-spacing: 0.04em;
+  margin-bottom: 16px;
+}
+
+/* The hidden clock rate (timeRate.ts): its setting in Settings, and the mark in the header. */
+.clock-rate-setting {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.clock-rate-setting h4 {
+  margin: 0 0 6px;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+}
+.clock-rate-setting .segmented {
+  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+  border-radius: 20px;
+}
+.clock-rate {
+  padding: 1px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--sunlight);
+  font-size: 0.72rem;
+  text-decoration: none;
+}
+
+/* Inbox filters: too many for one segmented row, so separate pills that wrap. */
+.segmented.filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.segmented.filter-pills button {
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(11 16 32 / 70%);
+}
+.segmented.filter-pills button.selected {
+  border-color: var(--line-strong);
+  background: rgb(108 183 201 / 18%);
+}
+
+/* The exchange in two steps: what you want, then what you give for it. */
+.trade-step {
+  margin: 18px 0 8px;
+  font-weight: 400;
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Ship names inside a sentence (shipNameText.ts). */
+.ship-name {
+  font-style: italic;
+}
+
+/* Research queue: which world pays for an item, when there are several. */
+.queue-payer {
+  color: var(--text-faint);
+  font-size: 0.85em;
+}
+
+/* Shipyard: units not yet available, one line each under the buildable ones. */
+.locked-units {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.locked-unit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+}
+.locked-unit strong {
+  color: var(--text);
+  font-weight: 400;
+}
+.locked-unit .hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+}
+
+.away-built {
+  margin: 4px 0;
+  color: var(--text);
+}
+
+/* The planet's payment line: one list across build queue, research and shipyard. */
+.payment-line ol {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding-left: 22px;
+}
+.payment-line li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+
+.away-letters strong {
+  font-weight: 500;
+  color: var(--text);
+}
+.away-action {
+  color: var(--sunlight);
+}
+
+/* The aim of the act, one quiet line under the day counter (STORY_PLAN.md 6.1). */
+.aim {
+  margin: 2px 0 6px;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  text-align: right;
+}
+.aim-how summary {
+  cursor: pointer;
+  list-style: none;
+}
+.aim-how summary::-webkit-details-marker {
+  display: none;
+}
+.aim-how summary::after {
+  content: ' ⓘ';
+  color: var(--cyan);
+}
+.aim-how p {
+  margin: 4px 0;
+  max-width: 34rem;
+  margin-left: auto;
+  color: var(--text);
+  line-height: 1.4;
+}
+.aim-how a {
+  color: var(--cyan);
+  display: inline-block;
+  padding: 6px 0;
+}
+.charter-panel,
+.collection-reserve,
+.reserve-confirm {
+  scroll-margin-top: calc(var(--top-height, 120px) + 12px);
+}
+
+.charter-lines {
+  margin: 0;
+  white-space: pre-line;
+  line-height: 1.5;
+  color: var(--starlight);
+}
+
+/* The Factor: one signed line in their voice, above the figures. */
+.factor-line {
+  margin: 0 0 6px;
+  color: var(--text);
+  font-style: italic;
+}
+.factor-name {
+  font-style: normal;
+  color: var(--sunlight);
+}
+
+/* The sector chart on the Seam strip: a band under each system in its claimant's colour. */
+.seam-system[class*='claim-'] {
+  box-shadow: inset 0 -3px 0 var(--claim, transparent);
+}
+.claim-recognized {
+  --claim: var(--cyan);
+}
+.claim-orrel {
+  --claim: #b08cc9;
+}
+.claim-vale {
+  --claim: var(--sunlight);
+}
+.claim-quench {
+  --claim: #c96c6c;
+}
+.seam-claims {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.claim-key::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  margin-right: 6px;
+  vertical-align: middle;
+  background: var(--claim);
+}
+
+/* Story art (docs/story/VISUALS.md): a picture at the head of a dispatch or briefing page. */
+.story-art {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  object-fit: cover;
+  border-radius: var(--radius);
+  margin: 0 0 12px;
+  opacity: 0.92;
+}
+.intro-art {
+  max-height: 160px;
+  object-position: center 70%;
+}
+.lead-detail summary {
+  cursor: pointer;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lead-full {
+  display: block;
+  max-width: 100%;
+  margin: 0.6rem auto;
+  border-radius: 6px;
+}
+.lead-detail summary {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.lead-art {
+  width: 56px;
+  height: 40px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+/* 2.0 art (docs/story/VISUALS.md section 3): Decisions, the Charter panel, the export desk. */
+.decision-art,
+.desk-art,
+.panel-art {
+  max-height: 120px;
+}
+
+/* Sender marks before letters and collection entries in the inbox (N6). */
+.report-body.with-mark {
+  position: relative;
+  padding-left: 32px;
+}
+.sender-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 22px;
+  height: 22px;
+  color: var(--text-muted);
+}
+
+/* The ending: its card full screen behind the closing dispatch (N23, N24). */
+.away.ending {
+  place-items: end center;
+  padding-bottom: max(32px, env(safe-area-inset-bottom));
+  background: var(--deep-space);
+}
+.ending-art {
+  position: fixed;
+  inset: 0;
+}
+.ending-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.away-card.ending-card {
+  position: relative;
+  z-index: 1;
+  background: rgb(11 16 32 / 78%);
+  backdrop-filter: blur(6px);
+}
+
+/* The Games list in Settings (games.ts). */
+.games-list {
+  display: flex;
+  flex-direction: column;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.games-list li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.games-list li.open .games-name {
+  color: var(--starlight);
+}
+.games-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+.games-name {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--text-muted);
+}
+.games-list input {
+  min-width: 0;
+  flex: 1 1 160px;
+}
+
+/* Ships at a planet (FleetBadge): armed and unarmed counts with small icons. */
+.fleet-badge {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.fleet-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.fleet-count .icon {
+  width: 14px;
+  height: 14px;
+}
+.fleet-count.armed {
+  color: var(--cyan);
+}
+.fleet-count.unarmed {
+  color: var(--text-muted);
+}
+
+/* Naming the House after the Independent Charter, in the aim line. */
+.house-form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px 8px;
+}
+.house-form input {
+  width: 12rem;
+  font-size: 0.85rem;
+}
+
+/* Records and achievements in Settings. */
+.achievements {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.achievements li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  column-gap: 8px;
+  align-items: center;
+}
+.achievements li .badge {
+  grid-row: span 2;
+  width: 28px;
+  height: 28px;
+}
+.achievements li.open strong {
+  color: var(--text-faint);
+}
+.achievements li.earned strong {
+  color: var(--sunlight);
+}
+.scores .field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+}
+
+/* The Assay account, opened from the Notes tile. */
+.notes-tile {
+  cursor: pointer;
+}
+.account-sheet {
+  margin: 6px auto;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--panel-solid);
+  border: 1px solid var(--line-strong);
+}
+.account-sheet h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+}
+.receipts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 14rem;
+  overflow-y: auto;
+}
+.receipts li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.85rem;
+}
+.receipts .in {
+  color: var(--cyan);
+}
+.receipts .out {
+  color: var(--sunlight);
+}
+
+/* A research licence offer or the licence held (2.1). */
+.licence {
+  margin: 4px 0;
+}
+.licence .icon,
+p.licence .icon {
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+
+/* A header picture inside an opened inbox entry (2026-12-14). */
+.report-art {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  margin: 6px 0;
+  border-radius: var(--radius);
+}
+
+/* House offers after the sponsor break (3.0 pacts). */
+.pacts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.pact {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.pact-breached strong,
+.pact-expired strong,
+.pact-declined strong {
+  color: var(--text-faint);
+}
+
+/* iOS zooms in on a text field set under 16px, and the app cannot zoom back out: on a touch screen
+   every field is 16px. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+.collection-reserve {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  margin: 16px 0;
+  background: rgb(108 183 201 / 5%);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.collection-reserve h3 {
+  font-weight: 450;
+  letter-spacing: 0.03em;
+}
+.collection-reserve progress {
+  width: 100%;
+  height: 0.6rem;
+  accent-color: var(--cyan);
+}
+.reserve-top,
+.reserve-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.reserve-top strong {
+  color: var(--cyan);
+}
+.reserve-select select {
+  font: inherit;
+  border: 1px solid var(--line-strong);
+  color: var(--starlight);
+  background: var(--deep-space);
+  border-radius: var(--radius);
+  min-height: 44px;
+  padding: 0 10px;
+  max-width: 100%;
+}
+.reserve-world {
+  display: grid;
+  gap: 5px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.reserve-world .icon {
+  vertical-align: middle;
+}
+.reserve-details summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.collection-reserve .hint,
+.collection-reserve .warning {
+  margin: 0;
+}
+
+/* Keep mission labels and a dashed ring alongside the colours. */
+.body.annex .ring {
+  stroke: #f2bf75;
+  stroke-dasharray: 6 3;
+}
+.body.annex .body-label,
+.flights .raid .ship-mark,
+.flights .raid .flight-label {
+  fill: #f2bf75;
+}
+.slot-chips button.annex,
+.queue .active[data-mission='raid'] .queue-title > :first-child {
+  color: #f2bf75;
+}
+.flights .raid .trajectory.ahead {
+  stroke: #f2bf75;
+}
+.flights .occupy .trajectory.ahead {
+  stroke: #ee8e9f;
+}
+.flights .occupy .ship-mark,
+.flights .occupy .flight-label {
+  fill: #ee8e9f;
+}
+.queue .active[data-mission='occupy'] .queue-title > :first-child {
+  color: #ee8e9f;
+}
+.orbit-guide {
+  margin: 0.4rem 0;
+}
+
+.kit-guide {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  gap: 0.65rem;
+  align-items: start;
+  padding: 0.8rem;
+  background: var(--deep-space);
+  border: 1px solid var(--cyan);
+  border-radius: 0.65rem;
+  margin: 0.6rem 0;
+  box-shadow: 0 0.4rem 1rem #0003;
+}
+.kit-guide .sender-mark {
+  /* Inbox sender marks are absolute. Kit needs the first grid cell for its icon. */
+  position: static;
+  width: 2rem;
+  height: 2rem;
+}
+.kit-guide strong {
+  color: var(--cyan);
+}
+.kit-guide p {
+  overflow-wrap: anywhere;
+  margin: 0.2rem 0;
+  line-height: 1.45;
+}
+.kit-guide .quiet {
+  font-size: 1.3rem;
+  padding: 0.1rem 0.5rem;
+}
+
+.collection-outlook,
+.collection-flight {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  padding-block: 12px;
+  border-block: 1px solid var(--line);
+}
+.collection-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.collection-table :is(td, th) {
+  padding: 6px 2px;
+  text-align: right;
+  font-weight: 400;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.collection-table th:first-child {
+  width: 44%;
+  text-align: left;
+}
+.collection-table thead {
+  color: var(--text-faint);
+}
+.collection-table tr:last-child > * {
+  border-block: 1px solid var(--line-strong);
+  font-weight: 550;
+}
+.collection-flight p {
+  margin: 0;
+}
+.collection-flight a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  font-size: 1rem;
+  border: 1px solid var(--cyan);
+  border-radius: var(--radius);
+  text-align: center;
 }

@@ -7,3 +7,9 @@ coverage/
 .env.*
 *.save.json
 slow-matter-save.json*
+
+# Local deploy settings and the operator details for the legal pages
+deploy.env
+site.env
+# Feedback reports pulled from the server
+/feedback/

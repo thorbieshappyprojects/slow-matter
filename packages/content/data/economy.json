@@ -1,21 +1,35 @@
 {
   "startStock": {
-    "metal": 2500,
-    "crystal": 1500,
-    "fuel": 500
+    "metal": 7500,
+    "crystal": 4500,
+    "fuel": 1500
   },
   "baseIncomePerHour": {
-    "metal": 40,
-    "crystal": 20,
-    "fuel": 10
+    "metal": 60,
+    "crystal": 30,
+    "fuel": 15
   },
   "startBuildings": {
     "anchorStation": 1
+  },
+  "startResearch": {
+    "keelCutting": 1
+  },
+  "startShips": {
+    "courier": 1
   },
   "buildQueueBaseSlots": 9,
   "buildRatePerHour": 5000,
   "minBuildSeconds": 5,
   "cancelRefundStarted": "0.5",
+  "disassemblyFeePercent": 5,
+  "cargoArea": {
+    "perShipyardLevel": 10000,
+    "extraPercent": 50,
+    "graceHours": 12,
+    "lossPercent": 5,
+    "severeLossPercent": 10
+  },
   "valueWeights": {
     "metal": "1",
     "crystal": "1.5",
@@ -24,6 +38,7 @@
   "researchQueueSlots": 3,
   "shipBuildRatePerHour": 20000,
   "minUnitSeconds": 1,
+  "maxPowerPenaltyPercent": 20,
   "historyIntervalHours": 1,
   "historySamples": 168
 }

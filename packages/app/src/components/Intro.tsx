@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGame } from '../game/hooks';
-import { formatCoords } from '../format';
+import { claimOf } from '@slow-matter/core';
+import { formatCoords, charterTerms } from '../format';
 import { content, t } from '../i18n';
 import { Icon } from './Icon';
-import { planetName } from './reportText';
+import { storyImage } from './storyArt';
 
 /**
- * The briefing after the charter is signed: the story so far, then how the game works. It can be
- * skipped at any point and replayed from Settings. The game clock keeps running underneath.
+ * The briefing opens on the foundry test, then the claim, landing, chart and first orders.
+ * It can be skipped at any point and replayed from Settings. The game clock keeps running.
  */
 
 type Scene = 'wake' | 'seam' | 'chairs' | 'dim' | 'home';
@@ -17,20 +18,27 @@ interface Slide {
   scene: Scene;
   /** Lines from the founder's instruments, shown first. */
   log: number;
+  /** A note signed by someone in the story: the body reads as a letter, with `${key}.sign` below it. */
+  signed?: boolean;
   /** Facts with icons, for the slides that explain mechanics. */
   facts?: { icon: string; key: string }[];
+  /** A picture above the page (docs/story/VISUALS.md). */
+  art?: string;
 }
 
 const SLIDES: Slide[] = [
-  { id: 'wake', scene: 'wake', log: 4 },
-  { id: 'friends', scene: 'chairs', log: 1 },
-  { id: 'expand', scene: 'seam', log: 1 },
+  { id: 'matter', scene: 'dim', log: 1, art: 'quenchFirstRing' },
+  { id: 'sign', scene: 'seam', log: 3, art: 'claimListing' },
+  { id: 'landing', scene: 'wake', log: 2, art: 'workshop' },
+  { id: 'chart', scene: 'chairs', log: 1 },
   {
     id: 'begin',
     scene: 'home',
     log: 1,
+    art: 'kitDispatch',
     facts: [
       { icon: 'nav/planet', key: 'build' },
+      { icon: 'nav/trade', key: 'collect' },
       { icon: 'nav/fleet', key: 'reach' },
       { icon: 'ui/timer', key: 'time' },
     ],
@@ -42,10 +50,9 @@ const LINE_MS = 1300;
 const STEP_MS = 900;
 
 function SeamScene({ scene, home }: { scene: Scene; home: number }) {
-  const { systems, systemsPerRegion } = content.planets;
-  const regions = systems / systemsPerRegion;
+  const { systems } = content.planets;
   return (
-    <svg className={`intro-seam ${scene}`} viewBox="0 0 1000 300" aria-hidden>
+    <svg className={`intro-seam ${scene}`} viewBox="0 90 1000 130" aria-hidden>
       <defs>
         <radialGradient id="intro-glow">
           <stop offset="0%" stopColor="#ffecd9" />
@@ -58,11 +65,12 @@ function SeamScene({ scene, home }: { scene: Scene; home: number }) {
         const x = 40 + (i * 920) / (systems - 1);
         // A long, shallow curve: the Seam seen from above its plane.
         const y = 170 - Math.sin((i / (systems - 1)) * Math.PI) * 40 + Math.sin(i * 1.7) * 6;
-        const region = Math.ceil(n / systemsPerRegion);
+        // The sector chart: recognized systems lit, disputed ones in their rival's colour.
+        const claim = claimOf(n, content);
         const cls = [
           'seam-star',
           n === home ? 'home' : '',
-          region === 1 ? 'lambda' : region === regions ? 'quench' : '',
+          claim.recognized ? 'lambda' : claim.house,
         ]
           .filter(Boolean)
           .join(' ');
@@ -78,21 +86,27 @@ function SeamScene({ scene, home }: { scene: Scene; home: number }) {
 }
 
 export function Intro({ onDone }: { onDone: () => void }) {
-  const { state, planet } = useGame();
+  const { state } = useGame();
+  // Replay tells the story of the original claim, even with an outpost selected.
+  const home = state.planets.p1 ?? {
+    system: content.planets.homeSystem,
+    slot: content.planets.homeworld.slot,
+  };
   const [index, setIndex] = useState(0);
+  const briefing = useRef<HTMLDivElement>(null);
   const next = useRef<HTMLButtonElement>(null);
   const slide = SLIDES[index] ?? SLIDES[0];
   const last = index === SLIDES.length - 1;
   const params = {
-    coords: formatCoords(planet),
-    planet: planetName(state, planet.id),
-    system: planet.system,
-    fields: planet.fields,
-    region: t(`region.${String(Math.ceil(planet.system / content.planets.systemsPerRegion))}.name`),
+    coords: formatCoords(home),
+    system: home.system,
+    ...charterTerms(),
   };
 
   useEffect(() => {
-    next.current?.focus();
+    // On a phone the Continue button can be a full screen below the opening lines.
+    if (briefing.current) briefing.current.scrollTop = 0;
+    next.current?.focus({ preventScroll: true });
   }, [index]);
 
   useEffect(() => {
@@ -115,19 +129,30 @@ export function Intro({ onDone }: { onDone: () => void }) {
   const textAt = 400 + slide.log * LINE_MS;
   const doneAt = textAt + (2 + (slide.facts?.length ?? 0)) * STEP_MS;
   return (
-    <div className="intro" role="dialog" aria-modal="true" aria-label={t('intro.label')}>
-      <SeamScene scene={slide.scene} home={state.planets.p1?.system ?? planet.system} />
-      <div className="intro-progress" aria-hidden>
-        {SLIDES.map((s, i) => (
-          <span key={s.id} className={i <= index ? 'done' : undefined} />
-        ))}
+    <div
+      ref={briefing}
+      className={`intro ${last ? 'reveal' : ''}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('intro.label')}
+    >
+      <div className="intro-controls">
+        <div className="intro-progress" aria-hidden>
+          {SLIDES.map((s, i) => (
+            <span key={s.id} className={i <= index ? 'done' : undefined} />
+          ))}
+        </div>
+        <button type="button" className="quiet" onClick={onDone}>
+          {t('intro.skip')}
+        </button>
       </div>
-      <button type="button" className="quiet intro-skip" onClick={onDone}>
-        {t('intro.skip')}
-      </button>
+      <SeamScene scene={slide.scene} home={home.system} />
 
       {/* Keyed by slide so each one plays its entrance. */}
       <article key={slide.id} className="intro-card">
+        {slide.art && storyImage(slide.art) && (
+          <img className="story-art intro-art" src={storyImage(slide.art) ?? ''} alt="" />
+        )}
         <ol className="intro-log">
           {Array.from({ length: slide.log }, (_, i) => (
             <li key={i} style={{ animationDelay: `${String(400 + i * LINE_MS)}ms` }}>
@@ -136,9 +161,18 @@ export function Intro({ onDone }: { onDone: () => void }) {
           ))}
         </ol>
         <h2 style={{ animationDelay: `${String(textAt)}ms` }}>{t(`${key}.title`, params)}</h2>
-        <p className="intro-body" style={{ animationDelay: `${String(textAt + STEP_MS)}ms` }}>
-          {t(`${key}.body`, params)}
-        </p>
+        {/* Blank lines in the text start new paragraphs. */}
+        <div
+          className={`intro-body${slide.signed ? ' note' : ''}`}
+          style={{ animationDelay: `${String(textAt + STEP_MS)}ms` }}
+        >
+          {t(`${key}.body`, params)
+            .split('\n\n')
+            .map((para) => (
+              <p key={para}>{para}</p>
+            ))}
+          {slide.signed && <p className="intro-sign">{t(`${key}.sign`, params)}</p>}
+        </div>
         {slide.facts && (
           <ul className="intro-facts">
             {slide.facts.map((f, i) => (

@@ -1,4 +1,4 @@
-import type { Content, Drive, ResearchEffect } from '@slow-matter/content';
+import type { Content, ResearchEffect } from '@slow-matter/content';
 import type { GameState } from './state';
 
 /** Effects of research levels. Research applies everywhere at once. */
@@ -37,30 +37,34 @@ export const cargoBonusPercent = (s: GameState, c: Content) =>
 export const debrisBonusPercent = (s: GameState, c: Content) =>
   sum(s, c, 'debris', (e) => e.percentPerLevel);
 export const sensorsLevel = (s: GameState, c: Content) => sum(s, c, 'sensors', () => 1);
+export const automatedRoutes = (s: GameState, c: Content) =>
+  researchLevel(s, 'logistics') >= c.travel.automatedRoutesLevel;
+export const usedFleetSlots = (s: GameState, c: Content) =>
+  Object.values(s.fleets).filter((f) => !f.route || !automatedRoutes(s, c)).length;
 export const fleetSlots = (s: GameState, c: Content) =>
-  1 + sum(s, c, 'fleetSlots', (e) => e.perLevel);
+  c.travel.baseFleetSlots + sum(s, c, 'fleetSlots', (e) => e.perLevel);
 export const coloniesAllowed = (s: GameState, c: Content) =>
   sum(s, c, 'colonies', (e) => e.perLevel);
 export const researchNetworkLevel = (s: GameState, c: Content) =>
   sum(s, c, 'researchNetwork', (e) => e.perLevel);
 
-export function drivePercent(state: GameState, content: Content, drive: Drive): number {
-  let total = 0;
-  for (const r of content.research) {
-    for (const e of r.effects) {
-      if (e.type === 'driveSpeed' && e.drive === drive)
-        total += e.percentPerLevel * researchLevel(state, r.id);
-    }
-  }
-  return total;
-}
+/** Flight speed bonus for every ship, in percent (Depth). */
+export const speedPercent = (s: GameState, c: Content) =>
+  sum(s, c, 'speed', (e) => e.percentPerLevel);
 
-/** Fleet fuel reduction in percent, capped. */
-export function fuelReductionPercent(state: GameState, content: Content): number {
+export const fuelReductionPercent = (s: GameState, c: Content) => cappedPercent(s, c, 'fleetFuel');
+export const disassemblyRecoveryPercent = (s: GameState, c: Content) =>
+  cappedPercent(s, c, 'disassemblyRecovery');
+
+function cappedPercent(
+  state: GameState,
+  content: Content,
+  type: 'fleetFuel' | 'disassemblyRecovery',
+): number {
   let total = 0;
   for (const r of content.research) {
     for (const e of r.effects) {
-      if (e.type === 'fleetFuel')
+      if (e.type === type)
         total = Math.min(e.maxPercent, total + e.percentPerLevel * researchLevel(state, r.id));
     }
   }

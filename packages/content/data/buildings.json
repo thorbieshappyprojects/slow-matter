@@ -3,23 +3,23 @@
     "id": "metalMine",
     "category": "economy",
     "cost": {
-      "metal": 80,
-      "crystal": 20,
+      "metal": 225,
+      "crystal": 75,
       "fuel": 0
     },
-    "growth": "1.35",
+    "growth": "1.2",
     "effects": [
       {
         "type": "produces",
         "resource": "metal",
-        "coefficient": 60,
-        "growth": "1.1",
+        "coefficient": 70,
+        "bend": 7,
         "planetFactor": "none"
       },
       {
         "type": "usesEnergy",
-        "coefficient": 12,
-        "growth": "1.1"
+        "coefficient": 14,
+        "bend": 7
       }
     ]
   },
@@ -27,23 +27,23 @@
     "id": "crystalMine",
     "category": "economy",
     "cost": {
-      "metal": 60,
-      "crystal": 35,
+      "metal": 165,
+      "crystal": 120,
       "fuel": 0
     },
-    "growth": "1.4",
+    "growth": "1.22",
     "effects": [
       {
         "type": "produces",
         "resource": "crystal",
-        "coefficient": 38,
-        "growth": "1.1",
+        "coefficient": 45,
+        "bend": 7,
         "planetFactor": "none"
       },
       {
         "type": "usesEnergy",
-        "coefficient": 12,
-        "growth": "1.1"
+        "coefficient": 14,
+        "bend": 7
       }
     ]
   },
@@ -51,23 +51,23 @@
     "id": "fuelRefinery",
     "category": "economy",
     "cost": {
-      "metal": 250,
-      "crystal": 90,
+      "metal": 600,
+      "crystal": 360,
       "fuel": 0
     },
-    "growth": "1.35",
+    "growth": "1.2",
     "effects": [
       {
         "type": "produces",
         "resource": "fuel",
-        "coefficient": 22,
-        "growth": "1.1",
+        "coefficient": 25,
+        "bend": 7,
         "planetFactor": "cold"
       },
       {
         "type": "usesEnergy",
-        "coefficient": 24,
-        "growth": "1.1"
+        "coefficient": 28,
+        "bend": 7
       }
     ]
   },
@@ -75,16 +75,16 @@
     "id": "solarArray",
     "category": "economy",
     "cost": {
-      "metal": 90,
-      "crystal": 40,
+      "metal": 300,
+      "crystal": 105,
       "fuel": 0
     },
-    "growth": "1.35",
+    "growth": "1.2",
     "effects": [
       {
         "type": "suppliesEnergy",
-        "coefficient": 28,
-        "growth": "1.1",
+        "coefficient": 33,
+        "bend": 7,
         "planetFactor": "sun"
       }
     ]
@@ -93,11 +93,11 @@
     "id": "fusionPlant",
     "category": "economy",
     "cost": {
-      "metal": 1000,
-      "crystal": 450,
-      "fuel": 200
+      "metal": 1200,
+      "crystal": 600,
+      "fuel": 150
     },
-    "growth": "1.6",
+    "growth": "1.45",
     "requires": {
       "buildings": {
         "fuelRefinery": 5
@@ -109,9 +109,34 @@
     "effects": [
       {
         "type": "fusion",
-        "coefficient": 45,
-        "growth": "1.1",
+        "coefficient": 52,
+        "bend": 7,
         "fuelCoefficient": 6
+      }
+    ]
+  },
+  {
+    "id": "accumulator",
+    "category": "economy",
+    "cost": {
+      "metal": 600,
+      "crystal": 900,
+      "fuel": 0
+    },
+    "growth": "1.5",
+    "requires": {
+      "buildings": {
+        "solarArray": 4
+      },
+      "research": {
+        "energySystems": 2
+      }
+    },
+    "effects": [
+      {
+        "type": "energyStorage",
+        "coefficient": 1000,
+        "growth": "1.3"
       }
     ]
   },
@@ -119,11 +144,11 @@
     "id": "metalDepot",
     "category": "economy",
     "cost": {
-      "metal": 800,
-      "crystal": 0,
+      "metal": 900,
+      "crystal": 150,
       "fuel": 0
     },
-    "growth": "1.75",
+    "growth": "1.7",
     "effects": [
       {
         "type": "storage",
@@ -137,11 +162,11 @@
     "id": "crystalDepot",
     "category": "economy",
     "cost": {
-      "metal": 800,
-      "crystal": 400,
+      "metal": 700,
+      "crystal": 500,
       "fuel": 0
     },
-    "growth": "1.75",
+    "growth": "1.7",
     "effects": [
       {
         "type": "storage",
@@ -155,11 +180,11 @@
     "id": "fuelTank",
     "category": "economy",
     "cost": {
-      "metal": 800,
-      "crystal": 800,
-      "fuel": 0
+      "metal": 700,
+      "crystal": 500,
+      "fuel": 150
     },
-    "growth": "1.75",
+    "growth": "1.7",
     "effects": [
       {
         "type": "storage",
@@ -195,11 +220,11 @@
     "id": "assemblyWorks",
     "category": "industry",
     "cost": {
-      "metal": 350,
-      "crystal": 100,
-      "fuel": 50
+      "metal": 300,
+      "crystal": 150,
+      "fuel": 80
     },
-    "growth": "2.0",
+    "growth": "1.9",
     "effects": [
       {
         "type": "buildSpeed"
@@ -210,11 +235,11 @@
     "id": "shipyard",
     "category": "industry",
     "cost": {
-      "metal": 400,
-      "crystal": 200,
-      "fuel": 50
+      "metal": 500,
+      "crystal": 150,
+      "fuel": 120
     },
-    "growth": "2.0",
+    "growth": "1.6",
     "requires": {
       "buildings": {
         "assemblyWorks": 2
@@ -230,11 +255,11 @@
     "id": "researchLab",
     "category": "industry",
     "cost": {
-      "metal": 200,
-      "crystal": 400,
-      "fuel": 100
+      "metal": 150,
+      "crystal": 500,
+      "fuel": 150
     },
-    "growth": "2.0",
+    "growth": "1.9",
     "effects": [
       {
         "type": "researchSpeed"
@@ -245,11 +270,11 @@
     "id": "nanoforge",
     "category": "industry",
     "cost": {
-      "metal": 600000,
-      "crystal": 300000,
-      "fuel": 60000
+      "metal": 450000,
+      "crystal": 450000,
+      "fuel": 90000
     },
-    "growth": "2.0",
+    "growth": "2.2",
     "requires": {
       "buildings": {
         "assemblyWorks": 10
@@ -290,7 +315,7 @@
       "fuel": 5000
     },
     "growth": "2.0",
-    "maxLevel": 6,
+    "maxLevel": 4,
     "requires": {
       "research": {
         "sensors": 3
@@ -344,11 +369,11 @@
     "id": "terraformer",
     "category": "colony",
     "cost": {
-      "metal": 30000,
-      "crystal": 60000,
-      "fuel": 30000
+      "metal": 40000,
+      "crystal": 40000,
+      "fuel": 40000
     },
-    "growth": "1.9",
+    "growth": "1.8",
     "requires": {
       "research": {
         "energySystems": 6

@@ -1,3 +1,7 @@
+import { floorToNumber, product } from './fraction';
+import { pactsOnDispatch, pactSupport } from './pacts';
+import { collectArrives, exitAt, forgeAt, somethingWaits } from './markets';
+import { passageNotes, readAccount } from './account';
 import { RESOURCES, type Content } from '@slow-matter/content';
 import { addDebris, fight, takeLoot } from './battle';
 import { cloneState } from './clone';
@@ -9,6 +13,7 @@ import { baseAt, discover, houseColonyAt, isValidCoordinates, mapSlot, planetAt 
 import {
   averageCombatLevel,
   coloniesAllowed,
+  usedFleetSlots,
   fleetSlots,
   playerCombatResearch,
   sensorsLevel,
@@ -16,8 +21,23 @@ import {
 } from './modifiers';
 import { colonySensors, garrisonAt, occupyArrives, raidHouseColony } from './houses';
 import { baseStock, respawnBaseLater } from './pirates';
-import { contractAt, deliverArrives } from './traders';
-import { charterWorld, logOnce } from './letters';
+import { contractAt, deliverArrives } from './contracts';
+import { routeArrives, routeReturns } from './routes';
+
+import {
+  breakCharter,
+  exportArrives,
+  exportProceeds,
+  exportQuote,
+  exportHold,
+  crossesOrrel,
+  paidPassage,
+  scheduleInterceptions,
+} from './exports';
+import { markMilestone } from './milestones';
+import { seatsHeldNow } from './campaign';
+import { leadsOnProbe, leadsOnSurvey, lotReady } from './leads';
+import { eventsOnSalvage, eventsOnSurvey } from './seamEvents';
 import {
   coordKey,
   type Coordinates,
@@ -44,6 +64,14 @@ export interface SendFleet {
   cargo: ResourceAmounts;
   /** Percent of full speed, 50 to 100. Fuel scales with its square. */
   throttle: number;
+  /** Export only: who buys. Independent breaks the charter. The buyer pays notes (2.1). */
+  buyer?: 'lambda' | 'independent';
+  /** Confirms an order that breaks the charter with Lambda: an independent export, or an attack on a Lambda place. */
+  breakCharter?: boolean;
+  /** Export only: carries Mara's lot eighteen as well (wave 8). */
+  carryLot?: boolean;
+  /** Export only: pays Orrel's passage in notes at dispatch. */
+  payPassage?: boolean;
 }
 
 /** Missions that come back. Station is one way. */
@@ -56,7 +84,14 @@ const ROUND_TRIP: Record<Mission, boolean> = {
   colonise: false,
   deliver: true,
   occupy: true,
+  export: true,
+  collect: true,
 };
+
+/** Whether the fleet comes back. Station and Colonise are one way. */
+export function isRoundTrip(mission: Mission): boolean {
+  return ROUND_TRIP[mission];
+}
 
 /** Missions that may carry cargo out. */
 const CARRIES_CARGO: Record<Mission, boolean> = {
@@ -68,6 +103,8 @@ const CARRIES_CARGO: Record<Mission, boolean> = {
   colonise: true,
   deliver: true,
   occupy: false,
+  export: true,
+  collect: false,
 };
 
 export interface FleetPlan {
@@ -92,9 +129,187 @@ export function planFleet(
     distance: dist,
     speed,
     seconds: speed > 0 ? travelSeconds(state, content, dist, speed, cmd.throttle) : 0,
-    fuel: ROUND_TRIP[cmd.mission] ? oneWay * 2 : oneWay,
+    fuel:
+      cmd.mission === 'export'
+        ? oneWay + floorToNumber(product(oneWay, content.exports.returnFuelShare))
+        : ROUND_TRIP[cmd.mission]
+          ? oneWay * 2
+          : oneWay,
     cargoCapacity: cargoCapacity(state, content, cmd.ships),
   };
+}
+
+/** Whether a mission takes this kind of ship at all. Probe missions take probes only. */
+export function missionAccepts(mission: Mission, unit: string): boolean {
+  return mission !== 'probe' || unit === 'probe';
+}
+
+/** Why a mission cannot go to this target from this origin, whatever ships it takes, or null. */
+export function targetBlocker(
+  state: GameState,
+  content: Content,
+  origin: Planet,
+  mission: Mission,
+  c: Coordinates,
+): CommandErrorCode | null {
+  if (!isValidCoordinates(c, content)) return 'invalidTarget';
+  // A fleet does not fly to its own planet, except Salvagers: debris from a battle at home lies in
+  // that planet's orbit, and collecting it is their main work (GAME_DESIGN.md section 10).
+  if (c.system === origin.system && c.slot === origin.slot && mission !== 'salvage')
+    return 'targetIsOrigin';
+  const target = planetAt(state, c);
+  switch (mission) {
+    case 'transport':
+    case 'station':
+      if (!target) return 'invalidTarget';
+      if (target.occupation) return 'planetOccupied';
+      return null;
+    case 'probe':
+      return probePurpose(state, c, content) === null ? 'nothingToProbe' : null;
+    case 'raid': {
+      const base = baseAt(state, c);
+      const colony = houseColonyAt(state, c);
+      return !colony && (!base || base.destroyedAt !== null) ? 'invalidTarget' : null;
+    }
+    case 'salvage':
+      return state.debris[coordKey(c)] ? null : 'noDebris';
+    case 'colonise':
+      if (!state.discovered.includes(c.system)) return 'systemNotSurveyed';
+      if (mapSlot(state, content, c).kind !== 'planet') return 'notAPlanet';
+      if (target || houseColonyAt(state, c)) return 'slotOccupied';
+      if (coloniesPlanned(state) >= coloniesAllowed(state, content)) return 'colonyLimitReached';
+      return null;
+    case 'occupy': {
+      const colony = houseColonyAt(state, c);
+      if (!target?.occupation && !colony) return 'invalidTarget';
+      // A House planet taken becomes a holding or a seat: neither needs a place.
+      return null;
+    }
+    case 'deliver':
+      return contractAt(state, c) ? null : 'noContract';
+    case 'export':
+      return c.system === content.planets.exitSystem ? null : 'notTheExit';
+    case 'collect':
+      // Imports wait at the exit, Quench ships at Forge (2.1 wave 3).
+      return somethingWaits(state, c, content) ? null : 'nothingToCollect';
+  }
+}
+
+/** Why these ships cannot fly this mission, or null. */
+function shipBlocker(content: Content, cmd: SendFleet): CommandErrorCode | null {
+  if (cmd.ships.earthCarrier) return 'unknownUnit';
+  const ships = Object.entries(cmd.ships).filter(([, n]) => n !== 0);
+  const has = (pred: (id: string) => boolean) => ships.some(([id]) => pred(id));
+  const cargo = (id: string) => (content.shipsById[id]?.cargo ?? 0) > 0;
+  switch (cmd.mission) {
+    case 'transport':
+    case 'deliver':
+      return has(cargo) ? null : 'missionNeedsCargoShips';
+    case 'export':
+      return has((id) => content.shipsById[id]?.freight === true) ? null : 'missionNeedsFreight';
+    case 'probe':
+      return ships.every(([id]) => missionAccepts('probe', id)) ? null : 'probesOnly';
+    case 'raid':
+      return has((id) => unitOf(content, id).armed) ? null : 'missionNeedsArmedShips';
+    case 'salvage':
+      return has((id) => id === 'salvager') ? null : 'missionNeedsSalvager';
+    case 'colonise':
+      return has((id) => id === 'colonyShip') ? null : 'missionNeedsColonyShip';
+    case 'occupy':
+      if (!has((id) => id === 'garrisonShip')) return 'missionNeedsGarrisonShip';
+      return has((id) => id !== 'garrisonShip' && unitOf(content, id).armed)
+        ? null
+        : 'missionNeedsArmedShips';
+    case 'station':
+    case 'collect':
+      return null;
+  }
+}
+
+/**
+ * A target this mission can go to from the origin, nearest first, or null if there is none: for a
+ * probe the nearest unsurveyed system, for a transport the own planet with the most free storage.
+ */
+export function defaultTarget(
+  state: GameState,
+  content: Content,
+  origin: Planet,
+  mission: Mission,
+): Coordinates | null {
+  const valid = (c: Coordinates) => targetBlocker(state, content, origin, mission, c) === null;
+  const nearest = (cs: Coordinates[]) =>
+    cs
+      .filter(valid)
+      .sort((a, b) => distance(origin, a, content) - distance(origin, b, content))[0] ?? null;
+  const systems = Array.from({ length: content.planets.systems }, (_, i) => i + 1);
+  const slots = Array.from({ length: content.planets.slotsPerSystem }, (_, i) => i + 1);
+  switch (mission) {
+    case 'probe': {
+      const unsurveyed = systems
+        .filter((n) => !state.discovered.includes(n))
+        .map((n) => ({ system: n, slot: 1 }));
+      const readings = Object.values(state.pirates.bases)
+        .filter((b) => b.destroyedAt === null && state.discovered.includes(b.system))
+        .map((b) => ({ system: b.system, slot: b.slot }));
+      return nearest(unsurveyed) ?? nearest(readings);
+    }
+    case 'transport':
+    case 'station': {
+      const free = (p: Planet) => {
+        const have = resourcesAt(p, state.time);
+        return RESOURCES.reduce((sum, r) => sum + Math.max(0, p.stocks[r].capacity - have[r]), 0);
+      };
+      const best = Object.values(state.planets)
+        .filter((p) => p.id !== origin.id && !p.occupation)
+        .sort((a, b) => free(b) - free(a) || a.id.localeCompare(b.id))[0];
+      return best && valid(best) ? { system: best.system, slot: best.slot } : null;
+    }
+    case 'raid':
+      return (
+        nearest(
+          Object.values(state.pirates.bases)
+            .filter((b) => state.discovered.includes(b.system))
+            .map((b) => ({ system: b.system, slot: b.slot })),
+        ) ??
+        nearest(
+          Object.values(state.houses.colonies)
+            .filter((c) => state.discovered.includes(c.system))
+            .map((c) => ({ system: c.system, slot: c.slot })),
+        )
+      );
+    case 'salvage':
+      return nearest(
+        Object.keys(state.debris).map((k) => {
+          const [system = '0', slot = '0'] = k.split(':');
+          return { system: Number(system), slot: Number(slot) };
+        }),
+      );
+    case 'colonise':
+      return nearest(state.discovered.flatMap((system) => slots.map((slot) => ({ system, slot }))));
+    case 'occupy':
+      return nearest([
+        ...Object.values(state.planets)
+          .filter((p) => p.occupation)
+          .map((p) => ({ system: p.system, slot: p.slot })),
+        ...Object.values(state.houses.colonies)
+          .filter((c) => state.discovered.includes(c.system))
+          .map((c) => ({ system: c.system, slot: c.slot })),
+      ]);
+    case 'deliver': {
+      const soonest = [...state.traders.contracts].sort((a, b) => a.deadline - b.deadline)[0];
+      return soonest && valid(soonest.target) ? { ...soonest.target } : null;
+    }
+    case 'export':
+      // The homeward exit, beside Registry.
+      return (
+        slots.map((slot) => ({ system: content.planets.exitSystem, slot })).find(valid) ?? null
+      );
+    case 'collect': {
+      // Imports at the exit first, then Quench ships at Forge.
+      const forge = forgeAt(state);
+      return [exitAt(content), ...(forge ? [forge] : [])].find(valid) ?? null;
+    }
+  }
 }
 
 export function fleetBlocker(
@@ -102,11 +317,17 @@ export function fleetBlocker(
   content: Content,
   cmd: SendFleet,
 ): CommandErrorCode | null {
+  if (state.settings.paused) return 'paused';
   const origin = state.planets[cmd.origin];
   if (!origin) return 'unknownPlanet';
   if (origin.occupation) return 'planetOccupied';
   if (!isValidCoordinates(cmd.target, content)) return 'invalidTarget';
-  if (cmd.target.system === origin.system && cmd.target.slot === origin.slot)
+  // Salvage may work its own planet's orbit (targetBlocker).
+  if (
+    cmd.target.system === origin.system &&
+    cmd.target.slot === origin.slot &&
+    cmd.mission !== 'salvage'
+  )
     return 'targetIsOrigin';
   if (
     !Number.isInteger(cmd.throttle) ||
@@ -122,72 +343,89 @@ export function fleetBlocker(
     if (!Number.isInteger(n) || n < 0) return 'invalidCount';
     if ((origin.ships[id] ?? 0) < n) return 'notEnoughShips';
   }
-  if (Object.keys(state.fleets).length >= fleetSlots(state, content)) return 'fleetSlotsFull';
+  if (usedFleetSlots(state, content) >= fleetSlots(state, content)) return 'fleetSlotsFull';
 
-  const has = (pred: (id: string) => boolean) => ships.some(([id]) => pred(id));
-  const target = planetAt(state, cmd.target);
-  switch (cmd.mission) {
-    case 'transport':
-    case 'station':
-      if (!target) return 'invalidTarget';
-      if (target.occupation) return 'planetOccupied';
-      if (cmd.mission === 'transport' && !has((id) => (content.shipsById[id]?.cargo ?? 0) > 0))
-        return 'missionNeedsCargoShips';
-      break;
-    case 'probe':
-      if (!ships.every(([id]) => id === 'probe')) return 'probesOnly';
-      if (probePurpose(state, cmd.target, content) === null) return 'nothingToProbe';
-      break;
-    case 'raid': {
-      const base = baseAt(state, cmd.target);
-      const colony = houseColonyAt(state, cmd.target);
-      if (!colony && (!base || base.destroyedAt !== null)) return 'invalidTarget';
-      if (!has((id) => unitOf(content, id).armed)) return 'missionNeedsArmedShips';
-      break;
-    }
-    case 'salvage':
-      if (!has((id) => id === 'salvager')) return 'missionNeedsSalvager';
-      if (!state.debris[coordKey(cmd.target)]) return 'noDebris';
-      break;
-    case 'colonise':
-      if (!has((id) => id === 'colonyShip')) return 'missionNeedsColonyShip';
-      if (!state.discovered.includes(cmd.target.system)) return 'systemNotSurveyed';
-      if (mapSlot(state.seed, content, cmd.target).kind !== 'planet') return 'notAPlanet';
-      if (target || houseColonyAt(state, cmd.target)) return 'slotOccupied';
-      if (coloniesPlanned(state) >= coloniesAllowed(state, content)) return 'colonyLimitReached';
-      break;
-    case 'occupy': {
-      const colony = houseColonyAt(state, cmd.target);
-      if (!target?.occupation && !colony) return 'invalidTarget';
-      if (!has((id) => id === 'garrisonShip')) return 'missionNeedsGarrisonShip';
-      if (!has((id) => id !== 'garrisonShip' && unitOf(content, id).armed))
-        return 'missionNeedsArmedShips';
-      if (colony && coloniesPlanned(state) >= coloniesAllowed(state, content))
-        return 'colonyLimitReached';
-      break;
-    }
-    case 'deliver': {
-      const contract = contractAt(state, cmd.target);
-      if (!contract) return 'noContract';
-      if (!has((id) => (content.shipsById[id]?.cargo ?? 0) > 0)) return 'missionNeedsCargoShips';
-      if (cmd.cargo[contract.resource] < contract.amount) return 'contractCargoShort';
-      break;
-    }
+  // The order of the checks is the order the player meets them: some missions name the ships
+  // first, others the target.
+  const shipsFirst =
+    cmd.mission === 'probe' || cmd.mission === 'salvage' || cmd.mission === 'colonise';
+  if (shipsFirst) {
+    const wrongShips = shipBlocker(content, cmd);
+    if (wrongShips) return wrongShips;
+  }
+  const wrongTarget = targetBlocker(state, content, origin, cmd.mission, cmd.target);
+  if (wrongTarget) return wrongTarget;
+  const wrongShips = shipBlocker(content, cmd);
+  if (wrongShips) return wrongShips;
+  if (cmd.mission === 'deliver') {
+    const contract = contractAt(state, cmd.target);
+    if (contract && cmd.cargo[contract.resource] < contract.amount) return 'contractCargoShort';
   }
 
   for (const r of RESOURCES) {
     if (!Number.isInteger(cmd.cargo[r]) || cmd.cargo[r] < 0) return 'invalidCount';
   }
+  const charterBlocker = exportBlocker(state, cmd, content);
+  if (charterBlocker) return charterBlocker;
   const carried = cmd.cargo.metal + cmd.cargo.crystal + cmd.cargo.fuel;
   if (carried > 0 && !CARRIES_CARGO[cmd.mission]) return 'cargoExceedsCapacity';
   const plan = planFleet(state, content, origin, cmd);
-  if (carried > plan.cargoCapacity) return 'cargoExceedsCapacity';
+  if (cmd.mission === 'deliver') {
+    const contract = contractAt(state, cmd.target);
+    if (contract && state.time + plan.seconds >= contract.deadline) return 'contractTooLate';
+  }
+  const capacity =
+    cmd.mission === 'export'
+      ? exportHold(state, cmd.buyer ?? 'lambda', plan.cargoCapacity, cmd.carryLot === true, content)
+      : plan.cargoCapacity;
+  if (carried > capacity) return 'cargoExceedsCapacity';
   const have = resourcesAt(origin, state.time);
   if (have.metal < cmd.cargo.metal || have.crystal < cmd.cargo.crystal)
     return 'insufficientResources';
   if (have.fuel < cmd.cargo.fuel + plan.fuel) return 'insufficientFuel';
   return null;
 }
+
+/** Whether this order breaks the charter: an independent export, or an attack on a Lambda place. */
+function breaksCharter(state: GameState, cmd: SendFleet): boolean {
+  if (state.charter.standing === 'broken') return false;
+  if (cmd.mission === 'export') return cmd.buyer === 'independent';
+  if (cmd.mission !== 'raid' && cmd.mission !== 'occupy') return false;
+  return houseColonyAt(state, cmd.target)?.house === 'lambda';
+}
+
+/** Exports carry ore only; Lambda buys only while the charter stands; a break must be confirmed. */
+function exportBlocker(
+  state: GameState,
+  cmd: SendFleet,
+  content: Content,
+): CommandErrorCode | null {
+  if (cmd.mission === 'export') {
+    if (cmd.cargo.fuel > 0 || cmd.cargo.metal + cmd.cargo.crystal <= 0) return 'exportOreOnly';
+    const buyer = cmd.buyer ?? 'lambda';
+    if (exportProceeds(state, cmd.cargo, buyer, content) <= 0) return 'unpaidExport';
+    if (buyer === 'lambda' && state.charter.standing === 'broken') return 'noLambdaBuyer';
+    if (
+      cmd.payPassage &&
+      (buyer !== 'independent' ||
+        state.houses.houses.orrel?.war?.finalOutcome === 'exiled' ||
+        !crossesOrrel(state.planets[cmd.origin], content) ||
+        pactSupport(state, content).convoy)
+    )
+      return 'noPassage';
+    if (cmd.carryLot && !lotReady(state)) return 'noLot';
+    if (
+      cmd.payPassage &&
+      cmd.buyer === 'independent' &&
+      readAccount(state).notes < passageNotes(cmd.cargo, content, state)
+    )
+      return 'insufficientNotes';
+  }
+  if (breaksCharter(state, cmd) && !cmd.breakCharter) return 'wouldBreakCharter';
+  return null;
+}
+
+export { seatsHeldNow as seatsHeld } from './campaign';
 
 export function sendFleet(state: GameState, cmd: SendFleet, content: Content): CommandResult {
   const blocker = fleetBlocker(state, content, cmd);
@@ -215,8 +453,43 @@ export function sendFleet(state: GameState, cmd: SendFleet, content: Content): C
     returnAt: null,
     phase: 'outbound',
   };
+  if (cmd.mission === 'probe' && !state.discovered.includes(cmd.target.system)) {
+    fleet.survey = true;
+  }
+  if (cmd.mission === 'deliver') {
+    const contract = contractAt(draft, cmd.target);
+    if (contract) fleet.contractId = contract.id;
+  }
+  if (cmd.mission === 'export') {
+    const quote = exportQuote(
+      state,
+      origin,
+      cmd.cargo,
+      cmd.buyer ?? 'lambda',
+      {
+        passage: cmd.payPassage === true,
+        lot: cmd.carryLot === true,
+        capacity: plan.cargoCapacity,
+        fuel: plan.fuel,
+      },
+      content,
+    );
+    if (cmd.payPassage) paidPassage(draft, quote.passage, content);
+    fleet.export = {
+      buyer: cmd.buyer ?? 'lambda',
+      quotedNet: quote.net,
+      passageCost: quote.passage,
+      passagePaid: cmd.payPassage === true && cmd.buyer === 'independent',
+      whileHeld: seatsHeldNow(draft),
+      ...(cmd.carryLot ? { lot: true } : {}),
+    };
+  }
+  // An independent buyer, or an attack on Lambda's places, breaks the charter (confirmed).
+  if (cmd.breakCharter && breaksCharter(draft, cmd)) breakCharter(draft, content);
   draft.fleets[fleet.id] = fleet;
   schedule(draft, { kind: 'fleetArrive', time: fleet.arriveAt, fleetId: fleet.id });
+  scheduleInterceptions(draft, fleet, origin, content);
+  pactsOnDispatch(draft, fleet, plan.fuel, content);
   return { ok: true, state: draft };
 }
 
@@ -227,7 +500,12 @@ export function recallFleet(state: GameState, fleetId: string): CommandResult {
   if (fleet.phase !== 'outbound') return fail('notRecallable');
   const draft = cloneState(state);
   const f = draft.fleets[fleetId] as Fleet;
-  unschedule(draft, (e) => e.kind === 'fleetArrive' && e.fleetId === fleetId);
+  unschedule(
+    draft,
+    (e) => (e.kind === 'fleetArrive' || e.kind === 'interception') && e.fleetId === fleetId,
+  );
+  // A recalled shuttle brings its cargo back and the route ends.
+  if (f.route) f.route.stopping = true;
   f.phase = 'returning';
   f.returnAt = draft.time + (draft.time - f.departAt);
   schedule(draft, { kind: 'fleetReturn', time: f.returnAt, fleetId });
@@ -238,9 +516,23 @@ function report(draft: GameState) {
   return { id: `r${String(draft.nextId++)}`, time: draft.time };
 }
 
-function sendHome(draft: GameState, fleet: Fleet): void {
+/** A probe or a trader's chart brings back a system survey. Only a probe reads a specific site. */
+export function surveySystem(draft: GameState, system: number, content: Content): void {
+  if (!discover(draft, system)) return;
+  draft.inbox.push({ ...report(draft), kind: 'systemSurveyed', system });
+  leadsOnSurvey(draft, system, content);
+  eventsOnSurvey(draft, system, content);
+}
+
+function sendHome(draft: GameState, fleet: Fleet, content: Content): void {
   fleet.phase = 'returning';
-  fleet.returnAt = draft.time + (fleet.arriveAt - fleet.departAt);
+  const trip = fleet.arriveAt - fleet.departAt;
+  // An export's ships come home empty and light (balance, 2026-12-14).
+  fleet.returnAt =
+    draft.time +
+    (fleet.mission === 'export'
+      ? Math.max(1, floorToNumber(product(trip, content.exports.returnShare)))
+      : trip);
   schedule(draft, { kind: 'fleetReturn', time: fleet.returnAt, fleetId: fleet.id });
 }
 
@@ -356,6 +648,7 @@ function raidBase(draft: GameState, fleet: Fleet, base: PirateBase, content: Con
   );
   subtractCounts(fleet.ships, outcome.attackerLost);
   subtractCounts(base.ships, outcome.defenderShipsLost);
+  if ((outcome.defenderShipsLost.salvager ?? 0) > 0) base.salvagersLostAt = draft.time;
   subtractCounts(base.defences, outcome.defenderDefencesLost);
   addDebris(draft, fleet.target, outcome.debris);
 
@@ -394,17 +687,6 @@ function raidBase(draft: GameState, fleet: Fleet, base: PirateBase, content: Con
     rebuilt: outcome.rebuilt,
     baseDestroyed: won,
   });
-  if (won) {
-    // The keel in the cradles carries this world's own closed charter (STORY.md, the charter world).
-    const home = charterWorld(draft);
-    logOnce(draft, content, 'yardBroken', home ? { planetId: home.id } : {});
-  }
-}
-
-/** Nobody came back: the log says so once, and what to do next time. */
-function logIfFleetLost(draft: GameState, fleet: Fleet, content: Content): void {
-  if (Object.values(fleet.ships).some((n) => n > 0)) return;
-  logOnce(draft, content, 'fleetLost', { target: fleet.target });
 }
 
 export function fleetArrives(
@@ -418,9 +700,21 @@ export function fleetArrives(
   switch (fleet.mission) {
     case 'transport':
     case 'station': {
+      // A trade route's shuttle unloads and counts the trip, without a report each time.
+      if (fleet.route) {
+        routeArrives(draft, fleet, content);
+        break;
+      }
       // An occupied planet takes nothing: the fleet turns back with its cargo.
       if (target?.occupation) break;
       if (target) unload(draft, target, fleet.cargo, content);
+      // The first load the founder carries in a Freighter of their own (aim 4).
+      if (
+        target &&
+        (fleet.ships.freighter ?? 0) > 0 &&
+        fleet.cargo.metal + fleet.cargo.crystal + fleet.cargo.fuel > 0
+      )
+        markMilestone(draft, 'ownFreighter');
       draft.inbox.push({
         ...report(draft),
         kind: 'fleetArrived',
@@ -438,25 +732,13 @@ export function fleetArrives(
       break;
     }
     case 'probe': {
-      if (discover(draft, fleet.target.system)) {
-        draft.inbox.push({ ...report(draft), kind: 'systemSurveyed', system: fleet.target.system });
-        logOnce(draft, content, 'firstSurvey', { target: fleet.target });
-        // The first breaker yard a survey turns up is where the log explains who breakers are.
-        const yard = Object.values(draft.pirates.bases).find(
-          (b) => b.system === fleet.target.system && b.destroyedAt === null,
-        );
-        if (yard)
-          logOnce(draft, content, 'firstYard', {
-            target: { system: yard.system, slot: yard.slot },
-          });
-      }
+      surveySystem(draft, fleet.target.system, content);
       const seen = probeTargetAt(draft, fleet.target, content);
       if (seen) {
         const intel = probeIntel(draft, fleet, seen, content);
         draft.intel[coordKey(fleet.target)] = intel;
         draft.inbox.push({ ...report(draft), kind: 'probeReport', intel });
-        if (baseAt(draft, fleet.target))
-          logOnce(draft, content, 'breakers', { target: fleet.target });
+        leadsOnProbe(draft, fleet.target);
       }
       break;
     }
@@ -465,7 +747,6 @@ export function fleetArrives(
       const colony = houseColonyAt(draft, fleet.target);
       if (base && base.destroyedAt === null) raidBase(draft, fleet, base, content);
       else if (colony) raidHouseColony(draft, fleet, colony, content);
-      logIfFleetLost(draft, fleet, content);
       break;
     }
     case 'occupy':
@@ -481,7 +762,13 @@ export function fleetArrives(
       }
       break;
     case 'deliver':
-      deliverArrives(draft, fleet);
+      deliverArrives(draft, fleet, content);
+      break;
+    case 'export':
+      exportArrives(draft, fleet, content);
+      break;
+    case 'collect':
+      collectArrives(draft, fleet, content);
       break;
     case 'salvage': {
       const key = coordKey(fleet.target);
@@ -502,6 +789,7 @@ export function fleetArrives(
       }
       fleet.cargo.metal += collected.metal;
       fleet.cargo.crystal += collected.crystal;
+      if (collected.metal + collected.crystal > 0) eventsOnSalvage(draft, fleet.target, content);
       draft.inbox.push({
         ...report(draft),
         kind: 'salvaged',
@@ -515,7 +803,7 @@ export function fleetArrives(
     Reflect.deleteProperty(draft.fleets, fleet.id);
     return;
   }
-  sendHome(draft, fleet);
+  sendHome(draft, fleet, content);
 }
 
 export function fleetReturns(
@@ -525,6 +813,10 @@ export function fleetReturns(
 ): void {
   const fleet = draft.fleets[event.fleetId];
   if (!fleet) throw new Error(`fleetReturn for missing fleet ${event.fleetId}`);
+  if (fleet.route) {
+    routeReturns(draft, fleet, content);
+    return;
+  }
   const origin = draft.planets[fleet.origin];
   // A fleet whose planet was occupied while it was away goes to the homeworld instead.
   const home = origin?.occupation

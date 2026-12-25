@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { advance } from './advance';
+import { applyCommand } from './commands';
 import { cloneState } from './clone';
 import { resourcesAt, unprotectedAt } from './economy';
 import { forecast, notificationPlan } from './forecast';
-import { baseStock, defenceValue, empireDayValue, pirateStrength } from './pirates';
+import { baseStock, defenceValue, pirateStrength } from './pirates';
+import { empireDayValue } from './empireValue';
 import { content, home, must, peaceful, withBuildings } from './testing';
-import { battleForecast, hostileViews, lootForecast, planetThreat } from './views';
+import { attentionList, battleForecast, hostileViews, lootForecast, planetThreat } from './views';
 import type { GameState, Report } from './state';
 
 const DAY = 86_400;
@@ -17,6 +19,7 @@ function richTarget(): GameState {
   return withBuildings(
     { solarArray: 26, metalMine: 20, crystalMine: 18, fuelRefinery: 14 },
     400_000,
+    { research: { sensors: 10 } },
   );
 }
 
@@ -25,7 +28,7 @@ const reports = (s: GameState, kind: Report['kind']) => s.inbox.filter((r) => r.
 /** Advances in six-hour steps until the first raid warning. */
 function untilWarning(start: GameState): GameState {
   let s = start;
-  while (Object.keys(s.hostiles).length === 0) {
+  while (!reports(s, 'raidWarning').length) {
     if (s.time > 30 * DAY) throw new Error('no raid within 30 days');
     s = advance(s, s.time + 6 * HOUR, content);
   }
@@ -38,22 +41,24 @@ describe('pirate raids on the player', () => {
     // so the stock stays where it is set.
     const buildings = { solarArray: 10, metalDepot: 8, crystalDepot: 8, fuelTank: 8 };
     for (const gameSpeed of ['x1', 'x20']) {
-      const lean = withBuildings(buildings, 200_000, { gameSpeed });
+      const lean = withBuildings(buildings, 200_000, { gameSpeed, research: { sensors: 10 } });
       expect(reports(advance(lean, 8 * DAY, content), 'raidWarning')).toEqual([]);
-      const full = withBuildings(buildings, 1_000_000, { gameSpeed });
+      const full = withBuildings(buildings, 1_000_000, { gameSpeed, research: { sensors: 10 } });
       expect(reports(untilWarning(full), 'raidWarning')).toHaveLength(1);
     }
   });
 
-  it('warn at least ten hours ahead, take only unprotected stock, and never touch buildings', () => {
+  it('give ten hours at Sensors 10 on Steady and take only unprotected stock', () => {
     let s = untilWarning(richTarget());
     const warning = reports(s, 'raidWarning')[0];
     if (warning?.kind !== 'raidWarning') throw new Error('expected a raid warning');
-    // Standard: 12 hours.
-    expect(warning.arriveAt - warning.time).toBe(12 * HOUR);
+    // Standard: one hour per Sensors level.
+    expect(warning.arriveAt - warning.time).toBe(10 * HOUR);
     expect(warning.time).toBeGreaterThan(3 * DAY);
     const buildings = { ...home(s).buildings };
 
+    // Resolve any scheduled cargo losses between the warning and the attack.
+    s = advance(s, warning.arriveAt - 1, content);
     const before = advance(s, warning.arriveAt, content);
     // Stock just before the battle: same instant, so production is identical.
     const unprotected = unprotectedAt(s, home(s), content, warning.arriveAt);
@@ -107,14 +112,58 @@ describe('pirate raids on the player', () => {
 
   it('reveal more of an incoming fleet with a higher Sensor Array', () => {
     const blind = untilWarning(richTarget());
-    expect(hostileViews(blind)[0]).toMatchObject({ size: null, types: null, ships: null });
+    expect(hostileViews(blind, content)[0]).toMatchObject({ size: null, types: null, ships: null });
     const s = cloneState(richTarget());
-    home(s).buildings.sensorArray = 5;
+    home(s).buildings.sensorArray = 4;
     const seen = untilWarning(s);
-    const view = hostileViews(seen)[0];
+    const view = hostileViews(seen, content)[0];
     expect(view?.ships).not.toBeNull();
-    // Five more hours of warning.
-    expect((view?.arriveAt ?? 0) - (view?.warnedAt ?? 0)).toBe(17 * HOUR);
+    // Local detail never changes the flight time or the detection window.
+    expect(view?.arriveAt).toBe(hostileViews(blind, content)[0]?.arriveAt);
+    expect((view?.arriveAt ?? 0) - (view?.warnedAt ?? 0)).toBe(10 * HOUR);
+  });
+});
+
+describe('the attention list', () => {
+  it('puts an inbound raid first, then exposure, storage, and idle queues', () => {
+    const noLab = withBuildings({ solarArray: 10 }, 1000);
+    expect(attentionList(noLab, content).map((r) => r.kind)).toEqual(['idle']);
+    const quiet = withBuildings({ solarArray: 10, researchLab: 1 }, 1000);
+    expect(attentionList(quiet, content).map((r) => r.kind)).toEqual(['idle', 'researchIdle']);
+    const s = untilWarning(richTarget());
+    const kinds = attentionList(s, content).map((r) => r.kind);
+    expect(kinds[0]).toBe('hostile');
+    expect(kinds).toContain('storage');
+    expect(kinds.indexOf('hostile')).toBeLessThan(kinds.indexOf('idle'));
+  });
+});
+
+describe('the breaker threat view', () => {
+  it('says early, quiet, exposed or deterred, by the same rules the pirate check uses', () => {
+    const buildings = {
+      solarArray: 18,
+      metalMine: 16,
+      metalDepot: 8,
+      crystalDepot: 8,
+      fuelTank: 8,
+    };
+    const early = cloneState(withBuildings(buildings, 1_000_000));
+    expect(planetThreat(early, home(early), content).state).toBe('early');
+
+    const at = (stock: number, defences: Record<string, number> = {}) => {
+      const s = cloneState(withBuildings(buildings, stock));
+      s.time = 10 * DAY;
+      home(s).defences = defences;
+      return planetThreat(s, home(s), content);
+    };
+    expect(at(200_000).state).toBe('quiet');
+    const open = at(1_000_000);
+    expect(open.state).toBe('exposed');
+    expect(open.stockPercent).toBeGreaterThanOrEqual(100);
+    expect(open.defencePercent).toBe(0);
+    const guarded = at(1_000_000, { flakBattery: 4000 });
+    expect(guarded.state).toBe('deterred');
+    expect(guarded.defencePercent).toBeGreaterThan(100);
   });
 });
 
@@ -158,10 +207,6 @@ describe('raiding pirate bases', () => {
     expect(battle.outcome).toBe('attacker');
     expect(battle.baseDestroyed).toBe(true);
     expect(battle.loot.metal).toBe(Math.floor(base.stock.metal / 2));
-    // The broken yard's cradles hold a keel with this world's own closed charter.
-    expect(s.inbox.filter((r) => r.kind === 'letter' && r.letter === 'yardBroken')).toMatchObject([
-      { sender: 'log', planetId: 'p1' },
-    ]);
     expect(s.pirates.bases[base.id]?.destroyedAt).toBe(s.time);
     expect(s.debris[`${String(base.system)}:${String(base.slot)}`]).toBeDefined();
 
@@ -172,41 +217,6 @@ describe('raiding pirate bases', () => {
     // A yard in a surveyed system coming back is noted once.
     const returned = s.inbox.some((r) => r.kind === 'letter' && r.letter === 'yardReturned');
     expect(returned).toBe(s.discovered.includes(base.system));
-  });
-
-  it('a fleet that nobody survives is logged, and a survey that finds a yard explains breakers', () => {
-    let s = cloneState(
-      peaceful(
-        withBuildings({}, 200_000, { research: { sensors: 2, shallowDrive: 2, logistics: 1 } }),
-      ),
-    );
-    const base = Object.values(s.pirates.bases).find((b) => b.tier === 1);
-    if (!base) throw new Error('no tier 1 base');
-    s.discovered = s.discovered.filter((n) => n !== base.system);
-    home(s).ships = { interceptor: 1, probe: 1 };
-    const target = { system: base.system, slot: base.slot };
-    s = must(s, {
-      type: 'sendFleet',
-      origin: 'p1',
-      mission: 'probe',
-      target,
-      ships: { probe: 1 },
-      cargo: none,
-      throttle: 100,
-    });
-    s = must(s, {
-      type: 'sendFleet',
-      origin: 'p1',
-      mission: 'raid',
-      target,
-      ships: { interceptor: 1 },
-      cargo: none,
-      throttle: 100,
-    });
-    s = advance(s, s.time + DAY, content);
-    const log = s.inbox.flatMap((r) => (r.kind === 'letter' && r.sender === 'log' ? [r] : []));
-    expect(log.find((l) => l.letter === 'firstYard')).toMatchObject({ target });
-    expect(log.find((l) => l.letter === 'fleetLost')).toMatchObject({ target });
   });
 
   it('salvagers collect a debris field up to their cargo', () => {
@@ -232,6 +242,46 @@ describe('raiding pirate bases', () => {
       metal: 6000,
       crystal: 4000,
     });
+  });
+
+  it('salvagers collect the debris over their own planet', () => {
+    let s = cloneState(peaceful(withBuildings({}, 200_000)));
+    const at = { system: home(s).system, slot: home(s).slot };
+    const key = `${String(at.system)}:${String(at.slot)}`;
+    s.debris[key] = { metal: 3000, crystal: 2000 };
+    home(s).ships = { salvager: 1 };
+    s = must(s, {
+      type: 'sendFleet',
+      origin: 'p1',
+      mission: 'salvage',
+      target: at,
+      ships: { salvager: 1 },
+      cargo: none,
+      throttle: 100,
+    });
+    s = advance(s, s.time + DAY, content);
+    expect(reports(s, 'salvaged')[0]).toMatchObject({ collected: { metal: 3000, crystal: 2000 } });
+    expect(s.debris[key]).toBeUndefined();
+    expect(home(s).ships.salvager).toBe(1);
+  });
+
+  it('other missions still cannot target the planet they start from', () => {
+    const s = cloneState(peaceful(withBuildings({}, 200_000)));
+    home(s).ships = { courier: 1 };
+    const r = applyCommand(
+      s,
+      {
+        type: 'sendFleet',
+        origin: 'p1',
+        mission: 'transport',
+        target: { system: home(s).system, slot: home(s).slot },
+        ships: { courier: 1 },
+        cargo: none,
+        throttle: 100,
+      },
+      content,
+    );
+    expect(r.ok ? null : r.error).toBe('targetIsOrigin');
   });
 
   it('the battle forecast uses the latest probe report with the spread at 100%', () => {

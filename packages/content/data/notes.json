@@ -1,0 +1,46 @@
+{
+  "freightFeeShare": "0.1",
+  "passageShare": "0.1",
+  "oreCreditShare": "0.85",
+  "importShare": "1.25",
+  "shipShare": "1.5",
+  "receiptsKept": 60,
+  "licence": {
+    "priceShare": "0.75",
+    "deliveryHours": 12,
+    "timeFactor": "0.5",
+    "sellers": {
+      "lambda": ["extraction", "energySystems", "anchorTheory", "researchNetwork"],
+      "quench": [
+        "keelCutting",
+        "hullCapacity",
+        "heatProjection",
+        "coolingSystems",
+        "fortification"
+      ],
+      "vale": ["depth", "trim", "salvageTechniques"],
+      "orrel": ["logistics", "sensors"]
+    }
+  },
+  "founding": {
+    "qualifyingExports": 3,
+    "guaranteeFeeShare": "0.05",
+    "guaranteeDays": "0.5",
+    "guaranteeHours": 48,
+    "answerDays": 3,
+    "charterAdvance": 50000,
+    "passageReserve": 20000,
+    "crewAnswerHours": 24,
+    "royaltyPerWeek": 2500
+  },
+  "earth": {
+    "oneWayHours": 36,
+    "fuel": 3200,
+    "bulkFuel": 16000,
+    "tradePercent": 105,
+    "inspectionHours": 12,
+    "distressDays": 14,
+    "deadlineHours": 96,
+    "rescueHours": 12
+  }
+}

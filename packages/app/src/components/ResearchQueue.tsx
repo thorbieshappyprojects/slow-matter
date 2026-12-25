@@ -1,25 +1,28 @@
 import { useState } from 'react';
-import { isUnpaid } from '@slow-matter/core';
+import { isUnpaid, planetList, workView } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { formatDuration } from '../format';
+import { formatWhen } from '../format';
 import { t } from '../i18n';
 import { ONE_HUNDRED_PERCENT, refundPercent } from '../refund';
 import { Icon } from './Icon';
+import { MoveButtons } from './MoveButtons';
 import { researchIcon } from './researchIcon';
-import { unpaidText } from './waitText';
+import { planetName } from './reportText';
+import { unpaidReason, unpaidText } from './waitText';
 
 export function ResearchQueue() {
   const { state, store } = useGame();
   const [confirming, setConfirming] = useState<string | null>(null);
   const queue = state.research.queue;
+  // One queue for the whole empire: with several worlds, each item says which one pays for it.
+  const several = planetList(state).length > 1;
   if (queue.length === 0) return <p className="empty">{t('research.empty')}</p>;
   return (
     <ol className="queue">
       {queue.map((item, index) => {
-        const active = item.startedAt !== null && item.endsAt !== null;
-        const total = active ? (item.endsAt ?? 0) - (item.startedAt ?? 0) : 0;
-        const left = active ? (item.endsAt ?? 0) - state.time : 0;
-        const progress = total > 0 ? Math.min(1, (total - left) / total) : 0;
+        const active = !!item.work;
+        const work = item.work && workView(item.work, state.time);
+        const progress = work?.progress ?? 0;
         const cancellable = !queue.slice(index + 1).some((q) => q.research === item.research);
         const percent = isUnpaid(item) ? 0 : active ? refundPercent() : ONE_HUNDRED_PERCENT;
         return (
@@ -31,12 +34,18 @@ export function ResearchQueue() {
               <div className="queue-title">
                 <span>
                   {t(`research.${item.research}.name`)} <span className="level">{item.level}</span>
+                  {several && (
+                    <span className="queue-payer">
+                      {' '}
+                      · {t('research.paidBy', { planet: planetName(state, item.planetId) })}
+                    </span>
+                  )}
                 </span>
                 <span className="queue-time">
                   {active ? (
                     <>
                       <Icon name="ui/timer" />
-                      {formatDuration(left)}
+                      {formatWhen(state, work?.seconds ?? 0)}
                     </>
                   ) : isUnpaid(item) ? (
                     unpaidText(state, state.planets[item.planetId], item.id)
@@ -45,14 +54,21 @@ export function ResearchQueue() {
                   )}
                 </span>
               </div>
+              {!active &&
+                isUnpaid(item) &&
+                (() => {
+                  const reason = unpaidReason(state, state.planets[item.planetId], item.id);
+                  return reason && <p className="hint queue-why">{reason}</p>;
+                })()}
               {active && (
                 <div className="progress">
                   <div style={{ width: `${String(progress * 100)}%` }} />
                 </div>
               )}
-              {cancellable && (
-                <div className="queue-actions">
-                  {confirming === item.id ? (
+              <div className="queue-actions">
+                {!active && <MoveButtons queue="research" itemId={item.id} />}
+                {cancellable &&
+                  (confirming === item.id ? (
                     <>
                       <button
                         type="button"
@@ -62,7 +78,9 @@ export function ResearchQueue() {
                           setConfirming(null);
                         }}
                       >
-                        {t('queue.confirmCancel', { percent })}
+                        {isUnpaid(item)
+                          ? t('queue.confirmCancelUnpaid')
+                          : t('queue.confirmCancel', { percent })}
                       </button>
                       <button
                         type="button"
@@ -85,9 +103,8 @@ export function ResearchQueue() {
                       <Icon name="ui/cancel" />
                       {t('queue.cancel')}
                     </button>
-                  )}
-                </div>
-              )}
+                  ))}
+              </div>
             </div>
           </li>
         );

@@ -19,8 +19,20 @@ export function globeFor(slot: number, homeworld: boolean): string {
   return 'frozen';
 }
 
-export function globeUrl(slot: number, homeworld = false): string | undefined {
-  return globes[globeFor(slot, homeworld)];
+/**
+ * The globe for a slot: a planet with a known trait shows that trait's globe (traitOreRich, ...,
+ * art of 2026-12-14); otherwise the slot's distance from the star decides.
+ */
+export function globeUrl(
+  slot: number,
+  homeworld = false,
+  trait: string | null = null,
+): string | undefined {
+  const byTrait =
+    trait && !homeworld
+      ? globes[`trait${trait.charAt(0).toUpperCase()}${trait.slice(1)}`]
+      : undefined;
+  return byTrait ?? globes[globeFor(slot, homeworld)];
 }
 
 export const starUrl = globes.star;

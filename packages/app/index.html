@@ -2,6 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' https://playslowmatter.com/api/scores; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'"
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0b1020" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
@@ -10,17 +14,7 @@
   </head>
   <body>
     <div id="root"></div>
-    <script>
-      // If the app has not started after a few seconds (a module failed to load, for example while
-      // the dev server was mid-update), reload once. main.tsx clears the flag when it starts.
-      setTimeout(function () {
-        if (window.slowMatterStarted) return;
-        var key = 'slow-matter.startRetry';
-        if (sessionStorage.getItem(key)) return;
-        sessionStorage.setItem(key, '1');
-        location.reload();
-      }, 4000);
-    </script>
+    <script src="/retry.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

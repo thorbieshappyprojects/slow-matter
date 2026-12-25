@@ -30,6 +30,16 @@ export function randomUint32(seed: number, stream: string, counter: number): num
   return mix32((h + 0x6a09e667) >>> 0);
 }
 
+/**
+ * Flares and Seam events historically use the next object id as their counter.
+ * Each one-off guidance letter takes one id. Ignore those ids so adding a tutorial
+ * leaves the event sequence unchanged, even after the inbox is cleared.
+ */
+export function worldEventCounter(state: GameState): number {
+  const guidance = state.correspondence.occasions.filter((id) => id.startsWith('guidance:'));
+  return state.nextId - guidance.length;
+}
+
 /** Draws an integer in [min, max] and advances the stream's counter. Mutates the draft. */
 export function drawInt(draft: GameState, stream: string, min: number, max: number): number {
   const counter = draft.rngCounters[stream] ?? 0;

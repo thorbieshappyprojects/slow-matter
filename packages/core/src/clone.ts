@@ -1,6 +1,11 @@
 import type { GameState } from './state';
 
-/** State is plain JSON, so a JSON round trip is a full deep copy. Public functions clone once, then mutate the draft. */
+/**
+ * Reports are append-only snapshots. Share past reports, copy the list before appending, and
+ * deep-copy mutable game data. Long campaigns otherwise serialise years of mail every tick.
+ */
 export function cloneState(state: GameState): GameState {
-  return JSON.parse(JSON.stringify(state)) as GameState;
+  const draft = JSON.parse(JSON.stringify({ ...state, inbox: [] })) as GameState;
+  draft.inbox = state.inbox.slice();
+  return draft;
 }
