@@ -28,6 +28,8 @@ Few sites offered anywhere a person could live above ground. A promising moon ha
 
 The Houses bought claims and offered charters. A House advanced the equipment and booked the first outward passage. A crew worked the claim and kept what it earned after loan payments and the House share. When a mine failed, the House wrote down one investment among dozens. The crew lost the business it had crossed the stars to build.
 
+Between Registry and Earth there is nowhere to stop long enough to cool a drive. The Houses and the Assay run ships with two complete sets of rings. One takes the load while the other cools. A Breaker tug can meet a ship at the transfer point. To make the crossing yourself you’ll need a Flagship.
+
 ### What you sign
 
 The claim in system 20 costs more than an untouched prospect. You pick it because a crew has already found ore there. You have the bore depth, the certified grade and a copy of the last survey. The listing gives one line about the people who worked it.
@@ -35,6 +37,10 @@ The claim in system 20 costs more than an untouched prospect. You pick it becaus
 > Previous charter surrendered by holder. Surface equipment sold with claim.
 
 Before you sign, Kit opens the loan schedule beside the survey. You can see what the starting ship and equipment cost, what Lambda collects from each week’s production and what will be yours to sell. The chart marks ten systems where the other Houses recognize Lambda’s flag and thirty where another House may challenge you. Breakers can raid in either. You know enough to work out how many loads it will take to buy your own freighter.
+
+Kit points to a line in the margin. “One passenger. That’s you. Pay off the equipment and Lambda owes you passage back to Earth. You choose when to go. They keep collecting their share for as long as they sponsor you.”
+
+The next page lists the ways the agreement ends. Sell outside Lambda’s list, attack a Lambda port or start building a Flagship and the sponsorship ends. You keep a fare you have earned. Walk away with a balance and the fare goes with it.
 
 The collection captain gives you her next sailing date. Someone asks how quickly she can come back in an emergency. “While I’m in the system, call me. Once I’ve left, somebody has to bring me the message.”
 
@@ -62,27 +68,29 @@ You can start mining straight away. Kit sets the old crates aside and puts one q
 
 While the crew fits the new pump, Kit finds a length of pipe with the wrong part number. It came from the landing pad’s coolant connection. The fittings match the cut ends outside. Whoever put it here repaired the underground shelter and left the pad unable to service a visiting ship. The maintenance log supplies what the fittings cannot.
 
-> Pad circuit isolated. Took the long pipe for the shelter pump. Eleven of us down here. Thirty-eight degrees and rising. — Mara, shift lead
+> Day 19. Storm breached the living quarters. Last shelter left on any of our sites. Eleven down here. Two burned. Thirty-eight degrees and rising. Took the long pipe from the pad. Pump running.
 
-The entry is dated the day of a stellar storm. The first collection brings back the Assay’s copy of the cargo ticket. Mara’s shipping instructions are attached.
+At the first collection, or when Lambda closes your account if you break earlier, the Assay returns a copy of the cargo ticket. Mara’s shipping instructions are attached.
 
 > Ore ready. We can load you. Come with coolant for both legs. Two injured for passage out. Please confirm before departure.
 
 The carrier’s reply has two dates. It was written at the fuelling stop and delivered to the mine one sailing later.
 
-> Received after bunkering. At this load we can’t make the return leg without your pad. Holding your berth for the next run.
+> Received after bunkering. At this load we can’t make the return leg without cooling at your pad. Pickup cancelled.
 
 The mine had ore, a buyer and a booking. Now you can put a finger on what failed. The captain needed Mara’s instructions before loading fuel. By the time a ship carried the reply back, the shelter was empty.
 
 ### Eleven aboard
 
-The harbour ledger lists a shipbreaker’s tug as the next vessel to leave the system. Its old registration turns up at a Breaker yard. You can ask for its log under a flag of trade or recover the filed copy from the Assay. It contains a single passenger entry.
+A probe at a Breaker yard turns up the tug’s log for day 23.
 
-> Eleven aboard. Two to infirmary. Took the chessboard from the mess. Mara says they’ll be back for the rest.
+> Met both mine shuttles in orbit. Eleven aboard. Two to infirmary. Departed for the transfer ship. Took the chessboard from the mess.
 
-Everyone escaped. The empty coat hooks and the ore on the pad could never have told you that. The log still gives no reason for selling a working mine. Mara can. She books salvage jobs now. When you ask about the missing signature, she remembers the day down to the price of a berth.
+Everyone got off the moon. A convoy brings a reply from Mara about what happened at the transfer ship.
 
-> “The tug could keep us aboard until morning. Then he had a paying job. Lambda offered eleven passages home if I signed the works over before he sailed. I signed. We’d spent three weeks getting that ore out. See if you can get something for it.”
+> “Our other sites were stripped pits with landing pads. The storm took the last roof. On day 24 the surgeon gave us until dawn to get those two on the Earth ship. We had 1,800 notes. One berth cost 2,500. All eleven came to 27,500. Our shuttles were pledged and the Assay wouldn’t lend against an unsigned load. Even if we’d sold it that night, we’d have been short.
+>
+> “Lambda’s clerk could buy the works there and then. I made him put all eleven names on the passenger list before I signed. We took the chessboard to Earth. The ore is still ours. Will you carry it for us?”
 
 If you carry the eighteen tonnes to Registry, the settlement comes back with two entries. Mara’s crew receives the proceeds of its ore. Your account receives the agreed freight fee. Both are paid in Assay notes. Kit closes the ticket. “Eighteen tonnes delivered. I sent her the receipt.”
 
@@ -92,7 +100,7 @@ The first notes were paper. A captain could take a signed Assay receipt to any o
 
 An early survey in system 18 can find a ship still on its pad. From orbit it looks worth salvaging. On the ground, blast marks cross the tank farm and end at a break in the enclosed walkway. The mine’s shift board shows people working on both sides when the raid began. The ship was the best storm shelter they had. Part of the crew reached it. The others had to go outside to get there.
 
-Kit reads the launch panel. “Engines ready. Outer door held open at the local control. Someone was at the door.” The last shift never made it across. Fire reached the ship on the pad. The Assay eventually closed the claim with every member of the crew listed dead. There is no final speech from the pilot.
+Kit reads the launch panel. “Engines ready. Outer door held open at the local control.” The records end there. They don’t say who held the door, or who reached it.
 
 Later, if a raid catches your crews together at one port, Kit can put the danger in terms you recognize. “Both shifts are at the pad. The survey ship can move six people before contact.” There is still time to give the order.
 
@@ -102,17 +110,19 @@ Elsewhere, a mine survives its founder’s business. The old name of Neri’s pa
 
 Your first collection captain keeps coming back. She brings drill heads, signs receipts and eats at your table. When an independent buyer on Earth offers to take your ore, she brings a letter bearing the Chair’s signature. Dispatch under your own registration and she has orders to impound the shipment. Kit puts the buyer, the price and the protection you will lose on the same screen. The order to sail is yours.
 
-If your crews can secure Forge by treaty or occupation, hold Registry and carry a shipment home, the buyer signs for ore under your own name. Another founder can now book a passage with you. If a House takes your last yard and cuts your route out, you may have to make Mara’s decision. South Cut tells you what else can happen.
+If your crews can secure Forge by treaty or occupation, hold Registry and carry a shipment home, the buyer signs for ore under your own name. The Assay can now record independent deliveries under your name. You still need a ship that can cross the gap before you can sponsor a crew. If a House takes your last yard and cuts your route out, you may have to make Mara’s decision. South Cut tells you what else can happen.
 
 ### A guarantee for the next crew
 
-After independence, a crew asks you for a regular supply run. They want to put a drill down on a moon with one landing pad. Their engineer remembers waiting for a carrier at Mara’s mine. “If your ship misses us,” she asks, “who pays for the next one?”
+After independence, a crew asks you for one guaranteed fuel delivery. They want to put a drill down on a moon with one landing pad. Their engineer remembers waiting for a carrier at Mara’s mine. “If your ship misses us,” she asks, “who pays for the next one?”
 
 The Assay clerk has your delivery record and your permission to set some notes aside. She writes the crew’s name, the promised sailing, the amount covered and the last day to make a claim. If you miss the agreed delivery, the Assay pays the crew from the reserve. If you make it, the clerk releases the notes when the crew signs. The Assay earns its fee either way. It offers the same service to captains who still fly for Lambda.
 
-Later, the same crew comes back with a survey of its own. This time they want a charter. You can advance the drill and the ship. You set the royalty, the collection schedule and the terms of passage home. The engineer runs a finger down the return clause. “All of us? Even if the shaft comes up dry?”
+Later, the same crew comes back with a survey of its own. This time they want a charter. The engineer runs a finger down the return clause. “All of us? Even if the shaft comes up dry?”
 
-You put the passage money on reserve. The Assay signs for that promise up to the amount on the page. If you fail to arrange passage as agreed, the crew can claim directly at Registry and book a carrier. The clerk hands the charter across. The engineer reads it once more and signs. Only then does the clerk open a register headed **House [name]**. She gives the crew the first copy. You remember who got the first copy when Lambda sent you out.
+The clerk checks that your Flagship is still in service. You advance the money for a drill and a ship and put the passage money on reserve. The engineer reads the promise once more and signs. Only then does the clerk open a register headed **House [name]**. She gives the crew the first copy. You remember who got the first copy when Lambda sent you out.
+
+A week later you receive your first royalty. The next week the shaft floods. The engineer calls from the pad with an air estimate. You can send the Flagship or pay for Assay passage from the reserve. At the last safe departure the clerk has standing instructions to send a ship. When the crew boards, your copy of the charter gets one last entry. Every berth accounted for.
 
 ## 2. The world
 
@@ -209,6 +219,8 @@ Show one actionable aim at a time. Bring the mine online, prepare the first coll
 Lambda bills the weekly royalty on newly mined Metal and Crystal and lists the equipment loan instalment separately, both in notes. The manifest shows the amount due, Lambda’s ore credit price and the current export quote after fees. Pay in notes, put ore on the pad, or split the bill. A founder with no notes can still make a collection. Only the ore pledged to the pickup is reserved. The receipt credits what actually arrived and carries any unpaid balance forward. A sale at Registry attracts no second royalty.
 
 At Registry, approved home-market buyers pay the founder’s Assay account on delivery. Independent buyers offer more. The export desk identifies the buyer, fee, net notes and impound risk before dispatch. Settled notes survive raids and a break with Lambda. Licences from friendly Houses buy tested designs for one level: Lambda specializes in mining and charter operations, Quench in hulls and drives, Vale in fuel and refining, Orrel in logistics and fleet command. A courier carries the designs from Registry. The receiving lab can then complete that level in half its usual research time.
+
+At a local Shipyard, an offer puts the cargo on a separate manifest. It is still on your apron. A captain quotes a price and a time. When the ship arrives, the agent signs for the load and credits your account or unloads the promised goods. A direct Earth sale takes your Flagship away for both legs. It earns no Registry receipt.
 
 Later, notes buy ships for collection at Forge, passage through Orrel’s routes, hired crews and time to answer a takeover. Imports must be bought at Registry, at a higher price than the Assay pays to buy back the same goods, then carried home. The Fortune board opens after independence and counts eligible earnings from the first settlement. Spending notes on crews or research preserves the founder’s standing.
 
@@ -354,6 +366,8 @@ Freighter and Courier are hull classes. A collection ship can be an ordinary Fre
 | Courier, Freighter, Salvager, Garrison Ship | Courier, Freighter, Salvager, Garrison Ship | Keep the hull names. Capitalize Courier on a ship card. “A ship carrying mail” suffices when the class is unknown. |
 | Interceptor, Striker, Cruiser, Battleship, Lancer, Siege Ship, Dreadnought | Interceptor, Striker, Cruiser, Battleship, Lancer, Siege Ship, Dreadnought | Keep the seven warship classes. |
 | Flagship | Flagship | “The command ship of your main fleet. One per empire.” |
+| Bulk Carrier | Bulk Carrier | Civilian cargo hull. Your House needs its Flagship to tow it across the gap. |
+| Deep Space Carrier | Deep Space Carrier | Armed ship from Earth carrying a House’s final expedition. |
 | Scatter Battery | Scatter Battery | “Close volleys are effective against light ships.” |
 | Lance Turret, Heavy Lance | Lance Turret, Heavy Lance | Keep both. |
 | Heat Soak | Armoured Bunker | Draws and survives heavy fire. Carries light weapons. Use existing targeting behaviour. |

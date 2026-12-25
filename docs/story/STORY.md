@@ -2,6 +2,12 @@
 
 The reference for player text. The story itself, the sector chart and the mechanics are in `slow-matter-story.md`, and the decisions on open points are in `slow-matter-open-point-proposals.md`. Version 1 is archived in `docs/archive/v1/`.
 
+## Who knows what
+
+Kit can read local orders, manifests and survey evidence. Coaching level changes how often Kit volunteers help. Every level preserves the charter consequences, the halfway drive explanation, hazards, evidence and endings. A Lambda scout can report alternating heat signatures only after reaching the lab. Quench sees armed hulls near Forge. Orrel learns about bypassed freight through a signed sale. Vale cares about fuel changing hands at a disputed port.
+
+The Assay clerk records a posted offer, a captain’s quote and a completed handover separately. Goods on the apron remain at risk. Only the handover earns payment. A House carrier from Earth travels under standing orders. A lost port can change its destination, never create another ship.
+
 ## Tone
 
 - Noir, plain and concrete. The people involved are crews, clerks, captains and Chairs with businesses to run. There are no mysteries beyond the human ones.
@@ -26,11 +32,17 @@ Kit starts by explaining what comes off the pad and when. Give the founder a cha
 
 Slow matter is iron (or another element) locked into a structure that briefly holds a distortion of space after a field is switched off. Earth foundries make it, and the Seam has it naturally in the ground. Transit drives use rings of it to shorten distances, and every transit costs fuel and needs a braking reserve. Four Houses grew from the firms that built freight between the stars: Lambda (foundries and charters), Quench (shipyards, at Forge), Vale (fuel stops) and Orrel (mail and routes home). Each is run by a Chair appointed by family trusts. The Assay weighs and certifies cargo for everyone. Breakers came from licensed shipbreakers. The founder signs a charter with the Assay for a proven claim in system 20, with Lambda supplying the claim rights, equipment loan and protection in exchange for royalties and exclusive sales.
 
+Earth is home. Registry handles export clearance. Ships can approach the Seam from Earth even if the port has fallen. Beyond Registry the gap between stops is so long that a single set of drive rings would overheat. The Houses and the Assay keep ships with two complete sets, alternating them so each can cool. Breaker crews can travel throughout the Seam but cannot get home on their own ships. For the founder, only the Flagship has that drive. A House must be able to sustain trade across the gap. Its civilian bulk carrier needs the Flagship to cross. The four established Houses can also send armed carriers from Earth.
+
+Under the revised charter, Lambda finances local freight because the founder must sell to its buyers. Studying the drive is permitted. Beginning work on an Earth-capable hull ends that arrangement, even if the yard never finishes it. The founder must understand this before placing the order. The equipment loan earns the founder one fare home on full repayment. Breaking earlier forfeits that right. A fare already earned survives the break. A fare carries no fixed sailing date.
+
+See the [implementation plan](EARTH_AND_SEAM_IMPLEMENTATION_PLAN.md) for the charter and crossing rollout. The research explanation appears first.
+
 ## Assay notes and the first House charter
 
 Use **Assay notes** on first mention and **notes** thereafter. The resource bar says **Notes**. A delivery receipt names the owner of the goods and the carrier. On Mara’s shipment, her crew receives the ore proceeds and the founder earns the freight fee. The Assay keeps settled notes safe even after Lambda issues its impound order.
 
-The Assay acts as a neutral banking house. Independence earns the founder the right to trade under their own registration. Later, notes in reserve and a record of honoured agreements earn the Assay’s backing. The founder writes a first mining charter for another crew and funds its promised return passage. The clerk signs the guarantee. The crew’s acceptance founds the player’s House. Give the founder the issuer’s copy of the agreement they once read as a borrower.
+The Assay acts as a neutral banking house. Independence earns the founder the right to trade under their own registration. Later, notes in reserve and a record of honoured agreements earn the Assay’s backing. A founder with a Flagship can maintain an Earth route, write a first mining charter for another crew and fund its promised passage home. The clerk signs the guarantee. The crew’s acceptance founds the player’s House. Give the founder the issuer’s copy of the agreement they once read as a borrower. If the mine fails, the founder must send the Flagship or pay for Assay passage from the reserve.
 
 ## Letters after the sponsor break (planned with the House pacts)
 

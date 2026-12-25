@@ -108,3 +108,68 @@ The export playtest identified a missing reward: mining every resource made an e
 
 - [x] **Compare finds and production in the balance bot.** Use the actual settlement formula and a 14-day production comparison. Keep pumps running, weigh reopening against a survey sale and include the result in site rankings. Check survey decisions at probe arrival, even overnight.
 - [x] **Tell the story through Kit’s pop-ups.** The dry shift book and the surveyor’s chart explain what is at stake. Reserve each first encounter for a free site.
+
+## Trade routes and queue controls (2026-12-23)
+
+- [x] **Show when the fleet gets back.** When the player ends a trade route, show the origin planet’s name and the local time the fleet will arrive there. If the fleet is still outbound, include the trip back. If it is already at the origin, say so.
+- [x] **Keep reordering within each queue.** Move ships only among ships, buildings among buildings and research among research. Moving an item up, down or to the top must preserve the other queues’ places in the planet’s payment order. Only “Pay first” can move an unpaid item ahead of orders from other queues.
+
+## Building disassembly and Salvage Engineering (2026-12-23)
+
+- [x] **Let players disassemble buildings for a fee.** Remove one completed level at a time on Planet. Pay 5% of that level’s construction cost upfront. Without Salvage Engineering, disassembly returns nothing. See [building rules](GAME_DESIGN.md#5-buildings).
+- [x] **Recover construction resources through Salvage Engineering.** Levels 1–5 recover 5%, 10%, 15%, 20% and 25% of each resource spent on construction, respectively. Cap recovery at 25%. The disassembly fee still applies and is excluded from recovery.
+
+## Shipyard upgrade costs (2026-12-23)
+
+- [ ] **Review whether additional Shipyard levels are too cheap.** At the current 1.6× cost multiplier, building a Shipyard from scratch through level 5 costs less than half a Cruiser. Compare upgrade costs with the ships each level unlocks and the time saved building ships and defences. Playtest a steeper early and midgame curve and use the balance bot to check that level 12 and the first Flagship remain within reach. See the [previous balance tests](ECONOMY_CURVES_TEST.md#round-3-cheaper-shipyard-curve-2026-12-12).
+
+**First balance pass, 25 December.** In signing value, levels 1–5 together cost 17,148 at 1.6× and 20,448 at 1.7×. A Cruiser costs 34,500. Through level 12 the totals rise to 507,166 and 901,479 respectively. Three 35-day Steady model runs (seeds 1–3) reached the Flagship unlock on days 31.4 and 24 at 1.6×, with one charter lost. At 1.7× none unlocked it and two charters were lost. Keep 1.6× pending a wider balance pass with a player that hauls ore to one pickup planet.
+
+## Playtest implementation and follow-up (2026-12-25)
+
+- [x] **Export the active campaign.** Settings → Saves → Export current game writes a JSON copy for manual attachment. Native apps use a document picker. The browser requests a download. Export leaves the recovery copy alone.
+- [x] **Replay Orrel’s four losses.** In an isolated Steady war simulation beginning on day 10, four captures five hours apart prompted the reserve launch on day 11. With the first port defended, Orrel bypassed it, recovered the next port on day 13 and took a second by day 18. With overwhelming defence everywhere, Orrel went into exile. See [the war rules](GAME_DESIGN.md#112-the-houses).
+- [ ] **Test the balance on a long campaign.** Compare garrison losses and the cost of the last offensive with a player’s actual day-10 fleet. Check the first two weekly collections with ore hauled to the selected planet.
+- [ ] **Verify exported files on devices.** Try save, cancel and retry in Files on iPhone and the Android picker. Attach a copy from each platform and check the campaign, planet names and timing.
+
+The following entries retain the original playtest observations. Checked entries have an implementation or a verified existing behaviour. The first pass uses a deeper seam and separate orbital salvage at surveyed mines, exile after a failed final offensive, and automated trade routes at Standing Orders 6. The open Exchange is removed from the game screen. The exact fuel purchase for a crew guarantee remains.
+
+## Kit’s guidance and abandoned mines (2026-12-25)
+
+- [x] **Match Kit’s briefing to the selected place.** A single note can start with a House and end at an unrelated abandoned mine. Check the system, selected planet and survey results together. Test switching between a House planet and a free mine in the same system.
+- [x] **Introduce each system once.** Replace the easy-to-miss text below the chart with a small, dismissible message featuring Kit’s portrait on the first visit. Give one useful observation and a next step. Keep the message in the Inbox with a Kit filter. Revisiting the system or reloading the save should never repeat the pop-up.
+- [x] **Explain why a productive mine was abandoned.** Were all these sites part of one earlier charter? Did a crew exhaust a vein, lose the site in a war or leave for another reason? Account for the ore still being mined. Explore giving Abandoned Mine planets a finite salvage field from the start. Each Breaker salvage trip would shrink it. Have Kit explain what can still be recovered and why waiting matters. Decide how the field relates to the existing pump choice and settlement find.
+- [x] **Have Kit walk the player through a first export.** Rewrite the export instructions around the actions in Fleet → Export. Pick a departure planet, assign Freighters or Couriers, load metal or crystal, choose a buyer, review the payout and risks, then dispatch to Registry in system 1. Explain before confirmation that selling to an independent buyer breaks the charter with Lambda. Show when the Assay credits the notes and why the ships return empty.
+
+## Power and production (2026-12-25)
+
+- [x] **Explain “Yard and lab at 80%” on a world with no mines or power.** Reproduce with zero generation and an empty Accumulator. The [emergency power rule](GAME_DESIGN.md#energy) sets an 80% minimum even here. Verify actual job times against the display and identify emergency power beside the percentage. Review whether the line makes sense when neither facility exists.
+- [x] **Show the electricity icon once.** Keep it beside the energy bar. Remove the repeated icon from the production and mine slowdown text while keeping the percentages readable.
+
+## Lambda collections and local trade (2026-12-25)
+
+- [x] **Investigate 12 days of short payments with no visible response.** The player never paid in full and saw no message or consequence from Lambda. Test repeated partial payments separately from “Refuse payment”. Check the clerk’s demand and loss of pad protection after two consecutive short pickups. Verify that paying below half launches Lambda’s fleet and exactly half follows the arrears rules. Show what Lambda credited, what remains due and what happens next.
+- [x] **Consider one bill paid from one planet.** The list of local amounts grows with every planet. Show the total due for royalties, loan payments and carried debt, credit any notes paid and show the remaining ore requirement. Let the player choose one pickup planet and haul the material there. Other planets’ stores should remain untouched.
+- [x] **Review removing the local Exchange from Planet.** Instant resource swaps make shortages too easy to solve. Playtest removing that option while retaining Assay trade, visiting ships, exports and freight routes.
+
+## Raids, occupation and House responses (2026-12-25)
+
+- [x] **Give players a reason to raid.** A raid pays once, while an annex keeps producing. Compare both choices against the same target. Raids should provoke aggression, including raids on the player’s worlds. Occupation should bring a much costlier war. Check why the [existing House war rules](GAME_DESIGN.md#112-the-houses) produced so little visible resistance in the Orrel playtest. Verify attempts to reclaim lost planets first and to occupy the player’s other worlds.
+- [x] **Make the losing House’s warning credible.** After the player took every Orrel world, the only message was “10:8 is removed from our schedules. We will restore it.” Give the loss the weight of a declaration of war. Name the captured world and make clear what the House intends to do about it.
+- [x] **Decide what happens when a House loses its last planet.** Test whether a dispossessed House can still mount a counterattack. Consider one final, large-scale offensive to retake a single world and rebuild from there. Define what happens if that effort fails.
+- [x] **Keep punitive Breaker attacks committed.** The only retaliation the player saw was a Breaker fleet that turned back because the occupied planet held too little loot. A fleet sent as punishment should press the attack even if the player empties the stores. Keep the loot check for ordinary raids.
+- [x] **Have Lambda and the Assay respond to raids and occupations.** When Lambda is in conflict with the target House, offer encouragement tempered by a warning about retaliation. Otherwise give a strong warning. Have the Assay acknowledge the incident and say it will be watching closely.
+- [x] **Correct the fleet’s report after a successful occupation.** The dispatch ends with “Coming home” even though the surviving ships stay on the captured planet. Report where they are stationed. Keep return wording for fleets actually flying home.
+
+## Fleet orders, planets and navigation (2026-12-25)
+
+- [x] **Explain why a fleet cannot launch while paused.** The launch button accepts a tap and nothing happens. Disable it with a visible prompt to resume play or explain the block on tap. Verify that resuming allows a single launch.
+- [x] **Colour-code fleets by mission.** Make raids and occupations easy to distinguish at a glance. Keep a label or symbol so the distinction survives without colour.
+- [x] **Mark occupied planets in both views.** Give captured annexes a consistent marker in the planet selector and System view so players can distinguish them from their own settled outposts.
+- [x] **Offer planet sorting in Settings.** Keep acquisition order as an option. Add alphabetical order using the displayed name, including custom names, and numeric order by system then orbit. Remember the choice.
+- [x] **Explain gaps in orbit numbers.** A system with three planets can still show orbit 5 because some of its nine slots are empty. Show the empty positions or clarify the slot labels so the player can match the chart to coordinates without counting visible planets.
+- [x] **Keep trade routes from consuming every Standing Orders slot.** Compare these options on a large network with A as the central depot. Check how many slots remain for other missions while freight is moving.
+  - Exempt Freighters from the slot limit.
+  - Allow a single route to revisit its hub, for example A → B → C → A → D → A → E → A.
+  - Unlock civilian automation through research or a high Standing Orders level so Freighters or Salvagers can operate without a captain or a slot.
+  - Let a trade admiral manage all routes using one slot.
