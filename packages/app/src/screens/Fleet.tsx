@@ -1,7 +1,10 @@
+import { CollectionCost } from '../components/CollectionCost';
 import { BreakConsequence } from '../components/EarthPassage';
 import { useEffect, useState } from 'react';
 import { RESOURCES } from '@slow-matter/content';
 import {
+  collectionForecast,
+  collectionTransport,
   MISSIONS,
   contractView,
   exportQuote,
@@ -195,7 +198,20 @@ export function Fleet({ params }: { params: URLSearchParams }) {
   const initialSystem = intParam(params, 'system', fallback.system, 1, planets.systems);
   const initialSlot = intParam(params, 'slot', fallback.slot, 1, planets.slotsPerSystem);
   // A draft for this planet comes back unless a link asks for a different mission or target.
-  const [draft] = useState(() => {
+  const [draft] = useState<Draft | null>(() => {
+    if (params.has('collection')) {
+      const f = collectionForecast(state, content);
+      const cmd = f && collectionTransport(state, content, f)?.command;
+      if (
+        !cmd ||
+        params.get('collection') !== String(state.charter.period + 1) ||
+        cmd.origin !== planet.id ||
+        cmd.target.system !== initialSystem ||
+        cmd.target.slot !== initialSlot
+      )
+        return null;
+      return { ...cmd, system: initialSystem, slot: initialSlot };
+    }
     if (params.has('contract')) return null;
     const d = readDraft();
     if (d?.origin !== planet.id) return null;
@@ -494,6 +510,16 @@ export function Fleet({ params }: { params: URLSearchParams }) {
       },
     },
   ];
+  const collection =
+    params.has('collection') && mission === 'transport'
+      ? collectionForecast(state, content)
+      : undefined;
+  const pickupTrip =
+    collection &&
+    destination?.id === collection.current.id &&
+    String(state.charter.period + 1) === params.get('collection')
+      ? collection
+      : undefined;
   const launch = () => {
     const error = store.dispatch(cmd);
     if (error) {
@@ -529,6 +555,29 @@ export function Fleet({ params }: { params: URLSearchParams }) {
 
   return (
     <div className="screen">
+      {params.has('collection') && mission === 'transport' && (
+        <div className="panel" role="status">
+          <p
+            className={
+              pickupTrip && plan && state.time + plan.seconds < pickupTrip.plan.pickupAt
+                ? 'hint'
+                : 'warning'
+            }
+          >
+            {!pickupTrip || !draft
+              ? t('collection.draftExpired')
+              : message && !hasShips
+                ? t('collection.dispatched')
+                : plan && state.time + plan.seconds >= pickupTrip.plan.pickupAt
+                  ? t('collection.tooLate')
+                  : t('collection.draft', {
+                      world: planetName(state, pickupTrip.current.id),
+                      when: formatWhen(state, pickupTrip.plan.pickupAt - state.time),
+                    })}
+          </p>
+          <a href="#home?section=charter">{t('aim.viewCollection')}</a>
+        </div>
+      )}
       <header className="screen-header">
         <h2>{t('fleet.title')}</h2>
         <p className="stats">
@@ -572,6 +621,7 @@ export function Fleet({ params }: { params: URLSearchParams }) {
 
           <section className="panel mission-form">
             {/* A second launch at the top, so a ready mission needs no scrolling. */}
+            {withCargo && !reason && <CollectionCost cost={cmd.cargo} />}
             <div className="mission-head">
               <h3>{t('fleet.newMission')}</h3>
               <div className="mission-head-launch">
@@ -874,6 +924,7 @@ export function Fleet({ params }: { params: URLSearchParams }) {
             {/* The one control that commits: set apart, on the right, after everything that can change. */}
             <div className="launch-row">
               <div className="launch-summary">
+                {withCargo && !reason && <CollectionCost cost={cmd.cargo} />}
                 {reason && <p className="blocked">{reason}</p>}
                 {message && <p className="hint">{message}</p>}
                 <p className="hint">{summary}</p>

@@ -1,13 +1,20 @@
-import { useState } from 'react';
-import { planetList, collectionReserve, type ReserveOrder } from '@slow-matter/core';
+import { useState, type ReactNode } from 'react';
+import {
+  collectionForecast,
+  reserveRates,
+  planetList,
+  collectionReserve,
+  type ReserveOrder,
+} from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { formatDuration, formatExact, formatWhen } from '../format';
+import { formatExact, formatWhen } from '../format';
 import { content, t } from '../i18n';
 import { planetName } from './reportText';
-import { Icon } from './Icon';
+import { CollectionPlan, PortComparison } from './CollectionPlan';
+import { collectionAdvice, oreText } from './collectionAdvice';
 
 /** One bill for the empire. */
-export function CollectionReserve() {
+export function CollectionReserve({ pad }: { pad: ReactNode }) {
   const { state, store } = useGame();
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -16,11 +23,55 @@ export function CollectionReserve() {
   const fixed = !!ch.manifest;
   const percent = plan.bill > 0 ? Math.floor((plan.secured * 100) / plan.bill) : 100;
   const auto = ch.reservePercent === undefined && !ch.fillReserve;
-  const risk = plan.rows.filter((r) => !r.onTrack).sort((a, b) => a.latest - b.latest)[0];
+  const forecast = collectionForecast(state, content, plan);
+  const [candidate, setCandidate] = useState<string | null>(null);
+  const selectPort = (id: string) => {
+    setCandidate(id === plan.port ? null : id);
+    if (id !== plan.port)
+      requestAnimationFrame(() => {
+        const confirmPanel = document.querySelector<HTMLElement>('.reserve-confirm');
+        confirmPanel?.focus({ preventScroll: true });
+        confirmPanel?.scrollIntoView({ block: 'center' });
+      });
+  };
+  const pending = candidate && candidate !== plan.port && state.planets[candidate];
   const order = (cmd: ReserveOrder) => {
     setConfirm(false);
     setError(store.dispatch(cmd));
   };
+  const advice = forecast && collectionAdvice(state, forecast);
+  const suggestRate = advice?.key === 'rate' || advice?.key === 'protect';
+  const suggestFill =
+    advice?.key === 'fill' ||
+    ((advice?.key === 'outside' || advice?.key === 'send') && !ch.fillReserve);
+  const rateButton = forecast &&
+    forecast.current.rate !== undefined &&
+    forecast.current.rate > plan.percent && (
+      <button
+        type="button"
+        disabled={state.settings.paused}
+        onClick={() => {
+          order({ type: 'setReserve', percent: forecast.current.rate ?? null });
+        }}
+      >
+        {t('collection.applyRate', { rate: forecast.current.rate })}
+      </button>
+    );
+  const fillButton = !ch.fillReserve && plan.secured < plan.bill && (
+    <>
+      <button
+        type="button"
+        className="primary"
+        disabled={state.settings.paused}
+        onClick={() => {
+          order({ type: 'fillReserve' });
+        }}
+      >
+        {t('reserve.fill')}
+      </button>
+      <p className="hint">{t('reserve.fillHint')}</p>
+    </>
+  );
   const label = ch.refusePickup
     ? 'refusing'
     : ch.fillReserve
@@ -29,7 +80,7 @@ export function CollectionReserve() {
         ? 'auto'
         : 'manual';
   return (
-    <section className="collection-reserve" aria-labelledby="reserve-heading">
+    <section tabIndex={-1} className="collection-reserve" aria-labelledby="reserve-heading">
       <div className="reserve-top">
         <h3 id="reserve-heading">{t('reserve.title')}</h3>
         <strong>{t(`reserve.${label}`, { percent: plan.percent })}</strong>
@@ -39,14 +90,23 @@ export function CollectionReserve() {
           when: formatWhen(state, plan.pickupAt - state.time),
         })}
       </p>
+      {forecast && advice && (
+        <CollectionPlan forecast={forecast} advice={advice}>
+          {suggestRate && rateButton}
+          {suggestFill && fillButton}
+          {advice.key === 'load' && pad}
+        </CollectionPlan>
+      )}
+      {advice?.key !== 'load' && pad}
+      {!fixed && forecast && <PortComparison forecast={forecast} choose={selectPort} />}
       {!fixed && (
         <label className="reserve-select">
           {t('reserve.port')}
           <select
             disabled={state.settings.paused}
-            value={plan.port}
+            value={pending && !pending.occupation ? pending.id : plan.port}
             onChange={(e) => {
-              order({ type: 'setPickupPlanet', planetId: e.target.value });
+              selectPort(e.target.value);
             }}
           >
             {planetList(state)
@@ -59,13 +119,45 @@ export function CollectionReserve() {
           </select>
         </label>
       )}
+
+      {!fixed && pending && !pending.occupation && (
+        <div className="reserve-world reserve-confirm" tabIndex={-1}>
+          <p className="warning">
+            {t('collection.confirmMove', {
+              old: planetName(state, plan.port ?? ''),
+              planet: planetName(state, pending.id),
+              amount: forecast ? oreText(forecast.current.saved) : t('list.none'),
+            })}
+          </p>
+          <div className="reserve-top">
+            <button
+              type="button"
+              onClick={() => {
+                setCandidate(null);
+              }}
+            >
+              {t('collection.keep')}
+            </button>
+            <button
+              type="button"
+              disabled={state.settings.paused}
+              onClick={() => {
+                order({ type: 'setPickupPlanet', planetId: pending.id });
+                setCandidate(null);
+              }}
+            >
+              {t('collection.choose', { planet: planetName(state, pending.id) })}
+            </button>
+          </div>
+        </div>
+      )}
       {plan.port && plan.rows.length <= 1 && (
         <p className="hint">{t('reserve.portHint', { planet: planetName(state, plan.port) })}</p>
       )}
       <progress max={100} value={percent} aria-label={t('reserve.progress')} />
       <div className="reserve-top">
         <span>
-          {t('reserve.covered', {
+          {t(fixed ? 'reserve.covered' : 'collection.provisional', {
             value: formatExact(plan.secured),
             total: formatExact(plan.bill),
           })}
@@ -75,51 +167,13 @@ export function CollectionReserve() {
       <p className="hint">
         {t(fixed ? 'reserve.paid' : 'reserve.expected', { notes: formatExact(plan.notes) })}
       </p>
-      {plan.rows.length > 0 && (
-        <details className="reserve-details" open={plan.rows.length === 1}>
-          <summary>{t('reserve.worlds')}</summary>
-          {plan.rows.map((row) => (
-            <div key={row.planetId} className="reserve-world">
-              <strong>{planetName(state, row.planetId)}</strong>
-              {(['metal', 'crystal'] as const).map(
-                (r) =>
-                  row.required[r] > 0 && (
-                    <div key={r} className="reserve-top">
-                      <span>
-                        <Icon name={`resource/${r}`} /> {t(`resource.${r}`)}
-                      </span>
-                      <span>
-                        {formatExact(row.saved[r])} / {formatExact(row.required[r])}
-                      </span>
-                    </div>
-                  ),
-              )}
-              {!row.onTrack && !ch.refusePickup && (
-                <p className="warning">
-                  {t(
-                    row.latest < state.time
-                      ? 'reserve.late'
-                      : row.withoutStores < state.time
-                        ? 'reserve.useStores'
-                        : 'reserve.by',
-                    { time: formatDuration(Math.max(0, row.withoutStores - state.time)) },
-                  )}
-                  {row.latest >= state.time &&
-                    row.latest < plan.pickupAt &&
-                    row.latest > row.withoutStores &&
-                    ' ' +
-                      t('reserve.withStores', { when: formatWhen(state, row.latest - state.time) })}
-                </p>
-              )}
-            </div>
-          ))}
-        </details>
-      )}
+
       {!ch.refusePickup && (
         <>
           <label className="reserve-select">
             {t('reserve.rate')}
             <select
+              disabled={state.settings.paused}
               value={ch.fillReserve ? 'fill' : (ch.reservePercent ?? 'auto')}
               onChange={(e) => {
                 const choice = e.currentTarget.value;
@@ -132,7 +186,7 @@ export function CollectionReserve() {
                   {t('reserve.filling')}
                 </option>
               )}
-              {[...new Set([0, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, ch.reservePercent ?? 0])]
+              {[...new Set([...reserveRates, plan.safe, ch.reservePercent ?? 0])]
                 .sort((a, b) => a - b)
                 .map((n) => (
                   <option key={n} value={n}>
@@ -142,41 +196,14 @@ export function CollectionReserve() {
             </select>
           </label>
           <p className="hint">{t(fixed ? 'reserve.after' : 'reserve.how')}</p>
-          {risk && (
-            <p className="warning">
-              {t(
-                risk.latest < state.time
-                  ? 'reserve.kitLate'
-                  : risk.withoutStores < state.time
-                    ? 'reserve.kitStock'
-                    : 'reserve.kit',
-                { planet: planetName(state, risk.planetId) },
-              )}
-            </p>
+          {state.settings.guidance !== 'low' && (
+            <p className="hint">{t('collection.auto', { percent: plan.safe })}</p>
           )}
-          {!ch.fillReserve && plan.secured < plan.bill && (
-            <>
-              <button
-                type="button"
-                className="primary"
-                onClick={() => {
-                  order({ type: 'fillReserve' });
-                }}
-              >
-                {t('reserve.fill')}
-              </button>
-              <p className="hint">{t('reserve.fillHint')}</p>
-            </>
-          )}
+          {!suggestRate && rateButton}
+          {!suggestFill && fillButton}
         </>
       )}
-      <p
-        className={
-          ch.refusePickup || (fixed && percent < content.charter.defaultMinimumPercent)
-            ? 'warning'
-            : 'hint'
-        }
-      >
+      <p className={ch.refusePickup || forecast?.current.critical ? 'warning' : 'hint'}>
         {t('reserve.penalty', {
           percent: content.charter.defaultMinimumPercent,
           hours: content.settings.conquestWarningFloorHours,

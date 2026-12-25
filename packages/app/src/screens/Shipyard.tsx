@@ -1,3 +1,4 @@
+import { CollectionCost } from '../components/CollectionCost';
 import { BreakConsequence } from '../components/EarthPassage';
 import { useState } from 'react';
 import { RESOURCES, type Defence, type Ship } from '@slow-matter/content';
@@ -222,6 +223,7 @@ function UnitCard({
         )}
         {option.blocker === null ? (
           <>
+            <CollectionCost cost={cost} />
             {breaks && (
               <div className="impound-notice">
                 <p>{t('flagship.trigger')}</p>

@@ -62,6 +62,8 @@ Builds so far: 1.0 (1), 2026-12-02, playtest build with test speeds and the old 
 
 **2.1 (26) · TestFlight candidate, 2026-12-23.** The Collection Reserve starts on Auto under Home → Charter. Check a pickup with notes and ore, a last-minute top-up, and Kit’s warnings. Paying below half sends Lambda’s fleet. Test renaming from the map, Empire and Planet, editing a trade route in flight, the new briefing and the queue spacing fix. Check that saves from build 25 reopen with the correct stock and planet names.
 
+**2.1 (27) · Release candidate, 2026-12-25.** Includes the [Charter phone review](reviews/CHARTER_PHONE.md), Kit's collection guidance, pickup comparisons and editable supply flights. Schema 102 starts a fresh campaign list. Tell testers before installing. Check the first collection with Kit on High, change the pickup planet before billing and cover a shortfall after billing.
+
 ## Android
 
 Package `com.playslowmatter.slowmatter`, version name 2.1. Google Play takes an app bundle (`.aab`) signed with an upload key. Play App Signing holds the app signing key.
@@ -106,6 +108,8 @@ The local files are in `packages/app/android/build/releases/`. Use `SlowMatter-2
 Before rollout, confirm the Play Console device check and app setup, then run the device checks above. In particular, queue research and a ship before a building while stocks are low. Check that the wait message reads “research and the Shipyard”.
 
 **2.1 (3) · Internal test candidate, 2026-12-23.** Includes the changes in iOS build 26. Use `SlowMatter-2.1-3.aab` for Play internal testing and `SlowMatter-2.1-3.apk` for direct device tests. Check a direct upgrade from the previous APK on a test device with a saved game before wider distribution.
+
+**2.1 (4) · Release candidate, 2026-12-25.** Same gameplay and fresh campaign list as iOS build 27. Use `SlowMatter-2.1-4.aab` for Play and `SlowMatter-2.1-4.apk` for direct device tests.
 
 **Internal test notes for Play**
 

@@ -1,3 +1,4 @@
+import { CollectionCost, CollectionNotesCost } from '../components/CollectionCost';
 import { AssayBoard } from '../components/AssayBoard';
 import { useState } from 'react';
 import { RESOURCES, type ResourceId } from '@slow-matter/content';
@@ -94,6 +95,7 @@ function Offer({ offer, onChart }: { offer: ConvoyOffer; onChart: (wreck: WarWre
         <p className="description">
           {t('trade.offer.wreckChartText', { debris: formatAmounts(offer.wreck.debris) })}
         </p>
+        {!short && <CollectionNotesCost price={offer.notes} />}
         {short && <p className="blocked">{t('error.insufficientNotes')}</p>}
         {message && <p className="blocked">{message}</p>}
         <button
@@ -170,6 +172,14 @@ function Offer({ offer, onChart }: { offer: ConvoyOffer; onChart: (wreck: WarWre
         </>
       )}
       {message && <p className="blocked">{message}</p>}
+      <CollectionCost
+        cost={
+          offer.kind === 'swap'
+            ? { metal: 0, crystal: 0, fuel: 0, [offer.sell]: amount }
+            : offer.cost
+        }
+      />
+      {notes > 0 && <CollectionNotesCost price={notes} />}
       <button
         type="button"
         onClick={() => {

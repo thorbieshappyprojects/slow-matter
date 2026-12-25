@@ -1,3 +1,6 @@
+import { lessonFor } from './kitLessons';
+import { KitGuide } from './KitGuide';
+import { collectionForecast, collectionTransport } from '@slow-matter/core';
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactNode } from 'react';
@@ -707,4 +710,99 @@ describe('research and site guidance', () => {
       expect(report?.body).not.toMatch(/%|[0-9]/);
     },
   );
+});
+
+describe('Kit and the Lambda forecast', () => {
+  function shortage() {
+    const s = newGame(22, content);
+    const p = s.planets.p1;
+    if (!p) throw new Error('Missing start world');
+    s.time = 6 * 86400;
+    s.events = s.events.filter((e) => e.kind === 'collectionPickup');
+    for (const stock of Object.values(p.stocks)) {
+      delete stock.reserve;
+      stock.since = s.time;
+      stock.amount = 0;
+    }
+    const other = structuredClone(p);
+    other.id = 'p2';
+    other.slot++;
+    other.homeworld = false;
+    s.planets.p2 = other;
+    p.stocks.metal.amount = 8000;
+    p.stocks.crystal.amount = 5000;
+    p.stocks.fuel.amount = 3000;
+    p.ships = { freighter: 1 };
+    const zero = { metal: 0, crystal: 0 };
+    s.charter.pickupPlanet = 'p2';
+    s.charter.manifest = {
+      at: s.time,
+      pickupAt: 7 * 86400,
+      lines: [{ planetId: 'p2', royalty: { ...zero, metal: 1800 }, loan: zero, loaded: zero }],
+    };
+    return s;
+  }
+  function next(s: GameState) {
+    const p = s.planets.p1;
+    if (!p) throw new Error('Missing home');
+    return lessonFor(s, p, 'home');
+  }
+  it('keeps Low on request, Medium on first encounters and High on the next action', () => {
+    const s = shortage();
+    s.settings.guidance = 'low';
+    expect(show(s, <KitGuide topic="home" />)).toContain(t('kit.ask'));
+    expect(show(s, <Attention />)).toContain('avoid Lambda');
+    s.settings.guidance = 'medium';
+    expect(next(s)?.id).toBe('pickup:send');
+    s.settings.lessons['pickup:send'] = 'done';
+    expect(next(s)?.id).toBe('combined');
+    s.settings.guidance = 'high';
+    expect(next(s)?.id).toBe('pickup:commit:0:p2');
+    const committed = run(s, { type: 'fillReserve' });
+    expect(next(committed)?.id).toBe('pickup:send:0:p2');
+    const f = collectionForecast(committed, content);
+    const trip = f && collectionTransport(committed, content, f);
+    if (!trip) throw new Error('Expected transport');
+    const sent = run(committed, trip.command);
+    expect(show(sent, <CharterPanel />)).not.toContain(t('collection.prepare'));
+    expect(show(sent, <CharterPanel />)).toContain('Check the pad');
+  });
+  it('renders a fixed manifest and an editable collection transport, with stale links handled', () => {
+    const s = shortage();
+    const html = show(s, <CharterPanel />);
+    expect(html).toContain(t('collection.row.inbound'));
+    expect(html).toContain(t('collection.row.additional'));
+    expect(html).toContain(t('collection.prepare'));
+    expect(html).not.toContain(t('collection.compare'));
+    const target = s.planets.p2;
+    if (!target) throw new Error('Missing target');
+    const params = new URLSearchParams({
+      mission: 'transport',
+      system: String(target.system),
+      slot: String(target.slot),
+      collection: '1',
+    });
+    const fleet = show(s, <Fleet params={params} />);
+    expect(fleet).toContain('Collection delivery');
+    const f = collectionForecast(s, content);
+    expect(fleet).toContain('value="' + String(f?.current.additional.metal) + '"');
+    params.set('collection', '2');
+    expect(show(s, <Fleet params={params} />)).toContain(t('collection.draftExpired'));
+  });
+  it('offers a port comparison before billing, then explains the fixed notes and arrears', () => {
+    const s = shortage();
+    const port = s.planets.p2;
+    if (!port) throw new Error('Missing port');
+    s.charter.arrears.royalty.metal = 100;
+    const billed = show(s, <CharterPanel />);
+    expect(billed).toContain(t('collection.arrearsHelp'));
+    expect(billed).toContain('This pickup is already fixed');
+    s.charter.manifest = null;
+    port.mined = { metal: 20000, crystal: 2000 };
+    const html = show(s, <CharterPanel />);
+    expect(html).toContain(t('collection.compare'));
+    expect(html).toContain(t('collection.better'));
+    expect(html).toContain('The ore stays there');
+    expect(s.charter.pickupPlanet).toBe('p2');
+  });
 });

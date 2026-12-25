@@ -1,6 +1,6 @@
 import { reachesStock } from './stock';
 import { fleetReading } from './raidSignals';
-import { charterView } from './collection';
+import { collectionForecast } from './collectionForecast';
 import { researchWithLicence } from './account';
 import { workSeconds } from './work';
 import { RESOURCES, type Content, type ResourceId } from '@slow-matter/content';
@@ -780,11 +780,9 @@ export function attentionList(state: GameState, content: Content): AttentionRow[
   for (const d of Object.values(state.decisions))
     if (d.chosen === null)
       rows.push({ kind: 'decision', decisionId: d.id, event: d.event, at: d.deadline });
-  // A pad short of its manifest line before pickup: load it from stock while there is time.
-  const manifest = state.charter.manifest;
-  if (manifest)
-    for (const { planetId } of charterView(state, content).short)
-      rows.push({ kind: 'collectionShort', planetId, at: manifest.pickupAt });
+  const pickup = collectionForecast(state, content);
+  if (pickup && !pickup.current.onTrack && !state.charter.refusePickup)
+    rows.push({ kind: 'collectionShort', planetId: pickup.current.id, at: pickup.plan.pickupAt });
   const planets = planetList(state).filter((p) => !p.occupation);
   for (const p of planets) {
     const warning = raidAssessment(state, p, content)?.warning;

@@ -1,5 +1,12 @@
+import { collectionDanger, coverage } from './collectionAdvice';
 import { useState } from 'react';
-import { campaignOver, attentionList, type AttentionRow, type PlanetId } from '@slow-matter/core';
+import {
+  collectionForecast,
+  campaignOver,
+  attentionList,
+  type AttentionRow,
+  type PlanetId,
+} from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { useUnread } from '../game/unread';
 import { alertState, isNativeAlerts } from '../game/alerts';
@@ -72,18 +79,30 @@ export function Attention() {
           anchor: '#decision-' + r.decisionId,
         };
       }
-      case 'collectionShort':
+      case 'collectionShort': {
+        const f = collectionForecast(state, content);
         return {
           key,
-          text: t('attention.collectionShort', {
-            planet: planetName(state, r.planetId),
-            when: when(r.at),
-          }),
+          text: f
+            ? t('collection.attention', {
+                planet: planetName(state, r.planetId),
+                when: when(r.at),
+                status: f.current.critical
+                  ? collectionDanger(f)
+                  : t('collection.projected', {
+                      percent: coverage(f.current.expected, f.plan.bill),
+                    }),
+              })
+            : t('attention.collectionShort', {
+                planet: planetName(state, r.planetId),
+                when: when(r.at),
+              }),
           action: t('attention.openCharter'),
           hash: 'home',
-          anchor: '.charter-panel',
+          anchor: '.collection-reserve',
           planetId: r.planetId,
         };
+      }
       case 'stockRisk':
       case 'exposed':
         return {

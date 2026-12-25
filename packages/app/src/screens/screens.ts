@@ -55,7 +55,9 @@ export function focusDecision(id: string) {
 }
 
 export function focusCharter() {
-  const panel = document.getElementById('charter');
+  const panel =
+    document.querySelector<HTMLElement>('#charter .collection-reserve') ??
+    document.getElementById('charter');
   panel?.focus({ preventScroll: true });
   panel?.scrollIntoView({ block: 'start' });
 }

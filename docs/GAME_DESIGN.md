@@ -676,7 +676,11 @@ The charter world starts with a Courier besides its Operations Centre. The loan 
 
 **Kit’s guidance.** High is the first campaign default. Remember the most recent selection for the next campaign. Each save keeps its own level and lesson history. Low preserves evidence, alerts, legal terms and answers on request. Medium adds first encounters. High follows local stock, orders, prerequisites and flights one task at a time. Skip or reset lessons without spending time or changing correspondence.
 
-Kit explains the first collection once, before the manifest arrives. The objective shows the time to the bill and pickup, then the first short pad and the amounts missing, or that the load is ready. **View collection** opens Charter on Home. **Load from stock** tops up a short pad. Surveying a system and building power plants are independent of collection.
+**Collection advice.** Home and Charter distinguish a pad that is still filling on schedule from a projected shortfall. Low keeps risk warnings and answers on request. Medium teaches each new situation once. High revisits the next action for each pickup, from protecting production and choosing a planet to supplying a short pad and reading the receipt. Kit explains the combined bill after expansion, when notes are committed, and the difference between a carried balance and arrears. Decisions, threats and deliberate refusal take precedence over routine reminders.
+
+**View collection** opens Charter on Home. Compare working planets before billing. A change requires confirmation and leaves the old reserve at its original planet. Charter distinguishes the amount already covered, the expected automatic payment, and the potential payment with local stock, full production and inbound ore. The forecast assumes current production and no further spending or losses. Only outbound transports and stationing flights arriving strictly before pickup count. A delivery after billing may still need **Load from stock**. Kit shows the discounted credit needed to avoid the fleet and, when even full local effort falls short of that threshold, one example of a sufficient extra shipment.
+
+Before spending ore or notes, the interface can warn about a threatened payment. A proposed supply flight opens as an editable Fleet draft, subject to normal launch checks. These previews never change the reserve, move cargo, place orders or settle the bill. Surveying a system and building power plants are independent of collection.
 
 ### 11.2c Exports and the break with Lambda (2.0, wave 6)
 

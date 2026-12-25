@@ -696,6 +696,7 @@ export function safeReservePercent(state: GameState, content: Content): number {
 }
 
 export interface ReserveLine {
+  dues: Pick<CollectionLine, 'royalty' | 'loan'>;
   planetId: PlanetId;
   required: Pair;
   saved: Pair;
@@ -706,6 +707,18 @@ export interface ReserveLine {
   withoutStores: number;
   /** Whether the selected share alone will fill the current target. */
   onTrack: boolean;
+}
+
+/** Credit each commodity and each part of the bill with the same rounding as pickup. */
+export function collectionCredit(
+  ore: Pair,
+  dues: ReserveLine['dues'],
+  credit: Ratio,
+  content: Content,
+) {
+  const packed = scale(ore, credit);
+  const royalty = min(packed, dues.royalty);
+  return pairValue(royalty, content) + pairValue(min(sub(packed, royalty), dues.loan), content);
 }
 
 export function collectionReserve(state: GameState, content: Content) {
@@ -726,9 +739,7 @@ export function collectionReserve(state: GameState, content: Content) {
     if (!p) continue;
     const required = scaleUp(add(l.royalty, l.loan), credit);
     const saved = ch.manifest ? pledged(p, state.time) : savings(p, state.time);
-    const packed = scale(saved, credit);
-    const royalty = min(packed, l.royalty);
-    secured += pairValue(royalty, content) + pairValue(min(sub(packed, royalty), l.loan), content);
+    secured += collectionCredit(saved, l, credit, content);
     const free = resourcesAt(p, state.time);
     const gap = pair();
     let latest = pickupAt;
@@ -749,7 +760,16 @@ export function collectionReserve(state: GameState, content: Content) {
         latest = Math.min(latest, rate > 0 ? pickupAt - Math.ceil((gap[r] * HOUR) / rate) : -1);
     }
     if (!isZero(required))
-      rows.push({ planetId: p.id, required, saved, gap, latest, withoutStores, onTrack });
+      rows.push({
+        planetId: p.id,
+        dues: { royalty: l.royalty, loan: l.loan },
+        required,
+        saved,
+        gap,
+        latest,
+        withoutStores,
+        onTrack,
+      });
   }
   const selected = ch.pickupPlanet && state.planets[ch.pickupPlanet];
   const port =

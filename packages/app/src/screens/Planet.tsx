@@ -1,3 +1,4 @@
+import { CollectionCost } from '../components/CollectionCost';
 import { useState } from 'react';
 import type { Building } from '@slow-matter/content';
 import { RESOURCES } from '@slow-matter/content';
@@ -361,6 +362,7 @@ function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: 
         )}
         {blocked === null ? (
           <>
+            <CollectionCost cost={option.cost} />
             <button
               type="button"
               className={option.affordable ? 'primary' : undefined}

@@ -3456,7 +3456,9 @@ button.launch:disabled {
   display: inline-block;
   padding: 6px 0;
 }
-.charter-panel {
+.charter-panel,
+.collection-reserve,
+.reserve-confirm {
   scroll-margin-top: calc(var(--top-height, 120px) + 12px);
 }
 
@@ -3878,7 +3880,7 @@ p.licence .icon {
 
 .kit-guide {
   display: grid;
-  grid-template-columns: 2rem 1fr auto;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
   gap: 0.65rem;
   align-items: start;
   padding: 0.8rem;
@@ -3889,6 +3891,8 @@ p.licence .icon {
   box-shadow: 0 0.4rem 1rem #0003;
 }
 .kit-guide .sender-mark {
+  /* Inbox sender marks are absolute. Kit needs the first grid cell for its icon. */
+  position: static;
   width: 2rem;
   height: 2rem;
 }
@@ -3896,10 +3900,57 @@ p.licence .icon {
   color: var(--cyan);
 }
 .kit-guide p {
+  overflow-wrap: anywhere;
   margin: 0.2rem 0;
   line-height: 1.45;
 }
 .kit-guide .quiet {
   font-size: 1.3rem;
   padding: 0.1rem 0.5rem;
+}
+
+.collection-outlook,
+.collection-flight {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  padding-block: 12px;
+  border-block: 1px solid var(--line);
+}
+.collection-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.collection-table :is(td, th) {
+  padding: 6px 2px;
+  text-align: right;
+  font-weight: 400;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.collection-table th:first-child {
+  width: 44%;
+  text-align: left;
+}
+.collection-table thead {
+  color: var(--text-faint);
+}
+.collection-table tr:last-child > * {
+  border-block: 1px solid var(--line-strong);
+  font-weight: 550;
+}
+.collection-flight p {
+  margin: 0;
+}
+.collection-flight a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  font-size: 1rem;
+  border: 1px solid var(--cyan);
+  border-radius: var(--radius);
+  text-align: center;
 }

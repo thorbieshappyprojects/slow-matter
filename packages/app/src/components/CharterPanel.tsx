@@ -1,6 +1,13 @@
+import { anyOre } from './collectionAdvice';
 import { EarthPassage } from './EarthPassage';
 import { useState } from 'react';
-import { charterView, oreCredit, readAccount, type PlanetId } from '@slow-matter/core';
+import {
+  charterView,
+  collectionForecast,
+  oreCredit,
+  readAccount,
+  type PlanetId,
+} from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatAmounts, formatExact, formatWhen } from '../format';
 import { content, t } from '../i18n';
@@ -17,6 +24,7 @@ export function CharterPanel() {
   const v = charterView(state, content);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const recovery = Object.values(state.hostiles).find((h) => h.demand === 'collectionDefault');
+  const outlook = collectionForecast(state, content);
   const escrow = state.charter.manifest?.notes;
   const credit = oreCredit(state, content);
   const fromNotes = state.charter.payFromNotes !== false;
@@ -103,31 +111,44 @@ export function CharterPanel() {
               store.dispatch({ type: 'setCollectionPayment', fromNotes: e.target.checked });
             }}
           />{' '}
-          {t('charter.payFromNotes', { notes: formatExact(readAccount(state).notes) })}
+          {t(v.manifestOpen ? 'collection.nextNotes' : 'charter.payFromNotes', {
+            notes: formatExact(readAccount(state).notes),
+          })}
         </label>
       )}
-      {v.standing !== 'broken' && <CollectionReserve key={state.charter.period} />}
-      {v.short.map((s) => (
-        <p key={s.planetId} className="charter-short">
-          {t('charter.short', {
-            planet: planetName(state, s.planetId),
-            missing: formatAmounts(s.missing),
-          })}{' '}
-          <button
-            type="button"
-            className="quiet"
-            onClick={() => {
-              makeUp(s.planetId);
-            }}
-          >
-            {t('charter.load')}
-          </button>
-        </p>
-      ))}
+      {v.standing !== 'broken' && (
+        <CollectionReserve
+          key={state.charter.period}
+          pad={v.short.map((s) => (
+            <p key={s.planetId} className="charter-short">
+              {t(outlook?.current.onTrack ? 'collection.padFilling' : 'charter.short', {
+                planet: planetName(state, s.planetId),
+                missing: formatAmounts(s.missing),
+              })}{' '}
+              <button
+                type="button"
+                className={outlook?.current.onTrack ? 'quiet' : 'primary'}
+                disabled={state.settings.paused || !outlook || !anyOre(outlook.current.load)}
+                onClick={() => {
+                  makeUp(s.planetId);
+                }}
+              >
+                {t('charter.load')}
+              </button>
+            </p>
+          ))}
+        />
+      )}
       {paymentError && (
         <p className="notice" role="alert">
           {t(`error.${paymentError}`)}
         </p>
+      )}
+      {v.standing !== 'broken' && v.carried > 0 && (
+        <p className="hint">{t('collection.carryHelp')}</p>
+      )}
+      {v.standing !== 'broken' && v.arrears > 0 && (
+        <p className="hint">{t('collection.arrearsHelp')}</p>
       )}
       {v.standing !== 'broken' && v.arrears > 0 && (
         <p className="charter-short">

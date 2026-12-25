@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Guidance } from '@slow-matter/core';
 import { t } from '../i18n';
 import { useGame } from '../game/hooks';
+import { focusCharter } from '../screens/screens';
 import { Icon } from './Icon';
 import { lessonFor, levels, type Topic } from './kitLessons';
 export function KitChoice({
@@ -80,6 +81,8 @@ export function KitGuide({ topic }: { topic: Topic }) {
           <a
             href={job.href}
             onClick={() => {
+              if (job.href === '#home?section=charter' && window.location.hash === job.href)
+                requestAnimationFrame(focusCharter);
               ask('');
               show('');
               store.dispatch({ type: 'lesson', topic: id, status: 'done' });

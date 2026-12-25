@@ -1,3 +1,4 @@
+import { CollectionCost, CollectionNotesCost } from '../components/CollectionCost';
 import { useState } from 'react';
 import type { Research as ResearchData } from '@slow-matter/content';
 import {
@@ -90,6 +91,7 @@ function LicenceLine({
     return <p className="hint licence">{t('licence.closed', { house })}</p>;
   return (
     <div className="licence">
+      {offer.blocker === null && <CollectionNotesCost price={offer.price} />}
       <p className="hint">
         <Icon name="resource/notes" />
         {t('licence.offer', {
@@ -241,6 +243,7 @@ export function Research() {
                 )}
                 {blocked === null ? (
                   <>
+                    <CollectionCost cost={o.cost} />
                     <button
                       type="button"
                       className={o.affordable ? 'primary' : undefined}

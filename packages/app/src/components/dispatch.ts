@@ -1,7 +1,8 @@
+import { collectionAdvice, collectionDanger } from './collectionAdvice';
 import {
   campaignOver,
   CHOICES,
-  collectionReserve,
+  collectionForecast,
   currentAim,
   planetEconomy,
   readBattle,
@@ -99,10 +100,9 @@ export function needsDispatch(r: Report, state: GameState): boolean {
           state.campaign.ending
         )
           return false;
-        const row = collectionReserve(state, content).rows.find((l) => l.planetId === r.planetId);
-        if (!row || row.onTrack) return false;
-        if (r.letter === 'collectionLate') return row.latest < state.time;
-        return row.latest >= state.time;
+        const row = collectionForecast(state, content)?.current;
+        if (!row || row.id !== r.planetId || row.onTrack) return false;
+        return r.letter === 'collectionLate' ? row.latest < state.time : row.latest >= state.time;
       }
       const planet = r.planetId && state.planets[r.planetId];
       return (
@@ -302,16 +302,25 @@ export function dispatchFor(
         return null;
       // A returning player may now need stores as well as future output.
       // Keep the original letter in the log and adapt the live advice only.
-      const needsStores =
-        report.letter === 'collectionLastCall' &&
-        state !== null &&
-        state.time >= report.time &&
-        collectionReserve(state, content).rows.some(
-          (row) => row.planetId === report.planetId && row.withoutStores < state.time,
-        );
-      const letter = needsStores ? 'collectionStock' : report.letter;
-      const { from, body } = letterParts({ ...report, letter }, state);
-      return { from, body, title: t(`dispatch.kit.${letter}`) };
+      if (state && state.time >= report.time && report.letter.startsWith('collection')) {
+        const f = collectionForecast(state, content);
+        if (f && f.current.id === report.planetId && report.period === state.charter.period + 1) {
+          const tip = collectionAdvice(state, f);
+          const title =
+            f.current.latest < state.time
+              ? 'collectionLate'
+              : f.plan.rows[0] && f.plan.rows[0].withoutStores < state.time
+                ? 'collectionStock'
+                : 'collectionLastCall';
+          return {
+            from: t('letter.from.kit'),
+            body: (f.current.critical ? collectionDanger(f) + ' ' : '') + tip.text,
+            title: t(`dispatch.kit.${title}`),
+          };
+        }
+      }
+      const { from, body } = letterParts(report, state);
+      return { from, body, title: t(`dispatch.kit.${report.letter}`) };
     }
     case 'battle':
       return battleDispatch(report, state);

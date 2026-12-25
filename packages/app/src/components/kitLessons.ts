@@ -6,14 +6,17 @@ import {
   openDecisions,
   planetEconomy,
   researchRequires,
-  resourcesAt,
+  collectionForecast,
+  safeReservePercent,
+  readAccount,
   visitGuide,
   type Guidance,
   type GameState,
   type Planet,
 } from '@slow-matter/core';
 import { content, t } from '../i18n';
-import { formatCoords, formatAmounts, formatDuration } from '../format';
+import { formatCoords, formatExact, formatDuration, formatWhen } from '../format';
+import { collectionAdvice, collectionDanger } from './collectionAdvice';
 import { outpostGuide } from './outpostGuide';
 import { planetName } from './reportText';
 export const levels = ['low', 'medium', 'high'] as const;
@@ -58,22 +61,101 @@ export function lessonFor(s: GameState, p: Planet, topic: Topic) {
     };
   }
   const ch = charterView(s, content);
-  if (ch.manifestOpen) {
-    const short = ch.short[0];
-    const port = short && s.planets[short.planetId];
-    const stocked = port && resourcesAt(port, s.time);
-    const can =
-      stocked && stocked.metal >= short.missing.metal && stocked.crystal >= short.missing.crystal;
-    return card(
-      short ? (can ? 'load' : 'short') : 'covered',
-      charter,
-      {
-        when: formatDuration(Math.max(0, ch.nextPickupAt - s.time)),
-        amount: short ? formatAmounts(short.missing) : '',
-        world: short ? planetName(s, short.planetId) : '',
-      },
-      s.settings.guidance === 'high' ? String(s.charter.period) : '',
-    );
+  const high = s.settings.guidance === 'high';
+  const scope = high ? ':' + String(s.charter.period) : '';
+  const working = Object.values(s.planets).filter((world) => !world.occupation).length;
+  if (ch.standing !== 'broken') {
+    const f = collectionForecast(s, content);
+    const when = formatWhen(s, ch.nextPickupAt - s.time);
+    if (f && !s.charter.refusePickup && !f.current.onTrack) {
+      const tip = collectionAdvice(s, f);
+      const id = 'pickup:' + tip.key + scope + (high ? ':' + f.current.id : '');
+      if (pending(id) || s.settings.guidance === 'low') {
+        const danger = f.current.critical ? collectionDanger(f) + ' ' : '';
+        const step =
+          high &&
+          tip.key === 'send' &&
+          !s.charter.fillReserve &&
+          (f.current.load.metal || f.current.load.crystal || f.plan.percent < 100)
+            ? t('collection.step.commit', { world: planetName(s, f.current.id) })
+            : '';
+        const first = 'pickup:commit' + scope + ':' + f.current.id;
+        if (step && pending(first)) return { id: first, href: charter, text: danger + step };
+        return { id, href: charter, text: danger + tip.text };
+      }
+    }
+    const multi = 'combined' + (high ? ':' + String(working) : '');
+    if (working > 1 && !s.charter.refusePickup && pending(multi))
+      return card(
+        'combined',
+        charter,
+        { count: working, world: planetName(s, f?.current.id ?? s.charter.pickupPlanet ?? 'p1') },
+        high ? ':' + String(working) : '',
+      );
+    if (
+      high &&
+      working > 1 &&
+      f &&
+      !ch.manifestOpen &&
+      !s.charter.refusePickup &&
+      f.current.onTrack &&
+      !f.current.reserveOnly &&
+      !f.current.covered
+    ) {
+      const id = 'pickup:protect' + scope + ':' + f.current.id;
+      if (pending(id)) return { id, href: charter, text: collectionAdvice(s, f).text };
+    }
+    if (ch.arrears && pending('arrears' + scope))
+      return card(
+        'arrears',
+        charter,
+        { amount: formatExact(ch.arrears), notes: formatExact(readAccount(s).notes) },
+        scope,
+      );
+    if (ch.carried && !ch.manifestOpen && pending('carry' + scope))
+      return card('carry', charter, { amount: formatExact(ch.carried) }, scope);
+    if (ch.manifestOpen && !s.charter.refusePickup) {
+      const m = s.charter.manifest;
+      if (pending('manifest' + scope))
+        return card(
+          'manifest',
+          charter,
+          {
+            when,
+            world: planetName(s, m?.lines[0]?.planetId ?? s.charter.pickupPlanet ?? 'p1'),
+            notes: formatExact((m?.notes?.royalty ?? 0) + (m?.notes?.loan ?? 0)),
+          },
+          scope,
+        );
+      if (f?.current.onTrack && !f.current.covered && pending('filling' + scope))
+        return card('filling', charter, { when }, scope);
+      if ((!f || f.current.covered) && pending('covered' + scope))
+        return card('covered', charter, { when }, scope);
+    }
+    if (
+      !ch.manifestOpen &&
+      s.charter.period > 0 &&
+      !ch.arrears &&
+      !ch.carried &&
+      pending('receipt' + scope)
+    ) {
+      const receipt = s.inbox.findLast((r) => r.kind === 'collectionReceipt');
+      if (
+        receipt &&
+        receipt.period === s.charter.period &&
+        s.time - receipt.time < content.charter.manifestHoursBefore * 3600
+      )
+        return card(
+          'receipt',
+          charter,
+          {
+            royalty: formatExact(receipt.royaltyValue),
+            loan: formatExact(receipt.loanValue),
+            amount: formatExact(receipt.principal),
+          },
+          scope,
+        );
+    }
   }
   const ready = s.traders.pickups.find((o) => o.status === 'matched');
   if (ready && pending('match'))
@@ -105,8 +187,18 @@ export function lessonFor(s: GameState, p: Planet, topic: Topic) {
   if (!has('metalMine')) return build('metalMine');
   if (!has('crystalMine')) return build('crystalMine');
   if (!p.buildings.metalMine) return null;
-  if (!s.charter.period && s.charter.standing !== 'broken' && pending('collection'))
-    return card('collection', charter, { when: formatDuration(ch.nextPickupAt - s.time) });
+  if (
+    !s.charter.period &&
+    !ch.manifestOpen &&
+    !s.charter.refusePickup &&
+    s.charter.standing !== 'broken' &&
+    pending('collection')
+  )
+    return card('collection', charter, {
+      when: formatDuration(ch.nextPickupAt - s.time),
+      rate: safeReservePercent(s, content),
+      world: planetName(s, s.charter.pickupPlanet ?? 'p1'),
+    });
   if (
     s.settings.guidance === 'high' &&
     !s.campaign.exports &&

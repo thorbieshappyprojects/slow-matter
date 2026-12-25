@@ -1,3 +1,4 @@
+import { CollectionCost } from './CollectionCost';
 import { useState } from 'react';
 import { RESOURCES, type ResourceId } from '@slow-matter/content';
 import {
@@ -5,7 +6,7 @@ import {
   brokerQuote,
   offerLimit,
   campaignOver,
-  charterView,
+  collectionForecast,
   yardUse,
   type Command,
   type Pickup,
@@ -65,7 +66,7 @@ export function AssayBoard({ summary = false }: { summary?: boolean }) {
   const y = yardUse(s, p, sell, content);
   const max = offerLimit(s, p, sell, buy, content);
   const q = brokerQuote(s, p, sell, buy, amount, content);
-  const short = charterView(s, content).short.find((line) => line.planetId === p.id);
+  const pickup = collectionForecast(s, content)?.current;
   const locked = campaignOver(s) || s.settings.paused;
   return (
     <section className="panel">
@@ -155,10 +156,13 @@ export function AssayBoard({ summary = false }: { summary?: boolean }) {
           </p>
           {s.charter.standing !== 'broken' && (
             <p className="hint">
-              {short
-                ? t('broker.short', { missing: formatAmounts(short.missing) })
+              {pickup && pickup.id === p.id && !pickup.onTrack && !s.charter.refusePickup
+                ? t('broker.short', { missing: formatAmounts(pickup.gap) })
                 : t('broker.reserve')}
             </p>
+          )}
+          {amount > 0 && amount <= max && (
+            <CollectionCost cost={{ metal: 0, crystal: 0, fuel: 0, [sell]: amount }} />
           )}
           {q.vale && <p className="warning">{t('broker.vale')}</p>}
           <button
