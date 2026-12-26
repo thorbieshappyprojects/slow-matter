@@ -1,4 +1,6 @@
-import { reachesStock } from './stock';
+import { prerequisites } from './prerequisites';
+import { reachesStock, stockFlow } from './stock';
+import { routeFuelPerHour } from './routes';
 import { fleetReading } from './raidSignals';
 import { collectionForecast } from './collectionForecast';
 import { researchWithLicence } from './account';
@@ -8,6 +10,7 @@ import { canAfford } from './queues';
 import { nextLevel, queueBlocker, type CommandErrorCode } from './commands';
 import {
   affordableAt,
+  assemblyRate,
   buildSeconds,
   dayValue,
   levelCost,
@@ -47,7 +50,7 @@ import { planetResearch, researchBlocker, researchPaysNow } from './research';
 import { maxAffordable, orderBlocker, unitsAllowed } from './shipyard';
 import { countsValue, orderUnitCost, valueOf } from './units';
 import { planFleet } from './fleets';
-import { hasReadyWaiting, nextToPay, waitingOn, type Waiting } from './payments';
+import { hasReadyWaiting, waitingOn, type Waiting } from './payments';
 import {
   isUnpaid,
   coordKey,
@@ -70,12 +73,29 @@ import {
 
 export { resourcesAt, planetEconomy, type PlanetEconomy };
 
+/** Keep the sticky bar and the production table on the same gross and net figures. */
+export function resourceRates(
+  state: GameState,
+  planet: Planet,
+  content: Content,
+  economy = planetEconomy(state, planet, content),
+) {
+  const rate = (resource: ResourceId) => {
+    const stock = planet.stocks[resource];
+    const routes = resource === 'fuel' ? routeFuelPerHour(state, planet.id, content) : 0;
+    const fusion = resource === 'fuel' && !planet.occupation ? economy.fuelBurnPerHour : 0;
+    // The saved production rate already accounts for the fuel used by Fusion Plants.
+    return { gross: stock.ratePerHour + fusion, fusion, ...stockFlow(stock, state.time, routes) };
+  };
+  return { metal: rate('metal'), crystal: rate('crystal'), fuel: rate('fuel') };
+}
+
 export interface BuildOption {
   building: string;
   level: number;
   nextLevel: number;
   cost: ResourceAmounts;
-  /** Estimated with the current Assembly Works level. Fixed when construction starts. */
+  /** Estimated after earlier queued levels finish. Fixed when construction starts. */
   seconds: number;
   blocker: CommandErrorCode | null;
   /** Whether the stock covers the cost now. If not, the item can still be queued and waits. */
@@ -103,6 +123,8 @@ function buildingEnergy(
 }
 
 export function buildOptions(state: GameState, planet: Planet, content: Content): BuildOption[] {
+  const projected = { ...planet, buildings: { ...planet.buildings } };
+  for (const item of planet.queue) projected.buildings[item.building] = item.level;
   return content.buildings.map((b) => {
     const next = nextLevel(planet, b.id);
     const cost = levelCost(content, b.id, next);
@@ -111,13 +133,14 @@ export function buildOptions(state: GameState, planet: Planet, content: Content)
       level: levelOf(planet, b.id),
       nextLevel: next,
       cost,
-      seconds: buildSeconds(state, planet, cost, content),
+      seconds: buildSeconds(state, projected, cost, content, { building: b.id, level: next }),
       blocker: queueBlocker(state, planet, b.id, content),
       affordable:
+        !prerequisites(state, planet, { building: b.id, level: next }, content).length &&
         canAfford(planet, cost, state.time) &&
         !planet.queue.some(isUnpaid) &&
-        !hasReadyWaiting(state, planet),
-      behindUnpaid: planet.queue.some(isUnpaid) || hasReadyWaiting(state, planet),
+        !hasReadyWaiting(state, planet, content),
+      behindUnpaid: planet.queue.some(isUnpaid) || hasReadyWaiting(state, planet, content),
       ...(() => {
         const before = buildingEnergy(state, planet, b.id, next - 1, content);
         const after = buildingEnergy(state, planet, b.id, next, content);
@@ -176,7 +199,7 @@ export function buildingOutcome(
       ? 1 + e.labLevel
       : building === 'shipyard'
         ? (1 + e.shipyardLevel) * 2 ** e.nanoforgeLevel
-        : (1 + e.assemblyLevel) * 2 ** e.nanoforgeLevel;
+        : assemblyRate(planet.homeworld, e.assemblyLevel, content) * 2 ** e.nanoforgeLevel;
   const speeds = ['assemblyWorks', 'shipyard', 'researchLab', 'nanoforge'].includes(building);
   return {
     building,
@@ -308,25 +331,23 @@ export function researchOptions(
   return content.research.map((r) => {
     const next = nextResearchLevel(state, r.id);
     const cost = researchCost(content, r.id, next);
+    const lab = prerequisites(state, planet, { research: r.id, level: next }, content).find(
+      (n) => n.kind === 'building' && n.order,
+    );
+    const seconds = researchSeconds(state, lab?.level ?? econ.labLevel, cost, content);
     return {
       research: r.id,
       level: researchLevel(state, r.id),
       nextLevel: next,
       cost,
       seconds: workSeconds(
-        researchWithLicence(
-          state,
-          r.id,
-          next,
-          researchSeconds(state, econ.labLevel, cost, content),
-          content,
-        ),
+        researchWithLicence(state, r.id, next, seconds, content),
         econ.workRatePermille,
       ),
       blocker: researchBlocker(state, planet, r.id, content),
       affordable: researchPaysNow(state, planet, r.id, content),
       behindUnpaid:
-        planetResearch(state, planet.id).some(isUnpaid) || hasReadyWaiting(state, planet),
+        planetResearch(state, planet.id).some(isUnpaid) || hasReadyWaiting(state, planet, content),
     };
   });
 }
@@ -377,7 +398,7 @@ export function unitOptions(
       seconds: workSeconds(baseSeconds, econ.workRatePermille),
       max: maxAffordable(state, planet, u.id, content),
       allowed: unitsAllowed(state, planet, u.id, content),
-      behindUnpaid: planet.shipyard.some(isUnpaid) || hasReadyWaiting(state, planet),
+      behindUnpaid: planet.shipyard.some(isUnpaid) || hasReadyWaiting(state, planet, content),
       blocker: orderBlocker(state, planet, u.id, 1, content),
     };
   });
@@ -935,10 +956,14 @@ export interface WaitingView {
   next: { id: string; at: GameTime | null } | null;
 }
 
-export function waitingView(state: GameState, planet: Planet): WaitingView {
-  const next = nextToPay(state, planet);
+export function waitingView(state: GameState, planet: Planet, content: Content): WaitingView {
+  // Rank only orders eligible for payment now. Keep the saved priority among ties.
+  const waiting = waitingOn(state, planet, content).sort(
+    (a, b) => Number(b.ready) - Number(a.ready),
+  );
+  const next = waiting.find((w) => w.ready);
   return {
-    waiting: waitingOn(state, planet),
+    waiting,
     next: next ? { id: next.item.id, at: affordableAt(planet, next.cost, state.time) } : null,
   };
 }

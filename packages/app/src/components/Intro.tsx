@@ -27,7 +27,7 @@ interface Slide {
 }
 
 const SLIDES: Slide[] = [
-  { id: 'matter', scene: 'dim', log: 1, art: 'quenchFirstRing' },
+  { id: 'matter', scene: 'dim', log: 1, art: 'foundryLab' },
   { id: 'sign', scene: 'seam', log: 3, art: 'claimListing' },
   { id: 'landing', scene: 'wake', log: 2, art: 'workshop' },
   { id: 'chart', scene: 'chairs', log: 1 },

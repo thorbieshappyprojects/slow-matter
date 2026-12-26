@@ -95,26 +95,38 @@ export function CharterPanel() {
             <span>{t('charter.oreCredit')}</span>
             <span>
               {t('charter.oreCreditValue', {
-                percent: Math.round((credit.num * 100) / credit.den),
+                percent: Number(((credit.num * 100) / credit.den).toFixed(2)),
               })}
             </span>
           </li>
         )}
       </ul>
       {v.standing !== 'broken' && (
-        <label className="charter-notes">
-          <input
-            type="checkbox"
-            disabled={!!state.charter.refusePickup}
-            checked={fromNotes}
-            onChange={(e) => {
-              store.dispatch({ type: 'setCollectionPayment', fromNotes: e.target.checked });
-            }}
-          />{' '}
-          {t(v.manifestOpen ? 'collection.nextNotes' : 'charter.payFromNotes', {
-            notes: formatExact(readAccount(state).notes),
-          })}
-        </label>
+        <>
+          <label className="reserve-select">
+            {t(v.manifestOpen ? 'collection.nextNotes' : 'charter.payment')}
+            <select
+              disabled={state.settings.paused || !!state.charter.refusePickup}
+              value={fromNotes ? 'notes' : 'ore'}
+              onChange={(e) => {
+                store.dispatch({
+                  type: 'setCollectionPayment',
+                  fromNotes: e.target.value === 'notes',
+                });
+              }}
+            >
+              <option value="notes">{t('charter.notesFirst')}</option>
+              <option value="ore">{t('charter.oreOnly')}</option>
+            </select>
+          </label>
+          {!state.charter.refusePickup && (
+            <p className="hint">
+              {t(fromNotes ? 'charter.payFromNotes' : 'charter.keepNotes', {
+                notes: formatExact(readAccount(state).notes),
+              })}
+            </p>
+          )}
+        </>
       )}
       {v.standing !== 'broken' && (
         <CollectionReserve

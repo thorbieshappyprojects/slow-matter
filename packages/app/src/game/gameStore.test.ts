@@ -104,8 +104,8 @@ describe('game store', () => {
     reopened.clock.now = clock.now;
     reopened.store.start();
     expect(stateOf(reopened.store).time).toBe(7200);
-    // Steady reserves 28% of the 120 new metal, never any of the starter cargo.
-    expect(metal(reopened.store)).toBe(7500 + 120 - Math.floor(120 * 0.28));
+    // The advance covers the opening estimate, leaving the full output available.
+    expect(metal(reopened.store)).toBe(7500 + 120);
   });
 
   it('freezes while paused, closed or not, and unpausing does not count the paused time', () => {

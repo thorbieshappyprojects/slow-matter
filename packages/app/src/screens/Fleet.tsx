@@ -15,6 +15,7 @@ import {
   countsValue,
   defaultTarget,
   fleetBlocker,
+  salvagePlan,
   isRoundTrip,
   missionAccepts,
   targetBlocker,
@@ -199,6 +200,16 @@ export function Fleet({ params }: { params: URLSearchParams }) {
   const initialSlot = intParam(params, 'slot', fallback.slot, 1, planets.slotsPerSystem);
   // A draft for this planet comes back unless a link asks for a different mission or target.
   const [draft] = useState<Draft | null>(() => {
+    if (initialMission === 'salvage' && params.has('wreck')) {
+      const plan = salvagePlan(
+        state,
+        { system: initialSystem, slot: initialSlot },
+        content,
+        planet.id,
+      );
+      if (plan.command?.origin !== planet.id) return null;
+      return { ...plan.command, system: initialSystem, slot: initialSlot };
+    }
     if (params.has('collection')) {
       const f = collectionForecast(state, content);
       const cmd = f && collectionTransport(state, content, f)?.command;

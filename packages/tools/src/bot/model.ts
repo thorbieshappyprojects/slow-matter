@@ -436,7 +436,7 @@ export class Bot {
         const count = Math.min(Math.max(1, Math.floor(o.max / 2)), Math.floor(budget / each));
         if (!count || !this.apply({ type: 'orderUnits', unit, planetId: p.id, count })) continue;
         const job = this.state.planets[p.id]?.shipyard.find((item) => item.unit === unit);
-        if (job && !job.paid && canPayFirst(this.state, 'shipyard', p.id, job.id))
+        if (job && !job.paid && canPayFirst(this.state, 'shipyard', p.id, job.id, this.content))
           this.apply({ type: 'payFirst', queue: 'shipyard', planetId: p.id, itemId: job.id });
         budget -= each * count;
         break;
@@ -945,7 +945,7 @@ export class Bot {
     // An Outpost Ship waiting for payment goes first in the line: a new world beats any
     // building the stock is saving for.
     const waiting = home.shipyard.find((o) => o.unit === 'colonyShip' && !o.paid);
-    if (waiting && canPayFirst(this.state, 'shipyard', home.id, waiting.id))
+    if (waiting && canPayFirst(this.state, 'shipyard', home.id, waiting.id, this.content))
       this.apply({ type: 'payFirst', queue: 'shipyard', planetId: home.id, itemId: waiting.id });
     const saving = home.shipyard.some((o) => !o.paid);
     const freighters = this.owned('freighter');

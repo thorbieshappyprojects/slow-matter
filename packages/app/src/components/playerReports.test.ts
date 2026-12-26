@@ -9,7 +9,7 @@ import {
   type GameState,
   type Report,
 } from '@slow-matter/core';
-import { content } from '../i18n';
+import { content, t } from '../i18n';
 import { dispatchFor, needsDispatch } from './dispatch';
 import { reportText } from './reportText';
 import { formatMoment } from '../format';
@@ -31,6 +31,35 @@ function latest<K extends Report['kind']>(s: GameState, kind: K) {
 const refusal = () => order(start(), { type: 'refusePickup', refuse: true });
 
 describe('what a returning player reads', () => {
+  it('updates rescue options and the last safe departure while preserving the original call', () => {
+    const s = start();
+    const p = s.planets.p1;
+    if (!p) throw new Error('Missing port');
+    const call: Report = {
+      id: 'r1',
+      time: 0,
+      kind: 'letter',
+      sender: 'crew',
+      letter: 'distress',
+      target: { system: 19, slot: 4 },
+      planetId: null,
+      period: null,
+      figure: 96,
+    };
+    s.campaign.rescue = { status: 'distress', deadline: 96 * hour };
+    s.account.reserved = content.notes.founding.passageReserve;
+    s.time = (96 - content.notes.earth.rescueHours - 4) * hour;
+    expect(needsDispatch(call, s)).toBe(true);
+    expect(dispatchFor(call, s)?.body).toContain('4h');
+    expect(dispatchFor(call, s)?.body).toContain(t('rescue.reserveReady'));
+    p.ships.flagship = 1;
+    p.stocks.fuel.amount = content.notes.earth.fuel;
+    expect(dispatchFor(call, s)?.body).toContain(t('rescue.bothReady'));
+    s.campaign.rescue.status = 'assay';
+    expect(needsDispatch(call, s)).toBe(false);
+    expect(dispatchFor(call, s, 'archive')?.body).toContain('96 hours');
+  });
+
   it('credits the approved buyer’s notes only on arrival', () => {
     const s = order(start(), {
       type: 'sendFleet',

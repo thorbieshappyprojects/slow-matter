@@ -12,7 +12,6 @@ import {
   formatMoment,
   formatAmounts,
   formatCoords,
-  formatDuration,
   formatExact,
   formatNumber,
   formatUnits,
@@ -400,10 +399,11 @@ export function reportText(report: Report, state: GameState | null = null): stri
         convoy: t(report.convoy),
         planet: planetName(state, report.planetId),
         offers: report.offers,
-        time: formatDuration(report.leaveAt - report.time),
+        time: formatMoment(report.leaveAt),
       });
     case 'contractOffered':
       return t('report.contractOffered', {
+        when: formatMoment(report.contract.deadline),
         amount: formatNumber(report.contract.amount),
         resource: t(`resource.${report.contract.resource}`).toLowerCase(),
         target: formatCoords(report.contract.target),

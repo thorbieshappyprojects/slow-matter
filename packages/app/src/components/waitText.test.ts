@@ -9,7 +9,7 @@ import {
   type Command,
   type GameState,
 } from '@slow-matter/core';
-import { unpaidReason } from './waitText';
+import { unpaidReason, unpaidText } from './waitText';
 
 const content = loadContent();
 
@@ -86,7 +86,7 @@ describe('why a queue is not worked on', () => {
     if (research) expect(unpaidReason(state, planet, research.id)).toBeNull();
   });
 
-  it('names every building queued before the research, not only the top one', () => {
+  it('counts only eligible orders and updates the priority when a queue frees up', () => {
     let state = newGame(1, content);
     state = apply(state, {
       type: 'queueBuilding',
@@ -106,14 +106,38 @@ describe('why a queue is not worked on', () => {
     const research = state.research.queue[0];
     if (!research) throw new Error('no research');
     const reason = () => unpaidReason(state, state.planets[HOMEWORLD_ID], research.id) ?? '';
-    expect(reason()).toContain('3 items');
-    expect(reason()).toContain('Solar Array 1');
-    // With the first mine under way, the two behind it are still paid before the research.
+    expect(reason()).toContain('Metal Mine 1');
+    expect(reason()).not.toContain('Solar Array 1');
+    // The research takes priority while the builder is busy.
     // The reserve takes its share before the next construction payment.
     const at = state.events.find((e) => e.kind === 'queueAffordable')?.time;
     if (!at) throw new Error('Missing affordability alarm');
     state = advance(state, at + 30, content);
     expect(state.planets[HOMEWORLD_ID]?.queue[0]?.startedAt).not.toBeNull();
+    expect(reason()).toBe('');
+    expect(unpaidText(state, state.planets[HOMEWORLD_ID], research.id)).toContain('No. 1');
+    state = advance(state, at + 54, content);
     expect(reason()).toContain('Crystal Mine 1');
   });
+});
+
+it('never gives both a waiting building and a defence order first place', () => {
+  let s = newGame(13, content);
+  const p = s.planets.p1;
+  if (!p) throw Error('missing planet');
+  p.buildings.shipyard = 1;
+  p.stocks.metal.amount = 225;
+  s = apply(s, { type: 'queueBuilding', planetId: 'p1', building: 'metalMine' });
+  s = apply(s, { type: 'queueBuilding', planetId: 'p1', building: 'solarArray' });
+  s = apply(s, { type: 'orderUnits', planetId: 'p1', unit: 'flakBattery', count: 1 });
+  const solar = s.planets.p1?.queue[1],
+    flak = s.planets.p1?.shipyard[0];
+  if (!solar || !flak) throw Error('missing orders');
+  const label = (id: string) => unpaidText(s, s.planets.p1, id);
+  expect(label(solar.id)).not.toContain('No. 1');
+  expect(label(flak.id)).toContain('No. 1');
+  expect(unpaidReason(s, s.planets.p1, flak.id)).toBeNull();
+  s = advance(s, 54, content);
+  expect(label(solar.id)).toContain('No. 1');
+  expect(label(flak.id)).toContain('No. 2');
 });

@@ -190,6 +190,9 @@ function validateState(s: GameState, content: Content): void {
       (s.settings.testInstant !== undefined && typeof s.settings.testInstant !== 'boolean') ||
       !s.planets.p1?.homeworld ||
       !natural(s.charter.principal) ||
+      (s.charter.startingNotes !== undefined &&
+        (!natural(s.charter.startingNotes) ||
+          s.charter.startingNotes > content.charter.loanPrincipal)) ||
       !natural(s.campaign.independentExports)
     )
       invalid();

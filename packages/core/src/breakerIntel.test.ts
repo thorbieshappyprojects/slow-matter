@@ -5,7 +5,7 @@ import { newGame } from './newGame';
 import { alertsAhead } from './forecast';
 import { cloneState } from './clone';
 import { regionOf } from './map';
-import { eventsOnSurvey } from './seamEvents';
+import { eventsOnSurvey } from './siteEvents';
 import { raidWarningSeconds } from './raidSignals';
 import { collateralChance, createHostileArrival, pirateCheck, pirateStrength } from './pirates';
 import {

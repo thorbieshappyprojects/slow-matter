@@ -4,12 +4,18 @@ import {
   type CollectionForecast,
   type PickupProjection,
 } from '@slow-matter/core';
-import { formatDuration, formatExact, formatWhen, formatUnits } from '../format';
+import { formatExact, formatWhen, formatUnits } from '../format';
 import { content, t } from '../i18n';
 import { useGame } from '../game/hooks';
 import { hashFor } from '../screens/screens';
 import { planetName } from './reportText';
-import { anyOre, type collectionAdvice, coverage, oreText } from './collectionAdvice';
+import {
+  anyOre,
+  type collectionAdvice,
+  coverage,
+  freshOreDeadline,
+  oreText,
+} from './collectionAdvice';
 
 const rows = [
   'required',
@@ -99,6 +105,7 @@ export function CollectionPlan({
     !r.occupied &&
     !state.charter.fillReserve &&
     plan.percent < 100;
+  const deadline = showDeadline && freshOreDeadline(state, f);
   const quiet = state.settings.guidance === 'low';
   const fixed = !!state.charter.manifest;
 
@@ -207,11 +214,7 @@ export function CollectionPlan({
             </p>
           )}
           {children}
-          {showDeadline && freshDeadline >= state.time && freshDeadline < plan.pickupAt && (
-            <p className="hint">
-              {t('reserve.by', { time: formatDuration(freshDeadline - state.time) })}
-            </p>
-          )}
+          {deadline && <p className="hint">{deadline}</p>}
           {showDeadline &&
             r.latest > freshDeadline &&
             r.latest >= state.time &&

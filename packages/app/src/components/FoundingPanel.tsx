@@ -74,7 +74,7 @@ export function FoundingPanel() {
       <img className="story-art panel-art" src={storyImage(art) ?? ''} alt="" />
       {f &&
         (f.stage === 'guaranteeOffered' ||
-          f.stage === 'guaranteeActive' ||
+          (f.stage === 'guaranteeActive' && !plan?.flight) ||
           f.stage === 'honoured') && (
           <p className="warning">
             {t(

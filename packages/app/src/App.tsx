@@ -75,6 +75,14 @@ function useRoute(): [Route, (screen: ScreenId) => void] {
     if (route.screen === 'home' && route.params.get('section') === 'charter') focusCharter();
     const decision = route.params.get('decision');
     if (route.screen === 'home' && decision) focusDecision(decision);
+    const offer = route.params.get('offer');
+    const rescue = route.params.get('section') === 'rescue';
+    const panelId = rescue ? 'rescue' : offer && 'offer-' + offer;
+    if (route.screen === 'home' && panelId) {
+      const panel = document.getElementById(panelId);
+      panel?.focus({ preventScroll: true });
+      panel?.scrollIntoView({ block: 'center' });
+    }
   }, [route]);
   useEffect(() => {
     const onHash = () => {

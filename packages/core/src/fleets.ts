@@ -37,7 +37,7 @@ import {
 import { markMilestone } from './milestones';
 import { seatsHeldNow } from './campaign';
 import { leadsOnProbe, leadsOnSurvey, lotReady } from './leads';
-import { eventsOnSalvage, eventsOnSurvey } from './seamEvents';
+import { eventsOnSalvage, eventsOnSurvey } from './siteEvents';
 import {
   coordKey,
   type Coordinates,
@@ -488,8 +488,9 @@ export function sendFleet(state: GameState, cmd: SendFleet, content: Content): C
   if (cmd.breakCharter && breaksCharter(draft, cmd)) breakCharter(draft, content);
   draft.fleets[fleet.id] = fleet;
   schedule(draft, { kind: 'fleetArrive', time: fleet.arriveAt, fleetId: fleet.id });
-  scheduleInterceptions(draft, fleet, origin, content);
+  // Confirm the convoy before issuing any patrol notices.
   pactsOnDispatch(draft, fleet, plan.fuel, content);
+  scheduleInterceptions(draft, fleet, origin, content);
   return { ok: true, state: draft };
 }
 

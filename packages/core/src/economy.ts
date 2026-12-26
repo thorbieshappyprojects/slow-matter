@@ -322,20 +322,41 @@ function scaledSeconds(
   return Math.max(minimum, raw);
 }
 
+type BuildOrder = { building: string; level: number };
+
+export function assemblyRate(homeworld: boolean, level: number, content: Content): number {
+  const e = content.economy;
+  const local = homeworld ? e.charterConstruction.assemblyRates[level] : undefined;
+  return local ?? e.buildRatePerHour * (1 + level);
+}
+
+/** One kit per starter and one shared upgrade. Only completion consumes a kit. */
+export function starterKit(state: GameState, planet: Planet, order: BuildOrder, content: Content) {
+  const c = content.economy.charterConstruction;
+  if (!planet.homeworld || !c.starters.includes(order.building) || order.level > 2) return null;
+  const first = order.level === 1;
+  const key = first ? 'starter:' + order.building : 'starter:upgrade';
+  if (state.campaign.milestones.includes(key)) return null;
+  if (!first && c.starters.some((id) => levelOf(planet, id) >= 2)) return null;
+  return { key, rate: first ? c.firstLevelRate : c.firstUpgradeRate };
+}
+
 export function buildSeconds(
   state: GameState,
   planet: Planet,
   cost: ResourceAmounts,
   content: Content,
+  order: BuildOrder,
 ): number {
   const econ = planetEconomy(state, planet, content);
-  const factor = BigInt(1 + econ.assemblyLevel) * 2n ** BigInt(econ.nanoforgeLevel);
+  const rate = assemblyRate(planet.homeworld, econ.assemblyLevel, content);
+  const kit = starterKit(state, planet, order, content);
   return scaledSeconds(
     state,
     content,
     cost,
-    content.economy.buildRatePerHour,
-    factor,
+    Math.max(rate, kit?.rate ?? 0),
+    2n ** BigInt(econ.nanoforgeLevel),
     content.economy.minBuildSeconds,
   );
 }
@@ -460,7 +481,7 @@ export function recompute(draft: GameState, planet: Planet, content: Content): v
     const at = fuel.since + Math.ceil((fuel.amount * 3600) / -fuel.ratePerHour);
     schedule(draft, { kind: 'fuelDepleted', time: Math.max(at, draft.time), planetId: planet.id });
   }
-  scheduleAffordable(draft, planet);
+  scheduleAffordable(draft, planet, content);
 }
 
 /**
@@ -492,10 +513,10 @@ function storeAfter(draft: GameState, planet: Planet, econ: PlanetEconomy): void
  * build queue, research, and shipyard. Call it whenever what the planet pays next may have changed,
  * including from another planet's side (the research queue is shared). Mutates the draft.
  */
-export function scheduleAffordable(draft: GameState, planet: Planet): void {
+export function scheduleAffordable(draft: GameState, planet: Planet, content: Content): void {
   unschedule(draft, (e) => e.kind === 'queueAffordable' && e.planetId === planet.id);
   if (planet.occupation) return;
-  const next = nextToPay(draft, planet);
+  const next = nextToPay(draft, planet, content);
   const at = next ? affordableAt(planet, next.cost, draft.time) : null;
   if (at !== null) schedule(draft, { kind: 'queueAffordable', time: at, planetId: planet.id });
 }

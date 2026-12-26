@@ -1,4 +1,4 @@
-import { emptyAccount } from './account';
+import { emptyAccount, settleNotes } from './account';
 import { initialRecords } from './records';
 import { chartMineFields } from './breakerSalvage';
 import type { Content } from '@slow-matter/content';
@@ -107,6 +107,13 @@ export function newGame(seed: number, content: Content, options: NewGameOptions 
   takeSample(state, content);
   scheduleSample(state, content);
   scheduleFlare(state, content, 0);
+  if (content.charter.startingNotes > 0) {
+    settleNotes(state, content, {
+      kind: 'advance',
+      party: 'lambda',
+      notes: content.charter.startingNotes,
+    });
+  }
   scheduleCollection(state, content);
   updateReserve(state, content);
   scheduleSeamEvents(state, content);

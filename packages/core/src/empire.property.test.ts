@@ -431,7 +431,7 @@ function checkInvariants(before: GameState, state: GameState): void {
     ).length;
     expect(econ.fieldsUsed - adders).toBeLessThanOrEqual(econ.fieldsTotal);
     // Whatever the planet pays next has its alarm set, no later than the stock covers it.
-    const next = planet.occupation ? undefined : nextToPay(state, planet);
+    const next = planet.occupation ? undefined : nextToPay(state, planet, content);
     const due = next ? affordableAt(planet, next.cost, state.time) : null;
     if (due !== null) {
       const alarm = state.events.find(

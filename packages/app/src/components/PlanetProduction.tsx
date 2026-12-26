@@ -1,5 +1,5 @@
 import { RESOURCES } from '@slow-matter/content';
-import { spendableRate, planetEconomy, resourcesAt, routeFuelPerHour } from '@slow-matter/core';
+import { planetEconomy, resourcesAt, resourceRates } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatAmounts, formatNumber } from '../format';
 import { content, t } from '../i18n';
@@ -12,7 +12,8 @@ export function PlanetProduction() {
   const econ = planetEconomy(state, planet, content);
   const have = resourcesAt(planet, state.time);
   const shortage = econ.energyDemand > econ.energySupply;
-  const routeFuel = routeFuelPerHour(state, planet.id, content);
+  const rates = resourceRates(state, planet, content, econ);
+  const routeFuel = rates.fuel.routes;
   return (
     <section>
       <h2 className="section-title">{t('overview.production')}</h2>
@@ -39,8 +40,7 @@ export function PlanetProduction() {
               </th>
               <td>{formatNumber(have[r])}</td>
               <td>
-                {formatNumber(econ.ratePerHour[r])} /{' '}
-                {formatNumber(spendableRate(planet.stocks[r], state.time))}
+                {formatNumber(rates[r].gross)} / {formatNumber(rates[r].net)}
               </td>
               <td>{formatNumber(econ.capacity[r])}</td>
               <td>{formatNumber(econ.protected[r])}</td>

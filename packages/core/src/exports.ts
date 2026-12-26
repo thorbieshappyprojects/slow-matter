@@ -194,7 +194,9 @@ export function scheduleInterceptions(
       : run.house;
     if (
       house === 'orrel' &&
-      (order.passagePaid || draft.houses.houses.orrel?.war?.finalOutcome === 'exiled')
+      (order.passagePaid ||
+        order.convoy ||
+        draft.houses.houses.orrel?.war?.finalOutcome === 'exiled')
     )
       continue;
     if (house && draft.houses.houses[house]?.war?.ended) continue;

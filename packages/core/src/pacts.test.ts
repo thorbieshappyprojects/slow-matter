@@ -129,6 +129,11 @@ describe('House pacts after the sponsor break', () => {
       ),
     ).toBe(false);
     expect(s.fleets[fleetId]?.export?.convoy).toBe(true);
+    expect(
+      s.inbox.flatMap((r) =>
+        r.kind === 'letter' && r.letter === 'interceptNotice' ? [r.sender] : [],
+      ),
+    ).toEqual(['lambda']);
   });
 
   it('unanswered offers lapse; ceasefire terms end a war for notes', () => {

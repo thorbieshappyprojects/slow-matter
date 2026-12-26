@@ -32,19 +32,22 @@ it('preserves payment order and completion times across all three queues after r
       count: 1,
     }),
   );
-  expect(waitingOn(queued, home(queued)).map((w) => w.kind)).toEqual([
+  expect(waitingOn(queued, home(queued), content).map((w) => w.kind)).toEqual([
     'building',
     'research',
     'order',
   ]);
   const state = advance(queued, 4000, content);
   const reopened = decodeSave(encodeSave({ format: 'slow-matter-save', state })).state;
-  expect(waitingOn(reopened, home(reopened)).map((w) => w.kind)).toEqual(['research', 'order']);
+  expect(waitingOn(reopened, home(reopened), content).map((w) => w.kind)).toEqual([
+    'research',
+    'order',
+  ]);
   const end = advance(reopened, 86_400, content);
   expect(end.inbox.filter((r) => r.kind !== 'letter').map((r) => [r.time, r.kind])).toEqual([
-    [3586, 'buildComplete'],
-    [8854, 'researchComplete'],
-    [15796, 'unitsBuilt'],
+    [5732, 'buildComplete'],
+    [8848, 'researchComplete'],
+    [15790, 'unitsBuilt'],
   ]);
   expect(end).toEqual(advance(queued, 86_400, content));
 });

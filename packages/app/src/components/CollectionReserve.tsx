@@ -164,9 +164,20 @@ export function CollectionReserve({ pad }: { pad: ReactNode }) {
         </span>
         <strong>{percent}%</strong>
       </div>
-      <p className="hint">
-        {t(fixed ? 'reserve.paid' : 'reserve.expected', { notes: formatExact(plan.notes) })}
-      </p>
+      {plan.notes > 0 && (
+        <p className="hint">
+          {t(fixed ? 'reserve.paid' : 'reserve.expected', { notes: formatExact(plan.notes) })}
+        </p>
+      )}
+      {plan.rows.map((row) => (
+        <p key={row.planetId}>
+          {t('reserve.oreLoad', {
+            saved: oreText(row.saved),
+            required: oreText(row.required),
+          })}
+        </p>
+      ))}
+      {!plan.rows.length && plan.bill > 0 && <p>{t('reserve.noOre')}</p>}
 
       {!ch.refusePickup && (
         <>

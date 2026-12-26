@@ -40,18 +40,18 @@ describe('emergency power', () => {
     expect(worldEventCounter(next)).toBe(s.nextId + 2);
   });
 
-  it('finishes a Solar Array at the ordinary speed and restores both queues immediately', () => {
+  it('finishes a Solar Array at the starter speed and restores both queues immediately', () => {
     const s = must(orders(world(0)), {
       type: 'queueBuilding',
       planetId: 'p1',
       building: 'solarArray',
     });
     const end = home(s).queue[0]?.endsAt ?? 0;
-    expect(end).toBe(291);
+    expect(end).toBe(72);
     const online = advance(s, end, content);
-    expect(home(online).shipyard[0]?.nextAt).toBe(347);
-    expect(online.research.queue[0]?.endsAt).toBe(347);
-    expect(home(advance(s, 635, content)).ships.interceptor).toBe(2);
+    expect(home(online).shipyard[0]?.nextAt).toBe(303);
+    expect(online.research.queue[0]?.endsAt).toBe(303);
+    expect(home(advance(s, 591, content)).ships.interceptor).toBe(2);
   });
 
   it('scales with the uncovered share, with no extra demand or penalty to building work', () => {
@@ -62,7 +62,7 @@ describe('emergency power', () => {
     const p = home(s);
     expect(planetEconomy(s, p, content)).toMatchObject({ energyDemand: 0, workRatePermille: 800 });
     const cost = { metal: 500, crystal: 500, fuel: 0 };
-    const time = buildSeconds(s, p, cost, content);
+    const time = buildSeconds(s, p, cost, content, { building: 'researchLab', level: 2 });
     expect(
       researchOptions(s, p, content).find((r) => r.research === 'energySystems')?.seconds,
     ).toBe(360);
@@ -76,7 +76,7 @@ describe('emergency power', () => {
     expect(home(started).shipyard[0]?.nextAt).toBe(360);
     expect(started.research.queue[0]?.endsAt).toBe(360);
     power(s, 1);
-    expect(buildSeconds(s, p, cost, content)).toBe(time);
+    expect(buildSeconds(s, p, cost, content, { building: 'researchLab', level: 2 })).toBe(time);
     p.buildings.metalMine = 6;
     recompute(s, p, content);
     const econ = planetEconomy(s, p, content);

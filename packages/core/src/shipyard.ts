@@ -94,7 +94,7 @@ export function orderPaysNow(
   return (
     RESOURCES.every((r) => have[r] >= cost[r]) &&
     !planet.shipyard.some(isUnpaid) &&
-    !hasReadyWaiting(state, planet)
+    !hasReadyWaiting(state, planet, content)
   );
 }
 
@@ -124,9 +124,12 @@ export function startNextOrder(draft: GameState, planet: Planet, content: Conten
     // Not yet: something queued earlier pays first, or the stock does not cover the order.
     const cost = orderCost(head);
     const have = resourcesAt(planet, draft.time);
-    if (!isNextToPay(draft, planet.id, head.id) || RESOURCES.some((r) => have[r] < cost[r])) {
+    if (
+      !isNextToPay(draft, planet.id, head.id, content) ||
+      RESOURCES.some((r) => have[r] < cost[r])
+    ) {
       // The head may have just changed: the alarm is set for whatever the planet pays next.
-      scheduleAffordable(draft, planet);
+      scheduleAffordable(draft, planet, content);
       return;
     }
     settle(planet, draft.time);

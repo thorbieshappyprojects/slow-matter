@@ -40,6 +40,9 @@ export function AccountSheet() {
       </h3>
       <img className="story-art panel-art" src={storyImage('ledger') ?? ''} alt="" />
       <p className="hint">{t('notes.body')}</p>
+      {account.receipts.length === 1 && account.receipts[0]?.kind === 'advance' && (
+        <p className="hint">{t('notes.advanceHint')}</p>
+      )}
       <dl className="facts">
         <dt>{t('notes.available')}</dt>
         <dd>{formatNumber(account.notes)}</dd>

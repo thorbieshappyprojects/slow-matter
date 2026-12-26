@@ -79,6 +79,7 @@ it('can change a forecast port before the manifest but honours a fixed pickup', 
   }
   expect(manage(state).actions.some((c) => c.type === 'setPickupPlanet')).toBe(false);
   state.charter.manifest = null;
+  state.charter.payFromNotes = false;
   state.time -= content.charter.manifestHoursBefore * 3600;
   for (const p of [home, other])
     for (const r of ['metal', 'crystal', 'fuel'] as const) p.stocks[r].since = state.time;

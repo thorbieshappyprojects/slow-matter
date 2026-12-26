@@ -42,7 +42,12 @@ export function PactsPanel() {
       {list.length === 0 && <p className="hint">{t('pacts.status.coming')}</p>}
       <ul className="pacts">
         {list.map((p) => (
-          <li key={p.house} className={`pact pact-${p.status}`}>
+          <li
+            key={p.house}
+            id={`offer-${p.house}`}
+            tabIndex={-1}
+            className={`pact pact-${p.status}`}
+          >
             <strong>
               {t(`house.${p.house}.name`)} · {t(`pacts.kind.${p.kind}`)}
             </strong>

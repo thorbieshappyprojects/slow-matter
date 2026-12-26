@@ -46,7 +46,7 @@ describe('moving queue items', () => {
     // The item under way stays where it is.
     expect(move(s, active.id, 'down')).toEqual({ ok: false, error: 'itemUnderWay' });
     expect(move(s, crystal.id, 'up')).toEqual({ ok: false, error: 'cannotMove' });
-    expect(queueMoves(s, 'building', 'p1', crystal.id)).toEqual({
+    expect(queueMoves(s, 'building', 'p1', crystal.id, content)).toEqual({
       up: false,
       down: true,
       top: false,
@@ -110,7 +110,7 @@ describe('moving queue items', () => {
       itemId: solar.id,
       to: 'top',
     });
-    const seqs = waitingOn(moved, home(moved)).map((w) =>
+    const seqs = waitingOn(moved, home(moved), content).map((w) =>
       w.kind === 'research' ? 'research' : w.kind === 'building' ? w.item.building : 'order',
     );
     expect(seqs).toEqual(['solarArray', 'research', 'metalMine', 'crystalMine']);
@@ -135,7 +135,7 @@ describe('paying an item first', () => {
     return must(s, { type: 'queueResearch', planetId: 'p1', research: 'energySystems' });
   }
   const kinds = (s: GameState) =>
-    waitingOn(s, home(s)).map((w) => (w.kind === 'building' ? w.item.building : w.kind));
+    waitingOn(s, home(s), content).map((w) => (w.kind === 'building' ? w.item.building : w.kind));
   /** Stock for exactly the research, nothing over. */
   function fundResearch(s: GameState): GameState {
     const rich = cloneState(s);
@@ -154,7 +154,7 @@ describe('paying an item first', () => {
     expect(kinds(s)).toEqual(['metalMine', 'crystalMine', 'research']);
     const item = s.research.queue[0];
     if (!item) throw new Error('research');
-    expect(canPayFirst(s, 'research', undefined, item.id)).toBe(true);
+    expect(canPayFirst(s, 'research', undefined, item.id, content)).toBe(true);
     const first = must(fundResearch(s), { type: 'payFirst', queue: 'research', itemId: item.id });
     expect(first.research.queue[0]?.paid).toBe(true);
     expect(home(first).queue.every((q) => !q.paid)).toBe(true);
@@ -189,7 +189,7 @@ describe('paying an item first', () => {
     if (!mine) throw new Error('queue');
     const cmd = { type: 'payFirst', queue: 'building', planetId: 'p1', itemId: mine.id } as const;
     expect(applyCommand(s, cmd, content)).toEqual({ ok: false, error: 'cannotMove' });
-    expect(canPayFirst(s, 'building', 'p1', mine.id)).toBe(false);
+    expect(canPayFirst(s, 'building', 'p1', mine.id, content)).toBe(false);
     const paid = threeWaiting();
     const crystal = home(paid).queue[1];
     if (!crystal) throw new Error('queue');

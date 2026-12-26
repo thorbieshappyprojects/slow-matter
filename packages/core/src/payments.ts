@@ -1,5 +1,6 @@
+import { prerequisites } from './prerequisites';
 import { amountAt } from './stock';
-import { RESOURCES } from '@slow-matter/content';
+import { RESOURCES, type Content } from '@slow-matter/content';
 import {
   isUnpaid,
   type GameState,
@@ -67,11 +68,13 @@ function workIndex<T>(
   });
 }
 
-export function buildIndex(planet: Planet, now: number): number {
+export function buildIndex(state: GameState, planet: Planet, content: Content): number {
   return workIndex(
     planet.queue,
     (q) => q.startedAt !== null,
-    (q) => !isUnpaid(q) || fitsStorage(planet, q.cost, now),
+    (q) =>
+      !prerequisites(state, planet, q, content).length &&
+      (!isUnpaid(q) || fitsStorage(planet, q.cost, state.time)),
     (q) => q.building,
   );
 }
@@ -81,13 +84,18 @@ export function buildIndex(planet: Planet, now: number): number {
  * while its head is under way or nothing can go. It is paid in its turn even while every research
  * stream is taken, and starts when one frees.
  */
-export function researchIndex(state: GameState, planetId: string): number {
+export function researchIndex(state: GameState, planetId: string, content: Content): number {
   return workIndex(
     state.research.queue.filter((q) => q.planetId === planetId),
     (r) => r.startedAt !== null,
     (r) => {
       const payer = state.planets[r.planetId];
-      return !isUnpaid(r) || (payer !== undefined && fitsStorage(payer, r.cost, state.time));
+      return (
+        payer !== undefined &&
+        !payer.occupation &&
+        !prerequisites(state, payer, r, content).length &&
+        (!isUnpaid(r) || fitsStorage(payer, r.cost, state.time))
+      );
     },
     (r) => r.research,
   );
@@ -110,10 +118,10 @@ export function toFront(items: unknown[], index: number): void {
 }
 
 /** Every unpaid item this planet pays for, in the order it was queued. */
-export function waitingOn(state: GameState, planet: Planet): Waiting[] {
+export function waitingOn(state: GameState, planet: Planet, content: Content): Waiting[] {
   const out: Waiting[] = [];
-  const building = buildIndex(planet, state.time);
-  const research = researchIndex(state, planet.id);
+  const building = buildIndex(state, planet, content);
+  const research = researchIndex(state, planet.id, content);
   const order = orderIndex(planet, state.time);
   planet.queue.forEach((item, i) => {
     if (isUnpaid(item))
@@ -133,17 +141,22 @@ export function waitingOn(state: GameState, planet: Planet): Waiting[] {
 }
 
 /** The item this planet pays next, once the stock covers it. */
-export function nextToPay(state: GameState, planet: Planet): Waiting | undefined {
-  return waitingOn(state, planet).find((w) => w.ready);
+export function nextToPay(state: GameState, planet: Planet, content: Content): Waiting | undefined {
+  return waitingOn(state, planet, content).find((w) => w.ready);
 }
 
 /** Whether `itemId` is the one this planet pays next. */
-export function isNextToPay(state: GameState, planetId: PlanetId, itemId: string): boolean {
+export function isNextToPay(
+  state: GameState,
+  planetId: PlanetId,
+  itemId: string,
+  content: Content,
+): boolean {
   const planet = state.planets[planetId];
-  return planet !== undefined && nextToPay(state, planet)?.item.id === itemId;
+  return planet !== undefined && nextToPay(state, planet, content)?.item.id === itemId;
 }
 
 /** Whether anything this planet pays for is waiting at the head of its queue. */
-export function hasReadyWaiting(state: GameState, planet: Planet): boolean {
-  return nextToPay(state, planet) !== undefined;
+export function hasReadyWaiting(state: GameState, planet: Planet, content: Content): boolean {
+  return nextToPay(state, planet, content) !== undefined;
 }

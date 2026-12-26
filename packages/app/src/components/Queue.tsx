@@ -7,7 +7,7 @@ import { buildingName, t } from '../i18n';
 import { BuildingImage } from './BuildingImage';
 import { Icon } from './Icon';
 import { MoveButtons } from './MoveButtons';
-import { unpaidReason, unpaidText } from './waitText';
+import { cancelDependency, unpaidReason, unpaidText } from './waitText';
 
 export function Queue() {
   const { state, planet, store } = useGame();
@@ -26,6 +26,11 @@ export function Queue() {
         // Only the highest queued level can be cancelled on its own; a lower one goes with the
         // levels queued after it, highest first, so later costs stay correct.
         const later = queue.slice(index + 1).filter((q) => q.building === item.building);
+        const needed = cancelDependency(
+          state,
+          planet,
+          [item, ...later].map((q) => q.id),
+        );
         const percent = isUnpaid(item) ? 0 : active ? refundPercent() : ONE_HUNDRED_PERCENT;
         return (
           <li key={item.id} className={active ? 'active' : undefined}>
@@ -70,7 +75,9 @@ export function Queue() {
                   {!active && (
                     <MoveButtons queue="building" planetId={planet.id} itemId={item.id} />
                   )}
-                  {confirming === item.id ? (
+                  {needed ? (
+                    <span className="hint">{needed}</span>
+                  ) : confirming === item.id ? (
                     <>
                       <button
                         type="button"

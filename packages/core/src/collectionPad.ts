@@ -1,5 +1,5 @@
 import type { GameState, Planet } from './state';
-import type { Ratio } from '@slow-matter/content';
+import type { Ratio, Content } from '@slow-matter/content';
 import { takeLoot } from './battle';
 import { reservedAt } from './stock';
 import { settle, scheduleAffordable } from './economy';
@@ -28,9 +28,10 @@ export function lootPad(
   planet: Planet,
   share: Ratio,
   cargo: number,
+  content: Content,
 ): { metal: number; crystal: number; fuel: number } {
   if (draft.charter.standing === 'good' || cargo <= 0) return { metal: 0, crystal: 0, fuel: 0 };
-  if (draft.charter.manifest) packSavings(draft, planet);
+  if (draft.charter.manifest) packSavings(draft, content, planet);
   const pad = planet.pad ?? pair();
   if (isZero(pad)) return { metal: 0, crystal: 0, fuel: 0 };
   const taken = takeLoot({ ...pad, fuel: 0 }, share, cargo);
@@ -49,12 +50,12 @@ export function pledged(p: Planet | undefined, now: number): Pair {
 }
 
 /** A deposit made after the bill goes straight to the pad, even on an offline advance. */
-export function packSavings(draft: GameState, world?: Planet): void {
+export function packSavings(draft: GameState, content: Content, world?: Planet): void {
   for (const p of world ? [world] : Object.values(draft.planets)) {
     if (!ORE.some((r) => p.stocks[r].reserve)) continue;
     settle(p, draft.time);
     if (!p.occupation) p.pad = pledged(p, draft.time);
     for (const r of ORE) delete p.stocks[r].reserve;
-    scheduleAffordable(draft, p);
+    scheduleAffordable(draft, p, content);
   }
 }

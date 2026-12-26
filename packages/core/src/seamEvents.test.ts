@@ -4,7 +4,15 @@ import { advance } from './advance';
 import { cloneState } from './clone';
 import { planetEconomy } from './economy';
 import { spendableRate, reachesStock, amountAt } from './stock';
-import { CHOICES, decisionEffect, eventsOnSurvey, openDecisions, seamEvent } from './seamEvents';
+import {
+  CHOICES,
+  decisionBlocker,
+  salvagePlan,
+  decisionEffect,
+  openDecisions,
+  seamEvent,
+} from './seamEvents';
+import { eventsOnSurvey } from './siteEvents';
 import type { Decision, GameState } from './state';
 import { content, home, must, withBuildings } from './testing';
 
@@ -105,6 +113,7 @@ describe('events in the Seam', () => {
       deadline: s.time + 3600,
       chosen: null,
     };
+    if (event === 'distressCall') home(s).ships.salvager = 1;
     if (event === 'debrisCrossing') {
       d.fleetId = 'f1';
       s.fleets.f1 = {
@@ -179,30 +188,59 @@ describe('events in the Seam', () => {
     ['evacuationConvoy', 'carry'],
     ['coolantLeak', 'repair'],
     ['warClosesRoute', 'localBuyer'],
-  ] as const)('records zero stock at %s without inventing a transfer', (event, choice) => {
-    const s = quiet();
-    const p = home(s);
-    for (const stock of Object.values(p.stocks)) {
-      stock.amount = 0;
-      stock.since = s.time;
-    }
-    const d: Decision = {
-      event,
-      id: 'd',
-      fleetId: null,
-      planetId: p.id,
-      target: null,
-      amount: 400,
-      offeredAt: s.time,
-      deadline: s.time + 60,
-      chosen: null,
-    };
-    s.decisions.d = d;
-    const effect = decisionEffect(s, d, choice, content);
-    expect(effect.transfer?.amounts).toEqual({ metal: 0, crystal: 0, fuel: 0 });
-    const result = must(s, { type: 'decide', decisionId: d.id, choice });
-    expect(result.inbox.find((r) => r.kind === 'decisionMade')).toMatchObject({ effect });
-  });
+  ] as const)(
+    'refuses %s without sufficient stock and leaves its default available',
+    (event, choice) => {
+      const s = quiet();
+      const p = home(s);
+      for (const stock of Object.values(p.stocks)) {
+        stock.amount = 0;
+        stock.since = s.time;
+      }
+      const d: Decision = {
+        event,
+        id: 'd',
+        fleetId: null,
+        planetId: p.id,
+        target: null,
+        amount: 400,
+        offeredAt: s.time,
+        deadline: s.time + 60,
+        chosen: null,
+      };
+      s.decisions.d = d;
+      expect(decisionBlocker(s, d, choice, content)).toBe('insufficientResources');
+      expect(() => must(s, { type: 'decide', decisionId: d.id, choice })).toThrow(
+        'insufficientResources',
+      );
+      expect(p.boostUntil).toBeFalsy();
+      const fallback = CHOICES[event]?.[0] ?? '';
+      expect(
+        must(s, { type: 'decide', decisionId: d.id, choice: fallback }).decisions.d,
+      ).toBeUndefined();
+      for (const stock of Object.values(p.stocks)) stock.amount = 1;
+      expect(decisionBlocker(s, d, choice, content)).toBe('insufficientResources');
+    },
+  );
+
+  it.each(['discountedCargo', 'evacuationConvoy', 'coolantLeak', 'warClosesRoute', 'cargoAudit'])(
+    'can act on the actual %s notice at a stocked port when it arrives',
+    (event) => {
+      const s = quiet();
+      s.charter.period = 1;
+      const c = { ...content, events: { ...content.events, weights: { [event]: 1 } } };
+      seamEvent(s, { time: s.time, kind: 'seamEvent', seq: 0 }, c);
+      const d = offered(s, event);
+      const choices = CHOICES[event] ?? [];
+      expect(choices.length).toBeGreaterThan(1);
+      for (const choice of choices) {
+        expect(decisionBlocker(s, d, choice, c)).toBeNull();
+        expect(
+          must(s, { type: 'decide', decisionId: d.id, choice }).decisions[d.id],
+        ).toBeUndefined();
+      }
+    },
+  );
 
   it('refuses a choice the event does not have', () => {
     const s = quiet();
@@ -214,4 +252,67 @@ describe('events in the Seam', () => {
       'unknownChoice',
     );
   });
+});
+
+it.each(['distressCall', 'derelictShip'])(
+  'gates %s on a real flight, including after the first notice',
+  (event) => {
+    const c = { ...content, events: { ...content.events, weights: { [event]: 1 } } };
+    const s = quiet();
+    s.time = c.events.fromDay * DAY;
+    s.discovered = Object.values(s.pirates.bases).map((b) => b.system);
+    const tick = () => {
+      seamEvent(s, { time: s.time, kind: 'seamEvent', seq: 0 }, c);
+    };
+    const p = home(s);
+    tick();
+    expect(openDecisions(s)).toEqual([]);
+    p.ships.salvager = 1;
+    p.stocks.fuel.since = s.time;
+    p.stocks.fuel.amount = 0;
+    tick();
+    expect(openDecisions(s)).toEqual([]);
+    p.stocks.fuel.amount = 10000;
+    p.occupation = { house: 'vale', since: s.time, original: {}, lost: {} };
+    tick();
+    expect(openDecisions(s)).toEqual([]);
+    p.occupation = null;
+    tick();
+    const d = offered(s, event);
+    if (!d.target) throw Error('missing target');
+    if (event === 'distressCall') {
+      p.ships.salvager = 0;
+      expect(() => must(s, { type: 'decide', decisionId: d.id, choice: 'investigate' })).toThrow(
+        'missionNeedsSalvager',
+      );
+      expect(
+        must(s, { type: 'decide', decisionId: d.id, choice: 'passOn' }).decisions[d.id],
+      ).toBeUndefined();
+      p.ships.salvager = 1;
+      expect(
+        decisionBlocker(s, d, 'investigate', { ...c, travel: { ...c.travel, baseFleetSlots: 0 } }),
+      ).toBe('fleetSlotsFull');
+    }
+    const marked = must(s, {
+      type: 'decide',
+      decisionId: d.id,
+      choice: event === 'distressCall' ? 'investigate' : 'noted',
+    });
+    expect(marked.fleets).toEqual({});
+    const plan = salvagePlan(marked, d.target, c);
+    if (!plan.command) throw Error(plan.error);
+    const sent = must(marked, plan.command);
+    expect(home(sent).ships.salvager ?? 0).toBe(0);
+    expect(salvagePlan(sent, d.target, c).error).toBe('missionNeedsSalvager');
+  },
+);
+it('finds a ship at a different port with just enough fuel at minimum throttle', () => {
+  const s = quiet();
+  const p = home(s);
+  const target = { system: p.system, slot: p.slot };
+  s.planets.p2 = { ...p, id: 'p2', homeworld: false, slot: p.slot + 1, ships: { salvager: 1 } };
+  p.stocks.fuel.amount = 16;
+  p.stocks.fuel.since = s.time;
+  const plan = salvagePlan(s, target, content, p.id, { metal: 10, crystal: 0 });
+  expect(plan.command).toMatchObject({ origin: 'p2', throttle: content.travel.minThrottlePercent });
 });

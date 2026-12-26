@@ -1,3 +1,4 @@
+import type { Coordinates } from '@slow-matter/core';
 export const SCREENS = [
   'home',
   'system',
@@ -74,4 +75,13 @@ export function hashFor(screen: ScreenId, params: Record<string, string | number
     Object.entries(params).map(([k, v]) => [k, String(v)]),
   ).toString();
   return `#${screen}${query ? `?${query}` : ''}`;
+}
+
+export function salvageHref(target: Coordinates) {
+  return hashFor('fleet', {
+    mission: 'salvage',
+    system: target.system,
+    slot: target.slot,
+    wreck: 1,
+  });
 }

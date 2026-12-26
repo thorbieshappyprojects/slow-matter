@@ -95,6 +95,7 @@ it('compares working ports only before billing and leaves savings in place durin
   other(s);
   expect(forecast(s).alternatives).toHaveLength(0);
   s.charter.manifest = null;
+  s.charter.payFromNotes = false;
   home(s).mined = { metal: 9000, crystal: 2000 };
   const before = cloneState(s);
   expect(forecast(s).better?.id).toBe('p2');
@@ -145,6 +146,7 @@ it('counts available stores automatically at billing but leaves later deposits f
     (e) => e.kind === 'collectionPickup' || e.kind === 'collectionManifest',
   );
   const p = home(s);
+  s.charter.payFromNotes = false;
   p.mined = { metal: 1000, crystal: 1000 };
   for (const key of ['metal', 'crystal'] as const) {
     p.stocks[key].ratePerHour = 0;

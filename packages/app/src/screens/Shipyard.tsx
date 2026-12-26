@@ -1,3 +1,4 @@
+import { useCompactView } from '../components/CompactView';
 import { CollectionCost } from '../components/CollectionCost';
 import { BreakConsequence } from '../components/EarthPassage';
 import { useState } from 'react';
@@ -146,9 +147,11 @@ function OutpostPlan() {
 }
 
 function UnitCard({
+  compact,
   option,
   onOrder,
 }: {
+  compact: boolean;
   option: UnitOption;
   onOrder: (unit: string, count: number, confirmed: boolean) => void;
 }) {
@@ -188,9 +191,13 @@ function UnitCard({
             )}
           </span>
         </div>
-        <p className="description">{t(`unit.${option.unit}.description`)}</p>
-        {option.unit === 'colonyShip' && <OutpostPlan />}
-        <Role unit={unit} />
+        {!compact && (
+          <>
+            <p className="description">{t(`unit.${option.unit}.description`)}</p>
+            {option.unit === 'colonyShip' && <OutpostPlan />}
+            <Role unit={unit} />
+          </>
+        )}
         <details className="unit-figures">
           <summary>{t('shipyard.figures')}</summary>
           <Stats unit={unit} />
@@ -210,7 +217,7 @@ function UnitCard({
           </span>
           {limit && <span className="duration">{limit}</span>}
         </div>
-        {option.blocker === null && affordable && (
+        {!compact && option.blocker === null && affordable && (
           <p className="hint">
             {t('shipyard.leftAfter', {
               amounts: formatAmounts(
@@ -312,6 +319,7 @@ function LockedRow({ option }: { option: UnitOption }) {
 }
 
 export function Shipyard() {
+  const { compact, toggle } = useCompactView();
   const { state, planet, store } = useGame();
   const [tab, setTab] = useState<'ship' | 'defence'>('ship');
   const [error, setError] = useState<CommandErrorCode | null>(null);
@@ -322,7 +330,10 @@ export function Shipyard() {
   return (
     <div className="screen">
       <header className="screen-header">
-        <h2>{t('shipyard.title')}</h2>
+        <div className="catalogue-title">
+          <h2>{t('shipyard.title')}</h2>
+          {toggle}
+        </div>
         <div className="segmented tabs-inline" role="tablist">
           {(['ship', 'defence'] as const).map((k) => (
             <button
@@ -359,6 +370,7 @@ export function Shipyard() {
         {now.map((o) => (
           <UnitCard
             key={planet.id + o.unit}
+            compact={compact}
             option={o}
             onOrder={(unit, count, confirmed) => {
               setError(

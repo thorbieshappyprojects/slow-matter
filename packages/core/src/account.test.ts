@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { licenceOffer } from './account';
+import { newGame } from './newGame';
+import { decodeSave, encodeSave } from './save';
+import { collectionReserve } from './collection';
 import { advance } from './advance';
 import { applyCommand } from './commands';
 import { cloneState } from './clone';
@@ -19,6 +22,55 @@ const startedSeconds = (s: GameState) => {
   const item = s.research.queue[0];
   return (item?.endsAt ?? 0) - (item?.startedAt ?? 0);
 };
+
+describe('cash included in the charter', () => {
+  it('credits once, earns no Fortune and buys imports without increasing the loan', () => {
+    const s = newGame(22, content);
+    expect(s.charter.principal).toBe(150_000);
+    expect(s.account).toMatchObject({
+      notes: 3_000,
+      earned: 0,
+      receipts: [{ kind: 'advance', time: 0, notes: 3_000 }],
+    });
+    const paid = must(s, { type: 'buyImport', resource: 'fuel', amount: 400 });
+    const restored = decodeSave(encodeSave({ format: 'slow-matter-save', state: paid })).state;
+    expect(restored.account).toEqual(paid.account);
+    expect(restored.account).toMatchObject({
+      notes: 1_500,
+      earned: 0,
+      waiting: { imports: { fuel: 400 } },
+    });
+    expect(restored.charter.principal).toBe(s.charter.principal);
+  });
+
+  it('can fund a Sensors licence and then starts saving ore', () => {
+    const s = withBuildings({ researchLab: 1 }, 500);
+    const paid = must(s, { type: 'buyLicence', research: 'sensors' });
+    expect(paid.account).toMatchObject({ notes: 0, earned: 0 });
+    expect(paid.charter.principal).toBe(content.charter.loanPrincipal);
+    expect(collectionReserve(paid, content).rows.length).toBe(1);
+  });
+
+  it('sets cash aside only at billing and applies it at pickup unless the player chose ore', () => {
+    const s = newGame(22, content);
+    s.events = s.events.filter(
+      (e) => e.kind === 'collectionManifest' || e.kind === 'collectionPickup',
+    );
+    const plan = collectionReserve(s, content);
+    expect(plan.rows).toHaveLength(0);
+    expect(plan.notes).toBeGreaterThan(0);
+    const at = plan.pickupAt - content.charter.manifestHoursBefore * HOUR;
+    const billed = advance(s, at, content);
+    const spent = s.account.notes - billed.account.notes;
+    expect(spent).toBeGreaterThan(0);
+    expect(billed.charter.principal).toBe(s.charter.principal);
+    const paid = advance(billed, plan.pickupAt, content);
+    expect(paid.charter.delivered.loan + paid.charter.delivered.royalty).toBe(spent);
+    const ore = advance(must(s, { type: 'setCollectionPayment', fromNotes: false }), at, content);
+    expect(ore.account.notes).toBe(3_000);
+    expect(ore.planets.p1?.pad?.metal).toBeGreaterThan(0);
+  });
+});
 
 describe('research licences', () => {
   it('cost notes, come from the House that sells the line, and arrive after the delivery time', () => {
