@@ -1,3 +1,4 @@
+import { useCompactView } from '../components/CompactView';
 import { CollectionCost } from '../components/CollectionCost';
 import { useState } from 'react';
 import type { Building } from '@slow-matter/content';
@@ -17,7 +18,7 @@ import {
 import { BuildingImage } from '../components/BuildingImage';
 import { Cost } from '../components/Cost';
 import { Icon } from '../components/Icon';
-import { waitText } from '../components/waitText';
+import { dependencyText, waitText } from '../components/waitText';
 import { Queue } from '../components/Queue';
 import { PlanetTitle } from '../components/RenamePlanet';
 import { useGame } from '../game/hooks';
@@ -327,12 +328,23 @@ function Disassemble({ building, level }: { building: string; level: number }) {
   );
 }
 
-function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: string) => void }) {
+function BuildingCard({
+  option,
+  onBuild,
+  compact,
+}: {
+  compact: boolean;
+  option: BuildOption;
+  onBuild: (id: string) => void;
+}) {
   const { state, planet } = useGame();
   const building = content.buildingsById[option.building];
   if (!building) return null;
   const queued = option.nextLevel - option.level - 1;
   const blocked = blockerText(state, planet, option, building);
+  const showDetails =
+    !compact ||
+    !!dependencyText(state, planet, { building: option.building, level: option.nextLevel });
   const locked = option.blocker === 'requirementsNotMet';
 
   return (
@@ -346,9 +358,15 @@ function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: 
             {queued > 0 && <span className="queued"> {t('planet.queued', { count: queued })}</span>}
           </span>
         </div>
-        <p className="description">{t(`building.${building.id}.description`)}</p>
-        {!locked && option.blocker !== 'maxLevel' && <Outcome building={building.id} />}
-        {option.blocker !== 'maxLevel' && <Opens building={building.id} level={option.nextLevel} />}
+        {showDetails && (
+          <>
+            <p className="description">{t(`building.${building.id}.description`)}</p>
+            {!locked && option.blocker !== 'maxLevel' && <Outcome building={building.id} />}
+            {option.blocker !== 'maxLevel' && (
+              <Opens building={building.id} level={option.nextLevel} />
+            )}
+          </>
+        )}
         {option.blocker !== 'maxLevel' && (
           <div className="building-meta">
             <Cost cost={option.cost} have={resourcesAt(planet, state.time)} />
@@ -377,7 +395,10 @@ function BuildingCard({ option, onBuild }: { option: BuildOption; onBuild: (id: 
             </button>
             {!option.affordable && (
               <p className="hint">
-                {waitText(planet, option.cost, state.time, option.behindUnpaid)}
+                {dependencyText(state, planet, {
+                  building: option.building,
+                  level: option.nextLevel,
+                }) ?? waitText(planet, option.cost, state.time, option.behindUnpaid)}
               </p>
             )}
           </>
@@ -437,6 +458,7 @@ function Holding({ house }: { house: string }) {
 }
 
 export function Planet() {
+  const { compact, toggle } = useCompactView();
   const { state, planet, store } = useGame();
   const [error, setError] = useState<CommandErrorCode | null>(null);
   const econ = planetEconomy(state, planet, content);
@@ -448,7 +470,10 @@ export function Planet() {
   return (
     <div className="screen">
       <header className="screen-header">
-        <PlanetTitle />
+        <div className="catalogue-title">
+          <PlanetTitle />
+          {!planet.holding && toggle}
+        </div>
         <p className="stats">
           <span>
             <Icon name="ui/fields" />
@@ -486,7 +511,7 @@ export function Planet() {
               {options
                 .filter((o) => content.buildingsById[o.building]?.category === category)
                 .map((o) => (
-                  <BuildingCard key={o.building} option={o} onBuild={build} />
+                  <BuildingCard key={o.building} option={o} compact={compact} onBuild={build} />
                 ))}
             </ul>
           </section>

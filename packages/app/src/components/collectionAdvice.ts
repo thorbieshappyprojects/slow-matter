@@ -1,6 +1,6 @@
 import { collectionTransport, type CollectionForecast, type GameState } from '@slow-matter/core';
 import { content, t } from '../i18n';
-import { formatAmounts, formatExact, formatWhen } from '../format';
+import { formatAmounts, formatDuration, formatExact, formatWhen } from '../format';
 import { planetName } from './reportText';
 
 export const anyOre = (ore: { metal: number; crystal: number }) => ore.metal > 0 || ore.crystal > 0;
@@ -59,6 +59,22 @@ export function collectionAdvice(s: GameState, f: CollectionForecast) {
   if (anyOre(r.inbound) && !anyOre(r.stillNeeded) && (s.charter.fillReserve || !anyOre(r.load)))
     return advice('incoming', { amount: oreText(r.inbound), arrival: when(r.lastArrival) });
   return advice('fill');
+}
+
+export function freshOreDeadline(state: GameState, f: CollectionForecast) {
+  const at = f.plan.rows[0]?.withoutStores;
+  if (
+    at === undefined ||
+    at < state.time ||
+    at >= f.plan.pickupAt ||
+    f.plan.percent === 100 ||
+    f.current.occupied ||
+    f.current.onTrack
+  )
+    return '';
+  return at === state.time
+    ? t('reserve.now')
+    : t('reserve.by', { time: formatDuration(at - state.time) });
 }
 
 export function collectionDanger(f: CollectionForecast) {

@@ -1,3 +1,4 @@
+import { validOrder } from './prerequisites';
 import { RESOURCES, type Content } from '@slow-matter/content';
 import type { GameState, ResourceAmounts, ScheduledEvent } from './state';
 
@@ -223,6 +224,25 @@ export function validEvents(s: GameState, content: Content): boolean {
     )
       return false;
     labs.add(q.planetId);
+  }
+  // Check the local dependency graph before any saved completion or payment alarm can run.
+  const fields = new Map<string, string>();
+  for (const p of Object.values(s.planets)) {
+    const lab = s.research.queue.filter((q) => q.planetId === p.id);
+    if (!validOrder(s, p, content, p.queue, lab)) return false;
+    const buildings = { ...p.buildings };
+    for (const q of p.queue) {
+      // A flare may have removed one or more levels during a paid upgrade.
+      if (q.building !== 'solarArray' && q.level !== (buildings[q.building] ?? 0) + 1) return false;
+      buildings[q.building] = q.level;
+    }
+    const research = { ...s.research.levels };
+    for (const q of lab) {
+      const owner = fields.get(q.research);
+      if ((owner && owner !== p.id) || q.level !== (research[q.research] ?? 0) + 1) return false;
+      fields.set(q.research, p.id);
+      research[q.research] = q.level;
+    }
   }
   return completions.size === 0;
 }

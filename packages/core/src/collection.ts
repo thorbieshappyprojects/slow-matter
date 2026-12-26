@@ -78,6 +78,7 @@ export function initialCharter(content: Content): CharterState {
     standing: 'good',
     fare: 'conditional',
     principal: content.charter.loanPrincipal,
+    startingNotes: content.charter.startingNotes,
     period: 0,
     manifest: null,
     carried: { royalty: pair(), loan: pair() },
@@ -337,7 +338,7 @@ export function collectionPickup(
   ch.period += 1;
   scheduleCollection(draft, content);
   if (!manifest) return;
-  packSavings(draft);
+  packSavings(draft, content);
   const home = charterWorld(draft);
   const carriedBefore = ch.carried;
   let rollRoyalty = pair();
@@ -482,7 +483,7 @@ export function makeUpDelivery(
   const draft = cloneState(state);
   const p = draft.planets[planet.id] as Planet;
   if (line) {
-    packSavings(draft, p);
+    packSavings(draft, content, p);
     delete draft.charter.refusePickup;
   }
   const d = draft.charter;
@@ -677,7 +678,7 @@ export function releaseReserves(draft: GameState, content: Content): void {
     }
     if (changed) {
       syncCargoArea(draft, p, content);
-      scheduleAffordable(draft, p);
+      scheduleAffordable(draft, p, content);
     }
   }
   unschedule(draft, (e) => e.kind === 'collectionWarning');
@@ -853,7 +854,7 @@ export function updateReserve(draft: GameState, content: Content): void {
     }
     if (changed) {
       syncCargoArea(draft, p, content);
-      scheduleAffordable(draft, p);
+      scheduleAffordable(draft, p, content);
     }
   }
   reserveReminder(draft, content, plan);

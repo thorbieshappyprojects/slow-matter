@@ -44,19 +44,20 @@ describe('construction', () => {
       building: 'metalMine',
       level: 1,
       startedAt: 0,
-      endsAt: 216,
+      endsAt: 54,
     });
 
-    s = advance(s, 215, content);
+    s = advance(s, 53, content);
+    const reportId = 'r' + String(s.nextId);
     expect(home(s).buildings.metalMine).toBeUndefined();
-    s = advance(s, 216, content);
+    s = advance(s, 54, content);
     expect(home(s).buildings.metalMine).toBe(1);
     expect(home(s).queue).toEqual([]);
     expect(s.inbox.filter((r) => r.kind !== 'letter')).toEqual([
       {
         kind: 'buildComplete',
-        id: 'r2',
-        time: 216,
+        id: reportId,
+        time: 54,
         planetId: 'p1',
         building: 'metalMine',
         level: 1,
@@ -65,23 +66,23 @@ describe('construction', () => {
   });
 
   it('a mine without energy produces nothing; with a Solar Array it runs at full rate', () => {
-    let s = advance(queue(start(), 'metalMine'), 216, content);
+    let s = advance(queue(start(), 'metalMine'), 54, content);
     expect(home(s).stocks.metal.ratePerHour).toBe(60);
-    s = advance(queue(s, 'solarArray'), 216 + 291, content);
+    s = advance(queue(s, 'solarArray'), 54 + 72, content);
     expect(home(s).buildings.solarArray).toBe(1);
     expect(home(s).stocks.metal.ratePerHour).toBe(60 + 80);
   });
 
   it('works through the queue one item at a time, timing each item when it starts', () => {
-    let s = queue(queue(start(), 'assemblyWorks'), 'metalMine');
+    let s = queue(queue(start(), 'assemblyWorks'), 'assemblyWorks');
     expect(home(s).queue.map((q) => q.startedAt)).toEqual([0, null]);
     const assemblyDone = home(s).queue[0]?.endsAt ?? 0;
     s = advance(s, assemblyDone, content);
-    // Metal Mine 1 starts now, with Assembly Works 1: 3600 x 300 / (5000 x 2) = 108 s.
+    // Assembly Works 2 starts now, with level 1 throughput.
     expect(home(s).queue[0]).toMatchObject({
-      building: 'metalMine',
+      building: 'assemblyWorks',
       startedAt: assemblyDone,
-      endsAt: assemblyDone + 108,
+      endsAt: assemblyDone + 1923,
     });
   });
 
@@ -125,8 +126,8 @@ describe('construction', () => {
     const depot = buildingOutcome(s, p, 'metalDepot', content);
     expect(depot.capacityAfter.metal).toBeGreaterThan(depot.capacityBefore.metal);
     expect(depot.paybackHours).toBeNull();
-    // Assembly Works 1 to 2: factor 2 to 3, a third shorter.
-    expect(buildingOutcome(s, p, 'assemblyWorks', content).fasterPercent).toBe(33);
+    // Charter Assembly Works 1 to 2 increases throughput from 1,600 to 2,600.
+    expect(buildingOutcome(s, p, 'assemblyWorks', content).fasterPercent).toBe(38);
     // Without energy to spare, a mine level can deepen the shortfall.
     const short = withBuildings({ metalMine: 12 });
     const deeper = buildingOutcome(short, home(short), 'metalMine', content);
@@ -213,9 +214,9 @@ describe('construction', () => {
     expect(home(s).queue[0]).toMatchObject({
       building: 'metalMine',
       startedAt: 30,
-      endsAt: 30 + 216,
+      endsAt: 30 + 54,
     });
-    expect(s.events.map((e) => e.time)).toEqual([246]);
+    expect(s.events.map((e) => e.time)).toEqual([84]);
   });
 
   it('only the highest queued level of a building can be cancelled', () => {
@@ -260,7 +261,7 @@ describe('construction', () => {
       level: 0,
       nextLevel: 1,
       cost: { metal: 225, crystal: 75, fuel: 0 },
-      seconds: 216,
+      seconds: 54,
       blocker: null,
       affordable: true,
       behindUnpaid: false,
@@ -295,7 +296,7 @@ describe('pause', () => {
 
     s = must(s, { type: 'unpause' });
     expect(s.time).toBe(0);
-    expect(home(s).queue[0]?.endsAt).toBe(216);
+    expect(home(s).queue[0]?.endsAt).toBe(54);
     expect(applyCommand(s, { type: 'unpause' }, content)).toEqual({
       ok: false,
       error: 'notPaused',
@@ -584,4 +585,58 @@ describe('last useful upgrade', () => {
       expect(researchBlocker(s, p, 'sensors', content)).toBe('maxLevel');
     },
   );
+});
+
+it.each([
+  ['calm', 142, 10014],
+  ['standard', 177, 12518],
+  ['hard', 177, 12518],
+  ['brutal', 203, 14395],
+] as const)(
+  'runs the starter queue at %s speed with the advertised durations',
+  (difficulty, first, last) => {
+    let state = newGame(251, content, { difficulty });
+    const starters = ['solarArray', 'metalMine', 'crystalMine'];
+    let forecast = 0;
+    for (const id of [
+      ...starters,
+      ...starters,
+      'solarArray',
+      'fuelRefinery',
+      'assemblyWorks',
+      'assemblyWorks',
+    ]) {
+      const option = buildOptions(state, home(state), content).find((o) => o.building === id);
+      expect(option?.affordable).toBe(true);
+      forecast += option?.seconds ?? 0;
+      state = queue(state, id);
+    }
+    expect(forecast).toBe(last);
+    const done = advance(state, last, content);
+    const builds = done.inbox.filter((r) => r.kind === 'buildComplete');
+    expect(builds[2]?.time).toBe(first);
+    expect(builds[9]?.time).toBe(last);
+    expect(done).toEqual(advance(advance(state, first, content), last, content));
+  },
+);
+
+it('limits starter parts to the charter world and consumes them even if the mine is dismantled', () => {
+  const fresh = start();
+  expect(
+    buildOptions(fresh, { ...home(fresh), homeworld: false }, content).find(
+      (o) => o.building === 'metalMine',
+    )?.seconds,
+  ).toBe(216);
+  const done = advance(queue(fresh, 'metalMine'), 54, content);
+  const stripped = must(done, {
+    type: 'disassembleBuilding',
+    planetId: 'p1',
+    building: 'metalMine',
+    level: 1,
+  });
+  expect(
+    buildOptions(stripped, home(stripped), content).find((o) => o.building === 'metalMine')
+      ?.seconds,
+  ).toBe(1080);
+  expect(home(queue(fresh, 'assemblyWorks')).queue[0]?.endsAt).toBe(1620);
 });

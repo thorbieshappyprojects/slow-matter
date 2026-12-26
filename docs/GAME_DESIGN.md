@@ -57,7 +57,7 @@ Fuel powers reactors and every transit: a fleet order includes the fuel it needs
 | Fuel | Drive and braking reserve for fleets, advanced builds | 15 / h | 1,500 | 3 |
 | Energy | Runs mines and refineries | 0 | 0 | stored only in an Accumulator |
 
-The start stock and the starting kit are the equipment advanced on the loan (`charter.json`).
+The 150,000-note loan includes 147,000 for the kit and starting supplies and 3,000 spendable notes in the shared Assay account (`charter.json`). The advance is credited once at signing with a separate receipt. It earns no Fortune and counts as no sale. Unspent cash follows the same billing choice as later earnings.
 
 ### Assay account and House standing in 2.1
 
@@ -67,7 +67,7 @@ The start stock and the starting kit are the equipment advanced on the loan (`ch
 
 **Buying research.** A friendly House sells a licence for one named research level. Lambda covers mining and charter operations, Quench hulls and drive grades, Vale fuel and refining, and Orrel logistics and fleet command. Show price, courier ETA from Registry and research finish time before purchase. On arrival, use the licence once to halve that level’s normal research duration. Existing prerequisites, lab, material costs and queue still apply. The offer is for an unstarted level and cannot stack. Higher levels cost more. Hostility closes new sales. Delivered designs stay usable.
 
-**Weekly bill.** Keep the existing eligible production base and weekly collection cadence. At signing, state the equipment principal in notes and how new output is valued for billing. The consolidated manifest itemizes royalty, loan instalment, prior shortfall and ore pledged per pad. Quote Lambda’s discounted ore credit beside the comparable net export price. Allow notes, ore, or a mixture. Reserve only the notes or ore actually pledged. Apply their combined settled value once, royalty first, then principal up to the amount owed. A raided pad earns credit only for ore delivered. Carry the remaining debt once and permit make-up payments. At the break, release unsettled pledges and issue the closing statement. Charging royalty on production leaves the sale proceeds free of a second royalty.
+**Weekly bill.** Keep the existing eligible production base and weekly collection cadence. At signing, state the total principal and the cash included in it and how new output is valued for billing. The consolidated manifest itemizes royalty, loan instalment, prior shortfall and ore pledged per pad. Quote Lambda’s discounted ore credit beside the comparable net export price. Allow notes, ore, or a mixture. Reserve only the notes or ore actually pledged. Apply their combined settled value once, royalty first, then principal up to the amount owed. A raided pad earns credit only for ore delivered. Carry the remaining debt once and permit make-up payments. At the break, release unsettled pledges and issue the closing statement. Charging royalty on production leaves the sale proceeds free of a second royalty.
 
 **Paid services and imports.** Quote takeover delays, Orrel passage and mercenary hires in notes. Friendly Quench offers expensive ships for physical collection at Forge. Bought imports are collected at Registry and need cargo capacity for the return. The landed cost of buying a lot exceeds what immediate resale would pay after fees. The general on-demand Exchange is retired. A guaranteed delivery can still requisition exactly its missing fuel.
 
@@ -94,7 +94,7 @@ Before signing, one world must have enough space and fuel for the whole shipment
 | The note | 1 note = value 1 at the signing prices: 1 metal, 2/3 crystal, 1/3 fuel (`economy.json`, `valueWeights`) | Every existing value in the game converts without a new table. |
 | Export to a Lambda buyer | Cargo value × (100 − Assay fee)% notes: 90, 85, 80, 75 per 100 value from Calm to Brutal | The current formula, paid in notes. The fleet returns empty. |
 | Independent tender | Lambda price × 1.1 (`exports.json`, `independentPremium`) | Unchanged. |
-| Royalty and loan | 10% and 10% of new metal and crystal value, billed in notes; principal 150,000 notes (`charter.json`) | Unchanged shares, so the weekly weight stays the same. |
+| Royalty and loan | 10% and 10% of new metal and crystal value, billed in notes; principal 150,000 notes including 3,000 cash (`charter.json`) | Unchanged shares, so the weekly weight stays the same. |
 | Lambda's ore credit | Ore on the pad is credited at 85% of the Lambda export quote (Steady: 0.72 notes per metal) | Paying in ore stays possible from day 1, but costs about 18% more than exporting the same ore, before flight costs. |
 | Mara's lot | Her crew is paid the ore; the founder earns a freight fee of 10% of the lot's value (1,800 notes) | Story: two entries on one receipt. |
 | Research licence | 75% of the value of that level's research cost, in notes; materials are still paid; halves that level's research time once | Worth it when time matters, never a full replacement of the lab. |
@@ -215,20 +215,22 @@ A trip across the Seam can take about six hours. Crews with limited Sensors may 
 
 ### Rules
 
-- `build seconds = 3600 x (metal + crystal) / (5,000 x (1 + Assembly Works level) x 2^Automated Works level)`, minimum 5 seconds, times the difficulty factor.
+- `build seconds = 3600 x (metal + crystal) / (hourly rate x 2^Automated Works level)`, scaled by difficulty and game speed, rounded down with a 5 second minimum. Outposts use 5,000 × (1 + Assembly Works level).
+- **Quick Start.** On the charter world, Assembly Works levels 0–7 process 1,000, 1,600, 2,600, 4,200, 7,000, 11,500, 18,500 and 30,000 units per hour. Level 8 and above use the outpost formula. Starter parts raise the rate to at least 20,000 once each for Solar Array 1, Metal Mine 1 and Crystal Mine 1. The first of those three to reach level 2 gets at least 2,500. Completion consumes the parts permanently. Reordering or cancelling before completion preserves them. Ordinary prices, mine output, research and Shipyard speeds apply.
 - Each planet builds one thing at a time and has a queue of `9 + Operations Centre level` slots, so 10 at the start. The x10 and x20 test speeds use a base of 19, so 20 at the start.
 - Resources are taken when an item is queued, if the stock covers them. Otherwise the item is queued unpaid: it is paid and started as soon as it reaches the head of the queue and the stock covers it. The queue works in order, so an unpaid head holds the items behind it. Cancelling refunds 100% if work has not started and 50% if it has. An unpaid item refunds nothing, since nothing was paid.
 - A find or shipment above capacity can pay a build, research or ship order in full. Skip an unpaid item only if some required resource exceeds both available stock and storage capacity. A depot can then go first. Levels of the same building or research keep their order.
 - Only the highest queued level of a building can be cancelled on its own; a lower level is cancelled together with the levels queued after it.
 - **One payment order per planet.** The build queue, the research a planet pays for, and its shipyard run side by side, but a planet pays its unpaid items in the order they were queued, across all three. An item can only be paid at the head of its own queue; among the items that are, the one queued first is paid first, and the others wait for it even if the stock would cover them. A new item is paid at once only if the stock covers it and nothing on the planet is waiting.
 - **Moving items.** A waiting item can move up, down, or to the top of its queue, behind the item under way. Levels of one building or research keep their order. A paid item keeps its payment. The queue's unpaid items keep the places in the payment order that the queue held, and take them in their new order: an unpaid item moved to the top pays where the top item would have.
-- **Pay first.** Any unpaid item, in any of the three queues, can be put first in its planet's payment line: it moves to the top of its own queue (behind the item under way; levels keep their order) and is paid before everything else the planet waits on, as soon as the stock covers it. It does not start sooner than its own queue allows: a building still waits for the one under construction, and research for a free stream. Free. (Added 2026-12-04, QUESTIONS.md point 126.)
+- **Pay first.** Any unpaid item with completed prerequisites, in any of the three queues, can be put first in its planet's payment line: it moves to the top of its own queue (behind the item under way; levels keep their order) and is paid before everything else the planet waits on, as soon as the stock covers it. It does not start sooner than its own queue allows: a building still waits for the one under construction, and research for a free stream. Free. (Added 2026-12-04, QUESTIONS.md point 126.)
 - **Disassembly.** Confirm on Planet to remove the highest completed level immediately. Pay 5% of that level’s construction cost up front, in each original resource, rounded down. Use the current level price for existing saves. Without Salvage Engineering nothing comes back. Each completed research level recovers 5% of the same construction cost, capped at 25%, rounded down separately. The fee is never recovered. For example, removing Fuel Tank 1 costs 35 metal, 25 crystal and 7 fuel. At Salvage Engineering 5 it returns 175 metal, 125 crystal and 37 fuel.
 - Keep the starting Operations Centre for the Collection Reserve. Protect queued upgrades, prerequisites of buildings and pending orders, occupied queue slots and fields in use. Recalculate production, storage and power immediately. Excess stock stays available, excess Accumulator charge is lost and recovered stock may pay waiting orders.
 - A new game starts with Operations Centre 1 on the homeworld, the start stock, and nothing else.
 - The queue limit counts the item under construction.
 - An item's build time is fixed when construction starts, not when it is queued. A higher Assembly Works level speeds up items still waiting.
-- Requirements are checked against levels already built, not levels in the queue.
+- **Local prerequisites.** A building or research order may rely on earlier building and research orders at that planet. Completed research counts everywhere. Shipyard orders still require completed levels. A dependent order takes a slot immediately and waits unpaid. Payment and work require actual completed prerequisites. Independent work may proceed while it waits. Moves cannot invert dependencies or form a cycle across queues. Cancel dependent orders first. Pay first cannot override a missing prerequisite.
+- The payment line numbers only orders eligible at that moment. An older order can regain priority when its queue frees up. An order waiting on a prerequisite names it instead of competing for resources.
 - A queued item takes its building field at once.
 - Only the highest queued level of a building can be cancelled, so the cost of later levels stays correct.
 
@@ -251,7 +253,7 @@ A trip across the Seam can take about six hours. Crews with limited Sensors may 
 
 | Building | Base cost | Growth | Max level | Requires | Effect |
 |---|---:|---:|---:|---|---|
-| Assembly Works | 300 / 150 / 80 | 1.9 | - | - | Building speed x (1 + L). |
+| Assembly Works | 300 / 150 / 80 | 1.9 | - | - | Increases regular construction throughput. See Quick Start above. |
 | Shipyard | 500 / 150 / 120 | 1.6 | - | Assembly Works 2 | Builds ships and defences. Speed x (1 + L). Growth 1.9 until 2026-12-12: Shipyard 12 for the flagship cost about 1.9M in all; now about 360k. |
 | Research Lab | 150 / 500 / 150 | 1.9 | - | - | Enables research. Speed x (1 + L). |
 | Automated Works (`nanoforge`) | 450,000 / 450,000 / 90,000 | 2.2 | - | Assembly Works 10, Energy Systems 8 | Halves building, ship and defence build times per level. |
@@ -270,15 +272,15 @@ A trip across the Seam can take about six hours. Crews with limited Sensors may 
 
 | Level | Metal Mine cost (M / C) | Metal / h | Crystal Mine cost | Crystal / h | Refinery cost | Fuel / h | Solar output | Typical Assembly Works | Metal Mine build time |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 225 / 75 | 80 | 165 / 120 | 51 | 600 / 360 | 28 | 37 | 0 | 4 min |
-| 5 | 466 / 155 | 600 | 365 / 265 | 385 | 1,244 / 746 | 214 | 282 | 0 | 7 min |
-| 10 | 1,160 / 386 | 1,700 | 987 / 718 | 1,092 | 3,095 / 1,857 | 607 | 801 | 3 | 5 min |
-| 15 | 2,888 / 962 | 3,300 | 2,670 / 1,941 | 2,121 | 7,703 / 4,622 | 1,178 | 1,555 | 5 | 8 min |
+| 1 | 225 / 75 | 80 | 165 / 120 | 51 | 600 / 360 | 28 | 37 | 0 | 54 s |
+| 5 | 466 / 155 | 600 | 365 / 265 | 385 | 1,244 / 746 | 214 | 282 | 0 | 37 min |
+| 10 | 1,160 / 386 | 1,700 | 987 / 718 | 1,092 | 3,095 / 1,857 | 607 | 801 | 3 | 22 min |
+| 15 | 2,888 / 962 | 3,300 | 2,670 / 1,941 | 2,121 | 7,703 / 4,622 | 1,178 | 1,555 | 5 | 20 min |
 | 20 | 7,188 / 2,396 | 5,400 | 7,216 / 5,248 | 3,471 | 19k / 12k | 1,928 | 2,545 | 8 | 13 min |
 | 25 | 18k / 5,962 | 8,000 | 20k / 14k | 5,142 | 48k / 29k | 2,857 | 3,771 | 10 | 26 min |
 | 30 | 45k / 15k | 11,100 | 53k / 38k | 7,135 | 119k / 71k | 3,964 | 5,232 | 10 | 1.1 h |
 
-Production figures are before planet factors, traits, Seam Studies research, and difficulty. Since 2026-12-15 the mines, the refinery and the Solar Array cost three times as much at level 1 and grow by 1.2 a level (Crystal Mine 1.22), so a level 25 Metal Mine pays for itself in about 47.91 hours and level 30 in about 101.15 at neutral output. Before, the base was a third and the growth 1.3 (1.33): level 25 took 73 hours and level 30 nine and a half days.
+Build times use the charter world on Steady at ×1. Production figures are before planet factors, traits, Seam Studies research, and difficulty. Since 2026-12-15 the mines, the refinery and the Solar Array cost three times as much at level 1 and grow by 1.2 a level (Crystal Mine 1.22), so a level 25 Metal Mine pays for itself in about 47.91 hours and level 30 in about 101.15 at neutral output. Before, the base was a third and the growth 1.3 (1.33): level 25 took 73 hours and level 30 nine and a half days.
 
 ## 6. Research
 
@@ -497,7 +499,8 @@ A trade route keeps ships shuttling between two of the player's planets until it
 - Each trip is a transport round trip. At departure the shuttle loads what is above the reserve, up to the cargo space, shared in proportion to the surplus, and pays the round-trip fuel from the origin. The trip's own fuel is never cargo.
 - When loading, reserve room for staged offers, inbound transports, known returning cargo, accepted pickups and stationed cargo. Load only what fits in the destination’s depots and Shipyard cargo area, by resource. If nothing fits, use the normal docked retry without burning fuel. On arrival unload the booked cargo in full, even if stock or capacity changed en route. Then return and check again.
 - With nothing above the reserve, or not enough fuel for the trip, the shuttle waits at the origin and looks again every 30 minutes. Fuel burns only when goods move.
-- The planet shows the routes' fuel as an average per hour while flying, beside its fuel rate.
+- The resource bar and Buildings show estimated net fuel per hour after Fusion Plants and the average fuel cost of routes flying from this planet. The route deduction appears below the gauge. Docked shuttles and routes winding down add no ongoing cost. Fuel still changes hands at departure. The estimate excludes cargo transfers.
+- The ore tiles show the spendable rate after pickup savings and storage limits. The percentage below each gauge is the share of new output going to the pickup pad while it fills. Tapping the tile shows exact amounts and lets the player hide or restore both pickup labels without changing the reserve.
 - Single trips make no reports. Ending a route, or a recall, brings the ships home after the current trip, and the inbox reports the trips, goods moved and fuel burned. A route also ends if either planet is lost.
 - An automated route needs no slot. Other routes use one fleet slot. Base fleet slots are 3 so that routes do not lock out missions early.
 
@@ -640,35 +643,35 @@ Diplomatic positions are expressed through existing actions. Orrel sells passage
 
 ### House pacts after the sponsor break (built 2026-12-14, 3.0)
 
-**As built (`core/src/pacts.ts`, numbers in `houses.json`, `pacts`).** The break (an independent dispatch or an attack on a Lambda place) sends one courier: 12 hours later Quench, Vale and Orrel each make an offer, open for 3 days, on the Home screen's House offers panel and as a letter. A House at war sends ceasefire terms (one day of empire production in notes: the war ends and its takeovers stop). A House with a record of the founder's dealings (evidence recorded since 2.1: passage paid, demands met, evacuation aid, exports delivered) offers its pact and cites the latest dealing. A stranger gets a qualifying job: deliver one independent export, and its pact follows on the next courier. Quench: an escort worth 25% of House strength rides with the next independent export and fights at Lambda's interception (allies take losses first, then go home), and while the treaty holds Forge counts as the founder's yard for the Independent Charter; the founder owes 15% of the notes of the next 3 independent exports and no armed ships in Forge's system (a breach voids the treaty). Vale: the next independent export's flight fuel comes back on dispatch; the founder owes 5% of the next 3 exports' notes and no fuel sold at disputed ports. Orrel: an export dispatched within 48 hours sails in its convoy: Orrel's patrols let it through and its escort stands with it at Lambda's interception; a fifth of the hold stays free for Orrel's consignment. Offers can be combined. First guesses, to playtest.
+The end of sponsorship starts one courier run, including when Flagship construction triggers the break. After 12 hours Quench, Vale and Orrel each send an offer, open for 3 days. The Inbox links each open letter to its entry in House offers on Home. Offers can be combined or declined. See `core/src/pacts.ts` and `houses.json`.
 
-Both confirmed ways to break with Lambda open one round of courier offers before the next decisive dispatch. A House cites recorded conduct. Active war yields ceasefire terms tied to the grievance; insufficient history yields a qualifying job. Show compatible offers together, pledge specific cargo and capacity, and retain the independent route.
+A House at war offers a ceasefire. Accepting immediately pays one day of empire production in notes and ends the war and its takeovers. Otherwise a House cites recorded dealings such as passage paid, a demand met, evacuation aid or an export delivered. A stranger must first accept a qualifying job, launch an independent export and deliver it to Registry. A shipment already in flight cannot qualify. Completing the job brings another courier.
 
 | House | Offer | Obligation and operational effect |
 | --- | --- | --- |
-| Quench | Loaned combat escort and access to Forge while the treaty is honoured | First call on future ore loads and a clear yard approach. The treaty satisfies the yard condition without transferring ownership. |
-| Vale | An escorted reserve tanker at a selected rendezvous | Purchase expedition fuel from Vale and suspend the specified competing sales. The fleet gains a finite refuelling opportunity on its chosen approach. |
-| Orrel | A timed convoy slot, patrol clearance and armed escort through Registry | Carry the named consignment and meet the departure. Orrel’s ships can fight at the Lambda interception. Ordinary paid passage still clears only Orrel. |
+| Quench | Escort for one independent export and access to Forge for the treaty’s duration | Quench takes 15% of the notes from three independent deliveries. Basing armed ships at your ports in Forge’s system breaks the treaty. |
+| Vale | Replaces the next independent export’s flight fuel at departure | Supply the full launch fuel first. Vale takes 5% of the notes from three independent deliveries. A completed fuel sale from an outpost in Vale space with a Trade Port and Fuel Refinery breaks the pact. |
+| Orrel | Convoy berth, patrol clearance and armed escort for one independent export | Launch within 48 hours after acceptance. The loading plan reserves 20% of the hold automatically. Ordinary paid passage clears only Orrel’s patrol. |
 
-The Assay records the terms and administers pledged notes. Quench and Orrel may compete for the same hold space; Vale can fuel an Orrel convoy. The fleet forecast must show the actual consequences before the founder accepts. See [House pacts and implementation guideline](story/HOUSE_PACTS.md).
+Each escort is worth 25% of House strength and fights at Lambda’s interception. Allied ships take losses first and go home after the engagement. The Assay deducts shares on delivery. The earlier [House pacts proposal](story/HOUSE_PACTS.md) describes alternatives considered during design.
 
 ### 11.2b The charter and collections (2.0, wave 4)
 
-The charter world starts with a Courier besides its Operations Centre. The loan is the agreed value of that starting kit: 150,000 at the signing prices, which are the value weights (metal 1, crystal 1.5). It is fixed for the run (`charter.json`; proposal, to playtest).
+The charter world starts with a Courier besides its Operations Centre. The fixed loan covers the fitted kit, supplies and the cash advance described in section 3. Metal counts as 1 and crystal as 1.5 at the signing prices.
 
-**Return to Earth.** The founder came alone from Earth. Full repayment of the equipment advance earns one personal fare. Only credited payments count. The clerk issues a receipt at the final pickup or make-up payment. The royalty continues during sponsorship. Breaking early forfeits the fare. An earned fare survives the break. Returning is a separate, confirmed ending available from the Charter. The founder can keep playing indefinitely before using it. Returning stops the simulation and preserves any independence record. Neither defeat arranges a sailing.
+**Return to Earth.** The founder came alone from Earth. Full repayment of the loan earns one personal fare. Only credited payments count. The clerk issues a receipt at the final pickup or make-up payment. The royalty continues during sponsorship. Breaking early forfeits the fare. An earned fare survives the break. Returning is a separate, confirmed ending available from the Charter. The founder can keep playing indefinitely before using it. Returning stops the simulation and preserves any independence record. Neither defeat arranges a sailing.
 
 **Flagship crossing.** The Fleet screen offers permanent departure or direct sale after sponsorship ends. Direct freight reaches Earth in 36 hours, earns 105% of metal and crystal signing value at handover and returns 36 hours later. It skips Registry and Orrel and earns no local delivery credit. The Flagship can carry 50,000 alone for 3,200 fuel. Adding a civilian Bulk Carrier at the same port raises capacity to 400,000 for 16,000 fuel. The ships remain unique and unavailable for local duty. If the origin falls, redirect to a free port, otherwise wait and retry hourly. Personal departure uses the Flagship alone and ends play on arrival.
 
 **Evidence.** A sponsored grade nine drive test gives a Lambda scout 12 hours to reach the paying lab. The source and lab must still exist. A test alone is legal. Quench reacts to a visible armed hull near Forge. Orrel learns of a direct freight sale at settlement. Vale responds to commercial fuel sales at eligible outposts.
 
 - Each world counts the metal and crystal its mines add. Fuel, salvage, purchases, transfers and starting stock do not count.
-- **Since 2.1 (wave 2): billed in notes.** The dues below are counted as before, at the signing value, and billed in notes. Notes on the Assay account pay first at face value, royalty before loan, and leave the account at the manifest (the founder can switch this off on Home: ore only). What notes leave unpaid is packed on the pads as ore, credited at Lambda's ore price: 85% of its own export price (`notes.json`, `oreCreditShare`; 72% of value at Steady), so ore covers less than before. Arrears can also be paid in notes at face value. Notes set aside for a pickup go back to the account if the charter breaks first.
+- **Since 2.1 (wave 2): billed in notes.** The dues below are counted as before, at the signing value, and billed in notes. Notes on the Assay account pay first at face value, royalty before loan, and leave the account at the manifest (choose Notes first or Ore only in Charter on Home). What notes leave unpaid is packed on the pads as ore, credited at Lambda's ore price: 85% of its own export price (`notes.json`, `oreCreditShare`; 72.25% of value at Steady), so ore covers less than before. Arrears can also be paid in notes at face value. Notes set aside for a pickup go back to the account if the charter breaks first.
 - Every 7 days Lambda collects. A day before, the manifest sets aside 10% of what each world mined since the last manifest as royalty, and another 10% against the loan, capped at what is still owed. The bill combines all worlds at one pickup planet, initially the charter world. The player may change it until billing. Transport the required ore there. Existing open manifests retain their original pads until pickup. Fractions carry to the next period.
 - At pickup the pads go. The load pays the royalty first, then the loan; principal falls only by what was delivered. Since 2.1 notes set aside at the manifest pay first. The receipt shows royalty, loan paid, principal left, what is carried and arrears.
 - **Collection Reserve** is part of the starting Operations Centre and takes no field. Only the pickup planet sets aside local production. If it falls before billing, the charter world takes over. Auto rounds the royalty plus the active loan share divided by Lambda's ore credit up to a whole percent. On Steady that means 28% while repaying the loan and 14% afterwards. A manual share can range from zero to 100%. The split carries fractional units and stops at the local target. Fuel, imports and existing stores are excluded from the split.
 - Before billing, Home estimates the pickup target from mining, remaining room, available notes and the carried bill. Orders and freight cannot use saved ore. Switching off releases unbilled savings. The manifest draws from the reserve and then local stores, releasing any surplus. Later deposits top up the pad. **Use stock and save 100%** commits available stock immediately and prioritizes this pickup until funded. The usual share resumes at pickup. Breaking the charter releases the balance.
-- Kit checks the limiting commodity at the pickup planet at current production. If the selected share falls short, Kit warns six game hours before the latest time to divert all new production, with separate advice if the crew must use existing stores or bring in supplies. A deliberate refusal skips automatic payment for one pickup. The player can undo it before billing or load ore before pickup.
+- Kit checks the limiting commodity at the pickup planet at current production. If the selected share falls short, Kit sends a letter six game hours before the latest time to divert all new production, with separate advice if the crew must use existing stores or bring in supplies. A live alert shows the remaining time at current output when the expected payment is short. A deliberate refusal skips automatic payment for one pickup. The player can undo it before billing or load ore before pickup.
 - The clerk reports the first partial payment. A shortfall rolls forward once, due at the next pickup planet. What is still short then becomes arrears. Make-up deliveries and notes can clear arrears.
 - **Under half paid** on any positive bill, including the first, launches Lambda's fleet immediately. Compare actual notes plus discounted ore credit against all royalty and loan charges on that manifest before rounding the percentage. Exactly half stays on the arrears track. The fleet budget is the largest of 180,000, the bill, and four times House strength. It arrives after the 24 game hour warning minimum. No delay payment is available. The normal battle decides the outcome. Loss of the charter world to this fleet ends the game.
 - Two short pickups in a row bring the clerk's demand for a repayment plan, and Lambda stops guarding the pads: until the arrears are paid, a breaker raid that wins takes a share of a pad too. The arrears balance alone never ends the game.
@@ -801,16 +804,18 @@ Every event is a decision: the inbox and Home say what happened, the choices and
 |---|---|---|
 | Stellar flare | Its own schedule, every 3 to 6 days; 2 hours' warning | Shelter the crews: arrays offline for 6 hours. Work through: arrays at half, and one Solar Array level is lost |
 | Debris crossing | A fleet in flight; answer before it arrives | Longer approach: a quarter longer. Wait: 6 hours. Go through: a tenth of every stack lost |
-| Distress call | A known Breaker yard | Pass on: a fee of 0.03 days of production. Investigate: a wreck field of 0.2 days at the yard, to salvage under its guns |
-| War closes a route | Convoys are coming | The harbour marks wrecks immediately. Both choices stop convoys for a day. Move freight in your own ships or sell a fifth of one world's metal locally for fuel at 70%. |
+| Distress call | A known Breaker yard reachable by a docked Salvager | Pass on: a fee of 0.03 days of production. Investigate marks a field of 0.2 days at the yard and opens Fleet for a separate launch |
+| War closes a route | Convoys are coming | The harbour marks wrecks immediately. Both choices stop convoys for a day. Keep the metal for later or sell a fifth of one world's metal locally for fuel at 70%. |
 | Pumping mine | Once: a survey shows an abandoned mine | Divert: its find on settling is halved. Keep powered: its find is doubled |
 | Dead courier | Once: the first salvage that finds anything | Via the Assay: a fee of 0.03 days. Follow the survivor: 0.1 days |
 | Exposed vein | Once: a survey shows ruins | Sell the survey: 0.2 days now. Reopen: 20 more fields when settled |
-| Derelict ship | Any world | A wreck field of 0.1 days in its orbit; nothing to decide |
-| Discounted cargo | Any world | Decline. Take it: up to 20,000 metal for crystal at the plain value weights, no fee |
+| Derelict ship | An orbit reachable by a docked Salvager | A wreck field of 0.1 days in its orbit; nothing to decide |
+| Discounted cargo | Enough local metal to receive crystal | Decline. Take it: up to 20,000 metal for crystal at the plain value weights, no fee |
 | Coolant leak | A world with a Fuel Refinery | Divert: its fuel output at half for 8 hours. Repair: metal worth 0.1 days |
-| Evacuation convoy | A world with fuel | Decline. Carry: fuel worth 0.05 days, and that world's output +5% for 3 days |
+| Evacuation convoy | A world with enough fuel for the convoy | Decline. Carry: fuel worth 0.05 days, and that world's output +5% for 3 days |
 | Cargo audit | Charter in good standing, after the first collection | Let it stand: 0.05 days of metal added to what is carried to the next collection. Present the receipt: closed |
+
+Check for a free fleet slot and enough round-trip fuel at an available port before offering a salvage event. Recheck at reply, including when a ship has left since the notice. Ordinary route closures can still happen without a Salvager. Home shows why an unavailable action must wait. Repairs and evacuation require the full displayed cost. Exchanges must yield a positive return.
 
 Rock showers are merged into debris crossings. Version 1's distress-call ambush and house audit are replaced by the rows above.
 

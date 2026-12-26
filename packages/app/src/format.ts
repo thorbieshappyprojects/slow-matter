@@ -30,6 +30,15 @@ export function formatNumber(value: number): string {
   return Math.round(value).toLocaleString('en-US');
 }
 
+/** Three significant digits leave space for the icon and the hourly unit on a phone. */
+const tileNumber = new Intl.NumberFormat('en-US', {
+  notation: 'compact',
+  maximumSignificantDigits: 3,
+});
+export function formatTileNumber(value: number): string {
+  return tileNumber.format(value).replace('K', 'k');
+}
+
 /** The exact figure, for a tap or a title next to a rounded one. */
 export function formatExact(value: number): string {
   return Math.round(value).toLocaleString('en-US');
@@ -150,9 +159,11 @@ export function formatCoords(c: { system: number; slot: number }): string {
 }
 
 /** The terms before signing and the replayed briefing must agree. */
-export function charterTerms() {
+export function charterTerms(advance = content.charter.startingNotes) {
   return {
-    loan: formatNumber(content.charter.loanPrincipal),
+    advance: formatExact(advance),
+    equipment: formatExact(content.charter.loanPrincipal - advance),
+    loan: formatExact(content.charter.loanPrincipal),
     royalty: Math.round(
       (content.charter.royaltyShare.num * 100) / content.charter.royaltyShare.den,
     ),

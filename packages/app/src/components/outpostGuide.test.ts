@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { applyCommand, newGame, type Command, type GameState } from '@slow-matter/core';
-import { content } from '../i18n';
+import {
+  applyCommand,
+  newGame,
+  planetEconomy,
+  type Command,
+  type GameState,
+} from '@slow-matter/core';
+import { content, t } from '../i18n';
 import { outpostGuide } from './outpostGuide';
 import { lessonFor } from './kitLessons';
 
@@ -33,6 +39,15 @@ function ready() {
 }
 
 describe('first outpost guidance', () => {
+  it('explains a full construction queue before prompting for the next lab upgrade', () => {
+    let s = ready();
+    const slots = planetEconomy(s, home(s), content).queueSlots;
+    for (let i = 0; i < slots; i++)
+      s = order(s, { type: 'queueBuilding', planetId: 'p1', building: 'metalMine' });
+    expect(outpostGuide(s, home(s))?.blocker).toBe('queueFull');
+    expect(lessonFor(s, home(s), 'home')?.text).toContain(t('error.queueFull'));
+  });
+
   it('walks through lab and research requirements one level at a time', () => {
     const s = ready();
     const p = home(s);

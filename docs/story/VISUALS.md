@@ -189,7 +189,8 @@ The 2.0 art arrived as 34 pictures and 9 icons (`visuals/docs/ASSETS_V2.md`, pro
 |---|---|
 | N1, N2, N3 | Operations Centre, Bonded Warehouse, Armoured Bunker cards (replacing the version 1 art) |
 | N4 | Outpost Logistics research icon |
-| Quench first drive ring | Opening foundry demonstration in the game and website briefing |
+| Foundry lab | Two iron samples at the Earth laboratory in the game and website briefing |
+| Quench first drive ring | Quench’s letter about the school that bought a share in a furnace |
 | N5 header | Final briefing page with the first orders |
 | N6 | Sender mark before each letter, manifest and receipt in the inbox |
 | N8 | Charter panel on Home, while Lambda still collects |

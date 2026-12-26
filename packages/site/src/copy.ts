@@ -27,18 +27,21 @@ export const LEGAL_NAV = [
 
 export const HOME = {
   pitch: [
-    'You sign a charter with House Lambda for a mining claim in system 20. The loan bought the equipment. The royalty is due every week, and the collection ship keeps its schedule.',
+    'The Assay registers your mining charter in system 20. House Lambda finances the equipment. The royalty is due every week, and the collection ship keeps its schedule.',
     'Slow Matter runs in real time. Mines fill their stores while the phone is in your pocket, builds and flights take hours, and a raid announced for tonight arrives tonight. You check in, give orders, and come back later.',
   ],
   status: 'In testing on TestFlight. The App Store release follows.',
   worldTitle: 'The Seam',
   world: [
-    'Slow matter is iron, or another element, locked into a structure that briefly holds a distortion of space after a field is switched off. Earth foundries make it, and the Seam has it naturally in the ground. Transit drives use rings of it to shorten distances. Every transit costs fuel and needs a braking reserve.',
+    'Iron and other elements can enter the slow state. When a field bends space around slow matter, the bend lingers briefly after the field is switched off. Earth foundries make slow iron. In the Seam miners dig it out of the ground. Transit drives use rings of it to shorten distances. Every transit costs fuel and needs a braking reserve.',
     'Four Houses grew from the firms that built freight between the stars. Each is run by a Chair appointed by family trusts. The Assay weighs and certifies cargo for everyone. Breakers came from licensed shipbreakers and now take what is not guarded.',
   ],
   housesTitle: 'The Houses',
   houses: [
-    { id: 'lambda', text: 'Foundries and charters. Your charter is theirs, and so is your loan.' },
+    {
+      id: 'lambda',
+      text: 'Foundries and charters. They sponsor your claim and collect the royalty.',
+    },
     { id: 'quench', text: 'Shipyards. Their yards at Forge build the hulls.' },
     { id: 'vale', text: 'Fuel. They sell it at the far stops.' },
     { id: 'orrel', text: 'Mail, passengers and the routes home.' },

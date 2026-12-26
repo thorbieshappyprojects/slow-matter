@@ -1,3 +1,4 @@
+import { prerequisites } from './prerequisites';
 import { type Planet, type ResourceAmounts, type GameState, isUnpaid } from './state';
 import { resourcesAt, scheduleAffordable, settle, recompute, buildSeconds } from './economy';
 import { RESOURCES, type Content } from '@slow-matter/content';
@@ -22,7 +23,7 @@ export function canAfford(planet: Planet, cost: ResourceAmounts, t: number): boo
  */
 export function startNextIfIdle(draft: GameState, planet: Planet, content: Content): void {
   // An item the storage can never hold is passed over: the next one that fits moves up.
-  const index = buildIndex(planet, draft.time);
+  const index = buildIndex(draft, planet, content);
   if (index < 0) return;
   toFront(planet.queue, index);
   const head = planet.queue[0];
@@ -30,9 +31,12 @@ export function startNextIfIdle(draft: GameState, planet: Planet, content: Conte
   if (isUnpaid(head)) {
     // Not yet: something queued earlier pays first, or the stock does not cover it. Recompute has
     // scheduled queueAffordable for the moment it does.
-    if (!isNextToPay(draft, planet.id, head.id) || !canAfford(planet, head.cost, draft.time)) {
+    if (
+      !isNextToPay(draft, planet.id, head.id, content) ||
+      !canAfford(planet, head.cost, draft.time)
+    ) {
       // The head may have just changed: the alarm is set for whatever the planet pays next.
-      scheduleAffordable(draft, planet);
+      scheduleAffordable(draft, planet, content);
       return;
     }
     settle(planet, draft.time);
@@ -41,7 +45,7 @@ export function startNextIfIdle(draft: GameState, planet: Planet, content: Conte
     recompute(draft, planet, content);
   }
   head.startedAt = draft.time;
-  head.endsAt = draft.time + buildSeconds(draft, planet, head.cost, content);
+  head.endsAt = draft.time + buildSeconds(draft, planet, head.cost, content, head);
   schedule(draft, {
     kind: 'buildComplete',
     time: head.endsAt,
@@ -56,10 +60,10 @@ export function startNextIfIdle(draft: GameState, planet: Planet, content: Conte
  */
 export function payWaiting(draft: GameState, planet: Planet, content: Content): void {
   for (;;) {
-    const next = nextToPay(draft, planet);
+    const next = nextToPay(draft, planet, content);
     if (!next || !canAfford(planet, next.cost, draft.time)) {
       // Waiting again: what comes next may not be what the alarm was set for, so set it anew.
-      scheduleAffordable(draft, planet);
+      scheduleAffordable(draft, planet, content);
       return;
     }
     if (next.kind === 'building') startNextIfIdle(draft, planet, content);
@@ -87,7 +91,9 @@ export function queueResearch(
   const level = nextResearchLevel(draft, id);
   const free = draft.settings.testInstant === true;
   const cost = free ? { metal: 0, crystal: 0, fuel: 0 } : researchCost(content, id, level);
-  const paid = free || researchPaysNow(draft, p, id, content);
+  const paid = free
+    ? !prerequisites(draft, p, { research: id, level }, content).length
+    : researchPaysNow(draft, p, id, content);
   if (paid) {
     settle(p, draft.time);
     for (const r of RESOURCES) p.stocks[r].amount -= cost[r];

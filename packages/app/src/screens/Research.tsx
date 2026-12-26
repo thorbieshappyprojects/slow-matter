@@ -1,3 +1,4 @@
+import { useCompactView } from '../components/CompactView';
 import { CollectionCost, CollectionNotesCost } from '../components/CollectionCost';
 import { useState } from 'react';
 import type { Research as ResearchData } from '@slow-matter/content';
@@ -19,7 +20,7 @@ import {
 } from '@slow-matter/core';
 import { Cost } from '../components/Cost';
 import { Icon } from '../components/Icon';
-import { waitText } from '../components/waitText';
+import { dependencyText, waitText } from '../components/waitText';
 import { ResearchQueue } from '../components/ResearchQueue';
 import { researchIcon } from '../components/researchIcon';
 import { useGame } from '../game/hooks';
@@ -120,6 +121,7 @@ function LicenceLine({
 }
 
 export function Research() {
+  const { compact, toggle } = useCompactView();
   const { state, planet, store } = useGame();
   const [error, setError] = useState<CommandErrorCode | null>(null);
   const options = researchOptions(state, planet, content);
@@ -136,7 +138,10 @@ export function Research() {
   return (
     <div className="screen">
       <header className="screen-header">
-        <h2>{t('research.title')}</h2>
+        <div className="catalogue-title">
+          <h2>{t('research.title')}</h2>
+          {toggle}
+        </div>
         <p className="hint">
           {t('research.scope', {
             planet: planetName(state, planet.id),
@@ -145,12 +150,14 @@ export function Research() {
         </p>
         {labLevel === 0 && (
           <p className="notice">
-            {withLab
-              ? t('research.noLabElsewhere', {
-                  planet: planetName(state, planet.id),
-                  other: planetName(state, withLab.id),
-                })
-              : t('research.noLab', { planet: planetName(state, planet.id) })}
+            {planet.queue.some((q) => q.building === 'researchLab')
+              ? t('research.labQueued')
+              : withLab
+                ? t('research.noLabElsewhere', {
+                    planet: planetName(state, planet.id),
+                    other: planetName(state, withLab.id),
+                  })
+                : t('research.noLab', { planet: planetName(state, planet.id) })}
           </p>
         )}
         <p className="stats">
@@ -175,6 +182,9 @@ export function Research() {
           const research = content.researchById[o.research];
           if (!research) return null;
           const blocked = blockerText(state, planet, o, research);
+          const showDetails =
+            !compact ||
+            !!dependencyText(state, planet, { research: o.research, level: o.nextLevel });
           const locked = o.blocker === 'requirementsNotMet';
           return (
             <li key={o.research} className={`building ${locked ? 'locked' : ''}`}>
@@ -200,11 +210,13 @@ export function Research() {
                     )}
                   </span>
                 </div>
-                <p className="description">{t(`research.${o.research}.description`)}</p>
+                {showDetails && (
+                  <p className="description">{t(`research.${o.research}.description`)}</p>
+                )}
                 {o.research === 'keelCutting' && o.level === research.maxLevel && (
                   <p className="hint">{t('research.keelCutting.crossing')}</p>
                 )}
-                {o.blocker !== 'maxLevel' && (
+                {showDetails && o.blocker !== 'maxLevel' && (
                   <ul className="outcome">
                     {researchOutcome(state, o.research, content).map((line) => (
                       <li key={`${line.type}-${line.detail ?? ''}`}>
@@ -263,7 +275,12 @@ export function Research() {
                       })}
                     </button>
                     {!o.affordable && (
-                      <p className="hint">{waitText(planet, o.cost, state.time, o.behindUnpaid)}</p>
+                      <p className="hint">
+                        {dependencyText(state, planet, {
+                          research: o.research,
+                          level: o.nextLevel,
+                        }) ?? waitText(planet, o.cost, state.time, o.behindUnpaid)}
+                      </p>
                     )}
                   </>
                 ) : (

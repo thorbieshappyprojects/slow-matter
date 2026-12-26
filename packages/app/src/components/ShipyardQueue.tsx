@@ -2,7 +2,7 @@ import { BreakConsequence } from './EarthPassage';
 import { canPayFirst, fitsStorage, isUnpaid, waitingView, workView } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
 import { formatWhen } from '../format';
-import { t } from '../i18n';
+import { content, t } from '../i18n';
 import { Icon } from './Icon';
 import { MoveButtons } from './MoveButtons';
 import { UnitImage } from './UnitImage';
@@ -11,7 +11,7 @@ import { unpaidReason, unpaidText, waitingName } from './waitText';
 export function ShipyardQueue() {
   const { state, planet, store } = useGame();
   const orders = planet.shipyard;
-  const { next, waiting } = waitingView(state, planet);
+  const { next, waiting } = waitingView(state, planet, content);
   const payer = waiting.find((w) => w.item.id === next?.id);
   if (orders.length === 0) return <p className="empty">{t('shipyard.empty')}</p>;
   return (
@@ -62,7 +62,7 @@ export function ShipyardQueue() {
                 waiting.some(
                   (w) => w.item.id === o.id && fitsStorage(planet, w.cost, state.time),
                 ) &&
-                canPayFirst(state, 'shipyard', planet.id, o.id) && (
+                canPayFirst(state, 'shipyard', planet.id, o.id, content) && (
                   <p className="hint">
                     {t('outpost.prioritise', {
                       name: t(`unit.${o.unit}.name`),

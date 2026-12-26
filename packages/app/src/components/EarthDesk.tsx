@@ -28,7 +28,7 @@ export function RescuePanel() {
       <p>{t(`rescue.${call.status}`, { when: date(call.arrive ?? call.deadline), reserve })}</p>
     );
   return (
-    <section className="impound-notice">
+    <section className="impound-notice" id="rescue" tabIndex={-1}>
       <h3>{t('rescue.title')}</h3>
       <p>
         {t('rescue.site', {

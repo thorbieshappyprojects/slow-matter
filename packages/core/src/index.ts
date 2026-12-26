@@ -22,10 +22,12 @@ export { advance } from './advance';
 export {
   applyCommand,
   markAssisted,
+  queueBlocker,
   queueToPlan,
   type Command,
   type QueueToPlan,
 } from './commands';
+export { prerequisites, requiredBy, type Prerequisite } from './prerequisites';
 export { COMMAND_ERROR_CODES, type CommandErrorCode, type CommandResult } from './errors';
 export {
   alertsAhead,
@@ -79,6 +81,7 @@ export {
   hostileViews,
   nextEventTime,
   planetEconomy,
+  resourceRates,
   planetList,
   planetThreat,
   raidAssessment,
@@ -105,7 +108,7 @@ export {
   storageForecast,
   type StorageForecast,
 } from './views';
-export { orderPaysNow } from './shipyard';
+export { orderBlocker, orderPaysNow } from './shipyard';
 export {
   canPayFirst,
   queueMoves,
@@ -125,7 +128,7 @@ export { countsValue, unitValue, valueOf } from './units';
 export { fleetSpeed } from './travel';
 export { researchCost, researchRequires } from './researchCosts';
 export { MAP_VERSION } from './map';
-export { planetResearch, researchRunning, researchStreams } from './research';
+export { planetResearch, researchBlocker, researchRunning, researchStreams } from './research';
 export { assessTarget, assessmentKey, type Assessment } from './views';
 export { readBattle, type BattleReading, type BattleVerdict } from './verdict';
 export { randomUint32 } from './rng';
@@ -176,7 +179,14 @@ export { seatsHeld } from './fleets';
 export { lotReady, maraLedger } from './leads';
 export { AIMS, campaignOver, currentAim, type Aim } from './campaign';
 export { leadsView } from './leads';
-export { CHOICES, decisionEffect, openDecisions, type Decide } from './seamEvents';
+export {
+  CHOICES,
+  decisionBlocker,
+  decisionEffect,
+  openDecisions,
+  salvagePlan,
+  type Decide,
+} from './seamEvents';
 export { warGoal } from './houses';
 export {
   ACHIEVEMENTS,

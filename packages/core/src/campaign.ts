@@ -151,7 +151,17 @@ function sectorMail(draft: GameState, content: Content): void {
   if (war && !war.ended) letter = 'conflictPosition';
   const positionId = `mail:${sender}:${letter}`;
   if (draft.correspondence.occasions.includes(positionId)) return;
-  if (sendLetter(draft, content, sender, letter)) {
+  // The chart gives a preferred system. Point the probe at the actual port in this run.
+  const place =
+    letter === 'junctionClue'
+      ? 'houseColony.junction'
+      : letter === 'tankFarmClue'
+        ? 'houseColony.tankFarm'
+        : null;
+  const port = place && Object.values(draft.houses.colonies).find((c) => c.nameKey === place);
+  if (place && !port) return;
+  const detail = port ? { target: { system: port.system, slot: port.slot } } : {};
+  if (sendLetter(draft, content, sender, letter, detail)) {
     draft.correspondence.occasions.push(editionId, positionId);
   }
 }

@@ -85,7 +85,7 @@ export function planRoute(
 export function routeFuelPerHour(state: GameState, planetId: PlanetId, content: Content): number {
   let sum = 0;
   for (const f of Object.values(state.fleets)) {
-    if (!f.route || f.route.stopping || f.origin !== planetId) continue;
+    if (!f.route || f.route.stopping || f.phase === 'docked' || f.origin !== planetId) continue;
     const origin = state.planets[f.origin];
     const destination = state.planets[f.route.destination];
     if (!origin || !destination) continue;

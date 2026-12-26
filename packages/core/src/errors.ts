@@ -31,6 +31,7 @@ export const COMMAND_ERROR_CODES = [
   'itemUnderWay',
   'cannotMove',
   'levelOrder',
+  'orderRequired',
   'alreadyPaid',
   'noPassage',
   'missionNeedsFreight',

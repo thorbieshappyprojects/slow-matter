@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { readBattle, type Report } from '@slow-matter/core';
+import { campaignOver, pactsOf, readBattle, type Report } from '@slow-matter/core';
+import { hashFor } from '../screens/screens';
 import { useGame } from '../game/hooks';
 import { formatAmounts, formatMoment, formatNumber, formatUnits } from '../format';
 import { IntelSummary } from './IntelSummary';
-import { dispatchFor, isUrgent } from './dispatch';
+import { dispatchFor, isUrgent, needsDispatch } from './dispatch';
 import { content, t, unitName } from '../i18n';
 import { houseName, planetName, reportText } from './reportText';
 import { ShipNames } from './ShipNames';
@@ -135,6 +136,8 @@ export function ReportList({
         }
         const r = Array.isArray(row) ? (row[0] as Report) : row;
         const mark = senderMark(r);
+        const decisionOpen = r.kind === 'decisionOffered' && needsDispatch(r, state);
+        const offer = r.kind === 'letter' ? pactsOf(state)[r.sender] : undefined;
         const told = isUrgent(r) ? dispatchFor(r, state, 'archive') : null;
         // Letters and reports with a header picture open to show it (2026-12-14 art).
         const art = dispatchArt(r);
@@ -164,6 +167,9 @@ export function ReportList({
             <time>{formatMoment(r.time)}</time>
             <div className={mark ? 'report-body with-mark' : 'report-body'}>
               {mark && <Icon name={mark} className="sender-mark" />}
+              {r.kind === 'decisionOffered' && !decisionOpen && (
+                <span className="hint">{t('decisions.closed')} </span>
+              )}
               {expandable ? (
                 <button
                   type="button"
@@ -180,8 +186,37 @@ export function ReportList({
                   <ShipNames text={reportText(r, state)} />
                 </span>
               )}
+              {decisionOpen && (
+                <a className="button quiet" href={hashFor('home', { decision: r.decisionId })}>
+                  {t('decisions.review')}
+                </a>
+              )}
+              {r.kind === 'letter' &&
+                r.sender === 'crew' &&
+                r.letter === 'distress' &&
+                state.campaign.rescue?.status === 'distress' &&
+                !campaignOver(state) && (
+                  <a className="button quiet" href="#home?section=rescue">
+                    {t('rescue.review')}
+                  </a>
+                )}
+              {r.kind === 'letter' &&
+                offer &&
+                r.letter === `pact.${offer.kind}` &&
+                r.time === offer.arrivesAt &&
+                offer.status === 'offered' &&
+                state.time < offer.deadline &&
+                !campaignOver(state) && (
+                  <a className="button quiet" href={hashFor('home', { offer: offer.house })}>
+                    {t('pacts.review', { when: formatMoment(offer.deadline) })}
+                  </a>
+                )}
               {(r.kind === 'warWreck' ||
-                (r.kind === 'decisionOffered' && r.event === 'warClosesRoute')) &&
+                (r.kind === 'decisionOffered' &&
+                  ['warClosesRoute', 'derelictShip'].includes(r.event)) ||
+                (r.kind === 'decisionMade' &&
+                  r.event === 'distressCall' &&
+                  r.choice === 'investigate')) &&
                 r.target && <SalvageLink target={r.target} />}
               {open === r.id && art && <img className="story-art report-art" src={art} alt="" />}
               {open === r.id && told && (

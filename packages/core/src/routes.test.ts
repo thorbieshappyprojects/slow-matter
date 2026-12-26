@@ -11,6 +11,7 @@ import { decodeSave, encodeSave } from './save';
 import type { Fleet, GameState } from './state';
 import { content, home, must, peaceful, withBuildings } from './testing';
 import { cargoCapacity } from './travel';
+import { resourceRates } from './views';
 
 const HOUR = 3600;
 
@@ -74,6 +75,34 @@ it('automates existing civilian routes when Standing Orders reaches the unlock l
 });
 
 describe('trade routes', () => {
+  it('reports pickup, fusion and route burn once without spending any more stock', () => {
+    const s = twoPlanets(8000);
+    const p = home(s);
+    Object.assign(p.buildings, {
+      solarArray: 18,
+      metalMine: 10,
+      crystalMine: 8,
+      fuelRefinery: 7,
+      fusionPlant: 1,
+    });
+    recompute(s, p, content);
+    const ore = must(s, { type: 'setCollectionPayment', fromNotes: false });
+    const reserved = must(ore, { type: 'setReserve', percent: 28 });
+    const flying = start(reserved, { metal: 2000, crystal: 2000, fuel: 0 });
+    const port = home(flying);
+    const before = resourcesAt(port, flying.time);
+    const rates = resourceRates(flying, port, content);
+    expect(rates.metal.percent).toBe(28);
+    expect(rates.metal.net).toBe(Math.round(rates.metal.gross * 0.72));
+    expect(rates.metal.pickup).toBe(rates.metal.gross - rates.metal.net);
+    const f = rates.fuel;
+    expect(f.fusion).toBeGreaterThan(0);
+    expect(f.routes).toBeGreaterThan(0);
+    expect(f.net).toBe(f.gross - f.fusion - f.routes);
+    expect(resourceRates(flying, colony(flying), content).fuel.routes).toBe(0);
+    expect(resourcesAt(port, flying.time)).toEqual(before);
+  });
+
   it('reserves inbound room by resource, waits without fuel burn, and resumes when the yard expands', () => {
     const s = twoPlanets();
     const p = colony(s);
@@ -89,9 +118,13 @@ describe('trade routes', () => {
     const idle = Object.values(second.fleets).find((f) => f.id !== first.id);
     expect(idle?.phase).toBe('docked');
     expect(idle?.route?.fuelBurned).toBe(0);
+    const burn = resourceRates(outbound, home(outbound), content).fuel.routes;
+    expect(burn).toBeGreaterThan(0);
+    expect(resourceRates(second, home(second), content).fuel.routes).toBe(burn);
     expect(resourcesAt(home(second), 0).fuel).toBe(resourcesAt(home(outbound), 0).fuel);
     const docked = advance(outbound, first.arriveAt * 2, content);
     expect(routeOf(docked).phase).toBe('docked');
+    expect(resourceRates(docked, home(docked), content).fuel.routes).toBe(0);
     expect(routeOf(docked).route?.fuelBurned).toBe(first.route?.fuelBurned);
     const dest = colony(docked);
     dest.buildings.shipyard = 3;

@@ -1,13 +1,24 @@
 import {
   campaignOver,
+  brokerQuote,
+  defaultTarget,
+  fleetBlocker,
+  offerLimit,
+  orderBlocker,
+  researchBlocker,
+  queueBlocker,
+  resourcesAt,
+  routeBlocker,
+  seatsHeld,
+  type Coordinates,
   ownsFlagship,
   charterView,
   hostileViews,
   openDecisions,
   planetEconomy,
-  researchRequires,
+  prerequisites,
   collectionForecast,
-  safeReservePercent,
+  collectionReserve,
   readAccount,
   visitGuide,
   type Guidance,
@@ -36,6 +47,41 @@ export function rememberGuidance(value: Guidance) {
   }
 }
 export type Topic = 'home' | 'export' | number;
+
+function probeBlocker(s: GameState, p: Planet, target: Coordinates) {
+  if (p.occupation) return 'planetOccupied';
+  if (!p.ships.probe) return 'needProbe';
+  return fleetBlocker(s, content, {
+    type: 'sendFleet',
+    origin: p.id,
+    mission: 'probe',
+    target,
+    ships: { probe: 1 },
+    cargo: { metal: 0, crystal: 0, fuel: 0 },
+    throttle: 100,
+  });
+}
+
+// Check the smallest paying shipment before suggesting a first sale from this port.
+function canSell(s: GameState, p: Planet) {
+  const target = defaultTarget(s, content, p, 'export');
+  if (!target) return false;
+  const stock = resourcesAt(p, s.time);
+  return (['metal', 'crystal'] as const).some(
+    (r) =>
+      !fleetBlocker(s, content, {
+        type: 'sendFleet',
+        origin: p.id,
+        mission: 'export',
+        target,
+        buyer: 'lambda',
+        ships: { courier: 1 },
+        throttle: 100,
+        cargo: { metal: 0, crystal: 0, fuel: 0, [r]: Math.min(stock[r], 2) },
+      }),
+  );
+}
+
 export function lessonFor(s: GameState, p: Planet, topic: Topic) {
   const card = (
     id: string,
@@ -47,6 +93,7 @@ export function lessonFor(s: GameState, p: Planet, topic: Topic) {
   const charter = '#home?section=charter';
   if (
     campaignOver(s) ||
+    s.settings.paused ||
     hostileViews(s, content).length ||
     openDecisions(s).length ||
     s.campaign.saleDueAt !== null
@@ -54,10 +101,25 @@ export function lessonFor(s: GameState, p: Planet, topic: Topic) {
     return null;
   if (topic !== 'home') {
     const { letter, figure, target } = visitGuide(s, topic, content);
+    const needsProbe = [
+      'guideSurvey',
+      'guideHouse',
+      'guideCharterHouse',
+      'guideHouseFree',
+      'guideYard',
+    ].includes(letter);
+    const blocker = needsProbe ? probeBlocker(s, p, target ?? { system: figure, slot: 1 }) : null;
+    const readiness =
+      blocker === 'needProbe' ? t('kit.needProbe') : blocker ? t(`error.${blocker}`) : '';
     return {
-      id: letter + String(topic),
+      id: letter + String(topic) + (blocker ? ':' + blocker : ''),
       href: '',
-      text: t(`letter.kit.${letter}`, { figure, coords: target ? formatCoords(target) : '' }),
+      text: [
+        t(`letter.kit.${letter}`, { figure, coords: target ? formatCoords(target) : '' }),
+        readiness,
+      ]
+        .filter(Boolean)
+        .join(' '),
     };
   }
   const ch = charterView(s, content);
@@ -163,6 +225,11 @@ export function lessonFor(s: GameState, p: Planet, topic: Topic) {
   if (s.campaign.founding?.stage === 'honoured' && !s.campaign.houseName && !ownsFlagship(s))
     return card('foundingDrive', '#shipyard');
   if (s.campaign.founding) return null;
+  if (
+    s.campaign.ending &&
+    s.campaign.independentExports >= content.notes.founding.qualifyingExports
+  )
+    return card('siteNeeded', '#galaxy');
   if (s.campaign.ending)
     return card('guarantee', '#fleet?mission=export', {
       count: Math.max(0, content.notes.founding.qualifyingExports - s.campaign.independentExports),
@@ -171,19 +238,32 @@ export function lessonFor(s: GameState, p: Planet, topic: Topic) {
   const worlds = Object.keys(s.planets).length;
   const flights = Object.values(s.fleets);
   const has = (id: string) => !!p.buildings[id] || p.queue.some((q) => q.building === id);
-  const build = (id: string, level = 1) =>
-    card(
+  const build = (id: string) => {
+    const level = (p.buildings[id] ?? 0) + p.queue.filter((q) => q.building === id).length + 1;
+    const blocker = queueBlocker(s, p, id, content);
+    if (blocker)
+      return card(
+        'buildBlocked',
+        '#planet',
+        {
+          name: t(`building.${id}.name`),
+          reason: t(`error.${blocker}`),
+        },
+        p.id + id + blocker,
+      );
+    return card(
       'build',
       '#planet',
       { name: t(`building.${id}.name`), level, world: planetName(s, p.id) },
       p.id + id + String(level),
     );
+  };
   if (
     !has('solarArray') ||
     (planetEconomy(s, p, content).energyFactorPermille < 1000 &&
       !p.queue.some((q) => q.building === 'solarArray'))
   )
-    return build('solarArray', (p.buildings.solarArray ?? 0) + 1);
+    return build('solarArray');
   if (!has('metalMine')) return build('metalMine');
   if (!has('crystalMine')) return build('crystalMine');
   if (!p.buildings.metalMine) return null;
@@ -193,19 +273,32 @@ export function lessonFor(s: GameState, p: Planet, topic: Topic) {
     !s.charter.refusePickup &&
     s.charter.standing !== 'broken' &&
     pending('collection')
-  )
-    return card('collection', charter, {
-      when: formatDuration(ch.nextPickupAt - s.time),
-      rate: safeReservePercent(s, content),
-      world: planetName(s, s.charter.pickupPlanet ?? 'p1'),
-    });
+  ) {
+    const plan = collectionReserve(s, content);
+    const message =
+      plan.notes > 0 && !plan.rows.length
+        ? 'cashCovered'
+        : plan.percent === 0
+          ? 'buildFirst'
+          : 'collection';
+    return {
+      id: 'collection',
+      href: charter,
+      text: t(`kit.job.${message}`, {
+        world: planetName(s, plan.port ?? p.id),
+        when: formatDuration(ch.nextPickupAt - s.time),
+        rate: plan.safe,
+      }),
+    };
+  }
   if (
     s.settings.guidance === 'high' &&
     !s.campaign.exports &&
     !flights.some((f) => f.mission === 'export') &&
     s.charter.standing !== 'broken' &&
     p.ships.courier &&
-    pending('sale')
+    pending('sale') &&
+    canSell(s, p)
   )
     return card('sale', '#fleet?mission=export');
   if (flights.some((f) => f.mission === 'export' && f.phase === 'returning'))
@@ -213,13 +306,21 @@ export function lessonFor(s: GameState, p: Planet, topic: Topic) {
   const study = (id: string, target: number): ReturnType<typeof card> | null => {
     if (s.research.queue.some((item) => item.research === id)) return null;
     const level = (s.research.levels[id] ?? 0) + 1;
-    const req = researchRequires(content, id, level);
-    if ((p.buildings.researchLab ?? 0) < req.labLevel)
-      return p.queue.some((item) => item.building === 'researchLab')
-        ? null
-        : build('researchLab', req.labLevel);
-    for (const [field, n] of Object.entries(req.research))
-      if ((s.research.levels[field] ?? 0) < n) return study(field, n);
+    for (const need of prerequisites(s, p, { research: id, level }, content)) {
+      if (need.order) continue;
+      return need.kind === 'building' ? build(need.id) : study(need.id, need.level);
+    }
+    const blocker = researchBlocker(s, p, id, content);
+    if (blocker)
+      return card(
+        'orderBlocked',
+        '#research',
+        {
+          name: t(`research.${id}.name`),
+          reason: t(`error.${blocker}`),
+        },
+        p.id + id + blocker,
+      );
     return card(
       'research',
       '#research',
@@ -229,26 +330,76 @@ export function lessonFor(s: GameState, p: Planet, topic: Topic) {
   };
   if (!has('shipyard')) {
     const level = content.buildingsById.shipyard?.requires.buildings.assemblyWorks ?? 0;
-    if ((p.buildings.assemblyWorks ?? 0) < level)
-      return p.queue.some((q) => q.building === 'assemblyWorks')
-        ? null
-        : build('assemblyWorks', level);
+    if (
+      (p.buildings.assemblyWorks ?? 0) < level &&
+      !p.queue.some((q) => q.building === 'assemblyWorks' && q.level >= level)
+    )
+      return build('assemblyWorks');
     return build('shipyard');
   }
   if (!p.buildings.shipyard) return null;
-  if (pending('assay') && !s.traders.pickups.length) return card('assay', '#trade');
+  if (
+    pending('assay') &&
+    !s.traders.pickups.length &&
+    s.traders.convoysStoppedUntil <= s.time &&
+    (['metal', 'crystal', 'fuel'] as const).some((r) => {
+      const amount = offerLimit(s, p, r, 'notes', content);
+      return amount > 0 && brokerQuote(s, p, r, 'notes', amount, content).receive > 0;
+    })
+  )
+    return card('assay', '#trade');
   if (s.discovered.length === 1) {
     if (flights.some((f) => f.mission === 'probe')) return null;
     const sensors = content.shipsById.probe?.requires.research.sensors ?? 0;
     if ((s.research.levels.sensors ?? 0) < sensors) return study('sensors', sensors);
-    if (p.ships.probe) return card('survey', '#galaxy');
-    return p.shipyard.some((o) => o.unit === 'probe') ? null : card('probe', '#shipyard');
+    if (p.ships.probe) {
+      const target = defaultTarget(s, content, p, 'probe');
+      if (!target) return null;
+      const problem = probeBlocker(s, p, target);
+      return problem
+        ? card('surveyBlocked', '#fleet', { reason: t(`error.${problem}`) }, problem)
+        : card('survey', '#galaxy');
+    }
+    if (p.shipyard.some((o) => o.unit === 'probe')) return null;
+    const blocker = orderBlocker(s, p, 'probe', 1, content);
+    return blocker
+      ? card(
+          'orderBlocked',
+          '#shipyard',
+          {
+            name: t('unit.probe.name'),
+            reason: t(`error.${blocker}`),
+          },
+          p.id + 'probe' + blocker,
+        )
+      : card('probe', '#shipyard');
   }
   if (worlds === 1) {
     if (flights.some((f) => f.mission === 'colonise')) return null;
-    if (p.ships.colonyShip) return card('outpost', '#sites');
+    if (p.ships.colonyShip) {
+      const target = defaultTarget(s, content, p, 'colonise');
+      if (!target) return card('noSite', '#sites');
+      const blocker = fleetBlocker(s, content, {
+        type: 'sendFleet',
+        origin: p.id,
+        mission: 'colonise',
+        target,
+        ships: { colonyShip: 1 },
+        cargo: { metal: 0, crystal: 0, fuel: 0 },
+        throttle: 100,
+      });
+      return blocker
+        ? card('outpostBlocked', '#sites', { reason: t(`error.${blocker}`) }, blocker)
+        : card('outpost', '#sites');
+    }
     const guide = outpostGuide(s, p);
     if (!guide || guide.action === 'paid') return null;
+    if (guide.blocker)
+      return {
+        id: 'outpostBlocked:' + guide.key + guide.blocker,
+        href: guide.href,
+        text: guide.need,
+      };
     const text = [guide.need, guide.funds, guide.payment, guide.advice].filter(Boolean).join(' ');
     if (s.settings.guidance === 'medium' && guide.conflict && pending('outpostConflict'))
       return { id: 'outpostConflict', href: guide.href, text };
@@ -261,10 +412,28 @@ export function lessonFor(s: GameState, p: Planet, topic: Topic) {
     };
   }
   if (worlds > 1 && pending('worlds')) return card('worlds', '#planet');
-  if (worlds > 1 && pending('routes')) return card('routes', '#fleet?tab=routes');
+  const other = Object.values(s.planets).find((world) => !world.occupation && world.id !== p.id);
+  if (
+    other &&
+    pending('routes') &&
+    Object.keys(p.ships).some(
+      (unit) =>
+        !routeBlocker(s, content, {
+          type: 'startRoute',
+          origin: p.id,
+          destination: other.id,
+          ships: { [unit]: 1 },
+          carry: ['metal'],
+          reserve: { metal: 0, crystal: 0, fuel: 0 },
+          throttle: 100,
+        }),
+    )
+  )
+    return card('routes', '#fleet?tab=routes');
   if (Object.values(s.houses.houses).some((h) => h.war && !h.war.ended))
     return card('war', '#fleet');
   if (s.charter.standing !== 'broken') return card('risk', '#fleet?mission=export');
   if (p.ships.flagship && pending('earth')) return card('earth', '#fleet');
+  if (seatsHeld(s)) return card('shipment', '#fleet?mission=export');
   return card('rights', '#galaxy');
 }

@@ -1,27 +1,55 @@
 import { useState } from 'react';
 import { RESOURCES } from '@slow-matter/content';
 import {
+  campaignOver,
   reachesStock,
-  spendableRate,
+  resourceRates,
   cargoLimits,
   reservedAt,
   planetEconomy,
   readAccount,
   resourcesAt,
-  routeFuelPerHour,
 } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { formatCompact, formatDuration, formatExact, formatNumber } from '../format';
+import {
+  formatCompact,
+  formatDuration,
+  formatExact,
+  formatNumber,
+  formatTileNumber,
+} from '../format';
 import { content, t } from '../i18n';
 import { AccountSheet } from './AccountSheet';
 import { Icon } from './Icon';
 import { CargoWarning } from './CargoArea';
 import { planetName } from './reportText';
 
-/** An hourly rate in a narrow tile: five figures as "12.3k". */
-function formatRate(value: number): string {
-  if (Math.abs(value) < 10_000 || Math.abs(value) >= 100_000) return formatNumber(value);
-  return `${(value / 1000).toFixed(1)}k`;
+const hidePickupKey = 'slow-matter.hidePickupRates';
+
+function signed(n: number, format: (n: number) => string) {
+  return (n > 0 ? '+' : n < 0 ? '−' : '') + format(Math.abs(n));
+}
+
+function RateBreakdown({ rate }: { rate: ReturnType<typeof resourceRates>['fuel'] }) {
+  const { gross, fusion, pickup, percent, routes, capped, net } = rate;
+  const lines = [
+    t('resourceBar.gross', { amount: formatExact(gross) }),
+    fusion > 0 && t('resourceBar.fusion', { amount: formatExact(fusion) }),
+    percent > 0 && t('resourceBar.diverted', { percent, amount: formatExact(pickup) }),
+    routes > 0 && t('resourceBar.routeCost', { amount: formatExact(routes) }),
+    capped > 0 && t('resourceBar.capped', { amount: formatExact(capped) }),
+  ];
+  return (
+    <span className="rate-breakdown">
+      {lines.filter(Boolean).join(' · ')} ·{' '}
+      <strong>
+        {t(routes ? 'resourceBar.estimate' : 'resourceBar.net', {
+          amount: signed(net, formatExact),
+        })}
+      </strong>
+      {routes > 0 && <span className="route-explanation">{t('resourceBar.trip')}</span>}
+    </span>
+  );
 }
 
 /** Stock against storage capacity and the hourly rate, per resource and notes; energy as a bar below. */
@@ -36,11 +64,17 @@ export function ResourceBar() {
   const stored = econ.energyStorage > 0 ? Math.min(1, econ.energyStored / econ.energyStorage) : 0;
   // A tap on a tile shows the exact stock, time to full, and what is protected: no hover on a phone.
   const [open, setOpen] = useState<string | null>(null);
-  // Trade routes pay fuel per trip, not per hour: shown beside the rate as an average.
-  const routeFuel = routeFuelPerHour(state, planet.id, content);
-  // The detail of a tapped tile: one line under the tiles, so a tile never grows the top bar.
+  const [hidePickup, setHidePickup] = useState(() => {
+    try {
+      return localStorage.getItem(hidePickupKey) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const rates = resourceRates(state, planet, content, econ);
   const shown = RESOURCES.find((r) => r === open);
   const limits = shown ? cargoLimits(planet, shown, content) : null;
+  const detail = shown && rates[shown];
   const shownFull = shown !== undefined && have[shown] >= econ.capacity[shown];
   return (
     <>
@@ -50,8 +84,7 @@ export function ResourceBar() {
       >
         {RESOURCES.map((r) => {
           const full = have[r] >= econ.capacity[r];
-          const stock = planet.stocks[r];
-          const freeRate = spendableRate(stock, state.time);
+          const { percent, routes, net } = rates[r];
           const share = econ.capacity[r] > 0 ? Math.min(1, have[r] / econ.capacity[r]) : 0;
           return (
             <div
@@ -72,22 +105,14 @@ export function ResourceBar() {
                 <Icon name={`resource/${r}`} label={t(`resource.${r}`)} />
               </dt>
               <dd>
-                <span className="amount">
-                  {formatCompact(have[r])}
+                <span className="amount" title={formatExact(have[r])}>
+                  {formatTileNumber(have[r])}
                   <span className="capacity"> / {formatCompact(econ.capacity[r])}</span>
                 </span>
                 <span className="rate">
-                  {freeRate >= 0 ? '+' : ''}
-                  {formatRate(freeRate)}/h
-                  {r === 'fuel' && routeFuel > 0 && (
-                    <span
-                      className="route-fuel"
-                      title={t('planet.routeFuel', { fuel: formatNumber(routeFuel) })}
-                    >
-                      {' '}
-                      {t('resourceBar.routes', { fuel: formatNumber(routeFuel) })}
-                    </span>
-                  )}
+                  {t(routes ? 'resourceBar.estimatedRate' : 'resourceBar.rate', {
+                    amount: signed(net, formatTileNumber),
+                  })}
                 </span>
                 {/* A gauge: the fill, and a mark where the protected share ends. */}
                 <span className="fill gauge" aria-hidden>
@@ -99,6 +124,19 @@ export function ResourceBar() {
                     }}
                   />
                 </span>
+                {routes > 0 && (
+                  <span
+                    className={routes >= 1000 ? 'route-fuel long-rate' : 'route-fuel'}
+                    title={t('planet.routeFuel', { fuel: formatExact(routes) })}
+                  >
+                    <span className="route-label">{t('resourceBar.route')}</span>
+                    <Icon name="nav/trade" label={t('resourceBar.route')} />{' '}
+                    {t('resourceBar.rate', { amount: signed(-routes, formatTileNumber) })}
+                  </span>
+                )}
+                {!hidePickup && percent > 0 && (
+                  <span className="pickup-rate">{t('resourceBar.pickup', { percent })}</span>
+                )}
               </dd>
             </div>
           );
@@ -121,7 +159,7 @@ export function ResourceBar() {
           </dt>
           <dd>
             <span className="amount" title={formatExact(readAccount(state).notes)}>
-              {formatCompact(readAccount(state).notes)}
+              {formatTileNumber(readAccount(state).notes)}
             </span>
             <span className="rate">{t('notes.name')}</span>
           </dd>
@@ -164,33 +202,52 @@ export function ResourceBar() {
         </p>
       )}
       {open === 'notes' && <AccountSheet />}
-      {shown && (
-        <p className="gauge-detail" role="status">
+      {shown && detail && (
+        <p className="gauge-detail resource-detail" role="status">
           <Icon name={`resource/${shown}`} label={t(`resource.${shown}`)} />
-          {formatExact(have[shown])} ·{' '}
+          <strong>
+            {formatExact(have[shown])} / {formatExact(econ.capacity[shown])}
+          </strong>
           {shownFull
-            ? t('planet.full')
-            : econ.ratePerHour[shown] > 0
-              ? t('home.fullIn', {
-                  time: formatDuration(
-                    reachesStock(planet.stocks[shown], econ.capacity[shown]) - state.time,
-                  ),
-                })
-              : t('resourceBar.notFilling')}{' '}
+            ? ' · ' + t('planet.full')
+            : detail.routes > 0
+              ? null
+              : ' · ' +
+                (planet.stocks[shown].ratePerHour > 0
+                  ? t('home.fullIn', {
+                      time: formatDuration(
+                        reachesStock(planet.stocks[shown], econ.capacity[shown]) - state.time,
+                      ),
+                    })
+                  : t('resourceBar.notFilling'))}
+          <RateBreakdown rate={detail} />
           {planet.stocks[shown].reserve &&
             t('reserve.resource', {
               amount: formatExact(reservedAt(planet.stocks[shown], state.time)),
-              percent: planet.stocks[shown].reserve.percent,
-              gross: formatExact(econ.ratePerHour[shown]),
-              free: formatExact(spendableRate(planet.stocks[shown], state.time)),
-            })}{' '}
-          · {t('resourceBar.protected', { amount: formatNumber(econ.protected[shown]) })}
+            }) + ' · '}
+          {t('resourceBar.protected', { amount: formatExact(econ.protected[shown]) })}
           {limits &&
             ' · ' +
               t('cargoArea.tile', {
                 receiving: formatExact(limits.receiving),
                 safe: formatExact(limits.safe),
-              })}
+              })}{' '}
+          {shown !== 'fuel' && state.charter.standing !== 'broken' && !campaignOver(state) && (
+            <button
+              type="button"
+              className="link"
+              onClick={() => {
+                setHidePickup(!hidePickup);
+                try {
+                  localStorage.setItem(hidePickupKey, hidePickup ? '0' : '1');
+                } catch {
+                  // The preference still works for this session.
+                }
+              }}
+            >
+              {t(hidePickup ? 'resourceBar.showPickup' : 'resourceBar.hidePickup')}
+            </button>
+          )}
         </p>
       )}
       {shown && <CargoWarning resource={shown} />}

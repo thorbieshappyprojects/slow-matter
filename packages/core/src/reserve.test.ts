@@ -16,7 +16,7 @@ const day = 24 * hour;
 const week = content.charter.periodDays * day;
 const zero = { metal: 0, crystal: 0 };
 function start() {
-  const s = newGame(22, content);
+  const s = newGame(22, { ...content, charter: { ...content.charter, startingNotes: 0 } });
   s.events = s.events.filter(
     (e) => e.kind === 'collectionManifest' || e.kind === 'collectionPickup',
   );
@@ -212,7 +212,7 @@ describe('Collection Reserve', () => {
     const s = must(billed(520), { type: 'setReserve', percent: 100 });
     s.charter.standing = 'suspended';
     s.time += hour;
-    expect(lootPad(s, home(s), { num: 1, den: 1 }, 100).metal).toBe(60);
+    expect(lootPad(s, home(s), { num: 1, den: 1 }, 100, content).metal).toBe(60);
     expect(collectionReserve(s, content).secured).toBe(0);
   });
 });

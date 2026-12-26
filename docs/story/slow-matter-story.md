@@ -36,11 +36,11 @@ The claim in system 20 costs more than an untouched prospect. You pick it becaus
 
 > Previous charter surrendered by holder. Surface equipment sold with claim.
 
-Before you sign, Kit opens the loan schedule beside the survey. You can see what the starting ship and equipment cost, what Lambda collects from each week’s production and what will be yours to sell. The chart marks ten systems where the other Houses recognize Lambda’s flag and thirty where another House may challenge you. Breakers can raid in either. You know enough to work out how many loads it will take to buy your own freighter.
+Before you sign, Kit opens the loan schedule beside the survey. Of the 150,000 notes Lambda lends you, 147,000 pay for the kit and supplies. The Assay credits the remaining 3,000 to your account when you sign. You can see what the starting ship and equipment cost, what Lambda collects from each week’s production and what will be yours to sell. The chart marks ten systems where the other Houses recognize Lambda’s flag and thirty where another House may challenge you. Breakers can raid in either. You know enough to work out how many loads it will take to buy your own freighter.
 
-Kit points to a line in the margin. “One passenger. That’s you. Pay off the equipment and Lambda owes you passage back to Earth. You choose when to go. They keep collecting their share for as long as they sponsor you.”
+Kit points to a line in the margin. “One passenger. That’s you. Pay off the loan and Lambda owes you passage back to Earth. You choose when to go. They keep collecting their share for as long as they sponsor you.”
 
-The next page lists the ways the agreement ends. Sell outside Lambda’s list, attack a Lambda port or start building a Flagship and the sponsorship ends. You keep a fare you have earned. Walk away with a balance and the fare goes with it.
+You can unfold the terms before signing and read them again in Charter on Home. Sell outside Lambda’s list, attack a Lambda port or start building a Flagship and the sponsorship ends. You keep a fare you have earned. Walk away with a balance and the fare goes with it.
 
 The collection captain gives you her next sailing date. Someone asks how quickly she can come back in an emergency. “While I’m in the system, call me. Once I’ve left, somebody has to bring me the message.”
 
@@ -48,15 +48,11 @@ You and the Assay clerk sign. When your freight shift closed on Earth, moving po
 
 ### The eighteen tonnes
 
-On the way down, Kit asks whether to unload the drill first, as the packing list recommends, or the excavator.
-
-“Why the excavator?”
-
-“There’s a roof under the left landing foot. I’d like to know what’s holding it up.”
+On the way down, Kit spots a roof beside the pad that the survey missed. A cable runs from the loading scales into the workshop.
 
 Someone greased the workshop lathe and wrapped the jaws in cloth. Five work jackets hang beside the door. In one pocket you find a list for the next supply ship. Bootlaces. A chess set. Photographs from home. Kit checks the site plan against the date stamped on the roof supports. Your copy predates the workshop.
 
-When you bring the loading scales online, they recover their last ticket. Eighteen tonnes, packed for collection. The space for the carrier’s signature is empty. The crates are still there.
+Kit traces the cable to a recorder on the bench. When the Metal Mine comes online, the recorder powers up and prints its last ticket. Eighteen tonnes, packed for collection. The space for the carrier’s signature is empty. The crates are still there.
 
 “Lambda sold us the surface equipment,” you say.
 
@@ -128,7 +124,7 @@ A week later you receive your first royalty. The next week the shaft floods. The
 
 ### What slow matter does
 
-An ordinary iron sample stops distorting the space around it almost as soon as the foundry switches off its applied field. Slow iron holds a measurable part of the distortion for a short time and releases it predictably. The technicians named the material for that delayed response. The ability to store a useful distortion is the story’s invented physical property.
+The slow state is another state of matter alongside solid, liquid and gas. Iron in this state is known as slow iron. An ordinary iron sample stops distorting the space around it almost as soon as the foundry switches off its applied field. Slow iron holds a measurable part of the distortion for a short time and releases it predictably. The technicians named the material for that delayed response. The ability to store a useful distortion is the story’s invented physical property.
 
 Earth foundries use high pressure, cooling close to absolute zero and a precisely timed field to lock iron into the required structure. The structure persists after warming. A freshly made ring can give you a cold burn. A core that has sat in a warm workshop overnight feels like any other piece of ore. Geologists trace the Seam deposits to the breakup of dense stellar remnants before the present systems formed. The grains survived in the cloud that became those systems. Prospectors look for places where geological processes have since concentrated them.
 
@@ -184,25 +180,20 @@ Over four weeks the regular sailings carry news from people with different inter
 
 | Week at 1× | What lands on the founder’s desk | How it connects to play |
 | --- | --- | --- |
-| First | Lambda’s drill case bears the foundry account number. Orrel’s mail clerk tells you when the bag closes. Vale’s tanker crew explains the two marks on the reserve gauge. The Assay sends the two signatures from your file. | Learn who owns the drill, who can carry a letter and why some fuel has to be kept for the voyage home. Lambda is your sponsor. Your contract is with the Assay. |
-| Second | A Quench yard worker tells you why a school once owned a drive ring. Lambda sends the subscription form behind its first furnace. Orrel’s harbourmaster admits signing the requisition that left Anik without a ship. | Local drive manufacture threatens family investments. A survey at Junction can test the harbourmaster’s account. |
+| First | Lambda’s drill case bears the foundry account number. Orrel’s harbourmaster recalls how a mail contract kept his grandfather flying. Vale’s tanker crew explains the two marks on the reserve gauge. The Assay sends the two signatures from your file. | Learn who owns the drill, who can carry a letter and why some fuel has to be kept for the voyage home. Lambda is your sponsor. Your contract is with the Assay. |
+| Second | A Quench yard worker tells you why a school once owned a drive ring. Lambda recalls the families who financed its first furnace. Orrel’s harbourmaster admits signing the requisition that left Anik without a ship. | Local drive manufacture threatens family investments. A Survey Probe aimed at Junction can test the harbourmaster’s account. |
 | Third | Vale explains the old lettering at Tank Farm. The Assay reports interest in another carrier. Quench identifies the approach it needs open. The collection captain writes about her orders. | The player sees why a fuel merchant wants traffic, a yard fears a blockade and a bank would welcome a second route. An active conflict changes what the correspondent will say. |
 | Fourth | Orrel explains the reach of a paid passage. Vale describes the point where a customer becomes a competitor. The Registry clerk describes the two windows facing each other across the corridor. | Orrel can let one paid cargo through its own stretch even while Lambda seeks impound. Vale acts on threats to fuel sales. The bank certifies delivery. Control of a port belongs to whoever can hold it. |
 
-### The letters after Lambda’s impound order
+### The letters after sponsorship ends
 
-The first captain to answer is the one who knows what you did. At Junction, the harbourmaster opens the passage book and finds your docket.
+At Junction, Eli Sato opens the passage book. If he finds your docket, he can offer a berth in a convoy. A stamp bought for one export clears the Orrel patrol. A convoy also brings an escort that will stand beside you if Lambda tries to impound the cargo. You have two days from acceptance to sail. The loading plan already sets aside a fifth of the hold for pressure seals.
 
-> You paid for passage at Junction. I have an outbound convoy with two armed ships and room for one more freighter. Carry our pressure seals and I’ll put your name on the board. If Lambda orders you to heave to, my captain has instructions to stay alongside. The departure is on the docket. I have a mail contract to keep.
+At Forge, Ren Vos remembers the crews who moved their warships when his scouts asked. He can lend an escort for one flight and enter your name in the yard book. The treaty gives you access to Forge for the independent route. Quench takes a share of three deliveries. Basing armed ships at one of your ports in Forge’s system breaks the agreement.
 
-Orrel’s ordinary stamp gets one cargo through its own patrols. This offer puts Orrel sailors beside yours when Lambda challenges the convoy at Registry. There is a price in hold space and a sailing to catch.
+At Last Stop, the dispatcher offers to replace the fuel for one independent export. You need enough fuel to launch. The tanker replenishes your stores as the ship leaves. Vale takes a share of three deliveries and watches for competing fuel sales in its systems.
 
-If you delivered ore to Forge, or pulled your warships back when its pilots asked, the Quench yardmaster has a different offer. “Give my furnaces first call on your next loads. Keep your guns outside my gate. I can put a ship beside yours and enter you in the yard book.” While those terms hold, Forge can service the independent route under treaty. You can earn independence with Quench still flying its own flag over the yard.
-
-At Last Stop the Vale dispatcher can look up a fuel purchase, a shipment delivered through a shortage, or the day you shut down a competing fuel outlet. She offers a loaded reserve tanker and its guard. You pick the rendezvous. In return, she wants your expedition fuel business and outside sales suspended at the disputed port named in the contract. If Lambda blocks your usual stop, that tanker gives the fleet a way to try again.
-
-A captured depot changes the letter. Vale names the site it wants returned before it will discuss fuel. A stranger might get a small delivery to prove themselves. A founder can take compatible offers or go alone. The Assay records what each party promises. Lambda gets to see which flags will be alongside the freighter. The founder still gives the sailing order.
-
+A House still fighting you sends ceasefire terms. Accepting pays the House in notes and ends the war. A House with no record of you offers a qualifying job. Accept it before launching the independent cargo. The buyer’s signature at Registry proves the delivery.
 
 ### Dates in the recovered records
 
@@ -216,7 +207,7 @@ Show one actionable aim at a time. Bring the mine online, prepare the first coll
 
 ### Collections, export and independence
 
-Lambda bills the weekly royalty on newly mined Metal and Crystal and lists the equipment loan instalment separately, both in notes. The manifest shows the amount due, Lambda’s ore credit price and the current export quote after fees. Pay in notes, put ore on the pad, or split the bill. A founder with no notes can still make a collection. Only the ore pledged to the pickup is reserved. The receipt credits what actually arrived and carries any unpaid balance forward. A sale at Registry attracts no second royalty.
+Lambda bills the weekly royalty on newly mined Metal and Crystal and lists the loan instalment separately, both in notes. The manifest shows the amount due, Lambda’s ore credit price and the current export quote after fees. Choose Notes first and the Assay sets aside available notes up to the bill, leaving any balance for the pad. Choose Ore only to keep the notes and pay the full bill in ore. A founder with no notes can still make a collection. Only the ore pledged to the pickup is reserved. The receipt credits what actually arrived and carries any unpaid balance forward. A sale at Registry attracts no second royalty.
 
 At Registry, approved home-market buyers pay the founder’s Assay account on delivery. Independent buyers offer more. The export desk identifies the buyer, fee, net notes and impound risk before dispatch. Settled notes survive raids and a break with Lambda. Licences from friendly Houses buy tested designs for one level: Lambda specializes in mining and charter operations, Quench in hulls and drives, Vale in fuel and refining, Orrel in logistics and fleet command. A courier carries the designs from Registry. The receiving lab can then complete that level in half its usual research time.
 
@@ -230,10 +221,10 @@ When the player confirms dispatch to an independent buyer after reading the impo
 
 | House | Initial check for playtesting | Demand |
 | --- | --- | --- |
-| Quench | Mobile combat hull stationed at a supplied player port within one system of a Quench yard in its disputed zone | Withdraw the combat ships or defend the port. |
-| Vale | An owned Trade Port with an operating Fuel Refinery in Vale’s zone fulfils its first outbound fuel sale | Stop selling fuel from that port or defend it. A tank for the mine’s own use is safe. |
+| Quench | Mobile combat hull stationed at a supplied player port within one system of a Quench yard in its disputed zone | Move all armed ships off the port before terms are issued or prepare to defend it. |
+| Vale | An owned Trade Port with an operating Fuel Refinery in Vale’s zone fulfils its first outbound fuel sale | Defend the port. Stopping future sales cannot undo a sale already recorded. A tank for the mine’s own use is safe. |
 | Orrel | A player-owned cargo ship accepts a homeward export and enters Orrel’s disputed zone | Pay the quoted passage charge, recall before contact or escort the cargo through. Target the shipment. |
-| Lambda | Confirmed independent dispatch after the impound order | Surrender the named shipment or resist impound. After the break, Lambda can issue takeover demands against outposts. |
+| Lambda | Confirmed independent dispatch after the impound order | Escort the cargo or recall the flight before interception. After the break, Lambda can issue takeover demands against outposts. |
 
 Apply territorial warnings inside the claimant’s zone. Start with one demand per House. Reuse fleet timing for an interception, but let a successful interception take the cargo rather than award ownership of a planet.
 
@@ -412,7 +403,7 @@ Freighter and Courier are hull classes. A collection ship can be an ordinary Fre
 | Fuel | Powers transit and local manoeuvres. The fleet order includes the fuel needed to brake. |
 | Charter | An agreement signed with the Assay giving a crew the right to work specified claims under the sponsor’s flag. |
 | Royalty | A bill in notes based on new mining output. Lambda accepts notes and ore at its posted credit price. |
-| Loan | The signing value of the equipment advance. Settled instalments reduce principal. |
+| Loan | The total advanced for equipment, supplies and cash. Settled instalments reduce principal. |
 | Consignment | A specified load entrusted to a carrier for delivery. |
 | Collection | Weekly settlement of the royalty and loan instalment. The captain picks up any ore pledged on the manifest. |
 | Assay notes | Money held on account at the Assay. Buyers pay when a shipment is delivered. |

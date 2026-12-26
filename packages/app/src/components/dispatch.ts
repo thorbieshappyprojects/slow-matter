@@ -1,9 +1,11 @@
-import { collectionAdvice, collectionDanger } from './collectionAdvice';
+import { collectionAdvice, collectionDanger, freshOreDeadline } from './collectionAdvice';
 import {
   campaignOver,
   CHOICES,
   collectionForecast,
   currentAim,
+  coordKey,
+  rescueQuote,
   planetEconomy,
   readBattle,
   type GameState,
@@ -80,8 +82,14 @@ export function needsDispatch(r: Report, state: GameState): boolean {
   switch (r.kind) {
     case 'letter': {
       if (r.sender === 'clerk' && CHARTER_NEWS.has(r.letter)) return true;
-      if (r.sender === 'clerk')
-        return isUrgent(r) && state.charter.standing !== 'broken' && state.charter.shortStreak > 0;
+      if (r.sender === 'clerk' && r.letter === 'repaymentPlan')
+        return state.charter.standing === 'suspended';
+      if (r.sender === 'clerk' && r.letter === 'shortPayment')
+        return (
+          state.charter.standing === 'good' &&
+          state.charter.shortStreak === 1 &&
+          r.period === state.charter.period
+        );
       if (r.sender === 'crew' && r.letter === 'distress')
         return state.campaign.rescue?.status === 'distress';
       if (r.sender !== 'kit') return false;
@@ -89,6 +97,7 @@ export function needsDispatch(r: Report, state: GameState): boolean {
         return (
           state.settings.guidance !== 'low' &&
           currentAim(state) === 'firstCollection' &&
+          !state.charter.refusePickup &&
           !state.charter.manifest
         );
       if (r.letter === 'missedRun') return state.campaign.founding?.stage === 'defaulted';
@@ -114,8 +123,14 @@ export function needsDispatch(r: Report, state: GameState): boolean {
     }
     case 'solarFlare':
       return r.until > state.time;
-    case 'salvageSighted':
-      return r.arriveAt > state.time;
+    case 'salvageSighted': {
+      const port = state.planets[r.planetId];
+      return r.arriveAt > state.time && !!port && !!state.debris[coordKey(port)];
+    }
+    case 'planetOccupied':
+      return state.planets[r.planetId]?.occupation?.house === r.house;
+    case 'planetRetaken':
+      return !!state.planets[r.planetId] && !state.planets[r.planetId]?.occupation;
     case 'raidWarning':
       return Boolean(state.hostiles[r.hostileId]);
     case 'conquestScouts':
@@ -282,8 +297,33 @@ export function dispatchFor(
   });
   switch (report.kind) {
     case 'letter': {
-      if (report.sender === 'crew' && report.letter === 'distress')
-        return { ...letterParts(report, state), title: t('rescue.title') };
+      if (report.sender === 'crew' && report.letter === 'distress') {
+        const letter = letterParts(report, state);
+        const call = state?.campaign.rescue;
+        if (state && timing === 'live' && call?.status === 'distress') {
+          const q = rescueQuote(state, content);
+          const latest = call.deadline - content.notes.earth.rescueHours * 3600;
+          const options = state.settings.paused
+            ? t('error.paused')
+            : q.flagship && q.assay
+              ? t('rescue.bothReady')
+              : q.assay
+                ? t('rescue.reserveReady')
+                : q.flagship
+                  ? t('rescue.flagshipReady')
+                  : t('error.rescueUnavailable');
+          return {
+            from: letter.from,
+            title: t('rescue.title'),
+            body: t('rescue.live', {
+              coords: report.target ? formatCoords(report.target) : '',
+              options,
+              when: arrival(latest),
+            }),
+          };
+        }
+        return { ...letter, title: t('rescue.title') };
+      }
       if (report.sender === 'clerk' && isUrgent(report)) {
         const { from, body } = letterParts(report, state);
         return { from, body, title: t(`dispatch.clerk.${report.letter}`) };
@@ -302,7 +342,12 @@ export function dispatchFor(
         return null;
       // A returning player may now need stores as well as future output.
       // Keep the original letter in the log and adapt the live advice only.
-      if (state && state.time >= report.time && report.letter.startsWith('collection')) {
+      if (
+        timing === 'live' &&
+        state &&
+        state.time >= report.time &&
+        report.letter.startsWith('collection')
+      ) {
         const f = collectionForecast(state, content);
         if (f && f.current.id === report.planetId && report.period === state.charter.period + 1) {
           const tip = collectionAdvice(state, f);
@@ -314,7 +359,9 @@ export function dispatchFor(
                 : 'collectionLastCall';
           return {
             from: t('letter.from.kit'),
-            body: (f.current.critical ? collectionDanger(f) + ' ' : '') + tip.text,
+            body: [f.current.critical && collectionDanger(f), tip.text, freshOreDeadline(state, f)]
+              .filter(Boolean)
+              .join(' '),
             title: t(`dispatch.kit.${title}`),
           };
         }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { campaignOver, type Report } from '@slow-matter/core';
+import { campaignOver, contractView, deliveryUnderway, type Report } from '@slow-matter/core';
 import { ReportList } from '../components/ReportList';
 import { ReportPlanetFilter } from '../components/ReportPlanetFilter';
 import { Leads } from '../components/StoryLists';
@@ -8,7 +8,7 @@ import { useGame } from '../game/hooks';
 import { reportGroup } from '../game/reportGroup';
 import { markSeen, reportSeq, useUnread } from '../game/unread';
 import { formatAmounts, formatNumber, formatWhen } from '../format';
-import { t } from '../i18n';
+import { content, t } from '../i18n';
 import { hashFor } from './screens';
 import { ShipNames } from '../components/ShipNames';
 
@@ -63,16 +63,16 @@ function planetOf(r: Report): string | null {
 
 /** Open items with a deadline, each with a countdown and one way to act (USABILITY_PLAN.md 1.6). */
 function Pinned() {
-  const { state } = useGame();
+  const { state, store } = useGame();
   if (campaignOver(state)) return null;
-  const rows: { key: string; text: string; href: string; action: string }[] = [];
+  const rows: { key: string; text: string; href: string; action: string; origin?: string }[] = [];
   for (const h of Object.values(state.hostiles)) {
     if (h.undetected) continue;
     const when = formatWhen(state, h.arriveAt - state.time);
     rows.push({
       key: h.id,
       text:
-        h.kind === 'conquest'
+        h.kind === 'conquest' && h.stage !== 'scouts'
           ? t(
               h.demand === 'lastStand'
                 ? 'pinned.lastStand'
@@ -86,7 +86,7 @@ function Pinned() {
               },
             )
           : threatText(state, h.id, h.target, when),
-      href: '#overview',
+      href: '#fleet',
       action: t(h.kind === 'conquest' && h.tribute ? 'pinned.openTribute' : 'pinned.openDefence'),
     });
   }
@@ -94,6 +94,7 @@ function Pinned() {
   if (convoy && convoy.leaveAt > state.time)
     rows.push({
       key: convoy.id,
+      origin: convoy.planetId,
       text: t('pinned.convoy', {
         convoy: t(convoy.nameKey),
         planet: planetName(state, convoy.planetId),
@@ -102,7 +103,10 @@ function Pinned() {
       href: '#trade',
       action: t('pinned.openOffers'),
     });
-  for (const c of state.traders.contracts)
+  for (const c of state.traders.contracts) {
+    if (deliveryUnderway(state, c)) continue;
+    const route = contractView(state, c, content);
+    const ready = route.state === 'ready';
     rows.push({
       key: c.id,
       text: t('pinned.contract', {
@@ -111,9 +115,18 @@ function Pinned() {
         target: placeLabel(state, c.target),
         when: formatWhen(state, c.deadline - state.time),
       }),
-      href: hashFor('fleet', { mission: 'deliver', system: c.target.system, slot: c.target.slot }),
-      action: t('pinned.deliver'),
+      ...(ready && route.bestPlanet ? { origin: route.bestPlanet } : {}),
+      href: ready
+        ? hashFor('fleet', {
+            mission: 'deliver',
+            contract: c.id,
+            system: c.target.system,
+            slot: c.target.slot,
+          })
+        : '#trade',
+      action: t(ready ? 'pinned.deliver' : 'pinned.checkDelivery'),
     });
+  }
   if (rows.length === 0) return null;
   return (
     <section className="pinned">
@@ -124,7 +137,13 @@ function Pinned() {
             <span>
               <ShipNames text={r.text} />
             </span>
-            <a className="button quiet" href={r.href}>
+            <a
+              className="button quiet"
+              href={r.href}
+              onClick={() => {
+                if (r.origin) store.selectPlanet(r.origin);
+              }}
+            >
               {r.action}
             </a>
           </li>

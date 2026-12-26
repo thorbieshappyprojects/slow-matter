@@ -66,6 +66,8 @@ Builds so far: 1.0 (1), 2026-12-02, playtest build with test speeds and the old 
 
 **2.1.1 (28) · Uploaded to TestFlight, 2026-12-25.** Apple had already received build 27 and closed version 2.1 to new builds. Xcode confirmed upload and processing for 2.1.1 (28). The packaged game files match the local 2.1 (27) candidate.
 
+**2.1.1 (29) · Internal test candidate, 2026-12-26.** New charters include 3,000 notes within the loan and faster starter construction. Test the signature, queue a prerequisite and its dependent on the same planet, and reopen the campaign. Check Kit's advice and the resource bar during a collection and an active trade route. The save schema stays at 102.
+
 **What to test**
 
 > This update starts a fresh campaign list. You cannot continue campaigns from before the save reset. Start with Kit on High. In Home → Charter, try changing the pickup planet before billing. After billing, use local stock or send a Freighter to cover a shortfall. Check that the forecast counts the shipment once.
@@ -116,6 +118,8 @@ Before rollout, confirm the Play Console device check and app setup, then run th
 **2.1 (3) · Internal test candidate, 2026-12-23.** Includes the changes in iOS build 26. Use `SlowMatter-2.1-3.aab` for Play internal testing and `SlowMatter-2.1-3.apk` for direct device tests. Check a direct upgrade from the previous APK on a test device with a saved game before wider distribution.
 
 **2.1 (4) · Release candidate, 2026-12-25.** Same gameplay and fresh campaign list as iOS build 27. Use `SlowMatter-2.1-4.aab` for Play and `SlowMatter-2.1-4.apk` for direct device tests.
+
+**2.1 (5) · Internal test candidate, 2026-12-26.** Same gameplay and test focus as iOS build 29. Use `SlowMatter-2.1-5.aab` for the internal track and `SlowMatter-2.1-5.apk` for direct device tests.
 
 **Internal test notes for Play**
 

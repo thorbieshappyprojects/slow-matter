@@ -15,7 +15,7 @@ export function KitChoice({
   return (
     <fieldset className="panel">
       <legend>{t('kit.level')}</legend>
-      <div className="segmented">
+      <div className="segmented kit-levels">
         {levels.map((l) => (
           <button
             type="button"
@@ -30,7 +30,9 @@ export function KitChoice({
           </button>
         ))}
       </div>
-      <p className="hint">{t(`kit.detail.${value}`)}</p>
+      <p className="hint" aria-live="polite">
+        {t(`kit.detail.${value}`)}
+      </p>
     </fieldset>
   );
 }

@@ -1,18 +1,23 @@
-import { coordKey, type Coordinates } from '@slow-matter/core';
+import { coordKey, salvagePlan, type Coordinates } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { t } from '../i18n';
-import { hashFor } from '../screens/screens';
+import { content, t } from '../i18n';
+import { salvageHref } from '../screens/screens';
 
-/** Old harbour notices stay readable after the last Salvager has stripped the field. */
+/** Old notices stay readable after the last Salvager has stripped the field. */
 export function SalvageLink({ target }: { target: Coordinates }) {
-  const { state } = useGame();
+  const { state, planet, store } = useGame();
   if (!state.debris[coordKey(target)]) return null;
+  const { command, error } = salvagePlan(state, target, content, planet.id);
+  if (!command) return <span className="hint">{t(`error.${error}`)}</span>;
   return (
     <a
       className="button quiet"
-      href={hashFor('fleet', { mission: 'salvage', system: target.system, slot: target.slot })}
+      href={salvageHref(target)}
+      onClick={() => {
+        store.selectPlanet(command.origin);
+      }}
     >
-      {t('galaxy.salvage')}
+      {t('decisions.planSalvage')}
     </a>
   );
 }

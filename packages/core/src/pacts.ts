@@ -256,10 +256,6 @@ export function pactsOnDispatch(
     fleet.export.convoy = true;
     const orrel = draftPacts(draft).orrel;
     if (orrel) orrel.status = 'fulfilled';
-    unschedule(
-      draft,
-      (e) => e.kind === 'interception' && e.fleetId === fleet.id && e.house === 'orrel',
-    );
   }
   const quench = draftPacts(draft).quench;
   if (quench?.status === 'active' && quench.kind === 'pact') quench.spent = true;

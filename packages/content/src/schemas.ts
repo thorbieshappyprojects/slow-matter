@@ -109,6 +109,12 @@ export const economySchema = z.strictObject({
   startShips: z.record(id, count),
   buildQueueBaseSlots: count,
   buildRatePerHour: count,
+  charterConstruction: z.strictObject({
+    starters: z.array(id).nonempty(),
+    firstLevelRate: count.min(1),
+    firstUpgradeRate: count.min(1),
+    assemblyRates: z.array(count.min(1)).nonempty(),
+  }),
   minBuildSeconds: count,
   cancelRefundStarted: decimal,
   disassemblyFeePercent: count.min(1).max(100),
@@ -594,23 +600,26 @@ export const glossarySchema = z.strictObject({ terms: z.array(id).min(1) });
 export type Glossary = z.infer<typeof glossarySchema>;
 
 /** The charter (wave 4): the equipment loan, the royalty, and the weekly collection. */
-export const charterSchema = z.strictObject({
-  /** The loan at signing, as value at the signing prices: the fitted starting kit. */
-  loanPrincipal: count,
-  /** Shares of newly mined metal and crystal: Lambda's royalty, and the loan repayment. */
-  royaltyShare: decimal,
-  loanShare: decimal,
-  periodDays: count.min(1),
-  manifestHoursBefore: count,
-  /** Short pickups in a row that bring the clerk's demand and end the guard on the pads. */
-  shortPickupsForDemand: count.min(1),
-  reserveWarningHours: count.min(1),
-  defaultMinimumPercent: count.min(1).max(100),
-  recoveryFleetFloor: count.min(1),
-  recoveryStrength: decimal,
-  /** Hours between the forced sale's announcement and the sale, if neither condition clears. */
-  reliefHours: count.min(1),
-});
+export const charterSchema = z
+  .strictObject({
+    /** Total loan, including the spendable part paid into the Assay account. */
+    loanPrincipal: count,
+    startingNotes: count,
+    /** Shares of newly mined metal and crystal: Lambda's royalty, and the loan repayment. */
+    royaltyShare: decimal,
+    loanShare: decimal,
+    periodDays: count.min(1),
+    manifestHoursBefore: count,
+    /** Short pickups in a row that bring the clerk's demand and end the guard on the pads. */
+    shortPickupsForDemand: count.min(1),
+    reserveWarningHours: count.min(1),
+    defaultMinimumPercent: count.min(1).max(100),
+    recoveryFleetFloor: count.min(1),
+    recoveryStrength: decimal,
+    /** Hours between the forced sale's announcement and the sale, if neither condition clears. */
+    reliefHours: count.min(1),
+  })
+  .refine((c) => c.startingNotes <= c.loanPrincipal, 'Starting notes must fit within the loan');
 export type Charter = z.infer<typeof charterSchema>;
 
 /** Exports (wave 6): the independent premium, Orrel's passage, and an interception's force. */

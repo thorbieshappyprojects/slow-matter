@@ -1025,6 +1025,7 @@ export interface Receipt {
   id: string;
   time: GameTime;
   kind:
+    | 'advance'
     | 'export'
     | 'freight'
     | 'licence'
@@ -1117,6 +1118,8 @@ export interface CharterState {
   fare: 'conditional' | 'earned' | 'forfeited' | 'redeemed';
   /** Good; suspended after two short pickups until the arrears are paid; broken with Lambda. */
   standing: 'good' | 'suspended' | 'broken';
+  /** Cash included in the original loan, retained when the ledger rolls over. */
+  startingNotes?: number;
   /** Loan value still owed, at the signing prices. */
   principal: number;
   /** Pickups so far. */

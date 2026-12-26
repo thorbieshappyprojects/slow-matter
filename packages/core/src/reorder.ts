@@ -1,3 +1,4 @@
+import { validOrder, prerequisites } from './prerequisites';
 import { cloneState } from './clone';
 import { recompute, settle } from './economy';
 import { fail, type CommandErrorCode, type CommandResult } from './errors';
@@ -51,6 +52,7 @@ function plan<T extends Movable>(
   started: (item: T) => boolean,
   key: (item: T) => string | null,
   stay = false,
+  valid?: (items: T[]) => boolean,
 ): { items: T[] } | { error: CommandErrorCode } {
   const index = items.findIndex((i) => i.id === itemId);
   const item = items[index];
@@ -72,6 +74,7 @@ function plan<T extends Movable>(
         .join();
     if (order(next) !== order(items)) return { error: 'levelOrder' };
   }
+  if (valid && !valid(next)) return { error: 'orderRequired' };
   return { items: next };
 }
 
@@ -104,10 +107,14 @@ function locate(
   queue: QueueKind,
   planetId: string | undefined,
   itemId: string,
+  content: Content,
 ): Located | { error: CommandErrorCode } {
   if (queue === 'research') {
     const item = state.research.queue.find((r) => r.id === itemId);
     if (!item) return { error: 'unknownQueueItem' };
+    const planet = state.planets[item.planetId];
+    if (!planet) return { error: 'unknownPlanet' };
+    if (planet.occupation) return { error: 'planetOccupied' };
     const items = planetResearch(state, item.planetId);
     return {
       items,
@@ -119,6 +126,7 @@ function locate(
           (r) => r.startedAt !== null,
           (r) => r.research,
           stay,
+          (lab) => validOrder(state, planet, content, planet.queue, lab),
         ),
       payerId: item.planetId,
     };
@@ -136,6 +144,7 @@ function locate(
           (q) => q.startedAt !== null,
           (q) => q.building,
           stay,
+          (builds) => validOrder(state, planet, content, builds),
         ),
       payerId: planet.id,
     };
@@ -160,8 +169,9 @@ export function queueMoves(
   queue: QueueKind,
   planetId: string | undefined,
   itemId: string,
+  content: Content,
 ): Record<MoveQueueItem['to'], boolean> {
-  const at = locate(state, queue, planetId, itemId);
+  const at = locate(state, queue, planetId, itemId, content);
   const can = (to: MoveQueueItem['to']) => !('error' in at) && 'items' in at.plan(to);
   return { up: can('up'), down: can('down'), top: can('top') };
 }
@@ -172,8 +182,9 @@ function payFirstBlock(
   queue: QueueKind,
   planetId: string | undefined,
   itemId: string,
+  content: Content,
 ): CommandErrorCode | null {
-  const at = locate(state, queue, planetId, itemId);
+  const at = locate(state, queue, planetId, itemId, content);
   if ('error' in at) return at.error;
   const result = at.plan('top', true);
   if ('error' in result) return result.error;
@@ -181,8 +192,15 @@ function payFirstBlock(
   if (!item || !isUnpaid(item)) return 'alreadyPaid';
   const payer = state.planets[at.payerId];
   if (!payer) return 'unknownPlanet';
+  const job =
+    queue === 'building'
+      ? payer.queue.find((q) => q.id === itemId)
+      : queue === 'research'
+        ? state.research.queue.find((q) => q.id === itemId)
+        : undefined;
+  if (job && prerequisites(state, payer, job, content).length) return 'orderRequired';
   const atTop = at.items.indexOf(item) === result.items.indexOf(item);
-  const first = waitingOn(state, payer)[0];
+  const first = waitingOn(state, payer, content)[0];
   if (atTop && first?.item.id === itemId) return 'cannotMove';
   return null;
 }
@@ -193,17 +211,18 @@ export function canPayFirst(
   queue: QueueKind,
   planetId: string | undefined,
   itemId: string,
+  content: Content,
 ): boolean {
-  return payFirstBlock(state, queue, planetId, itemId) === null;
+  return payFirstBlock(state, queue, planetId, itemId, content) === null;
 }
 
 export function payFirst(state: GameState, command: PayFirst, content: Content): CommandResult {
-  const block = payFirstBlock(state, command.queue, command.planetId, command.itemId);
+  const block = payFirstBlock(state, command.queue, command.planetId, command.itemId, content);
   if (block !== null) return fail(block);
   return reorder(state, { ...command, to: 'top' }, content, (draft, payerId, item) => {
     const payer = draft.planets[payerId];
     if (!payer) return;
-    const places = waitingOn(draft, payer)
+    const places = waitingOn(draft, payer, content)
       .filter((w) => w.item.id !== item.id)
       .map((w) => queuedSeq(w.item));
     if (places.length > 0) item.seq = Math.min(queuedSeq(item), ...places) - 1;
@@ -228,20 +247,14 @@ function reorder(
   content: Content,
   reseat?: (draft: GameState, payerId: string, item: Movable) => void,
 ): CommandResult {
-  const stay = reseat !== undefined;
+  const at = locate(state, command.queue, command.planetId, command.itemId, content);
+  if ('error' in at) return fail(at.error);
+  const result = at.plan(command.to, reseat !== undefined);
+  if ('error' in result) return fail(result.error);
   if (command.queue === 'research') {
     // Each world's research queue moves on its own; the other worlds' items keep their places.
     const moving = state.research.queue.find((r) => r.id === command.itemId);
     if (!moving) return fail('unknownQueueItem');
-    const result = plan(
-      planetResearch(state, moving.planetId),
-      command.itemId,
-      command.to,
-      (r) => r.startedAt !== null,
-      (r) => r.research,
-      stay,
-    );
-    if ('error' in result) return fail(result.error);
     const draft = cloneState(state);
     const ids = result.items.map((i) => i.id);
     const before = planetResearch(draft, moving.planetId);
@@ -271,25 +284,6 @@ function reorder(
 
   const planet = command.planetId === undefined ? undefined : state.planets[command.planetId];
   if (!planet) return fail('unknownPlanet');
-  const result =
-    command.queue === 'building'
-      ? plan(
-          planet.queue,
-          command.itemId,
-          command.to,
-          (q) => q.startedAt !== null,
-          (q) => q.building,
-          stay,
-        )
-      : plan(
-          planet.shipyard,
-          command.itemId,
-          command.to,
-          (o) => o.unitSeconds !== null,
-          () => null,
-          stay,
-        );
-  if ('error' in result) return fail(result.error);
   const draft = cloneState(state);
   const p = draft.planets[planet.id] as Planet;
   const ids = result.items.map((i) => i.id);

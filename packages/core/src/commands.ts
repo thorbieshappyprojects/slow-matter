@@ -1,3 +1,4 @@
+import { prerequisites, requiredBy } from './prerequisites';
 import { type Guidance, type GameState, type Planet, type EventOf, isUnpaid } from './state';
 import { type SendFleet, sendFleet, recallFleet } from './fleets';
 import { type StartRoute, type UpdateRoute, startRoute, updateRoute, endRoute } from './routes';
@@ -26,6 +27,7 @@ import { nextResearchLevel } from './researchCosts';
 import { queueResearch, startNextIfIdle, payWaiting, canAfford, orderUnits } from './queues';
 import {
   levelOf,
+  starterKit,
   difficultyOf,
   planetEconomy,
   settle,
@@ -33,6 +35,7 @@ import {
   levelCost,
   recomputeAll,
 } from './economy';
+import { markMilestone } from './milestones';
 import { leadsOnBuild } from './leads';
 import { cloneState } from './clone';
 import { hasReadyWaiting } from './payments';
@@ -171,12 +174,8 @@ export function queueBlocker(
     const lastCut = Math.ceil(feeRoom / tr.tradePortFeeCutPercentPerLevel);
     if (level > Math.max(lastCut, ...tr.extraOfferTradePortLevels)) return 'maxLevel';
   }
-  for (const [req, min] of Object.entries(b.requires.buildings)) {
-    if (levelOf(planet, req) < min) return 'requirementsNotMet';
-  }
-  for (const [req, min] of Object.entries(b.requires.research)) {
-    if ((state.research.levels[req] ?? 0) < min) return 'requirementsNotMet';
-  }
+  if (prerequisites(state, planet, { building, level }, content).some((n) => !n.order))
+    return 'requirementsNotMet';
   const econ = planetEconomy(state, planet, content);
   if (planet.queue.length >= econ.queueSlots) return 'queueFull';
   // A building that adds fields (the Terraformer) may take the last field, or go past it: once
@@ -199,6 +198,8 @@ export function completeBuild(
     throw new Error(`buildComplete ${event.itemId} does not match the queue on ${event.planetId}`);
   }
   settle(planet, draft.time);
+  const kit = starterKit(draft, planet, head, content);
+  if (kit) markMilestone(draft, kit.key);
   planet.buildings[head.building] = head.level;
   planet.queue.shift();
   recompute(draft, planet, content);
@@ -234,7 +235,10 @@ function queueBuilding(
   // Pay now if the stock covers it and nothing is still waiting: the planet pays in queue order, so
   // a later item never spends what an earlier one is waiting for.
   const paid =
-    canAfford(p, cost, draft.time) && !p.queue.some(isUnpaid) && !hasReadyWaiting(draft, p);
+    !prerequisites(draft, p, { building, level }, content).length &&
+    canAfford(p, cost, draft.time) &&
+    !p.queue.some(isUnpaid) &&
+    !hasReadyWaiting(draft, p, content);
   settle(p, draft.time);
   if (paid) for (const r of RESOURCES) p.stocks[r].amount -= cost[r];
   p.queue.push({
@@ -268,6 +272,7 @@ function cancelBuilding(
   if (!item) return fail('unknownQueueItem');
   if (planet.queue.slice(index + 1).some((q) => q.building === item.building))
     return fail('cancelHigherLevelFirst');
+  if (requiredBy(state, planet, itemId, content)) return fail('orderRequired');
 
   const draft = cloneState(state);
   const p = draft.planets[planetId] as Planet;

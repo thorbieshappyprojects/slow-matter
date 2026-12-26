@@ -12,14 +12,22 @@ export function reservedAt(stock: Stock, t: GameTime): number {
   return (stock.reserve?.saved ?? 0) + diverted(stock, produced);
 }
 
+/** Current hourly split for display. A full depot can still supply the pickup pad.
+ * Route burn is an estimate across repeated trips, never a second charge to stock. */
+export function stockFlow(stock: Stock, now: GameTime, routes = 0) {
+  const have = amountAt(stock, now);
+  const b = stock.reserve;
+  const percent = b && stock.ratePerHour > 0 && reservedAt(stock, now) < b.target ? b.percent : 0;
+  const local = have === 0 ? Math.max(0, stock.ratePerHour) : stock.ratePerHour;
+  const free = percent ? Math.round((local * (100 - percent)) / 100) : local;
+  const net = free - routes;
+  const capped = have >= stock.capacity ? Math.max(0, net) : 0;
+  return { percent, pickup: local - free, routes, capped, net: net - capped };
+}
+
 /** Current spendable rate, before any future change in the reserve or storage limit. */
 export function spendableRate(stock: Stock, now: GameTime): number {
-  const have = amountAt(stock, now);
-  if (stock.ratePerHour <= 0) return have === 0 ? 0 : stock.ratePerHour;
-  if (have >= stock.capacity) return 0;
-  const b = stock.reserve;
-  if (!b || reservedAt(stock, now) >= b.target) return stock.ratePerHour;
-  return Math.round((stock.ratePerHour * (100 - b.percent)) / 100);
+  return stockFlow(stock, now).net;
 }
 
 /** Invert the same split used by amountAt. Even at 100%, free output resumes at the cap. */

@@ -619,6 +619,7 @@ export function hostileArrives(draft: GameState, hostile: HostileFleet, content:
       planet,
       difficultyOf(draft, content).lootShare,
       cargo - loot.metal - loot.crystal - loot.fuel,
+      content,
     );
     for (const r of RESOURCES) loot[r] += fromPad[r];
     recompute(draft, planet, content);

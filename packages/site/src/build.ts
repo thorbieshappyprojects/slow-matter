@@ -135,7 +135,7 @@ ${[1, 2, 3, 4, 5].map((r) => `<li>${esc(t(`region.${String(r)}.name`))}</li>`).j
 }
 
 const briefingSlides = [
-  { id: 'matter', art: 'quenchFirstRing' },
+  { id: 'matter', art: 'foundryLab' },
   { id: 'sign', art: 'claimListing' },
   { id: 'landing', art: 'workshop' },
   { id: 'chart', art: 'kitDispatch' },

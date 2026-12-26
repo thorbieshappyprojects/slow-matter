@@ -30,23 +30,25 @@ Kit starts by explaining what comes off the pad and when. Give the founder a cha
 
 ## The world in one paragraph
 
-Slow matter is iron (or another element) locked into a structure that briefly holds a distortion of space after a field is switched off. Earth foundries make it, and the Seam has it naturally in the ground. Transit drives use rings of it to shorten distances, and every transit costs fuel and needs a braking reserve. Four Houses grew from the firms that built freight between the stars: Lambda (foundries and charters), Quench (shipyards, at Forge), Vale (fuel stops) and Orrel (mail and routes home). Each is run by a Chair appointed by family trusts. The Assay weighs and certifies cargo for everyone. Breakers came from licensed shipbreakers. The founder signs a charter with the Assay for a proven claim in system 20, with Lambda supplying the claim rights, equipment loan and protection in exchange for royalties and exclusive sales.
+The slow state is a distinct state of matter alongside solids, liquids and gases. Iron in this state is slow iron. Its structure briefly holds a distortion of space after a field is switched off. Other elements can also enter the slow state. Earth foundries make it, and the Seam has it naturally in the ground. Transit drives use rings of it to shorten distances, and every transit costs fuel and needs a braking reserve. Four Houses grew from the firms that built freight between the stars: Lambda (foundries and charters), Quench (shipyards, at Forge), Vale (fuel stops) and Orrel (mail and routes home). Each is run by a Chair appointed by family trusts. The Assay weighs and certifies cargo for everyone. Breakers came from licensed shipbreakers. The founder signs a charter with the Assay for a proven claim in system 20, with Lambda supplying the claim rights, equipment loan and protection in exchange for royalties and exclusive sales.
 
 Earth is home. Registry handles export clearance. Ships can approach the Seam from Earth even if the port has fallen. Beyond Registry the gap between stops is so long that a single set of drive rings would overheat. The Houses and the Assay keep ships with two complete sets, alternating them so each can cool. Breaker crews can travel throughout the Seam but cannot get home on their own ships. For the founder, only the Flagship has that drive. A House must be able to sustain trade across the gap. Its civilian bulk carrier needs the Flagship to cross. The four established Houses can also send armed carriers from Earth.
 
-Under the revised charter, Lambda finances local freight because the founder must sell to its buyers. Studying the drive is permitted. Beginning work on an Earth-capable hull ends that arrangement, even if the yard never finishes it. The founder must understand this before placing the order. The equipment loan earns the founder one fare home on full repayment. Breaking earlier forfeits that right. A fare already earned survives the break. A fare carries no fixed sailing date.
+Under the revised charter, Lambda finances local freight because the founder must sell to its buyers. Studying the drive is permitted. Beginning work on an Earth-capable hull ends that arrangement, even if the yard never finishes it. The founder must understand this before placing the order. Lambda lends the founder 150,000 notes. The kit and supplies cost 147,000. The Assay credits 3,000 to the founder’s account at signing. Repaying the full loan earns the founder one fare home. Breaking earlier forfeits that right. A fare already earned survives the break. A fare carries no fixed sailing date.
 
 See the [implementation plan](EARTH_AND_SEAM_IMPLEMENTATION_PLAN.md) for the charter and crossing rollout. The research explanation appears first.
 
 ## Assay notes and the first House charter
 
-Use **Assay notes** on first mention and **notes** thereafter. The resource bar says **Notes**. A delivery receipt names the owner of the goods and the carrier. On Mara’s shipment, her crew receives the ore proceeds and the founder earns the freight fee. The Assay keeps settled notes safe even after Lambda issues its impound order.
+Use **Assay notes** on first mention and **notes** thereafter. The resource bar says **Notes**. A delivery receipt names the owner of the goods and the carrier. On Mara’s shipment, her crew receives the ore proceeds and the founder earns the freight fee. All worlds draw on one Assay account. A payment becomes spendable everywhere as soon as it settles. Only the account changes. Ships still carry cargo and messages. The Assay keeps settled notes safe even after Lambda issues its impound order.
 
 The Assay acts as a neutral banking house. Independence earns the founder the right to trade under their own registration. Later, notes in reserve and a record of honoured agreements earn the Assay’s backing. A founder with a Flagship can maintain an Earth route, write a first mining charter for another crew and fund its promised passage home. The clerk signs the guarantee. The crew’s acceptance founds the player’s House. Give the founder the issuer’s copy of the agreement they once read as a borrower. If the mine fails, the founder must send the Flagship or pay for Assay passage from the reserve.
 
-## Letters after the sponsor break (planned with the House pacts)
+## House correspondence
 
-The Chair of Lambda signs the impound order; the collection captain carries it out. Each other House cites a docket, warning or grievance it can actually know. Quench’s yardmaster offers a loaned escort and working access to Forge for future ore. Vale’s dispatcher offers an escorted tanker for a fuel commitment. Orrel’s harbourmaster offers a convoy berth and escort to Registry for freight space and a punctual sailing. A hostile House names its ceasefire terms. A stranger gets a qualifying job. Kit compares the routes and the Assay records the agreements. Use “Secure a yard and an exit” wherever treaty access counts.
+Give a personal letter an observation or a memory. Reserve instructions for actions the player can take. A clue names the place and the action that uncovers the evidence. A House offer links to the matching decision on Home while that offer is open. An old letter stays on file.
+
+The Chair of Lambda signs the impound order. The collection captain carries it out. Each other House cites a docket, warning or grievance it can actually know. Quench offers an escort and access to Forge. Vale replaces one flight’s fuel at launch. Both collect shares of delivery proceeds. Orrel offers a convoy berth in exchange for cargo space and a punctual sailing. A House at war names its ceasefire terms. A stranger gets a qualifying job to accept before dispatch. Use “Secure a yard and an exit” wherever treaty access counts.
 
 ## Names in the game
 
@@ -80,7 +82,7 @@ Internal ids stay as they were. Only the player text changed.
 | Abandoned Mine | `lapsedWorks` | trait |
 | Damage, Hull or Structure, Shields | `heatOutput`, `heatCapacity`, `cooling` | combat stats |
 
-Other buildings, research, ships and defences keep their names. Player worlds beyond the charter world are outposts, and "claim" means the legal mining right. Houses are House Lambda, House Quench, House Vale and House Orrel. The officeholder is the Chair of Lambda, and so on. A House's warning sequence is a takeover warning. The player's answers are Reinforce and Pay for a Delay.
+Other buildings, research, ships and defences keep their names. Player worlds beyond the charter world are outposts, and "claim" means the legal mining right. Houses are House Lambda, House Quench, House Vale and House Orrel. The officeholder is the Chair of Lambda, and so on. A House's warning sequence is a takeover warning. Show a defence target only during scouting and only if meeting it can stop the attack. Once terms arrive, the player can pay for a delay or prepare for battle.
 
 ## Places
 

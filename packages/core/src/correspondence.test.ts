@@ -4,6 +4,8 @@ import { campaignCheck, independenceCheck } from './campaign';
 import { makePlanet } from './colonies';
 import { recompute } from './economy';
 import { breakCharter } from './exports';
+import { probePurpose } from './fleets';
+import { leadsOnProbe } from './leads';
 import { newGame } from './newGame';
 import type { GameState } from './state';
 import { content, home } from './testing';
@@ -59,7 +61,16 @@ describe('letters that fit the run (audit result, 2026-12-14)', () => {
       expect.arrayContaining(['orrel.junctionClue', 'vale.tankFarmClue']),
     );
     const after = cloneState(newGame(3, content));
-    after.campaign.milestones.push('lead:anik:orders', 'lead:neri:receipt');
+    for (const [letter, milestone] of [
+      ['junctionClue', 'lead:anik:orders'],
+      ['tankFarmClue', 'lead:neri:receipt'],
+    ] as const) {
+      const clue = before.inbox.find((r) => r.kind === 'letter' && r.letter === letter);
+      if (clue?.kind !== 'letter' || !clue.target) throw new Error(letter);
+      expect(probePurpose(after, clue.target, content)).toBe('intel');
+      leadsOnProbe(after, clue.target);
+      expect(after.campaign.milestones).toContain(milestone);
+    }
     daysTo(after, 16);
     expect(letters(after)).toEqual(
       expect.arrayContaining(['orrel.junctionRecord', 'vale.tankFarm']),

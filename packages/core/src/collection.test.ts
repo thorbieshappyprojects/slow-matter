@@ -14,7 +14,7 @@ const c = content.charter;
 
 /** A new game with collections but without raids, traders or flares. */
 function calm(): GameState {
-  const s = cloneState(newGame(3, content));
+  const s = cloneState(newGame(3, { ...content, charter: { ...c, startingNotes: 0 } }));
   s.events = s.events.filter(
     (e) =>
       e.kind === 'collectionManifest' ||
@@ -110,9 +110,9 @@ describe('the weekly collection', () => {
     const p = home(s);
     p.pad = { metal: 1_000, crystal: 1_000 };
     const share = { num: 1, den: 2 };
-    expect(lootPad(s, p, share, 10_000)).toEqual({ metal: 0, crystal: 0, fuel: 0 });
+    expect(lootPad(s, p, share, 10_000, content)).toEqual({ metal: 0, crystal: 0, fuel: 0 });
     s.charter.standing = 'suspended';
-    expect(lootPad(s, p, share, 10_000)).toEqual({ metal: 500, crystal: 500, fuel: 0 });
+    expect(lootPad(s, p, share, 10_000, content)).toEqual({ metal: 500, crystal: 500, fuel: 0 });
     expect(p.pad).toEqual({ metal: 500, crystal: 500 });
   });
 

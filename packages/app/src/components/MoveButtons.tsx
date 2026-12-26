@@ -1,6 +1,6 @@
-import { canPayFirst, queueMoves, type QueueKind } from '@slow-matter/core';
+import { canPayFirst, waitingView, queueMoves, type QueueKind } from '@slow-matter/core';
 import { useGame } from '../game/hooks';
-import { t } from '../i18n';
+import { content, t } from '../i18n';
 
 /**
  * Up, down and to-the-top for a waiting queue item (USABILITY_PLAN.md point 63), and Pay first for an
@@ -16,9 +16,12 @@ export function MoveButtons({
   itemId: string;
 }) {
   const { state, store } = useGame();
-  const moves = queueMoves(state, queue, planetId, itemId);
-  const payable = canPayFirst(state, queue, planetId, itemId);
+  const moves = queueMoves(state, queue, planetId, itemId, content);
+  const payable = canPayFirst(state, queue, planetId, itemId, content);
   if (!moves.up && !moves.down && !payable) return null;
+  const payerId = planetId ?? state.research.queue.find((q) => q.id === itemId)?.planetId;
+  const payer = payerId && state.planets[payerId];
+  const keep = payable && payer && waitingView(state, payer, content).next?.id === itemId;
   const at = planetId === undefined ? {} : { planetId };
   const move = (to: 'up' | 'down' | 'top') => {
     store.dispatch({
@@ -35,12 +38,12 @@ export function MoveButtons({
         <button
           type="button"
           className="quiet"
-          title={t('queue.payFirstHint')}
+          title={t(keep ? 'queue.keepFirstHint' : 'queue.payFirstHint')}
           onClick={() => {
             store.dispatch({ type: 'payFirst', queue, itemId, ...at });
           }}
         >
-          {t('queue.payFirst')}
+          {t(keep ? 'queue.keepFirst' : 'queue.payFirst')}
         </button>
       )}
       {(moves.up || moves.down) &&

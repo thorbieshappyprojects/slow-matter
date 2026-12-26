@@ -1,5 +1,6 @@
 {
   "loanPrincipal": 150000,
+  "startingNotes": 3000,
   "royaltyShare": "0.1",
   "loanShare": "0.1",
   "periodDays": 7,

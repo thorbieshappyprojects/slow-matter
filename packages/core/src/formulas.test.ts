@@ -59,29 +59,38 @@ describe('formulas match GAME_DESIGN.md', () => {
   });
 
   it.each([
-    [1, 0, 216],
-    [5, 0, 447],
-    [10, 3, 278],
-    [15, 5, 462],
+    [1, 0, 54],
+    [5, 0, 2235],
+    [10, 3, 1325],
+    [15, 5, 1205],
   ])('metal mine level %i with Assembly Works %i takes %i s', (level, assembly, seconds) => {
     const state = withBuildings({ assemblyWorks: assembly });
-    expect(buildSeconds(state, home(state), levelCost(content, 'metalMine', level), content)).toBe(
-      seconds,
-    );
+    expect(
+      buildSeconds(state, home(state), levelCost(content, 'metalMine', level), content, {
+        building: 'metalMine',
+        level,
+      }),
+    ).toBe(seconds);
   });
 
   it('build time has a 5 second floor', () => {
     const state = withBuildings({ assemblyWorks: 20 });
     const cost = { metal: 50, crystal: 0, fuel: 0 };
-    expect(buildSeconds(state, home(state), cost, content)).toBe(5);
+    expect(
+      buildSeconds(state, home(state), cost, content, { building: 'researchLab', level: 1 }),
+    ).toBe(5);
   });
 
   it('Automated Works halves build time per level', () => {
     const cost = { metal: 100_000, crystal: 0, fuel: 0 };
     const a = withBuildings({ nanoforge: 0 });
     const b = withBuildings({ nanoforge: 2 });
-    expect(buildSeconds(a, home(a), cost, content)).toBe(72_000);
-    expect(buildSeconds(b, home(b), cost, content)).toBe(18_000);
+    expect(buildSeconds(a, home(a), cost, content, { building: 'researchLab', level: 1 })).toBe(
+      360_000,
+    );
+    expect(buildSeconds(b, home(b), cost, content, { building: 'researchLab', level: 1 })).toBe(
+      90_000,
+    );
   });
 
   it('energy shortage scales mines and refinery by supply / demand, never base income', () => {
@@ -101,11 +110,19 @@ describe('formulas match GAME_DESIGN.md', () => {
     expect(planetEconomy(calm, home(calm), content).ratePerHour.metal).toBe(60 + 2125);
     const fast = withBuildings({ solarArray: 10, metalMine: 10 }, 0, { gameSpeed: 'x2' });
     expect(planetEconomy(fast, home(fast), content).ratePerHour.metal).toBe(120 + 3400);
-    expect(buildSeconds(fast, home(fast), levelCost(content, 'metalMine', 1), content)).toBe(108);
+    expect(
+      buildSeconds(fast, home(fast), levelCost(content, 'metalMine', 1), content, {
+        building: 'metalMine',
+        level: 1,
+      }),
+    ).toBe(27);
     const brutal = withBuildings({}, 0, { difficulty: 'brutal' });
-    expect(buildSeconds(brutal, home(brutal), levelCost(content, 'metalMine', 1), content)).toBe(
-      248,
-    );
+    expect(
+      buildSeconds(brutal, home(brutal), levelCost(content, 'metalMine', 1), content, {
+        building: 'metalMine',
+        level: 1,
+      }),
+    ).toBe(62);
   });
 });
 

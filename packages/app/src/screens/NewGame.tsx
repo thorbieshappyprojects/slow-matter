@@ -4,6 +4,7 @@ import type { NewGameOptions } from '@slow-matter/core';
 import { charterTerms } from '../format';
 import { Icon } from '../components/Icon';
 import { KitChoice } from '../components/KitGuide';
+import { CharterSignature } from '../components/CharterSignature';
 import { preferredGuidance, rememberGuidance } from '../components/kitLessons';
 import { offeredSpeeds, readAdmin, selectedSpeed } from '../admin';
 import { content, t } from '../i18n';
@@ -21,6 +22,7 @@ export function NewGame({ loadError, onStart, onBack }: Props) {
   const { settings } = content;
   const offered = offeredSpeeds(content, readAdmin());
   const speeds = settings.gameSpeeds.filter((s) => offered.includes(s.id));
+  const speedColumns = speeds.length > 4 ? Math.ceil(speeds.length / 2) : speeds.length;
   const [difficulty, setDifficulty] = useState(settings.defaultDifficulty);
   const [guidance, setGuidance] = useState(preferredGuidance);
   const [selection, setGameSpeed] = useState(settings.defaultGameSpeed);
@@ -83,7 +85,7 @@ export function NewGame({ loadError, onStart, onBack }: Props) {
           </section>
         ) : (
           <>
-            <fieldset>
+            <fieldset className="panel">
               <legend>{t('newGame.difficulty')}</legend>
               <div className="choices">
                 {settings.difficulties.map((d) => (
@@ -99,24 +101,20 @@ export function NewGame({ loadError, onStart, onBack }: Props) {
                     />
                     <Icon name={`difficulty/${d.id}`} />
                     <span className="choice-name">{t(`difficulty.${d.id}.name`)}</span>
-                    <span className="choice-text">{t(`difficulty.${d.id}.description`)}</span>
                   </label>
                 ))}
               </div>
+              <p className="hint" aria-live="polite">
+                {t(`difficulty.${difficulty}.description`)}
+              </p>
             </fieldset>
 
             <KitChoice value={guidance} change={setGuidance} />
-            <fieldset>
+            <fieldset className="panel">
               <legend>{t('newGame.speed')}</legend>
               <div
                 className={`segmented${speeds.length > 4 ? ' two-rows' : ''}`}
-                style={
-                  speeds.length > 4
-                    ? {
-                        gridTemplateColumns: `repeat(${String(Math.ceil(speeds.length / 2))}, 1fr)`,
-                      }
-                    : undefined
-                }
+                style={{ gridTemplateColumns: `repeat(${String(speedColumns)}, minmax(0, 1fr))` }}
               >
                 {speeds.map((s) => (
                   <label key={s.id} className={s.id === gameSpeed ? 'selected' : undefined}>
@@ -140,24 +138,25 @@ export function NewGame({ loadError, onStart, onBack }: Props) {
               )}
             </fieldset>
 
-            <p className="charter-lines">{t('newGame.charter', charterTerms())}</p>
-            <div className="actions">
-              <button
-                type="button"
-                className="primary"
-                onClick={() => {
+            <fieldset className="panel">
+              <legend>{t('newGame.charterTitle')}</legend>
+              <p className="charter-lines">{t('newGame.charter', charterTerms())}</p>
+              <details>
+                <summary>{t('newGame.terms')}</summary>
+                <p>{t('fare.clause')}</p>
+              </details>
+              <CharterSignature
+                onSign={() => {
                   rememberGuidance(guidance);
                   onStart({ difficulty, gameSpeed, guidance });
                 }}
-              >
-                {t('newGame.start')}
+              />
+            </fieldset>
+            {onBack && (
+              <button type="button" className="quiet" onClick={onBack}>
+                {t('newGame.back')}
               </button>
-              {onBack && (
-                <button type="button" className="quiet" onClick={onBack}>
-                  {t('newGame.back')}
-                </button>
-              )}
-            </div>
+            )}
           </>
         )}
       </div>

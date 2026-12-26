@@ -44,12 +44,14 @@ export function EarthPassage() {
         <summary>{t('fare.receipt')}</summary>
         <p>
           {t('fare.equipment', {
-            ...charterTerms(),
-            loan: formatExact(content.charter.loanPrincipal),
+            ...charterTerms(state.charter.startingNotes ?? 0),
             world: planetName(state, home?.id ?? null),
             ships: formatUnits(content.economy.startShips),
           })}
         </p>
+        {!!state.charter.startingNotes && (
+          <p>{t('fare.advance', charterTerms(state.charter.startingNotes))}</p>
+        )}
         <p>{t('fare.clause')}</p>
       </details>
       {!over &&

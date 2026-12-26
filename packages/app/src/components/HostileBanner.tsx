@@ -8,6 +8,7 @@ import { Icon } from './Icon';
 import { fleetReadout, threatText } from './reportText';
 
 function strength(h: HostileView): string {
+  if (h.stage === 'scouts' && h.requiredDefence === null) return t('hostile.notLaunched.war');
   if (h.kind === 'conquest' && h.stage !== 'launched')
     return t(`hostile.notLaunched.${h.stage ?? 'scouts'}`);
   return fleetReadout(h) ?? t('hostile.unknown');
@@ -30,11 +31,17 @@ function Conquest({ h }: { h: HostileView }) {
       <span className="hostile-text">
         {headline(state, h)}
         <span className="hostile-detail">{strength(h)}</span>
-        {h.demand && <span className="hostile-detail">{t(`hostile.demand.${h.demand}`)}</span>}
+        {h.demand && (
+          <span className="hostile-detail">
+            {h.demand === 'warships' && h.stage === 'scouts'
+              ? t('hostile.withdrawWarships')
+              : t(`hostile.demand.${h.demand}`)}
+          </span>
+        )}
         {atWar && (
           <span className="hostile-detail">{t('hostile.war', { taken: atWar.taken })}</span>
         )}
-        {h.requiredDefence !== null && (
+        {h.stage === 'scouts' && h.requiredDefence !== null && (
           <span className="hostile-detail">
             {t('hostile.requiredDefence', {
               need: formatNumber(h.requiredDefence),

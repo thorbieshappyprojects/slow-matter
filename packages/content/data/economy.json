@@ -20,6 +20,12 @@
   },
   "buildQueueBaseSlots": 9,
   "buildRatePerHour": 5000,
+  "charterConstruction": {
+    "starters": ["solarArray", "metalMine", "crystalMine"],
+    "firstLevelRate": 20000,
+    "firstUpgradeRate": 2500,
+    "assemblyRates": [1000, 1600, 2600, 4200, 7000, 11500, 18500, 30000]
+  },
   "minBuildSeconds": 5,
   "cancelRefundStarted": "0.5",
   "disassemblyFeePercent": 5,

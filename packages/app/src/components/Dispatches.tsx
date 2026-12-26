@@ -64,6 +64,12 @@ export function Dispatches({
     for (const r of state.inbox) {
       if (seq(r) <= alerted.current) continue;
       if (isAlertOnly(r) && !campaignOver(state)) {
+        if (r.kind === 'convoyArrived' && state.traders.convoy?.leaveAt !== r.leaveAt) continue;
+        if (
+          r.kind === 'contractOffered' &&
+          !state.traders.contracts.some((c) => c.id === r.contract.id)
+        )
+          continue;
         alerted.current = seq(r);
         alert(t(`alert.${r.kind}`), quoteShipNames(reportText(r, state)), r.id);
         continue;
@@ -82,6 +88,7 @@ export function Dispatches({
       recent.has(r) ||
       (r.kind === 'letter' &&
         (r.letter.startsWith('collection') ||
+          r.letter === 'distress' ||
           r.letter === 'fareEarned' ||
           r.letter.startsWith('flagship'))) ||
       (r.kind === 'conquestLaunched' && r.recovery) ||
@@ -188,8 +195,14 @@ export function Dispatches({
             >
               {t('decisions.review')}
             </a>
+          ) : current.kind === 'letter' && current.letter === 'distress' ? (
+            <a className="button quiet" href="#home?section=rescue" onClick={acknowledge}>
+              {t('rescue.review')}
+            </a>
           ) : current.kind === 'letter' &&
             (current.letter === 'firstCollection' ||
+              current.letter === 'shortPayment' ||
+              current.letter === 'repaymentPlan' ||
               current.letter.startsWith('collection') ||
               current.letter === 'fareEarned' ||
               current.letter.startsWith('flagship')) ? (
